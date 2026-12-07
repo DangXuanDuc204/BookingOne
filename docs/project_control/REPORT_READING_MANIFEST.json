@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 287,
-  "total_files_read": 287,
+  "total_files_found": 288,
+  "total_files_read": 288,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,11 +56,11 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1064,
+  "total_pdf_pages_read": 1152,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 159
+    ".pdf": 160
   },
   "bc_range": [
     1,
@@ -91,7 +91,7 @@
     "PASS_E2E": 6,
     "PASS_E2E_READ_ONLY": 1,
     "PASS_E2E_AND_MOCK": 8,
-    "AUDIT_REPORT": 3,
+    "AUDIT_REPORT": 4,
     "PASS_E2E_WITH_PARTIAL": 1,
     "PASS_E2E_WITH_BLOCKED_UI_MIRROR": 1,
     "FREEZE_DOCUMENTATION": 2,
@@ -5034,17 +5034,37 @@
       "git_commits": [
         "cd520ea"
       ]
+    },
+    {
+      "filename": "178A_Kiem_Toan_Toan_Dien_He_Tu_Van_BookingOne_Thuat_Toan_Machine_Learning_Dataset_Gia_Tien_Nghi_Dich_Vu_Hanh_Vi_Nguoi_Dung_Kich_Ban_Va_Tu_Van_Tich_Hop_Ngam.pdf",
+      "rel_path": "178A_Kiem_Toan_Toan_Dien_He_Tu_Van_BookingOne_Thuat_Toan_Machine_Learning_Dataset_Gia_Tien_Nghi_Dich_Vu_Hanh_Vi_Nguoi_Dung_Kich_Ban_Va_Tu_Van_Tich_Hop_Ngam.pdf",
+      "bc_number": "178A",
+      "ext": ".pdf",
+      "bytes": 9612369,
+      "mtime": "2026-12-08T01:46:27+07:00",
+      "pages": 88,
+      "embedded_images": 20,
+      "sha256": "040176ef50f9790f6f593671ae879acca33f5fa8a6f842fcfb6ce2494b47825d",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc178a_forensic_recommendation_ml_dataset_implicit_ux_audit",
+      "classification": "AUDIT_REPORT",
+      "scope": "BC178A Comprehensive Read-Only Forensic Audit Report of the BookingOne Intelligent Recommendation System (100% READ-ONLY; ZERO functional product code diff vs main@cd520ea; ZERO MariaDB diff across 82 objects / 14 NGUOIDUNG hashes / 49 KHACHSAN_DA_XEM / 3 YEUTHICH_KHACHSAN; BC178 7-track rubric scores untouched; BC179 PAUSED awaiting Owner review): 8 Wave 1 specialist audits + 4 Wave 2 adversarial cross-reviews + Wave 3 AI Project Director synthesis across all 35 Mandatory Chapters + Section XXVI (all 30 Mandatory Final Questions Q01..Q30 answered verbatim). Key verified truths & reconciliations: 8 active/conditional runtime engines (4 Python on Waitress :5000 + 4 PHP) + 1 offline research ML pipeline; 110 inventoried components (38 ACTIVE_RUNTIME, 5 CONDITIONAL_RUNTIME, 14 RESEARCH_ONLY, 5 TRAINING_ONLY, 23 TEST_ONLY, 24 LEGACY, 1 UNUSED); 22 candidate algorithms audited (10 ACTIVE / 3 OFFLINE_RESEARCH / 9 NOT_PRESENT — 0% TF-IDF, 0% runtime Jaccard, 0% Collaborative Filtering); exact 38-D (6+32) Weighted Multi-Hot Cosine + Asymmetric Target Amenity Coverage |R∩T|/|T| + worked 4-to-8-decimal proof LP#2 (0.7597) vs LP#606 (0.7451); 46 datasets/DB groups separated across 14 Categories A..N + 6-segment dissection of bookingone_vnd_price_dataset.csv (2,435 rows = 2,202 flat-cloned 367x QA + 227 hidden Demo 1.00x/1.35x/1.85x + 6 test + 0 commercial paid); 6 offline Portugal EUR .joblib models (+ 1 JSON metrics = 7 files in models/; XGBoost Test MAE=26.0158 EUR, R2=0.5815) & 0 runtime ML models (VND locked at CHUA_DU_DU_LIEU); 10 PHP read/inference callers to :5000 (6 implicit customer SSR pages + 1 AI page + 1 AJAX proxy + 2 health/admin) + 51 boInvalidateAiCache() sites; 0 auto-checked paid services across 7 touchpoints; Two-Session live Chrome proof (Guest A/B & QA #1062/#1067/#613 -> 100% identical rankings, 0 history personalization); 32 live Chrome customer journey tests (Groups A..K) + 25 UI elements classified into 6 Owner Categories; reconciled 29 Recommendation Forms (10 VERIFIED / 14 PARTIAL / 1 RESEARCH_ONLY / 3 NOT_IMPLEMENTED / 1 NOT_REQUIRED); 4-way Precision@K sensitivity (1.0000 / 0.9424 / 0.4727 / 0.4273 / 0.7848) & H07 PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT; 27 verbatim Word quotes + 14 forbidden defense claims; 8 uncovered defect groups (BS-07 unsupervised child room & Checkout silent child drop, FINDING-P3 inverted price_fit & pre-Hybrid max_per_hotel=3 eviction, FINDING-P4 budget_scope & S11/S12, +10% Checkout VAT boundary, BS-01..08, trip_type room disconnect); and strictly separated TO-BE Architecture Option A/B/C comparison recommending Option C (9.17/10; 9.38/10 weighted) via staged BC179-WP1..WP5. 88-page A4 PDF with 20/20 fitz-verified unique embedded images + 11 vector diagrams, 19 pages visually inspected via read_file, PII & Secret Guard PASS 0/0.",
+      "git_commits": [
+        "cd520ea"
+      ]
     }
   ],
-  "updated_at": "2026-12-07T18:07:42+07:00",
-  "last_bc_checked": "BC177",
+  "updated_at": "2026-12-08T01:53:06+07:00",
+  "last_bc_checked": "BC178A",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 287,
+  "disk_total_reports": 288,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -5076,5 +5096,9 @@
   "bc178_added_reports": [
     "178_Autonomous_Swarm_Hoan_Thien_Chieu_Sau_San_Pham_Du_Lieu_Anh_That_AI_PMS_Ban_Do_VNPAY_Van_Hanh_Va_Nghiem_Thu_BookingOne.pdf"
   ],
-  "note_bc178": "Published and indexed sole BC178 authoritative PDF report (16 pages, 5892188 bytes [5.62 MB], 17/17 fitz-verified unique embedded images [2 full-width real-photo contact sheets + 15 live Chrome QA/Director retest screenshots], SHA-256 0970a553f52c1a05..., FEATURE_SHA cd520ea, PII Guard PASS 0/0, 16/16 pages visually inspected via read_file) with all aggregate counts & SHA-256 integrity verified programmatically across files[] (287/287 on disk)."
+  "note_bc178": "Published and indexed sole BC178 authoritative PDF report (16 pages, 5892188 bytes [5.62 MB], 17/17 fitz-verified unique embedded images [2 full-width real-photo contact sheets + 15 live Chrome QA/Director retest screenshots], SHA-256 0970a553f52c1a05..., FEATURE_SHA cd520ea, PII Guard PASS 0/0, 16/16 pages visually inspected via read_file) with all aggregate counts & SHA-256 integrity verified programmatically across files[] (287/287 on disk).",
+  "bc178a_added_reports": [
+    "178A_Kiem_Toan_Toan_Dien_He_Tu_Van_BookingOne_Thuat_Toan_Machine_Learning_Dataset_Gia_Tien_Nghi_Dich_Vu_Hanh_Vi_Nguoi_Dung_Kich_Ban_Va_Tu_Van_Tich_Hop_Ngam.pdf"
+  ],
+  "note_bc178a": "Published and indexed sole BC178A comprehensive forensic audit PDF report (88 pages, 9612369 bytes [9.17 MB], 20/20 fitz-verified unique embedded images, SHA-256 040176ef50f9790f..., locked product baseline cd520ea untouched [0 code diff, 0 DB diff], PII & Secret Guard PASS 0/0, 19 pages visually inspected via read_file) with all aggregate counts & SHA-256 integrity verified programmatically across files[] (288/288 on disk)."
 }

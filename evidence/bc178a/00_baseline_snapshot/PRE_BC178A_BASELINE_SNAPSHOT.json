@@ -1,0 +1,1730 @@
+{
+  "audit_id": "BC178A_PRE_AUDIT_BASELINE",
+  "git_head": "c4923c3f2218b0a5ad9ae9c07932439c2ecf929e",
+  "git_status_initial": "",
+  "web_http_status": 200,
+  "flask_waitress_health": {
+    "authenticated": false,
+    "service": "BookingOne Hybrid Recommendation API",
+    "status": "healthy",
+    "version": "bc173"
+  },
+  "db_total_objects": 82,
+  "db_table_counts": {
+    "anh_khachsan": {
+      "type": "BASE TABLE",
+      "rows": 699
+    },
+    "anh_loai_phong": {
+      "type": "BASE TABLE",
+      "rows": 1626
+    },
+    "cam_nang_du_lich": {
+      "type": "BASE TABLE",
+      "rows": 4
+    },
+    "cau_hinh_hang_thanh_vien": {
+      "type": "BASE TABLE",
+      "rows": 4
+    },
+    "cau_hinh_hoa_hong": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "chinhsach_khachsan": {
+      "type": "BASE TABLE",
+      "rows": 98
+    },
+    "chi_phi_phat_sinh_luutru": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "chi_tiet_quyet_toan_hoa_hong": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "danhgia": {
+      "type": "BASE TABLE",
+      "rows": 120
+    },
+    "datphong": {
+      "type": "BASE TABLE",
+      "rows": 140
+    },
+    "datphong_dichvu": {
+      "type": "BASE TABLE",
+      "rows": 6
+    },
+    "datphong_gia_phong": {
+      "type": "BASE TABLE",
+      "rows": 48
+    },
+    "datphong_phong": {
+      "type": "BASE TABLE",
+      "rows": 146
+    },
+    "dia_danh_du_lich": {
+      "type": "BASE TABLE",
+      "rows": 41
+    },
+    "dichvu": {
+      "type": "BASE TABLE",
+      "rows": 46
+    },
+    "doitac": {
+      "type": "BASE TABLE",
+      "rows": 4
+    },
+    "don_vi_hanh_chinh": {
+      "type": "BASE TABLE",
+      "rows": 34
+    },
+    "email_log": {
+      "type": "BASE TABLE",
+      "rows": 66
+    },
+    "email_otp_codes": {
+      "type": "BASE TABLE",
+      "rows": 1
+    },
+    "gia_phong": {
+      "type": "BASE TABLE",
+      "rows": 4534
+    },
+    "hanh_khach_luu": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "hoantien": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "hoa_hong_don": {
+      "type": "BASE TABLE",
+      "rows": 140
+    },
+    "hop_dong_doi_tac": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "huy_datphong": {
+      "type": "BASE TABLE",
+      "rows": 18
+    },
+    "khachsan": {
+      "type": "BASE TABLE",
+      "rows": 374
+    },
+    "khachsan_da_xem": {
+      "type": "BASE TABLE",
+      "rows": 49
+    },
+    "khachsan_dichvu": {
+      "type": "BASE TABLE",
+      "rows": 423
+    },
+    "khachsan_tiennghi": {
+      "type": "BASE TABLE",
+      "rows": 1490
+    },
+    "khach_o": {
+      "type": "BASE TABLE",
+      "rows": 10
+    },
+    "khuyenmai": {
+      "type": "BASE TABLE",
+      "rows": 6
+    },
+    "ky_quyet_toan_hoa_hong": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lichsu_luutru": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_chay_tac_vu_giu_phong": {
+      "type": "BASE TABLE",
+      "rows": 1710
+    },
+    "lich_su_chinh_sach_thanh_toan": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_diem_thuong": {
+      "type": "BASE TABLE",
+      "rows": 29
+    },
+    "lich_su_gia_phong": {
+      "type": "BASE TABLE",
+      "rows": 2202
+    },
+    "lich_su_gia_thi_truong_doi_tac": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_giu_phong": {
+      "type": "BASE TABLE",
+      "rows": 217
+    },
+    "lich_su_hoa_hong": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_ho_tro_don": {
+      "type": "BASE TABLE",
+      "rows": 11
+    },
+    "lich_su_kiem_duyet_khachsan": {
+      "type": "BASE TABLE",
+      "rows": 10
+    },
+    "lich_su_kiem_duyet_loai_phong": {
+      "type": "BASE TABLE",
+      "rows": 124
+    },
+    "lich_su_phan_loai_du_lieu": {
+      "type": "BASE TABLE",
+      "rows": 242
+    },
+    "lich_su_quan_tri_tai_khoan": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_quyet_toan_hoa_hong": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_ton_phong": {
+      "type": "BASE TABLE",
+      "rows": 1222
+    },
+    "lich_su_xac_minh_doitac": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lich_su_yeu_cau_dat_phong": {
+      "type": "BASE TABLE",
+      "rows": 5
+    },
+    "lich_su_yeu_cau_hop_tac": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "lien_he_hotro": {
+      "type": "BASE TABLE",
+      "rows": 1
+    },
+    "loai_giuong_chuan": {
+      "type": "BASE TABLE",
+      "rows": 7
+    },
+    "loai_phong": {
+      "type": "BASE TABLE",
+      "rows": 1263
+    },
+    "loai_phong_dichvu": {
+      "type": "BASE TABLE",
+      "rows": 2
+    },
+    "loai_phong_giuong": {
+      "type": "BASE TABLE",
+      "rows": 1527
+    },
+    "loai_phong_tiennghi": {
+      "type": "BASE TABLE",
+      "rows": 4002
+    },
+    "ma_giam_gia": {
+      "type": "BASE TABLE",
+      "rows": 18
+    },
+    "nguoidung": {
+      "type": "BASE TABLE",
+      "rows": 14
+    },
+    "password_reset_rate_limit": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "password_reset_tokens": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "phancong_admin_khachsan": {
+      "type": "BASE TABLE",
+      "rows": 7
+    },
+    "phan_phong_luutru": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "phong": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "phong_bao_tri_lich": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "phong_ton": {
+      "type": "BASE TABLE",
+      "rows": 27914
+    },
+    "quan_tri_ban_quyen_anh": {
+      "type": "BASE TABLE",
+      "rows": 1865
+    },
+    "security_audit_log": {
+      "type": "BASE TABLE",
+      "rows": 327
+    },
+    "tai_lieu_doitac": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "thanhtoan": {
+      "type": "BASE TABLE",
+      "rows": 139
+    },
+    "tiennghi": {
+      "type": "BASE TABLE",
+      "rows": 32
+    },
+    "tinh_thanh": {
+      "type": "BASE TABLE",
+      "rows": 45
+    },
+    "tinnhan_khachsan": {
+      "type": "BASE TABLE",
+      "rows": 14
+    },
+    "ung_vien_khach_san": {
+      "type": "BASE TABLE",
+      "rows": 560
+    },
+    "view_datphong_gan_day": {
+      "type": "VIEW",
+      "rows": 140
+    },
+    "view_doanh_thu_ngay": {
+      "type": "VIEW",
+      "rows": 3
+    },
+    "view_khachsan_gia_thap_nhat": {
+      "type": "VIEW",
+      "rows": 374
+    },
+    "yeuthich_khachsan": {
+      "type": "BASE TABLE",
+      "rows": 3
+    },
+    "yeu_cau_dat_phong": {
+      "type": "BASE TABLE",
+      "rows": 4
+    },
+    "yeu_cau_dat_phong_dichvu": {
+      "type": "BASE TABLE",
+      "rows": 1
+    },
+    "yeu_cau_doi_ngay": {
+      "type": "BASE TABLE",
+      "rows": 5
+    },
+    "yeu_cau_gia_han": {
+      "type": "BASE TABLE",
+      "rows": 0
+    },
+    "yeu_cau_hop_tac": {
+      "type": "BASE TABLE",
+      "rows": 0
+    }
+  },
+  "qa_accounts_anonymized": [
+    {
+      "user_id": 1,
+      "role": "admin",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "4937f062ca19bbb1",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 2,
+      "role": "hotel_admin",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "b52d88468a2eb701",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 3,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 5011,
+      "hash_sha256_prefix": "ef720c85d69b9971",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 4,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "7a80a933056c5c32",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 5,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "c2c66717b7a9f145",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 296,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "eeee9913f5a0b1f0",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 297,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "b5a7d9f2932be639",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 613,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 500,
+      "hash_sha256_prefix": "7c3c92af61b390cc",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 614,
+      "role": "admin",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "7c3c92af61b390cc",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 671,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "d62b7432cd86dbc8",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 1062,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "d9843adc49f54a92",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 1065,
+      "role": "operator",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "2cbfb822844cbeff",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 1066,
+      "role": "hotel_admin",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "2cbfb822844cbeff",
+      "has_password_hash": true
+    },
+    {
+      "user_id": 1067,
+      "role": "customer",
+      "status": "active",
+      "loyalty_points": 0,
+      "hash_sha256_prefix": "d2fc90e932582049",
+      "has_password_hash": true
+    }
+  ],
+  "khachsan_da_xem_by_user": [
+    {
+      "Ma_Nguoi_Dung": 2,
+      "cnt": 3
+    },
+    {
+      "Ma_Nguoi_Dung": 3,
+      "cnt": 1
+    },
+    {
+      "Ma_Nguoi_Dung": 613,
+      "cnt": 8
+    },
+    {
+      "Ma_Nguoi_Dung": 614,
+      "cnt": 7
+    },
+    {
+      "Ma_Nguoi_Dung": 671,
+      "cnt": 24
+    },
+    {
+      "Ma_Nguoi_Dung": 1062,
+      "cnt": 5
+    },
+    {
+      "Ma_Nguoi_Dung": 1067,
+      "cnt": 1
+    }
+  ],
+  "yeuthich_khachsan_by_user": [
+    {
+      "Ma_Nguoi_Dung": 3,
+      "cnt": 2
+    },
+    {
+      "Ma_Nguoi_Dung": 4,
+      "cnt": 1
+    }
+  ],
+  "ai_and_data_files_discovered_count": 246,
+  "ai_and_data_files": [
+    {
+      "path": "BookingOne_AI/.gitignore",
+      "bytes": 807,
+      "ext": ""
+    },
+    {
+      "path": "BookingOne_AI/README.md",
+      "bytes": 12448,
+      "ext": ".md"
+    },
+    {
+      "path": "BookingOne_AI/requirements.lock",
+      "bytes": 1518,
+      "ext": ".lock"
+    },
+    {
+      "path": "BookingOne_AI/requirements.txt",
+      "bytes": 1457,
+      "ext": ".txt"
+    },
+    {
+      "path": "BookingOne_AI/wsgi.py",
+      "bytes": 2241,
+      "ext": ".py"
+    },
+    {
+      "path": "docs/thesis_final/01_requirements/RTM_BC168.csv",
+      "bytes": 31424,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/03_database_design/DATA_DICTIONARY_BC168.csv",
+      "bytes": 143391,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/09_progress_and_release/PROGRESS_MATRIX_BC168.csv",
+      "bytes": 3555,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/04_ai_experiments/tables/table_01_rec_44q_track1_track2.csv",
+      "bytes": 994,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/04_ai_experiments/tables/table_02_independent_criteria_ic1_ic5.csv",
+      "bytes": 423,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/04_ai_experiments/tables/table_03_ml_eur_benchmark_bc162.csv",
+      "bytes": 626,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/04_ai_experiments/tables/table_04_vnd_readiness_and_gia_phong_reconciliation.csv",
+      "bytes": 918,
+      "ext": ".csv"
+    },
+    {
+      "path": "docs/thesis_final/04_ai_experiments/tables/table_05_worked_example_lp1_lp6.csv",
+      "bytes": 1289,
+      "ext": ".csv"
+    },
+    {
+      "path": "data_import_batch81_1/datasets/vihorec_hotels.csv",
+      "bytes": 27792,
+      "ext": ".csv"
+    },
+    {
+      "path": "data_import_batch78/bookingone_source_batch_78/hotel_candidates.csv",
+      "bytes": 2760,
+      "ext": ".csv"
+    },
+    {
+      "path": "data_import_batch78/bookingone_source_batch_78/sources_audit.csv",
+      "bytes": 1147,
+      "ext": ".csv"
+    },
+    {
+      "path": "BookingOne_AI/data/bookingone_vnd_price_dataset.csv",
+      "bytes": 518117,
+      "ext": ".csv"
+    },
+    {
+      "path": "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+      "bytes": 9833,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/data/hotel_bookings.csv",
+      "bytes": 16855599,
+      "ext": ".csv"
+    },
+    {
+      "path": "BookingOne_AI/models/baseline_model.joblib",
+      "bytes": 5514,
+      "ext": ".joblib"
+    },
+    {
+      "path": "BookingOne_AI/models/bookingone_price_metrics.json",
+      "bytes": 1259,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/models/bookingone_price_model.joblib",
+      "bytes": 115131651,
+      "ext": ".joblib"
+    },
+    {
+      "path": "BookingOne_AI/notebooks/01_EDA_Hotel_Booking.ipynb",
+      "bytes": 45761,
+      "ext": ".ipynb"
+    },
+    {
+      "path": "BookingOne_AI/outputs/bc162_ml_benchmark.csv",
+      "bytes": 657,
+      "ext": ".csv"
+    },
+    {
+      "path": "BookingOne_AI/outputs/bc162_ml_benchmark.json",
+      "bytes": 11353,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/bc162_recommendation_eval.json",
+      "bytes": 88576,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/recommendation_evaluation_metrics.json",
+      "bytes": 12886,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_8_cases.json",
+      "bytes": 5512,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/src/api_goi_y.py",
+      "bytes": 112502,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/benchmark_ml_bc162.py",
+      "bytes": 21436,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+      "bytes": 98046,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/danh_gia_he_tu_van.py",
+      "bytes": 23897,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/danh_gia_mo_hinh.py",
+      "bytes": 14392,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/eval_bc162_scientific.py",
+      "bytes": 52574,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/generate_report_827_pdf.py",
+      "bytes": 16401,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/generate_report_828_pdf.py",
+      "bytes": 5338,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/goi_y_dich_vu.py",
+      "bytes": 60749,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/goi_y_ket_hop.py",
+      "bytes": 30583,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+      "bytes": 233417,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/huan_luyen_mo_hinh_gia.py",
+      "bytes": 13249,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8210_pdf.py",
+      "bytes": 5061,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8211_pdf.py",
+      "bytes": 5824,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8212_pdf.py",
+      "bytes": 6589,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8214_pdf.py",
+      "bytes": 5424,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_82152_pdf.py",
+      "bytes": 5104,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8215_1_pdf.py",
+      "bytes": 5098,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8215_pdf.py",
+      "bytes": 5439,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_82161_pdf.py",
+      "bytes": 3525,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_821621_pdf.py",
+      "bytes": 4216,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_821622_pdf.py",
+      "bytes": 4323,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_82162_pdf.py",
+      "bytes": 4087,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_821631_pdf.py",
+      "bytes": 12888,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_82163_pdf.py",
+      "bytes": 4324,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_8216_pdf.py",
+      "bytes": 4371,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_828_simple.py",
+      "bytes": 3564,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_829_pdf.py",
+      "bytes": 4086,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_report_832_pdf.py",
+      "bytes": 12764,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_report_86_pdf.py",
+      "bytes": 10776,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/make_report_94_pdf.py",
+      "bytes": 13282,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/pipeline_827_audit_train.py",
+      "bytes": 10075,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/tinh_khoang_cach.py",
+      "bytes": 29594,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
+      "bytes": 51280,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/xu_ly_du_lieu.py",
+      "bytes": 10176,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/src/__init__.py",
+      "bytes": 95,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/apply_832_migration.php",
+      "bytes": 653,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/audit_832_data.php",
+      "bytes": 2420,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/backup_832_database.php",
+      "bytes": 885,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+      "bytes": 19628,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+      "bytes": 31501,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+      "bytes": 24936,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/tests/capture_82152_rooms.py",
+      "bytes": 3117,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/capture_82162_service.py",
+      "bytes": 3121,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/capture_report_8211.py",
+      "bytes": 3198,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/capture_report_827.py",
+      "bytes": 3804,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/cleanup_821631_e2e.php",
+      "bytes": 1535,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/debug_rank.php",
+      "bytes": 394,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/e2e_82163_chrome.py",
+      "bytes": 4375,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/e2e_832_dashboard_chrome.py",
+      "bytes": 6449,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/e2e_86_ui_headless.py",
+      "bytes": 5835,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/e2e_94_catalog_safety.py",
+      "bytes": 5337,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/e2e_service_fixture.php",
+      "bytes": 1076,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/eval_bc176_ai_quality.py",
+      "bytes": 55914,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+      "bytes": 73438,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/eval_bc178_ai_quality.py",
+      "bytes": 80183,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/mock_bookable_catalog.py",
+      "bytes": 8916,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/prepare_821631_e2e.php",
+      "bytes": 905,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_832_dashboard.php",
+      "bytes": 4467,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_api_dich_vu.py",
+      "bytes": 16218,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_api_goi_y.py",
+      "bytes": 20618,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc161_ai_suite.py",
+      "bytes": 26854,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc162_ai_suite.py",
+      "bytes": 20405,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc163_ai_suite.py",
+      "bytes": 28514,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc164_ai_suite.py",
+      "bytes": 24598,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc165_ai_suite.py",
+      "bytes": 56222,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc173_ai_hardening.py",
+      "bytes": 17621,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
+      "bytes": 34663,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
+      "bytes": 24564,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+      "bytes": 20937,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc178_4state_and_holdout.py",
+      "bytes": 29838,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_du_lieu_gia_vnd.py",
+      "bytes": 5543,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_goi_y_dich_vu.py",
+      "bytes": 18205,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_goi_y_ket_hop.py",
+      "bytes": 18740,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_goi_y_theo_noi_dung.py",
+      "bytes": 20724,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_random_forest_gia.py",
+      "bytes": 9796,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_report828_destination.py",
+      "bytes": 2999,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_tinh_khoang_cach.py",
+      "bytes": 18089,
+      "ext": ".py"
+    },
+    {
+      "path": "BookingOne_AI/tests/verify_821631_e2e.php",
+      "bytes": 3711,
+      "ext": ".php"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/actual_vs_predicted.png",
+      "bytes": 644657,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/bc162_ml_benchmark_comparison.png",
+      "bytes": 115052,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/bc162_rec_eval_comparison.png",
+      "bytes": 113162,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/feature_importance.png",
+      "bytes": 177539,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/model_comparison.png",
+      "bytes": 125697,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/recommendation_comparison_track_a.png",
+      "bytes": 57941,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/recommendation_comparison_track_b.png",
+      "bytes": 55068,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/plots/residuals.png",
+      "bytes": 484434,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/e2e_evidence.json",
+      "bytes": 2730,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/hash_comparison.json",
+      "bytes": 692,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/run_result.json",
+      "bytes": 7845,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/data_quality_report_v82_7.json",
+      "bytes": 3455,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/eda_overview_v82_7.png",
+      "bytes": 171731,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/hotel_bookings_clean_v82_7.csv",
+      "bytes": 18033018,
+      "ext": ".csv"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/model_comparison_v82_7.csv",
+      "bytes": 553,
+      "ext": ".csv"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/model_comparison_v82_7.png",
+      "bytes": 53943,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/training_metrics_v82_7.json",
+      "bytes": 3836,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/chrome_e2e.json",
+      "bytes": 39821,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/evidence.json",
+      "bytes": 3898,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/headless_e2e.json",
+      "bytes": 26481,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/catalog_safety.json",
+      "bytes": 8773,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/pdf_render/page-1.png",
+      "bytes": 93748,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/pdf_render/page-2.png",
+      "bytes": 114404,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/pdf_render/page-3.png",
+      "bytes": 194864,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/pdf_render/page-4.png",
+      "bytes": 206920,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/pdf_render/page-5.png",
+      "bytes": 94241,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/pdf_render/page-6.png",
+      "bytes": 94278,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/screenshots/listing_danang_1440.png",
+      "bytes": 492956,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/screenshots/listing_danang_390.png",
+      "bytes": 11681,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/screenshots/roomless_201_1440.png",
+      "bytes": 122093,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/screenshots/roomless_201_390.png",
+      "bytes": 57696,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/screenshots/rooms_239_1440.png",
+      "bytes": 171372,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_94/screenshots/rooms_239_390.png",
+      "bytes": 75796,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-1.png",
+      "bytes": 209292,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-2.png",
+      "bytes": 206911,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-3.png",
+      "bytes": 125910,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-4.png",
+      "bytes": 153920,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-5.png",
+      "bytes": 52585,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-6.png",
+      "bytes": 53322,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-7.png",
+      "bytes": 65556,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render/page-8.png",
+      "bytes": 88512,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-1.png",
+      "bytes": 209292,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-2.png",
+      "bytes": 321362,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-3.png",
+      "bytes": 188547,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-4.png",
+      "bytes": 126585,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-5.png",
+      "bytes": 52585,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-6.png",
+      "bytes": 53322,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-7.png",
+      "bytes": 65556,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-8.png",
+      "bytes": 88512,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-1.png",
+      "bytes": 209292,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-2.png",
+      "bytes": 321896,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-3.png",
+      "bytes": 189139,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-4.png",
+      "bytes": 127103,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-5.png",
+      "bytes": 276118,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-6.png",
+      "bytes": 371269,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-7.png",
+      "bytes": 130605,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-8.png",
+      "bytes": 88512,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/report_crops/crop_focus_detail_390.png",
+      "bytes": 31455,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/report_crops/crop_focus_home_390.png",
+      "bytes": 128838,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/report_crops/crop_focus_listing_390.png",
+      "bytes": 160923,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_detail_1440.png",
+      "bytes": 1533040,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_detail_390.png",
+      "bytes": 960136,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_detail_768.png",
+      "bytes": 1356783,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_home_1440.png",
+      "bytes": 3271046,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_home_390.png",
+      "bytes": 1439969,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_home_768.png",
+      "bytes": 2117127,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_listing_1440.png",
+      "bytes": 1635644,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_listing_390.png",
+      "bytes": 992981,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/after_listing_768.png",
+      "bytes": 1268015,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_detail_1440.png",
+      "bytes": 281799,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_detail_390.png",
+      "bytes": 56799,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_detail_768.png",
+      "bytes": 237372,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_home_1440.png",
+      "bytes": 1092548,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_home_390.png",
+      "bytes": 186747,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_home_768.png",
+      "bytes": 331761,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_listing_1440.png",
+      "bytes": 553851,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_listing_390.png",
+      "bytes": 222080,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_86/screenshots/focus_listing_768.png",
+      "bytes": 416556,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-1.png",
+      "bytes": 225111,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-2.png",
+      "bytes": 63220,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-3.png",
+      "bytes": 167281,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-4.png",
+      "bytes": 139590,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-5.png",
+      "bytes": 135241,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-6.png",
+      "bytes": 59310,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-7.png",
+      "bytes": 62455,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/pdf_render/page-8.png",
+      "bytes": 163105,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_actual_1440.png",
+      "bytes": 197040,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_actual_390.png",
+      "bytes": 205090,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_export_pdf_1440.png",
+      "bytes": 57728,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_export_pdf_390.png",
+      "bytes": 55613,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_1440.png",
+      "bytes": 271666,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_390.png",
+      "bytes": 280423,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_top_hotels_1440.png",
+      "bytes": 272021,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_top_hotels_390.png",
+      "bytes": 280423,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_test_1440.png",
+      "bytes": 197825,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_test_390.png",
+      "bytes": 205295,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/screenshots/advisor_desktop_1440.png",
+      "bytes": 304319,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/screenshots/advisor_mobile_390.png",
+      "bytes": 96159,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/screenshots/advisor_tablet_768.png",
+      "bytes": 276115,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/screenshots/browser_results.json",
+      "bytes": 1500,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_82_7/screenshots/home_desktop_1440.png",
+      "bytes": 984718,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/screenshots/admin_admin_processed.png",
+      "bytes": 31991,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/screenshots/admin_admin_request.png",
+      "bytes": 32485,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_my_requests.png",
+      "bytes": 33312,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_service_form.png",
+      "bytes": 120685,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_service_selected.png",
+      "bytes": 120760,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_success.png",
+      "bytes": 35301,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_2/screenshots/dom_results.json",
+      "bytes": 16557,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_239_4adults_room.png",
+      "bytes": 51499,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_239_room_desktop.png",
+      "bytes": 237972,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_262_room_desktop.png",
+      "bytes": 230031,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_262_room_mobile.png",
+      "bytes": 41888,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_271_room_desktop.png",
+      "bytes": 250324,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_2/screenshots/dom_results.json",
+      "bytes": 25368,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_239_4adults_room.png",
+      "bytes": 237982,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_239_room_desktop.png",
+      "bytes": 237972,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_262_room_desktop.png",
+      "bytes": 230031,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_262_room_mobile.png",
+      "bytes": 131275,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_271_room_desktop.png",
+      "bytes": 250324,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/browser_results.json",
+      "bytes": 3375,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/detail_239_rooms_1440.png",
+      "bytes": 715195,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/detail_262_rooms_390.png",
+      "bytes": 169546,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/detail_271_rooms_1440.png",
+      "bytes": 728640,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_1440.png",
+      "bytes": 1078156,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_320.png",
+      "bytes": 174068,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_390.png",
+      "bytes": 201549,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_768.png",
+      "bytes": 321288,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8215_1/screenshots/listing_1440.png",
+      "bytes": 274571,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/browser_results.json",
+      "bytes": 2767,
+      "ext": ".json"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/detail_1440.png",
+      "bytes": 913496,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/home_1440.png",
+      "bytes": 1078156,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/home_320.png",
+      "bytes": 171823,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/home_390.png",
+      "bytes": 201549,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/home_768.png",
+      "bytes": 321288,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/outputs/report_8211/screenshots/listing_1440.png",
+      "bytes": 251830,
+      "ext": ".png"
+    },
+    {
+      "path": "BookingOne_AI/models/v162/adr_xgboost_bc162.joblib",
+      "bytes": 794016,
+      "ext": ".joblib"
+    },
+    {
+      "path": "BookingOne_AI/models/v82_7/adr_baseline_mean_v82_7.joblib",
+      "bytes": 5514,
+      "ext": ".joblib"
+    },
+    {
+      "path": "BookingOne_AI/models/v82_7/adr_hist_gradient_boosting_v82_7.joblib",
+      "bytes": 667738,
+      "ext": ".joblib"
+    },
+    {
+      "path": "BookingOne_AI/models/v82_7/adr_random_forest_v82_7.joblib",
+      "bytes": 89171795,
+      "ext": ".joblib"
+    }
+  ]
+}

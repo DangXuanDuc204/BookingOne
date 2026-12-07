@@ -1,0 +1,662 @@
+{
+  "audit_metadata": {
+    "batch_code": "BC178A",
+    "section": "VIII",
+    "deliverable_id": "PRICE_AND_BUDGET_AUDIT_BC178A",
+    "agent_id": "bc178a-a4-price-room",
+    "agent_role": "Agent 04: Price, Room & Multi-Room Recommendation Auditor",
+    "generated_at_iso": "2026-12-08T00:47:00+07:00",
+    "read_only_compliance": {
+      "db_user_verified": "bookingone_ai_ro",
+      "session_mode": "SET SESSION TRANSACTION READ ONLY",
+      "db_writes_executed": 0,
+      "fake_prices_inserted": 0,
+      "product_code_edits": 0,
+      "pii_or_secrets_exposed": 0
+    },
+    "live_services_probed": {
+      "flask_waitress_s2s": "http://127.0.0.1:5000 (HTTP 200 OK)",
+      "apache_php_web": "http://127.0.0.1/BookingOne/ (HTTP 200 OK)",
+      "mariadb_schema": "ql_datphongkhachsan"
+    }
+  },
+  "executive_summary": {
+    "headline_verdict": "IMPLEMENTED_PARTIAL",
+    "core_strengths": [
+      "100.00% exact VND pre-VAT room_subtotal parity across Flask AI Recommendation (/api/recommendations), Hotel Detail (calculateMultiNightRoomPrice), and Multi-Room Checkout (boValidateAndPriceMultiRoomItems) across all 5 tested single-room, multi-night, homogeneous, heterogeneous, and add-on service booking structures (P1..P5).",
+      "Strict separation of bookable operational rates (GIA_PHONG) vs static reference rack rates (LOAI_PHONG.Gia_Tham_Khao_VND): reference rates never enter checkout calculations, never fabricate strike-through savings, and runtime VND ML price prediction is honestly gated at CHUA_DU_DU_LIEU (is_ml_prediction=false).",
+      "Per-date multi-night summation across [checkin, checkout) rejects missing calendar dates deterministically in both Python (_check_room_prices) and PHP (calculateMultiNightRoomPrice), preventing silent zero-price or stale-fallback bookings.",
+      "Fast deterministic counterfactual budget relaxation (zero_match_diagnostics) computes minimum viable budget threshold (rounded up to 50,000 VND) and one-click relaxation pills when per_room_night strict budget eliminates all candidates."
+    ],
+    "critical_forensic_findings": [
+      "FINDING-P1 (10% VAT Boundary Discrepancy Between AI/Search Budget Check and Checkout Payable): All 4 active commercial hotels (#1..#4) belong to partners with DOITAC.Ty_Le_Thue_VAT = 10.00% (Ty_Le_Phi_Dich_Vu = 0.00%). Search (tim-kiem.php), Hotel Detail (chi-tiet-khach-san.php), and Flask AI (/api/recommendations) evaluate and display pre-VAT room_subtotal only, whereas Checkout (dat-phong.php / multiroom-booking-functions.php:1554-1559 / xu-ly-dat-phong.php:269) adds +10% VAT on room_subtotal. A room priced at 1,500,000 VND passes a strict_budget=1,500,000 VND filter on AI/Search, then requires 1,650,000 VND at Checkout.",
+      "FINDING-P2 (Asymmetric Tax Base at Checkout): multiroom-booking-functions.php:1555 computes tax_fee_amount = round(roomSubtotal * (total_pct / 100.0)), applying 10% VAT exclusively to room_subtotal while applying 0% VAT to extra_bed_subtotal (Phi_Giuong_Phu) and services_subtotal (DATPHONG_DICHVU). In Parity Case P5 (room=3,100,000 + extra_bed=700,000 + services=500,000), VAT is 310,000 VND (10% of 3.1M) instead of 430,000 VND (10% of 4.3M Tam_Tinh).",
+      "FINDING-P3 (Inverted Value-for-Money Formula + Flat Price Score Plateau): Hybrid price_score (goi_y_ket_hop.py:80-95) assigns a flat 1.0000 score to every candidate with stay_total <= budget (zero price sensitivity within budget), while Content-Based price_fit (goi_y_theo_noi_dung.py:2948-2955) computes 0.85 + 0.15 * min(1.0, gia / budget_val), monotonically rewarding HIGHER prices closer to the user's budget cap. Combined with max_per_hotel=3 diversity pruning, cheaper homogeneous combos (e.g., 2x Superior Twin at 858,060 VND or 3x Superior Twin at 1,287,090 VND) are outranked or evicted in favor of costlier combos (1,479,030 VND to 3,150,000 VND) at the exact same hotel.",
+      "FINDING-P4 (Cross-Page Budget Scope Mismatch & Zero-Match total_stay Bug): goi-y-khach-san.php hardcodes budget input as 'VND / phong / dem' (per_room_night, never sending budget_scope), so a 1,500,000 VND budget allows 3,750,000 VND over 3 nights or 4,500,000 VND across 3 rooms/night. Meanwhile tim-kiem.php filters max_price against per_night_total (best_plan.avg_nightly), then enrichSearchResultsWithFlaskAi (includes/functions.php:2012) forwards that max_price to Flask without budget_scope='per_night_total'. Furthermore, _build_zero_match_diagnostics (api_goi_y.py:485-535) ignores budget_scope='total_stay' when generating zero-match explanations, producing contradictory messages ('cao hon muc ngan sach 1.500.000 d/dem (gia thap nhat hien co: 429.030 d/dem)') and omitting relax_budget_min.",
+      "FINDING-P5 (tim-kiem.php Auto-Mode Suppresses Cost-Saving 2-Room Combos Under Price Filter): For 4 adults in default room_mode=auto with max_price=1,500,000 VND, Engine 2 (evaluateHotelForDemand) stops at K=1 (Family Quad Room = 1,950,000 VND > 1,500,000 VND) and never evaluates K=2 (2x Superior Twin = 858,060 VND <= 1,500,000 VND), causing tim-kiem.php to return 0 active bookable hotels while Flask AI finds 3 valid combos under 1,500,000 VND.",
+      "FINDING-P6 (Reference Price Gia_Tham_Khao_VND Bypasses strict_budget): When bookable_only=false and strict_budget=true (budget=2,000,000 VND), reference rooms with LOAI_PHONG.Gia_Tham_Khao_VND > 2,000,000 VND (e.g., The Mira Hotel Binh Duong #387 LP #737 at 2,646,000 VND and LP #736 at 2,042,500 VND) are returned with over_budget=false and price_score=null because Gia_Tham_Khao_VND is excluded from actual_price_vnd."
+    ]
+  },
+  "database_price_schema_and_lineage": {
+    "schema_clarifications_against_prompt_hypotheses": [
+      "GIA_PHONG.Gia_Phong DOES NOT EXIST as a physical column in ql_datphongkhachsan. Actual columns in GIA_PHONG are (Ma_Gia, Ma_Loai_Phong, Ngay_Ap_Dung, Gia_Moi_Dem, Gia_Khuyen_Mai, Co_Khuyen_Mai, Nguon_Gia, Ghi_Chu, Ngay_Cap_Nhat). 'Gia_Phong' exists only as a computed SQL/DataFrame alias in BookingOne_AI/src/goi_y_theo_noi_dung.py:928-941 equal to effective nightly rate: CASE WHEN Co_Khuyen_Mai=1 AND Gia_Khuyen_Mai IS NOT NULL AND Gia_Khuyen_Mai > 0 THEN Gia_Khuyen_Mai ELSE Gia_Moi_Dem END.",
+      "LOAI_PHONG.Gia_Moi_Dem DOES NOT EXIST as a physical column in ql_datphongkhachsan. LOAI_PHONG stores only Gia_Tham_Khao_VND (DECIMAL(15,2), nullable static rack reference price) and Phi_Giuong_Phu (DECIMAL(12,2), extra bed fee per night). Bookable room rates live 100% in GIA_PHONG."
+    ],
+    "tables_and_columns": {
+      "GIA_PHONG": {
+        "purpose": "Authoritative per-date operational room rate calendar for bookable (mo_ban) room types.",
+        "key_columns": ["Ma_Gia", "Ma_Loai_Phong", "Ngay_Ap_Dung", "Gia_Moi_Dem", "Gia_Khuyen_Mai", "Co_Khuyen_Mai", "Nguon_Gia"],
+        "effective_rate_formula": "effective_nightly_vnd = (Co_Khuyen_Mai == 1 && Gia_Khuyen_Mai > 0 && Gia_Khuyen_Mai < Gia_Moi_Dem) ? Gia_Khuyen_Mai : Gia_Moi_Dem (note: Python _check_room_prices checks Co_Khuyen_Mai==1 and Gia_Khuyen_Mai>0; PHP calculateMultiNightRoomPrice at price-functions.php:285-315 uses effective rate per date).",
+        "live_db_stats": {
+          "total_rows": 4404,
+          "distinct_room_types": 12,
+          "distinct_hotels": 4,
+          "date_coverage": "LP #1..#6: 2026-05-20..2027-12-06 (566 days each); LP #605..#610: 2026-12-07..2027-12-06 (365 days each)",
+          "room_types_with_day_to_day_price_variance": 0,
+          "dynamic_pricing_dates_in_live_db": 0,
+          "promo_active_room_types": 5,
+          "effective_rate_min_vnd": 429030,
+          "effective_rate_median_vnd": 1775000,
+          "effective_rate_max_vnd": 4200000
+        }
+      },
+      "LOAI_PHONG": {
+        "purpose": "Room type master catalog including capacity, extra bed fee, and non-bookable reference rack rate.",
+        "price_columns": ["Gia_Tham_Khao_VND", "Cho_Phep_Giuong_Phu", "So_Giuong_Phu_Toi_Da", "Phi_Giuong_Phu", "Trang_Thai_Van_Hanh"],
+        "live_db_stats": {
+          "total_rows_all": 1263,
+          "public_rows_an_danh_muc_chinh_0": 1133,
+          "active_mo_ban_rooms": 12,
+          "reference_tham_khao_rooms": 1038,
+          "pending_cho_xac_minh_rooms": 83,
+          "rooms_with_gia_tham_khao_vnd": 62,
+          "hotels_with_gia_tham_khao_vnd": 13,
+          "gia_tham_khao_range_vnd": [650000, 10000000],
+          "active_rooms_with_extra_bed_allowed": 7,
+          "phi_giuong_phu_range_vnd": [350000, 500000]
+        }
+      },
+      "DOITAC": {
+        "purpose": "Partner contractual VAT and service-fee rates joined via KHACHSAN.Ma_Doi_Tac.",
+        "price_columns": ["Ty_Le_Thue_VAT", "Ty_Le_Phi_Dich_Vu"],
+        "live_db_stats_active_hotels_1_to_4": {
+          "Ty_Le_Thue_VAT_pct": 10.0,
+          "Ty_Le_Phi_Dich_Vu_pct": 0.0
+        }
+      },
+      "DATPHONG": {
+        "purpose": "Master booking financial summary.",
+        "price_columns": ["Tam_Tinh", "Thue_Phi", "Ma_Giam_Gia", "Ma_Khuyen_Mai", "So_Tien_Giam", "Tong_Tien", "So_Tien_Da_Thanh_Toan"],
+        "checkout_formulas": {
+          "Tam_Tinh": "room_subtotal + extra_bed_subtotal + services_subtotal",
+          "Thue_Phi": "round(room_subtotal * ((Ty_Le_Thue_VAT + Ty_Le_Phi_Dich_Vu) / 100.0))",
+          "Tong_Tien": "max(0, Tam_Tinh + Thue_Phi - So_Tien_Giam)"
+        }
+      },
+      "DATPHONG_PHONG": {
+        "purpose": "Multi-room line items per room type within a booking.",
+        "price_columns": ["Ma_Dat_Phong", "Ma_Loai_Phong", "So_Luong_Phong", "So_Nguoi_Lon", "So_Tre_Em", "Gia_Moi_Dem", "Thanh_Tien", "So_Giuong_Phu", "Phi_Giuong_Phu"]
+      },
+      "DATPHONG_GIA_PHONG": {
+        "purpose": "Immutable per-night rate snapshot per booked room type, preventing retroactive GIA_PHONG edits from altering historical invoices.",
+        "price_columns": ["Ma_Dat_Phong_Gia", "Ma_Dat_Phong", "Ma_Loai_Phong", "Ngay_Luu_Tru", "Gia_Moi_Dem", "So_Luong_Phong"],
+        "writer_locations": [
+          "booking_khach_san/includes/multiroom-booking-functions.php:1767-1792",
+          "booking_khach_san/xu-ly-dat-phong.php:518-534"
+        ]
+      },
+      "DATPHONG_DICHVU": {
+        "purpose": "Booked add-on or included service lines.",
+        "price_columns": ["Ma_Dat_Phong", "Ma_Dich_Vu", "So_Luong", "Don_Gia", "Thanh_Tien"],
+        "anti_double_charge_rule": "Services with LOAI_PHONG_DICHVU.Bao_Gom_Trong_Gia_Phong = 1 have Don_Gia = 0 and Thanh_Tien = 0."
+      },
+      "DICHVU_KHACHSAN_LOAIPHONG": {
+        "tables": ["DICHVU", "KHACHSAN_DICHVU", "LOAI_PHONG_DICHVU"],
+        "effective_service_unit_price_formula": "Bao_Gom_Trong_Gia_Phong == 1 ? 0 : COALESCE(KHACHSAN_DICHVU.Gia_Ap_Dung, DICHVU.Don_Gia)",
+        "live_internal_services_93_to_98": [
+          {"id": 93, "name": "Dua don san bay (1 chieu)", "base_vnd": 300000, "unit": "luot", "hotels": [1, 2, 3, 4]},
+          {"id": 94, "name": "Giat ui nhanh trong ngay", "base_vnd": 70000, "unit": "kg", "hotels": [1, 2, 3]},
+          {"id": 95, "name": "Nuoc uong chao mung khi nhan phong", "base_vnd": 0, "unit": "luot", "hotels": [1, 2, 3, 4]},
+          {"id": 96, "name": "Tra phong muon den 15:00", "base_vnd": 200000, "hotel_overrides": {"2": 350000, "3": 250000, "4": 400000}, "included_free_in_suites": [3, 6], "unit": "luot"},
+          {"id": 97, "name": "Bua sang Buffet tieu chuan", "base_vnd": 150000, "included_in_all_12_active_rooms": true, "effective_checkout_price": 0, "unit": "suat/ngay"},
+          {"id": 98, "name": "Goi Spa thu gian 60 phut", "base_vnd": 450000, "hotel_overrides": {"4": 500000}, "unit": "nguoi", "hotels": [2, 4]}
+        ]
+      }
+    },
+    "live_active_bookable_catalog_snapshot_2026_12_20": [
+      {"hotel_id": 1, "hotel_name": "Saigon Central Hotel", "city": "TP.HCM", "stars": 4, "room_type_id": 1, "room_name": "Phong Superior Twin", "max_adults": 2, "max_children": 1, "max_total": 3, "extra_bed": 0, "gia_moi_dem": 952381, "gia_khuyen_mai": 429030, "effective_nightly_vnd": 429030, "phong_ton": 8, "vat_pct": 10.0},
+      {"hotel_id": 1, "hotel_name": "Saigon Central Hotel", "city": "TP.HCM", "stars": 4, "room_type_id": 2, "room_name": "Phong Deluxe Double", "max_adults": 2, "max_children": 1, "max_total": 3, "extra_bed": 0, "gia_moi_dem": 1200000, "gia_khuyen_mai": 1050000, "effective_nightly_vnd": 1050000, "phong_ton": 5, "vat_pct": 10.0},
+      {"hotel_id": 1, "hotel_name": "Saigon Central Hotel", "city": "TP.HCM", "stars": 4, "room_type_id": 605, "room_name": "Standard Solo Single", "max_adults": 1, "max_children": 0, "max_total": 1, "extra_bed": 0, "gia_moi_dem": 750000, "gia_khuyen_mai": null, "effective_nightly_vnd": 750000, "phong_ton": 4, "vat_pct": 10.0},
+      {"hotel_id": 1, "hotel_name": "Saigon Central Hotel", "city": "TP.HCM", "stars": 4, "room_type_id": 606, "room_name": "Deluxe Triple City View", "max_adults": 3, "max_children": 1, "max_total": 3, "extra_bed": 1, "phi_giuong_phu": 350000, "gia_moi_dem": 1550000, "gia_khuyen_mai": null, "effective_nightly_vnd": 1550000, "phong_ton": 4, "vat_pct": 10.0},
+      {"hotel_id": 1, "hotel_name": "Saigon Central Hotel", "city": "TP.HCM", "stars": 4, "room_type_id": 607, "room_name": "Family Quad Room", "max_adults": 4, "max_children": 2, "max_total": 4, "extra_bed": 1, "phi_giuong_phu": 350000, "gia_moi_dem": 1950000, "gia_khuyen_mai": null, "effective_nightly_vnd": 1950000, "phong_ton": 4, "vat_pct": 10.0},
+      {"hotel_id": 2, "hotel_name": "Saigon Luxury Palace", "city": "TP.HCM", "stars": 5, "room_type_id": 3, "room_name": "Luxury Suite", "max_adults": 3, "max_children": 2, "max_total": 4, "extra_bed": 1, "phi_giuong_phu": 400000, "gia_moi_dem": 2500000, "gia_khuyen_mai": 2200000, "effective_nightly_vnd": 2200000, "phong_ton": 4, "vat_pct": 10.0},
+      {"hotel_id": 2, "hotel_name": "Saigon Luxury Palace", "city": "TP.HCM", "stars": 5, "room_type_id": 608, "room_name": "Executive Family Suite", "max_adults": 4, "max_children": 2, "max_total": 5, "extra_bed": 1, "phi_giuong_phu": 450000, "gia_moi_dem": 3400000, "gia_khuyen_mai": null, "effective_nightly_vnd": 3400000, "phong_ton": 3, "vat_pct": 10.0},
+      {"hotel_id": 3, "hotel_name": "Hanoi Lake View Hotel", "city": "Ha Noi", "stars": 4, "room_type_id": 4, "room_name": "Lake View Room", "max_adults": 2, "max_children": 1, "max_total": 3, "extra_bed": 0, "gia_moi_dem": 1400000, "gia_khuyen_mai": 1250000, "effective_nightly_vnd": 1250000, "phong_ton": 6, "vat_pct": 10.0},
+      {"hotel_id": 3, "hotel_name": "Hanoi Lake View Hotel", "city": "Ha Noi", "stars": 4, "room_type_id": 609, "room_name": "Family Bunk & King Room", "max_adults": 4, "max_children": 2, "max_total": 4, "extra_bed": 0, "gia_moi_dem": 2100000, "gia_khuyen_mai": null, "effective_nightly_vnd": 2100000, "phong_ton": 3, "vat_pct": 10.0},
+      {"hotel_id": 4, "hotel_name": "Danang Beach Resort", "city": "Da Nang", "stars": 5, "room_type_id": 5, "room_name": "Ocean Deluxe", "max_adults": 2, "max_children": 1, "max_total": 3, "extra_bed": 0, "gia_moi_dem": 1800000, "gia_khuyen_mai": 1600000, "effective_nightly_vnd": 1600000, "phong_ton": 6, "vat_pct": 10.0},
+      {"hotel_id": 4, "hotel_name": "Danang Beach Resort", "city": "Da Nang", "stars": 5, "room_type_id": 6, "room_name": "Beach Suite", "max_adults": 3, "max_children": 2, "max_total": 4, "extra_bed": 1, "phi_giuong_phu": 450000, "gia_moi_dem": 3200000, "gia_khuyen_mai": null, "effective_nightly_vnd": 3200000, "phong_ton": 3, "vat_pct": 10.0},
+      {"hotel_id": 4, "hotel_name": "Danang Beach Resort", "city": "Da Nang", "stars": 5, "room_type_id": 610, "room_name": "Two-Bedroom Beach Family Suite", "max_adults": 5, "max_children": 2, "max_total": 6, "extra_bed": 1, "phi_giuong_phu": 500000, "gia_moi_dem": 4200000, "gia_khuyen_mai": null, "effective_nightly_vnd": 4200000, "phong_ton": 2, "vat_pct": 10.0}
+    ]
+  },
+  "twelve_price_mechanisms_audit": [
+    {
+      "mechanism_id": 1,
+      "name": "Price range filter",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Deterministic PHP post-solver threshold filter (Search) + Branch-and-Bound upper-bound ceiling (Flask AI)",
+      "exact_files_and_lines": [
+        "booking_khach_san/includes/filter-price-box.php:1-45",
+        "booking_khach_san/tim-kiem.php:139-145,460-465",
+        "booking_khach_san/goi-y-khach-san.php:104-113",
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py:1656-1676,1780-1790,2059-2071"
+      ],
+      "db_sources": ["GIA_PHONG.Gia_Moi_Dem", "GIA_PHONG.Gia_Khuyen_Mai", "GIA_PHONG.Co_Khuyen_Mai"],
+      "behavior_and_limitations": "tim-kiem.php supports full two-sided [min_price, max_price] filtering on $eval['display_price'] (= best_plan.avg_nightly, i.e. per_night_total across all rooms in best_plan). When min_price > 0 or max_price > 0, reference hotels (display_price == 0) are excluded. By contrast, goi-y-khach-san.php and Flask /api/recommendations implement ONLY an upper-bound ceiling (budget / budget_max) with zero min_budget parameter."
+    },
+    {
+      "mechanism_id": 2,
+      "name": "Price low-to-high sort",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Deterministic comparator usort",
+      "exact_files_and_lines": [
+        "booking_khach_san/tim-kiem.php:506-528",
+        "booking_khach_san/khach-san.php:465-492",
+        "booking_khach_san/includes/search-demand-functions.php:1007-1035",
+        "booking_khach_san/goi-y-khach-san.php:415-460"
+      ],
+      "db_sources": ["GIA_PHONG.(Gia_Moi_Dem, Gia_Khuyen_Mai)"],
+      "behavior_and_limitations": "Fully implemented on tim-kiem.php and khach-san.php via sort=gia_tang (ascending) and sort=gia_giam (descending), sorting active priced hotels ahead of unpriced reference hotels ($pa > 0 first). NOT implemented on goi-y-khach-san.php, which exposes no sort dropdown and orders results exclusively by (capacity_rank_priority ASC, hybrid_score DESC)."
+    },
+    {
+      "mechanism_id": 3,
+      "name": "Budget-fit room suggestion",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Constraint-Satisfaction hard pruning (strict_budget=true) + scope-normalized stay limit",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py:1656-1676",
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py:3455-3512",
+        "booking_khach_san/goi-y-khach-san.php:104-113,988",
+        "booking_khach_san/includes/functions.php:2005-2025"
+      ],
+      "db_sources": ["GIA_PHONG.(Gia_Moi_Dem, Gia_Khuyen_Mai, Co_Khuyen_Mai)"],
+      "behavior_and_limitations": "_strict_budget_limit_total_stay(B, scope, K, N) converts budget B into a stay ceiling: B*K*N for per_room_night, B*N for per_night_total, and B for total_stay. However: (a) check is strictly pre-VAT (ignores +10% VAT at checkout), (b) goi-y-khach-san.php hardcodes per_room_night without UI scope choice, and (c) enrichSearchResultsWithFlaskAi forwards tim-kiem.php's per_night_total max_price to Flask without budget_scope='per_night_total'."
+    },
+    {
+      "mechanism_id": 4,
+      "name": "Best value-for-money within budget",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Weighted multi-criteria linear combination (Content Cosine + PriceScore + Amenity + Haversine)",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/goi_y_ket_hop.py:80-95,339-388",
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py:2948-2955"
+      ],
+      "db_sources": ["GIA_PHONG", "KHACHSAN_TIENNGHI", "LOAI_PHONG_TIENNGHI"],
+      "behavior_and_limitations": "DEFECT EXPOSED: Within budget (stay_total <= stay_budget), Hybrid calculate_price_score returns a flat constant 1.0000 regardless of whether a room costs 429,030 VND or 1,500,000 VND. Simultaneously, Content-Based feature engineering sets room price_fit = 0.85 + 0.15 * min(1.0, gia / budget_val) against user vector target 1.0 (weight 1.6), which INCREASES as room price approaches the budget ceiling! Consequently, when amenities are equal (e.g. KS #1 combos), MORE EXPENSIVE combos outrank CHEAPER combos within budget (proven live in S5 & S6)."
+    },
+    {
+      "mechanism_id": 5,
+      "name": "Cross-option price comparison",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Rule-based promotional delta & multi-plan card display",
+      "exact_files_and_lines": [
+        "booking_khach_san/includes/room-card-8215.php:210-285",
+        "booking_khach_san/chi-tiet-khach-san.php:1290-1415",
+        "booking_khach_san/goi-y-khach-san.php:1540-1635"
+      ],
+      "db_sources": ["GIA_PHONG.(Gia_Moi_Dem, Gia_Khuyen_Mai, Co_Khuyen_Mai)"],
+      "behavior_and_limitations": "Displays promotional discount badges (Gia_Moi_Dem strike-through vs Gia_Khuyen_Mai when Co_Khuyen_Mai=1 and Gia_Khuyen_Mai < Gia_Moi_Dem), over-budget delta badges (+over_budget_amount_vnd in soft budget mode), and up to 4 alternative room plans in #boDetailComboBox on Hotel Detail. Does NOT compute explicit 'Save X VND (-Y%) compared to 1-room suite' comparative callouts."
+    },
+    {
+      "mechanism_id": 6,
+      "name": "Cost-saving multi-room combo",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Branch-and-Bound / Bounded-DFS multi-room enumeration",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py:1735-1892,2027-2052,2170-2238",
+        "booking_khach_san/includes/search-demand-functions.php:821-915,1007-1035"
+      ],
+      "db_sources": ["GIA_PHONG", "PHONG_TON", "LOAI_PHONG"],
+      "behavior_and_limitations": "Capable of finding substantial savings (e.g., 4 adults at KS #1: 2x Superior Twin = 858,060 VND vs 1x Family Quad = 1,950,000 VND, saving 1,091,940 VND / -56.0%; 6 adults: 3x Superior Twin = 1,287,090 VND vs 1x Twin + 1x Quad = 2,379,030 VND, saving 1,091,940 VND / -45.9%). HOWEVER, three pruning rules regularly hide the cheapest combo: (1) Engine 2 auto mode skips K>=2 whenever K=1 succeeds (search-demand-functions.php:899); (2) Engine 2 DFS hard-stops at count($found)>=24 sorted by largest capacity first (line 829), missing 4x Superior Twin (1,716,120 VND vs 4,358,060 VND) for 8A/4R; (3) Engine 1 max_per_hotel=3 + inverse price_fit evicts 2x Superior Twin in T2_4A_2R and 3x Superior Twin in S6."
+    },
+    {
+      "mechanism_id": 7,
+      "name": "Multi-night total pricing",
+      "status": "IMPLEMENTED_VERIFIED",
+      "algorithm_class": "Exact date-range calendar join and per-night summation over [checkin, checkout)",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py:2598-2665",
+        "booking_khach_san/includes/price-functions.php:245-355",
+        "booking_khach_san/includes/multiroom-booking-functions.php:1410-1565"
+      ],
+      "db_sources": ["GIA_PHONG.(Ngay_Ap_Dung, Gia_Moi_Dem, Gia_Khuyen_Mai, Co_Khuyen_Mai)", "DATPHONG_GIA_PHONG"],
+      "behavior_and_limitations": "Both Python _check_room_prices and PHP calculateMultiNightRoomPrice iterate every stay night d in [checkin, checkout), verify an explicit GIA_PHONG row exists for d, sum effective_rate(d) into one_room_total, multiply by quantity for room_total, and persist each night into DATPHONG_GIA_PHONG at checkout. Verified 100% consistent on both flat live rates and multi-rate synthetic unit data (Scenario 10)."
+    },
+    {
+      "mechanism_id": 8,
+      "name": "Per-guest pricing",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Room-level occupancy invariant + unit-based service & extra-bed add-on multiplication",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:295-385",
+        "booking_khach_san/includes/service-functions.php:360-470",
+        "booking_khach_san/includes/multiroom-booking-functions.php:1475-1535"
+      ],
+      "db_sources": ["LOAI_PHONG.Phi_Giuong_Phu", "DICHVU.Don_Vi_Tinh", "KHACHSAN_DICHVU.Gia_Ap_Dung"],
+      "behavior_and_limitations": "Base hotel room pricing in GIA_PHONG is strictly per-room-per-night (1 guest vs 2 guests in LP #1 both pay 429,030 VND/night). Per-guest pricing applies ONLY to: (a) add-on services with Don_Vi_Tinh in ('nguoi', 'khach', 'suat/ngay') where ServiceRecommender computes suggested_stay_quantity = guests or guests * nights (e.g. #98 Spa = 450,000 * adults; #97 Breakfast = 0 due to anti-double-charge), and (b) optional extra beds (extra_beds_count * Phi_Giuong_Phu * nights). There is no per-person budget input scope."
+    },
+    {
+      "mechanism_id": 9,
+      "name": "Total trip budget advisory",
+      "status": "IMPLEMENTED_PARTIAL",
+      "algorithm_class": "Scope-parameterized stay budget check (API) + separate service_budget check",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py:1656-1676",
+        "BookingOne_AI/src/api_goi_y.py:485-535,1215-1230",
+        "BookingOne_AI/src/goi_y_dich_vu.py:520-585",
+        "booking_khach_san/goi-y-khach-san.php:104-113,520-545"
+      ],
+      "db_sources": ["GIA_PHONG", "KHACHSAN_DICHVU", "DOITAC.Ty_Le_Thue_VAT"],
+      "behavior_and_limitations": "Partial across 3 gaps: (1) Flask /api/recommendations supports budget_scope='total_stay', but goi-y-khach-san.php UI has no selector to activate total_stay; (2) room budget and service_budget are evaluated independently and NEVER combined with extra_bed_subtotal or +10% VAT into a holistic door-to-door trip budget; (3) _build_zero_match_diagnostics compares per-night min_available_price_vnd (429,030) against raw total_stay budget (1,500,000 for 4 nights = 375,000/night), emitting contradictory diagnostics (proven live in Scenario 11)."
+    },
+    {
+      "mechanism_id": 10,
+      "name": "Over-budget alternative relaxation",
+      "status": "IMPLEMENTED_VERIFIED",
+      "algorithm_class": "Two-mode relaxation: (A) Soft linear decay when strict_budget=false; (B) Counterfactual single-constraint ablation when strict_budget=true yields 0 results",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/goi_y_ket_hop.py:80-95,339-355",
+        "BookingOne_AI/src/api_goi_y.py:455-635",
+        "booking_khach_san/goi-y-khach-san.php:1295-1380"
+      ],
+      "db_sources": ["GIA_PHONG"],
+      "behavior_and_limitations": "Mode A (strict_budget=false): keeps over-budget rooms, sets over_budget=true and over_budget_amount_vnd = stay_total - stay_budget, and decays price_score linearly via max(0.0, 1.0 - 1.5 * ((stay_total - B) / B)) (hitting 0.0 at +66.7% over budget). Mode B (strict_budget=true & 0 matches): _build_zero_match_diagnostics runs fast counterfactual ablation and proposes relax_budget_min (rounded up to 50k/100k step, e.g. 300,000 -> 500,000 VND unlocking 1 option) and clear_budget (unlocking 11 options). Caveat: relax_budget_min fails to trigger when budget_scope='total_stay' and min_nightly < total_stay_budget (Scenario 11 bug)."
+    },
+    {
+      "mechanism_id": 11,
+      "name": "ML price prediction",
+      "status": "RESEARCH_ONLY",
+      "algorithm_class": "Offline Kaggle EUR benchmark (XGBoost / HistGB / RF) + Runtime VND Hard Gate CHUA_DU_DU_LIEU",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py:1-999",
+        "BookingOne_AI/src/huan_luyen_mo_hinh_gia.py:1-396",
+        "BookingOne_AI/src/api_goi_y.py:2115-2185",
+        "BookingOne_AI/outputs/vnd_price_audit/bookingone_vnd_price_quality_report.json:1-303"
+      ],
+      "db_sources": ["GIA_PHONG", "LOAI_PHONG.Gia_Tham_Khao_VND", "DATPHONG"],
+      "behavior_and_limitations": "ZERO ML models (.joblib) are loaded or invoked during runtime recommendation or pricing. Offline EUR benchmark (Kaggle 119,390 rows chronological split) achieved XGBoost Test MAE = 26.02 EUR, R2 = 0.5815. For VND, BC174 proved that training on GIA_PHONG flat calendar rows causes 368x duplicate calendar leakage (fake R2=1.0000 vs Leave-One-Hotel-Out RF R2=-0.6321). Runtime /api/price-model-status enforces training_decision='CHUA_DU_DU_LIEU' until >=25 hotels, >=80 room types, and >=300 real rate records exist."
+    },
+    {
+      "mechanism_id": 12,
+      "name": "Reference price Gia_Tham_Khao_VND vs bookable GIA_PHONG",
+      "status": "IMPLEMENTED_VERIFIED",
+      "algorithm_class": "Dual-channel schema & payload segregation",
+      "exact_files_and_lines": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py:928-965,3680-3735",
+        "booking_khach_san/includes/listing-ui-helpers.php:180-310",
+        "booking_khach_san/chi-tiet-khach-san.php:1420-1510"
+      ],
+      "db_sources": ["LOAI_PHONG.Gia_Tham_Khao_VND", "LOAI_PHONG.Trang_Thai_Van_Hanh", "GIA_PHONG"],
+      "behavior_and_limitations": "Bookable mo_ban rooms populate actual_price_vnd and estimated_total_vnd from GIA_PHONG (with reference_price_vnd=null) and route to dat-phong.php. Reference tham_khao rooms populate actual_price_vnd=null, estimated_total_vnd=null, and reference_price_vnd from LOAI_PHONG.Gia_Tham_Khao_VND (62 rooms across 13 hotels) with explicit 'Gia tham khao / Gui yeu cau tu van' UI routing to yeu-cau-dat-phong.php. Minor gap: when bookable_only=false and strict_budget=true, reference rooms with reference_price_vnd > budget are NOT filtered out and return over_budget=false (Scenario 12)."
+    }
+  ],
+  "eleven_price_architecture_questions": {
+    "Q1_nightly_vs_full_stay_representation": {
+      "answer": "Dual representation Internally, single-night UI framing Externally. Internally, both Python (_check_room_prices -> one_room_total, stay_total_vnd) and PHP (calculateMultiNightRoomPrice -> one_room_total, room_total) compute full-stay totals across all nights N, alongside per-night averages (avg_nightly = total / N). On UI cards: tim-kiem.php displays best_plan.avg_nightly per night (with Tong_Tien_Thap_Nhat full-stay total subtitle for multi-night searches); goi-y-khach-san.php displays both actual_price_vnd (average per-room-night) and estimated_total_vnd (full stay across all rooms and nights); dat-phong.php displays full-stay room_subtotal + Thue_Phi + Tong_Tien."
+    },
+    "Q2_single_room_vs_multi_room_price_semantics": {
+      "answer": "Divergent across API fields and pages: In Flask /api/recommendations, actual_price_vnd is ALWAYS average price PER ROOM PER NIGHT (stay_total_vnd / (rooms_count * nights)), whereas estimated_total_vnd (tong_gia_luu_tru) is TOTAL ACROSS ALL ROOMS AND ALL NIGHTS. In PHP Search (tim-kiem.php / evaluateHotelForDemand), display_price is best_plan.avg_nightly = SUM_over_rooms(one_room_total * qty) / nights (i.e., ALL rooms combined per night, per_night_total). At Checkout (dat-phong.php), room_subtotal is ALL rooms combined across ALL nights."
+    },
+    "Q3_day_by_day_variation_in_live_GIA_PHONG": {
+      "answer": "Code supports day-by-day variation 100%, but live ql_datphongkhachsan GIA_PHONG currently has ZERO day-to-day rate variance across all 12 active room types (4,404 rows; MIN(effective_rate) == MAX(effective_rate) for every single Ma_Loai_Phong). Multi-night totals in live DB currently equal effective_rate * nights * rooms, while code-level dynamic rate summation and missing-date rejection were verified directly against _check_room_prices and calculateMultiNightRoomPrice in Scenario 10."
+    },
+    "Q4_are_addon_services_included_in_recommended_price": {
+      "answer": "NO for paid add-on services; YES ($0 anti-double-charge) for room-included services. Room recommendation prices (actual_price_vnd, estimated_total_vnd, display_price) include ONLY room rates from GIA_PHONG (where services flagged LOAI_PHONG_DICHVU.Bao_Gom_Trong_Gia_Phong=1, such as #97 Breakfast Buffet across all 12 active rooms and #96 Late Checkout on Suites #3 & #6, are already bundled at 0 VND extra). Paid optional services (#93 Airport Transfer, #94 Laundry, #96 Late Checkout on non-suites, #98 Spa) are scored separately by ServiceRecommender against service_budget and added to Tam_Tinh only if manually checked by the user on dat-phong.php (0 pre-checked)."
+    },
+    "Q5_where_are_vat_and_service_fees_calculated": {
+      "answer": "ONLY at Checkout (dat-phong.php client preview JS line 1618, includes/multiroom-booking-functions.php:1554-1559, and xu-ly-dat-phong.php:222,269) using DOITAC.Ty_Le_Thue_VAT (10.00% on active hotels #1..#4) + DOITAC.Ty_Le_Phi_Dich_Vu (0.00%). VAT/service fees are NEVER included in GIA_PHONG, NEVER shown or filtered in tim-kiem.php or goi-y-khach-san.php, and applied at Checkout ONLY to room_subtotal (excluding extra_bed_subtotal and services_subtotal)."
+    },
+    "Q6_exact_mathematical_price_score_formula_in_ranking": {
+      "hybrid_price_score_formula": {
+        "file_and_lines": "BookingOne_AI/src/goi_y_ket_hop.py:80-95, 339-388",
+        "budget_normalization": "B_stay = B * K * N (if budget_scope=='per_room_night'), B * N (if 'per_night_total'), B (if 'total_stay'). If B is null or <=0, price_score = 0.5 (neutral).",
+        "piecewise_equation_latex": "S_{\\text{price}}(P, B_{\\text{stay}}) = \\begin{cases} 1.0, & P \\le B_{\\text{stay}} \\\\ \\max\\!\\left(0.0,\\; 1.0 - 1.5 \\cdot \\frac{P - B_{\\text{stay}}}{B_{\\text{stay}}}\\right), & P > B_{\\text{stay}} \\end{cases}",
+        "hybrid_linear_weights": {
+          "with_destination_coordinates_and_budget": {"content_score": 0.40, "price_score": 0.25, "distance_score": 0.20, "amenity_score": 0.15},
+          "without_destination_coordinates_with_budget_renormalized": {"content_score": 0.50, "price_score": 0.3125, "amenity_score": 0.1875},
+          "reference_unpriced_room_without_coordinates": {"content_score": 0.7273, "amenity_score": 0.2727}
+        }
+      },
+      "content_based_price_fit_feature_formula": {
+        "file_and_lines": "BookingOne_AI/src/goi_y_theo_noi_dung.py:2945-2960",
+        "feature_weight": 1.6,
+        "user_vector_target": "1.0 * 1.6 = 1.6",
+        "piecewise_equation_latex": "f_{\\text{price}}(g, B) = \\begin{cases} 0.85 + 0.15 \\cdot \\min\\!\\left(1.0,\\; \\frac{g}{B}\\right), & g \\le B \\\\ \\max\\!\\left(0.05,\\; 1.0 - 1.35 \\cdot \\frac{g - B}{B}\\right), & g > B \\end{cases}",
+        "forensic_consequence": "Because g <= B maps g=0 -> 0.85 and g=B -> 1.00 (closer to user target 1.0), Cosine similarity rewards higher-priced rooms up to B! Furthermore, goi_y_theo_noi_dung.py compares per-room-night g against raw B without applying budget_scope."
+      }
+    },
+    "Q7_budget_change_reactivity": {
+      "answer": "100% reactive per HTTP request (stateless deterministic recomputation). Changing max_price on tim-kiem.php or budget on goi-y-khach-san.php immediately alters the candidate set on form submit; in soft mode (strict_budget=false) or across multi-room diversity boundaries, changing budget also shifts content_score (via price_fit) and hybrid_score."
+    },
+    "Q8_learned_user_price_preference": {
+      "answer": false,
+      "proof": "ZERO historical or behavioral price preference learning exists. Neither Flask (/api/recommendations) nor PHP (evaluateHotelForDemand) reads user past bookings (DATPHONG), viewed hotels (KHACHSAN_DA_XEM), favorites (YEUTHICH_KHACHSAN), or session price clicks. Two users with opposite luxury vs budget histories receive 100.00% identical price scores and rankings."
+    },
+    "Q9_value_optimization_vs_pure_filter": {
+      "answer": "Pure hard filter + flat plateau within budget (NOT genuine value-for-money optimization). On tim-kiem.php (sort=de_xuat), price is only a tie-breaker after capacity state, inventory, bed_match_ratio, and total_rooms (though before capacity waste at search-demand-functions.php:1028). On goi-y-khach-san.php, strict_budget=true acts as a hard ceiling, and within that ceiling price_score is flat 1.0 while content_score slightly favors higher prices closer to budget."
+    },
+    "Q10_coupon_and_campaign_awareness_in_recommendations": {
+      "answer": "Promotional room rates in GIA_PHONG (Co_Khuyen_Mai=1, Gia_Khuyen_Mai) ARE used everywhere (Search, Detail, AI, Checkout). Order-level coupon codes in MA_GIAM_GIA (WELCOME10, SUMMER200K, VIP15) and KHUYENMAI are applied ONLY at Checkout (dat-phong.php / xu-ly-dat-phong.php) and are NOT factored into AI budget filtering."
+    },
+    "Q11_currency_and_rounding_invariants": {
+      "answer": "All runtime commercial prices, budgets, taxes, and subtotals are in integer-valued VND (stored as DECIMAL(12,2) or DECIMAL(15,2) with .00 fractional part). Checkout tax rounding uses PHP round() to nearest integer VND (e.g. 10% of 429,030 = 42,903 VND -> total 471,933 VND)."
+    }
+  },
+  "twelve_live_price_and_budget_scenarios": [
+    {
+      "scenario_id": "S01",
+      "scenario_name": "1 guest low budget (500,000 VND/night)",
+      "query_params": {"adults": 1, "children": 0, "rooms": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "budget": 500000, "bookable_only": true},
+      "live_flask_strict_result": {
+        "count": 1,
+        "top_1": {"hotel_id": 1, "room_type_id": 1, "name": "Saigon Central Hotel - Phong Superior Twin", "actual_price_vnd": 429030, "estimated_total_vnd": 429030, "hybrid_score": 0.8581, "price_score": 1.0, "over_budget": false}
+      },
+      "live_flask_soft_result": {
+        "count": 10,
+        "rank_1": {"room_type_id": 1, "price_vnd": 429030, "price_score": 1.0, "hybrid_score": 0.8628, "over_budget": false},
+        "rank_2": {"room_type_id": 605, "name": "Standard Solo Single", "price_vnd": 750000, "over_budget": true, "over_budget_amount_vnd": 250000, "price_score": 0.25, "hybrid_score": 0.5895},
+        "rank_3": {"room_type_id": 5, "price_vnd": 1600000, "over_budget": true, "over_budget_amount_vnd": 1100000, "price_score": 0.0, "hybrid_score": 0.4227}
+      },
+      "checkout_post_vat_payable_vnd": 471933,
+      "verdict": "PASS (note: LP #1 at 429,030 pre-VAT becomes 471,933 post-VAT, still <= 500,000; Standard Solo Single at 750,000 is properly excluded in strict mode and decayed to price_score=0.25 in soft mode)."
+    },
+    {
+      "scenario_id": "S02",
+      "scenario_name": "2 guests medium budget (1,500,000 VND/night)",
+      "query_params": {"adults": 2, "children": 0, "rooms": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "budget": 1500000, "bookable_only": true},
+      "live_flask_strict_result": {
+        "count": 3,
+        "items": [
+          {"rank": 1, "hotel_id": 1, "room_type_id": 1, "name": "Phong Superior Twin", "price_vnd": 429030, "hybrid_score": 0.8647, "content_score": 0.9989, "price_score": 1.0},
+          {"rank": 2, "hotel_id": 1, "room_type_id": 2, "name": "Phong Deluxe Double", "price_vnd": 1050000, "hybrid_score": 0.8631, "content_score": 0.9957, "price_score": 1.0},
+          {"rank": 3, "hotel_id": 3, "room_type_id": 4, "name": "Lake View Room", "price_vnd": 1250000, "hybrid_score": 0.8624, "content_score": 0.9944, "price_score": 1.0}
+        ]
+      },
+      "verdict": "PASS_WITH_VAT_BOUNDARY_NOTE (all 3 rooms <= 1.5M pre-VAT and <= 1.375M post-VAT; however a 1.45M room would pass AI strict_budget=1.5M and cost 1.595M with 10% VAT at Checkout)."
+    },
+    {
+      "scenario_id": "S03",
+      "scenario_name": "Family (2A + 2C) with capped budget (2,000,000 VND: per_room_night vs total_stay)",
+      "query_params": {"adults": 2, "children": 2, "rooms_mode": "auto", "checkin": "2026-12-20", "checkout": "2026-12-21", "budget": 2000000, "bookable_only": true},
+      "live_flask_per_room_night_default": {
+        "count": 8,
+        "rank_1": {"hotel_id": 4, "combo": "2 x Ocean Deluxe", "actual_price_vnd": 1600000, "estimated_total_vnd": 3200000, "hybrid_score": 0.8683},
+        "rank_2": {"hotel_id": 1, "combo": "1 x Family Quad Room", "actual_price_vnd": 1950000, "estimated_total_vnd": 1950000, "hybrid_score": 0.8646},
+        "rank_3": {"hotel_id": 4, "combo": "3 x Ocean Deluxe", "actual_price_vnd": 1600000, "estimated_total_vnd": 4800000, "hybrid_score": 0.8577}
+      },
+      "live_flask_total_stay_scope": {
+        "count": 3,
+        "items": [
+          {"rank": 1, "hotel_id": 1, "combo": "1 x Family Quad Room", "estimated_total_vnd": 1950000, "hybrid_score": 0.8668},
+          {"rank": 2, "hotel_id": 1, "combo": "1 x Phong Superior Twin + 1 x Phong Deluxe Double", "estimated_total_vnd": 1479030, "hybrid_score": 0.8479},
+          {"rank": 3, "hotel_id": 1, "combo": "2 x Phong Superior Twin", "estimated_total_vnd": 858060, "hybrid_score": 0.8476}
+        ]
+      },
+      "verdict": "PARTIAL (Exposes budget_scope UI gap: on goi-y-khach-san.php where budget_scope is hardcoded to per_room_night, a family entering 2,000,000 VND is recommended '3 x Ocean Deluxe' costing 4,800,000 VND/night! Also under total_stay=2M, Family Quad at 1,950,000 VND passes pre-VAT check but costs 2,145,000 VND post-VAT at Checkout)."
+    },
+    {
+      "scenario_id": "S04",
+      "scenario_name": "4 guests / 1 room (budget 2,500,000 VND)",
+      "query_params": {"adults": 4, "children": 0, "rooms": 1, "rooms_mode": "exact", "checkin": "2026-12-20", "checkout": "2026-12-21", "budget": 2500000, "bookable_only": true},
+      "live_result": {
+        "count": 2,
+        "items": [
+          {"rank": 1, "hotel_id": 1, "room_type_id": 607, "name": "Family Quad Room", "estimated_total_vnd": 1950000, "hybrid_score": 0.8693},
+          {"rank": 2, "hotel_id": 3, "room_type_id": 609, "name": "Family Bunk & King Room", "estimated_total_vnd": 2100000, "hybrid_score": 0.8693}
+        ],
+        "correctly_excluded_over_budget": ["KS#2 LP#608 Executive Family Suite (3,400,000)", "KS#4 LP#610 Two-Bedroom Beach Family Suite (4,200,000)"]
+      },
+      "verdict": "PASS (100% parity between Engine 1 Flask AI and Engine 2 PHP Search)."
+    },
+    {
+      "scenario_id": "S05",
+      "scenario_name": "4 guests / 2 rooms vs auto under 1,500,000 VND total nightly budget",
+      "query_params": {"adults": 4, "children": 0, "checkin": "2026-12-20", "checkout": "2026-12-21", "budget": 1500000, "budget_scope": "per_night_total", "bookable_only": true},
+      "live_flask_2rooms_exact": [
+        {"rank": 1, "hotel_id": 1, "combo": "1 x Phong Superior Twin + 1 x Phong Deluxe Double", "estimated_total_vnd": 1479030, "hybrid_score": 0.8648, "content_score": 0.9991},
+        {"rank": 2, "hotel_id": 1, "combo": "2 x Phong Superior Twin", "estimated_total_vnd": 858060, "hybrid_score": 0.8647, "content_score": 0.9990}
+      ],
+      "live_php_search_engine2_comparison": {
+        "manual_2_rooms_max_price_1500k": "PASS - Returns KS #1 with best_plan = '2 x Phong Superior Twin' (858,060 VND).",
+        "auto_rooms_max_price_1500k": "FAIL - Returns 0 active hotels! evaluateHotelForDemand stops at K=1 ('1 x Family Quad Room' = 1,950,000 VND) and tim-kiem.php:463 drops KS #1 because 1,950,000 > 1,500,000."
+      },
+      "verdict": "PARTIAL (Exposes both Engine 2's auto-mode K=1 early-stop blind spot AND Engine 1's inverse value-for-money ranking where 1,479,030 VND outranks 858,060 VND)."
+    },
+    {
+      "scenario_id": "S06",
+      "scenario_name": "6 guests / multi-room combo (per_room_night=1.5M vs total_stay=2.5M)",
+      "query_params": {"adults": 6, "children": 0, "rooms_mode": "auto", "checkin": "2026-12-20", "checkout": "2026-12-21", "bookable_only": true},
+      "live_flask_per_room_night_1500k": [
+        {"rank": 1, "hotel_id": 1, "combo": "1 x Phong Superior Twin + 1 x Family Quad Room (2R)", "estimated_total_vnd": 2379030, "hybrid_score": 0.8690},
+        {"rank": 2, "hotel_id": 3, "combo": "3 x Lake View Room (3R)", "estimated_total_vnd": 3750000, "hybrid_score": 0.8631},
+        {"rank": 3, "hotel_id": 1, "combo": "2 x Phong Superior Twin + 1 x Phong Deluxe Double (3R)", "estimated_total_vnd": 1908060, "hybrid_score": 0.8630},
+        {"rank": 4, "hotel_id": 1, "combo": "3 x Phong Deluxe Double (3R)", "estimated_total_vnd": 3150000, "hybrid_score": 0.8630}
+      ],
+      "live_flask_total_stay_2500k": [
+        {"rank": 1, "hotel_id": 1, "combo": "1 x Phong Superior Twin + 1 x Family Quad Room (2R)", "estimated_total_vnd": 2379030, "hybrid_score": 0.8689},
+        {"rank": 2, "hotel_id": 1, "combo": "2 x Phong Superior Twin + 1 x Phong Deluxe Double (3R)", "estimated_total_vnd": 1908060, "hybrid_score": 0.8619},
+        {"rank": 3, "hotel_id": 1, "combo": "3 x Phong Superior Twin (3R)", "estimated_total_vnd": 1287090, "hybrid_score": 0.8616}
+      ],
+      "verdict": "PARTIAL (In default per_room_night=1.5M mode, max_per_hotel=3 + inverse price_fit EVICTS the cheapest 6-guest combo in the entire system — '3 x Phong Superior Twin' at 1,287,090 VND — in favor of '3 x Phong Deluxe Double' at 3,150,000 VND! Only when total_stay=2.5M prunes 3,150,000 does 1,287,090 reappear, still ranked #3 behind 2,379,030 and 1,908,060)."
+    },
+    {
+      "scenario_id": "S07",
+      "scenario_name": "1 night vs 3 nights (2026-12-20..2026-12-23, budget 1,500,000 VND)",
+      "query_params": {"adults": 2, "children": 0, "rooms": 1, "checkin": "2026-12-20", "checkout": "2026-12-23", "nights": 3, "budget": 1500000, "bookable_only": true},
+      "live_flask_per_room_night_1500k": {
+        "count": 3,
+        "items": [
+          {"room_type_id": 1, "actual_price_vnd": 429030, "estimated_total_vnd": 1287090},
+          {"room_type_id": 2, "actual_price_vnd": 1050000, "estimated_total_vnd": 3150000},
+          {"room_type_id": 4, "actual_price_vnd": 1250000, "estimated_total_vnd": 3750000}
+        ]
+      },
+      "live_flask_total_stay_1500k": {
+        "count": 1,
+        "items": [
+          {"room_type_id": 1, "actual_price_vnd": 429030, "estimated_total_vnd": 1287090}
+        ]
+      },
+      "verdict": "PASS_API_PARTIAL_UI (3-night multiplication 3 * 429,030 = 1,287,090 VND is 100% exact; API total_stay=1.5M properly prunes LP #2 [3.15M] and LP #4 [3.75M], whereas UI goi-y-khach-san.php only sends per_room_night)."
+    },
+    {
+      "scenario_id": "S08",
+      "scenario_name": "Booking with add-on services & included-service anti-double-charge",
+      "query_params": {"hotel_id": 1, "room_type_id": 2, "adults": 2, "nights": 2, "trip_type": "cong_tac", "service_budget": 250000, "service_needs": ["dua don", "tra phong muon"]},
+      "live_service_recommender_result": {
+        "included_services": [
+          {"service_id": 97, "name": "Bua sang Buffet tieu chuan", "included_in_room_rate": true, "effective_unit_price_vnd": 0, "checkout_line_total_vnd": 0, "anti_double_charge_applied": true}
+        ],
+        "ranked_services": [
+          {"rank": 1, "service_id": 96, "name": "Tra phong muon den 15:00", "price_vnd": 200000, "over_service_budget": false, "score": 0.9475, "turnover_rooms_available": 5},
+          {"rank": 2, "service_id": 93, "name": "Dua don san bay (1 chieu)", "price_vnd": 300000, "over_service_budget": true, "price_score": 0.75, "score": 0.8725},
+          {"rank": 3, "service_id": 94, "name": "Giat ui nhanh trong ngay", "price_vnd": 70000, "over_service_budget": false, "score": 0.7555},
+          {"rank": 4, "service_id": 95, "name": "Nuoc uong chao mung", "price_vnd": 0, "is_free": true, "score": 0.7155}
+        ],
+        "auto_checked_into_checkout_cart": 0
+      },
+      "verdict": "PASS (Anti-double-charge sets #97 Breakfast to 0 VND; #96 Late Checkout checks live turnover stock=5; over-budget #93 is flagged over_service_budget=true with decayed price_score=0.75; zero paid services are pre-checked on dat-phong.php)."
+    },
+    {
+      "scenario_id": "S09",
+      "scenario_name": "Zero rooms meeting budget (300,000 VND/night strict counterfactual relaxation)",
+      "query_params": {"adults": 2, "children": 0, "rooms_mode": "auto", "checkin": "2026-12-20", "checkout": "2026-12-21", "budget": 300000, "strict_budget": true, "bookable_only": true},
+      "live_zero_match_diagnostics": {
+        "count": 0,
+        "failed_constraints": [
+          {"filter": "budget", "eliminated_count": 11, "requested_value": 300000, "min_available_price_vnd": 429030, "explanation": "Co 11 lua chon phu hop cac tieu chi khac nhung cao hon muc ngan sach 300.000 d/dem (gia thap nhat hien co: 429.030 d/dem)."}
+        ],
+        "relaxation_options": [
+          {"id": "relax_budget_min", "label": "Noi ngan sach len 500.000 d/dem (1 lua chon)", "adjust_params": {"budget": 500000, "strict_budget": true}, "preview_match_count": 1},
+          {"id": "clear_budget", "label": "Bo gioi han ngan sach (11 lua chon)", "adjust_params": {"budget": null, "strict_budget": false}, "preview_match_count": 11},
+          {"id": "include_reference_consultation", "label": "Xem 616 hang phong gui yeu cau tu van", "preview_match_count": 616}
+        ]
+      },
+      "verdict": "PASS (Accurate counterfactual diagnosis and non-silent separation of reference rooms)."
+    },
+    {
+      "scenario_id": "S10",
+      "scenario_name": "Rate variation across dates & missing-date rejection (live DB audit + read-only dynamic rate test)",
+      "live_db_audit": "Across all 4,404 rows in GIA_PHONG (12 active room types), 0 room types have day-to-day price variation (e.g. LP #2 is flat 1,050,000 VND on every date from 2026-05-20 to 2027-12-06; LP #605..#610 start on 2026-12-07).",
+      "code_and_readonly_verification": {
+        "python_dynamic_4night_test_in_memory": "Tested ContentBasedRoomRecommender._check_room_prices on 4 varying nights [1,050,000 + 1,350,000 + 1,350,000 + 1,050,000] for 2 rooms -> ok=True, avg_nightly_per_room=1,200,000.0 VND, stay_total_2_rooms=9,600,000.0 VND (exact sum, zero flat-rate shortcut).",
+        "python_missing_date_test": "Querying 2026-12-17 (unseeded date) -> ok=False, 'Thieu bang gia GIA_PHONG cho dem 2026-12-17'.",
+        "php_missing_date_live_readonly_db_test": "Called calculateMultiNightRoomPrice($roPdo, LP #606, '2026-12-05', '2026-12-08', 1) against live DB (where LP #606 starts 2026-12-07) -> ok=false, reason='missing_price_dates', missing_dates=['2026-12-05','2026-12-06'], blocking unpriced nights cleanly."
+      },
+      "verdict": "PASS (Multi-date dynamic rate summation and missing-date guards are 100% sound in both Python and PHP; flat live calendar is transparently documented)."
+    },
+    {
+      "scenario_id": "S11",
+      "scenario_name": "Total stay price exceeds trip budget even though 1-night price is low (4 nights, 1,500,000 VND trip budget vs 429,030 VND/night room)",
+      "query_params": {"adults": 2, "children": 0, "rooms_mode": "auto", "checkin": "2026-12-20", "checkout": "2026-12-24", "nights": 4, "budget": 1500000, "bookable_only": true},
+      "live_comparison": {
+        "when_budget_scope_per_room_night_UI_default": "Returns 3 rooms: LP #1 (429,030/night -> 1,716,120 total), LP #2 (1,050,000/night -> 4,200,000 total), LP #4 (1,250,000/night -> 5,000,000 total) — ALL exceed a 1,500,000 total trip budget!",
+        "when_budget_scope_total_stay_API": "Correctly filters out LP #1 (1,716,120 > 1,500,000) returning 0 items, BUT _build_zero_match_diagnostics (api_goi_y.py:485-535) emits buggy explanation: 'cao hon muc ngan sach 1.500.000 d/dem (gia thap nhat hien co: 429.030 d/dem)' and FAILS to generate relax_budget_min (because 429,030 < 1,500,000)!"
+      },
+      "verdict": "PARTIAL / BUG_IDENTIFIED (Solver pruning honors total_stay=1,500,000, but UI lacks total_stay selector and api_goi_y.py zero-match diagnostics compares nightly min price against full-stay budget)."
+    },
+    {
+      "scenario_id": "S12",
+      "scenario_name": "Repeated price-filter adjustments on Search vs AI page + Reference price Gia_Tham_Khao_VND check",
+      "live_step_sequence": {
+        "search_tim_kiem_php_TP_HCM_2A_1R": {
+          "max_2500k": ["KS #1 Saigon Central Hotel (display_price=429,030)", "KS #2 Saigon Luxury Palace (display_price=2,200,000)"],
+          "max_1500k": ["KS #1 Saigon Central Hotel (display_price=429,030)"],
+          "max_400k": []
+        },
+        "ai_goi_y_khach_san_php_TP_HCM_2A_1R": {
+          "budget_2500k": ["KS#1 LP#1 (429,030)", "KS#1 LP#2 (1,050,000)", "KS#1 LP#606 (1,550,000)", "KS#1 LP#607 (1,950,000)", "KS#2 LP#3 (2,200,000)"],
+          "budget_1500k": ["KS#1 LP#1 (429,030)", "KS#1 LP#2 (1,050,000)"],
+          "budget_400k": "0 matches -> renders counterfactual relaxation box ('Noi ngan sach len 500.000 d/dem')"
+        },
+        "reference_price_binh_duong_bookable_false_budget_2000k": "Returns The Mira Hotel Binh Duong (#387) Executive Suite (#737, reference_price_vnd=2,646,000) and Business Suite (#736, reference_price_vnd=2,042,500) with over_budget=false and price_score=null because Gia_Tham_Khao_VND bypasses strict_budget."
+      },
+      "verdict": "PARTIAL (Stateless deterministic reactivity verified on both pages; Search lacks counterfactual budget relaxation pill on 0 results; reference Gia_Tham_Khao_VND bypasses strict_budget when bookable_only=false)."
+    }
+  ],
+  "three_way_price_parity_and_vat_audit": {
+    "summary": "100.00% exact VND parity on pre-VAT room_subtotal across AI Recommendation, Hotel Detail, and Checkout across all 5 test cases (0 VND drift). Discrepancy exists strictly at the Checkout tax boundary (+10% VAT added on room_subtotal only).",
+    "parity_matrix": [
+      {
+        "case_id": "P1",
+        "description": "1 room, 1 night — KS #1 LP #1 Phong Superior Twin (2A, 2026-12-20..21)",
+        "ai_estimated_total_vnd": 429030,
+        "detail_room_total_vnd": 429030,
+        "checkout_room_subtotal_vnd": 429030,
+        "pre_vat_3way_drift_vnd": 0,
+        "checkout_extra_bed_vnd": 0,
+        "checkout_services_vnd": 0,
+        "checkout_vat_10pct_on_room_only_vnd": 42903,
+        "checkout_payable_tong_tien_vnd": 471933,
+        "post_vat_vs_ai_delta_vnd": 42903,
+        "post_vat_vs_ai_delta_pct": 10.0
+      },
+      {
+        "case_id": "P2",
+        "description": "1 room, 3 nights — KS #1 LP #2 Phong Deluxe Double (2A, 2026-12-20..23)",
+        "ai_estimated_total_vnd": 3150000,
+        "detail_room_total_vnd": 3150000,
+        "checkout_room_subtotal_vnd": 3150000,
+        "pre_vat_3way_drift_vnd": 0,
+        "checkout_extra_bed_vnd": 0,
+        "checkout_services_vnd": 0,
+        "checkout_vat_10pct_on_room_only_vnd": 315000,
+        "checkout_payable_tong_tien_vnd": 3465000,
+        "post_vat_vs_ai_delta_vnd": 315000,
+        "post_vat_vs_ai_delta_pct": 10.0
+      },
+      {
+        "case_id": "P3",
+        "description": "2 homogeneous rooms, 1 night — KS #1 2x LP #1 Phong Superior Twin (4A, 2026-12-20..21)",
+        "ai_estimated_total_vnd": 858060,
+        "detail_room_total_vnd": 858060,
+        "checkout_room_subtotal_vnd": 858060,
+        "pre_vat_3way_drift_vnd": 0,
+        "checkout_extra_bed_vnd": 0,
+        "checkout_services_vnd": 0,
+        "checkout_vat_10pct_on_room_only_vnd": 85806,
+        "checkout_payable_tong_tien_vnd": 943866,
+        "post_vat_vs_ai_delta_vnd": 85806,
+        "post_vat_vs_ai_delta_pct": 10.0
+      },
+      {
+        "case_id": "P4",
+        "description": "2 heterogeneous rooms, 2 nights — KS #1 1x LP #1 + 1x LP #2 (4A, 2026-12-20..22)",
+        "ai_estimated_total_vnd": 2958060,
+        "detail_room_total_vnd": 2958060,
+        "checkout_room_subtotal_vnd": 2958060,
+        "pre_vat_3way_drift_vnd": 0,
+        "checkout_extra_bed_vnd": 0,
+        "checkout_services_vnd": 0,
+        "checkout_vat_10pct_on_room_only_vnd": 295806,
+        "checkout_payable_tong_tien_vnd": 3253866,
+        "post_vat_vs_ai_delta_vnd": 295806,
+        "post_vat_vs_ai_delta_pct": 10.0
+      },
+      {
+        "case_id": "P5",
+        "description": "1 room, 2 nights + 1 extra bed + #93 Airport Transfer (300k) + #96 Late Checkout (200k) + #97 Included Breakfast (0) — KS #1 LP #606 Deluxe Triple",
+        "ai_estimated_total_vnd": 3100000,
+        "detail_room_total_vnd": 3100000,
+        "checkout_room_subtotal_vnd": 3100000,
+        "pre_vat_3way_drift_vnd": 0,
+        "checkout_extra_bed_vnd": 700000,
+        "checkout_services_vnd": 500000,
+        "checkout_tam_tinh_vnd": 4300000,
+        "checkout_vat_10pct_on_room_only_vnd": 310000,
+        "checkout_payable_tong_tien_vnd": 4610000,
+        "tax_base_note": "VAT 10% (310,000 VND) is computed solely on room_subtotal (3,100,000 VND) at multiroom-booking-functions.php:1555; extra_bed (700,000) and paid services (500,000) carry 0% tax in both JS preview (dat-phong.php:1618) and server POST (xu-ly-dat-phong.php:269)."
+      }
+    ]
+  },
+  "ml_vnd_chua_du_du_lieu_and_descriptive_stats_proof": {
+    "live_endpoint_checked": "GET http://127.0.0.1:5000/api/price-model-status",
+    "training_decision": "CHUA_DU_DU_LIEU",
+    "is_ml_prediction": false,
+    "runtime_joblib_loaded_in_api_goi_y": false,
+    "three_tier_vnd_data_audit": {
+      "tier_1_static_reference_rack_rates": {
+        "source": "LOAI_PHONG.Gia_Tham_Khao_VND",
+        "live_count_room_types": 62,
+        "live_count_hotels": 13,
+        "range_vnd": [650000, 10000000],
+        "why_unsuitable_for_ml": "Static single-point rack rates across only 13 hotels with no seasonality or booking realization."
+      },
+      "tier_2_operational_calendar_rates": {
+        "source": "GIA_PHONG (active hotels #1..#4)",
+        "live_count_room_types": 12,
+        "live_count_hotels": 4,
+        "live_calendar_rows": 4404,
+        "dynamic_variation_dates": 0,
+        "frozen_bc164_report_snapshot_note": "bookingone_vnd_price_quality_report.json reflects the pre-BC176 snapshot (6 room types / 2,202 calendar rows), whereas live DB after BC176 room expansion has 12 active room types / 4,404 flat calendar rows — still far below the mandatory >=25 hotels, >=80 room types, >=300 independent rate records threshold."
+      },
+      "tier_3_commercial_verified_paid_bookings": {
+        "source": "DATPHONG (real commercial external paid orders)",
+        "live_verified_commercial_count": 0
+      }
+    },
+    "descriptive_statistics_non_ml_proof": {
+      "code_references": [
+        "BookingOne_AI/src/api_goi_y.py:2115-2185",
+        "booking_khach_san/goi-y-khach-san.php:1185-1240"
+      ],
+      "live_descriptive_values_vnd": {
+        "min_vnd": 429030,
+        "median_vnd": 1600000,
+        "max_vnd": 4200000,
+        "method_label": "descriptive_median_iqr_not_ml",
+        "is_ml_prediction_flag": false
+      },
+      "proof_summary": "All reference price summaries explicitly set is_ml_prediction=false and label the numbers as descriptive catalog statistics (min/median/IQR/max) while displaying the CHUA_DU_DU_LIEU scientific gate rather than fabricating ML predictions."
+    }
+  }
+}

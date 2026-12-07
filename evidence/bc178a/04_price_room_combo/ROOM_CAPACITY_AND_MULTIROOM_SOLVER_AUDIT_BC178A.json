@@ -1,0 +1,337 @@
+{
+  "audit_metadata": {
+    "batch_code": "BC178A",
+    "sections": ["XII", "XIII (Part A: 4-State Capacity & Multi-Room Combinatorial Solvers)"],
+    "deliverable_id": "ROOM_CAPACITY_AND_MULTIROOM_SOLVER_AUDIT_BC178A",
+    "agent_id": "bc178a-a4-price-room",
+    "agent_role": "Agent 04: Price, Room & Multi-Room Recommendation Auditor",
+    "generated_at_iso": "2026-12-08T00:51:00+07:00",
+    "read_only_compliance": {
+      "db_user_verified": "bookingone_ai_ro",
+      "session_mode": "SET SESSION TRANSACTION READ ONLY",
+      "db_writes_executed": 0,
+      "product_code_edits": 0,
+      "pii_or_secrets_exposed": 0
+    }
+  },
+  "bc178_four_state_capacity_model": {
+    "code_implementations": {
+      "php_authoritative": {
+        "file": "booking_khach_san/includes/capacity-fit-functions.php",
+        "constants_lines": "16-26 (BO_CAP_VERIFIED_FIT, BO_CAP_CONDITIONAL_FIT, BO_CAP_UNKNOWN_CAPACITY, BO_CAP_NOT_FIT)",
+        "room_profile_extractor": "boExtractRoomCapacityProfile() (lines 70-156)",
+        "single_room_classifier": "boClassifyRoomCapacityFit() (lines 262-395)",
+        "multi_room_combo_classifier": "boClassifyComboCapacityFit() (lines 468-660)",
+        "ui_badge_metadata": "boCapStateMeta() (lines 159-260)"
+      },
+      "python_mirror": {
+        "file": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+        "constants_lines": "50-65",
+        "room_profile_extractor": "extract_room_capacity_profile() / compute_room_capacity() (lines 135-265)",
+        "single_room_classifier": "classify_room_capacity_fit() (lines 268-395)",
+        "multi_room_combo_classifier": "classify_combo_capacity_fit() (lines 398-615)",
+        "branch_and_bound_strict_allocator": "assign_guests_to_combo() (lines 1197-1306)"
+      }
+    },
+    "room_capacity_profile_variables": {
+      "raw_db_columns": {
+        "A_max": "LOAI_PHONG.Suc_Chua_Nguoi_Lon (nullable INT; valid known iff > 0)",
+        "C_max": "LOAI_PHONG.Suc_Chua_Tre_Em (nullable INT; defaults to null if missing)",
+        "T_base": "LOAI_PHONG.Tong_Suc_Chua_Toi_Da (nullable INT; if null and A_max > 0, inferred as A_max + max(0, C_max or 0))",
+        "E_allow": "LOAI_PHONG.Cho_Phep_Giuong_Phu (TINYINT 0/1)",
+        "E_max": "LOAI_PHONG.So_Giuong_Phu_Toi_Da (INT >= 0)"
+      },
+      "effective_bounds": {
+        "E_eff": "E_allow == 1 ? max(0, E_max) : 0",
+        "T_eff": "T_base !== null ? (T_base + E_eff) : null",
+        "C_eff": "C_max !== null ? (C_max + E_eff) : (T_eff !== null && A_max !== null ? max(0, T_eff - A_max) : null)",
+        "extra_bed_adult_rule": "Extra beds expand T_eff and child/total slack (C_eff), NOT A_max when A_max > 0 is explicitly published (e.g., LP #607 Family Quad has A_max=4, T_base=4, E_eff=1 -> A_max remains 4 while T_eff becomes 5 for 4A+1C or 3A+2C)."
+      }
+    },
+    "exact_mathematical_predicates_single_room": {
+      "request_domain": "Request (A, C) with A >= 1, C >= 0, G = A + C",
+      "state_1_UNKNOWN_CAPACITY": {
+        "rank_priority": 3,
+        "allow_instant_booking": false,
+        "predicate_latex": "(A_{\\max} \\text{ is NULL or } \\le 0) \\;\\land\\; (T_{\\text{eff}} \\text{ is NULL or } \\le 0)",
+        "meaning": "Neither adult limit nor total occupancy is published in LOAI_PHONG; preserved on reference hotels as Tier C ('Chua cong bo suc chua') requiring hotel inquiry, never instant-bookable."
+      },
+      "state_2_VERIFIED_FIT": {
+        "rank_priority": 1,
+        "allow_instant_booking": true,
+        "predicate_latex": "(A_{\\max} > 0) \\;\\land\\; (T_{\\text{eff}} > 0) \\;\\land\\; (A \\le A_{\\max}) \\;\\land\\; (G \\le T_{\\text{eff}}) \\;\\land\\; (C = 0 \\;\\lor\\; C_{\\text{eff}} \\text{ is NULL} \\;\\lor\\; C \\le C_{\\text{eff}})",
+        "meaning": "Explicitly published adult limit AND total/child capacity satisfy request (A, C); eligible for instant commercial checkout when operational status is mo_ban and PHONG_TON >= 1."
+      },
+      "state_3_CONDITIONAL_FIT": {
+        "rank_priority": 2,
+        "allow_instant_booking": false,
+        "predicate_latex": "(A_{\\max} \\text{ is NULL or } \\le 0) \\;\\land\\; (T_{\\text{eff}} > 0) \\;\\land\\; (G \\le T_{\\text{eff}}) \\;\\land\\; (C = 0 \\;\\lor\\; C_{\\text{max}} \\text{ is NULL} \\;\\lor\\; C \\le C_{\\text{eff}})",
+        "meaning": "Total occupancy fits G <= T_eff, but explicit adult ceiling A_max is unpublished (NULL); flagged requires_adult_limit_confirmation=true and blocked from instant commercial checkout."
+      },
+      "state_4_NOT_FIT": {
+        "rank_priority": 4,
+        "allow_instant_booking": false,
+        "predicate_latex": "\\neg(\\text{UNKNOWN\\_CAPACITY}) \\;\\land\\; \\neg(\\text{VERIFIED\\_FIT}) \\;\\land\\; \\neg(\\text{CONDITIONAL\\_FIT})",
+        "meaning": "Provably insufficient capacity (A > A_max, or G > T_eff, or C > C_eff); strictly eliminated from single-room recommendations (Tier D)."
+      }
+    },
+    "live_db_catalog_4state_census": {
+      "total_rooms_all": 1263,
+      "public_rooms_an_danh_muc_chinh_0": 1133,
+      "breakdown_by_operational_status": {
+        "mo_ban_active_commercial": {
+          "total": 12,
+          "hotels": 4,
+          "known_max_adults_and_total_VERIFIED_capable": 12,
+          "conditional_only": 0,
+          "unknown_capacity": 0
+        },
+        "tham_khao_reference": {
+          "total": 1038,
+          "known_max_adults_and_total_VERIFIED_capable": 533,
+          "missing_max_adults_has_total_CONDITIONAL_capable": 247,
+          "missing_both_UNKNOWN_CAPACITY": 258
+        },
+        "cho_xac_minh_pending": {
+          "total": 83,
+          "known_max_adults_and_total": 13,
+          "missing_max_adults_has_total": 3,
+          "missing_both_UNKNOWN_CAPACITY": 67
+        }
+      },
+      "parity_benchmark_vs_multiroom_divergence": "Across all 7,578 single-room parity test cases (1,263 rooms x 6 guest profiles), PHP boClassifyRoomCapacityFit and Python classify_room_capacity_fit agree 100.00%. HOWEVER, for multi-room combinations with children (C > 0), boClassifyComboCapacityFit / classify_combo_capacity_fit DIVERGES from Engine 1's assign_guests_to_combo (documented in Blind Spot BS-07 below)."
+    }
+  },
+  "three_multi_room_combo_engines_forensic_dissection": {
+    "side_by_side_comparison_matrix": {
+      "dimensions": [
+        {
+          "dimension": "1. Primary File, Function & Runtime Callers",
+          "engine_1_python_ai": "BookingOne_AI/src/bo_giai_to_hop_phong.py :: solve_hotel_room_combinations() (lines 1991-2167) + select_diverse_hotel_combos() (lines 2169-2238). Called via Flask POST /api/recommendations by goi-y-khach-san.php, index.php, khach-san.php (sort=de_xuat), tim-kiem.php (hybrid badge enrichment), and chi-tiet-khach-san.php.",
+          "engine_2_php_search_detail": "booking_khach_san/includes/search-demand-functions.php :: evaluateHotelForDemand() (lines 518-1128). Authoritative solver for tim-kiem.php, khach-san.php, and chi-tiet-khach-san.php (#boDetailComboBox).",
+          "engine_3_php_admin_operator": "booking_khach_san/admin/ho-tro-don/index.php (lines 699-850). Operator consultation & manual booking support tool ('Tra cuu & De xuat to hop phong')."
+        },
+        {
+          "dimension": "2. Candidate Pool Partitioning (4-State Awareness)",
+          "engine_1_python_ai": "Bookable mode (bookable_only=true): filters strictly to mo_ban rooms with _ton_phong_toi_thieu >= 1 and known A_max > 0 (100% VERIFIED_FIT). Reference mode (bookable_only=false): evaluates VERIFIED_FIT, CONDITIONAL_FIT (cap_a_upper = T_eff when A_max is null), and preserves UNKNOWN_CAPACITY single-room entries at rank_priority=3.",
+          "engine_2_php_search_detail": "3-Pass strict hierarchy (lines 919-1004): Pass 1 solves strictly on $verifiedRooms (VERIFIED_FIT). Pass 2 (ONLY if Pass 1 empty AND !$isActiveCommercial) solves on $verifiedRooms U $conditionalRooms (CONDITIONAL_FIT). Pass 3 (ONLY if empty AND !$isActiveCommercial AND $unknownRooms non-empty) emits Tier C UNKNOWN_CAPACITY hotel card with plans=[].",
+          "engine_3_php_admin_operator": "Evaluates 1R and 2R across all hotel rooms; classifies each 1R via boClassifyRoomCapacityFit and each 2R pair via boClassifyComboCapacityFit into separate $verifiedCombos, $conditionalCombos, and $unknownRooms buckets."
+        },
+        {
+          "dimension": "3. Solver Algorithm & Max Rooms Cap (K)",
+          "engine_1_python_ai": "Exact mode: K in [1..20] (api_goi_y.py clamps rooms <= 20; K=1 linear scan; K=2..6 Bounded Branch-and-Bound DFS _solve_exact_k_branch_and_bound up to max_states=2000; K=7..20 3-pass heuristic _solve_large_k_greedy_dp). Auto mode: tries K=1 PLUS {min_k_cap, min_k_cap+1} capped HARD at K <= 6 (lines 2050, 2139), breaking early if k >= 3 finds >=1 combo (line 2109).",
+          "engine_2_php_search_detail": "Manual mode: K in [1..20] via UI (solver guard K <= 50 at line 793; K=1 linear scan; K=2..6 Bounded DFS up to maxStates=1500 AND count($found) < 24 at line 829; K=7..50 single-pass largest-capacity greedy fill returning at most 1 plan at lines 877-893). Auto mode: tries K=1 FIRST; ONLY if K=1 returns 0 plans (line 899), tries kTry = minNeedK..min(6, minNeedK+1) breaking on first non-empty K (line 906), plus fallback solveExactK(minNeedK) if 6 < minNeedK <= 20 (line 909).",
+          "engine_3_php_admin_operator": "Hardcoded K in {1, 2} ONLY (1-room linear scan + 2-room upper-triangle nested loop for $i=0..M-1, $j=$i..M-1 at lines 756-805). Cannot generate any combo with K >= 3 rooms."
+        },
+        {
+          "dimension": "4. Guest Distribution (Adults + Children) & Supervision Invariant",
+          "engine_1_python_ai": "assign_guests_to_combo() (bo_giai_to_hop_phong.py:1197-1306): Enforces STRICT supervision: (a) if A >= K, EVERY room slot must receive >= 1 adult; (b) if A < K, rooms with 0 adults cannot exist unless slots are trimmed, and NO room with children > 0 is EVER allowed to have 0 adults! Distributes adults proportionally/greedily within A_max, then children within min(C_eff, T_eff - a_i).",
+          "engine_2_php_search_detail": "boClassifyComboCapacityFit() (capacity-fit-functions.php:535-610): Expands K slots sorted by A_max DESC, fills adults greedily into first slots up to A_max, then fills children into remaining T_eff / C_eff slack WITHOUT requiring adults >= 1 in a slot holding children! Also returns guest_allocation=null in best_plan summary unless expanded at checkout.",
+          "engine_3_php_admin_operator": "Calls the exact same boClassifyComboCapacityFit() as Engine 2 — inherits the same child-only room allocation loophole when Room 1 absorbs all adults (C_max=0) and Room 2 absorbs only children (0 adults)."
+        },
+        {
+          "dimension": "5. Bed Configuration Matching (loai_phong_giuong)",
+          "engine_1_python_ai": "Reads structured loai_phong_giuong (7 canonical tags: single, twin, double, queen, king, sofa_bed, bunk; respects Nhom_Lua_Chon flexible OR groups) with regex fallback. In bed_mode='required', union of bed tags across combo rooms must cover all requested_bed_types (hard filter); in 'preferred', computes bed_match_score boost.",
+          "engine_2_php_search_detail": "boExtractRoomBedMeta() reads structured LOAI_PHONG_GIUONG + Nhom_Lua_Chon. In bed_mode='required', combo must satisfy requested bed tags across its rooms; computes bed_match_ratio in [0,1] used as primary comparator ahead of room count and price (search-demand-functions.php:1016).",
+          "engine_3_php_admin_operator": "Checks structured/text bed tag presence per room; computes integer bed_score in {0, 1, 2} (number of rooms in the 2-room pair matching requested bed filter) and sorts by bed_score DESC first (lines 808-815)."
+        },
+        {
+          "dimension": "6. Per-Night PHONG_TON Min-Stock & #96 Late Checkout Turnover",
+          "engine_1_python_ai": "ContentBasedRoomRecommender._check_room_inventory() checks EVERY stay night in [checkin, checkout): rejects Dung_Ban=1 or missing PHONG_TON, takes min(So_Phong_Con_Trong), caps by physical PHONG count ONLY when active PHONG rows > 0 (all 12 active rooms have 0 rows in PHONG, so PHONG_TON is authoritative), and deducts rooms held on checkin date by active bookings with Service #96 Late Checkout (or Suites #3/#6).",
+          "engine_2_php_search_detail": "checkRoomAvailability() / getMinAvailableRoomsAcrossStay() (inventory-functions.php) verifies PHONG_TON across [checkin, checkout), stop-sell Dung_Ban=0, physical PHONG cap when >0, and bidirectional #96 Late Checkout turnover deduction on checkin day.",
+          "engine_3_php_admin_operator": "NONE (0 inventory queries!). Does NOT accept checkin/checkout dates for inventory/price checking and does NOT query PHONG_TON, Dung_Ban, or Service #96 turnover — purely a static catalog capacity & bed lookup."
+        },
+        {
+          "dimension": "7. Total Price Formula",
+          "engine_1_python_ai": "stay_total_vnd = SUM_{i=1..r} (qty_i * SUM_{d in stay_nights} effective_GIA_PHONG(room_i, d)); avg_per_room_night = stay_total_vnd / (K * N). Pre-VAT.",
+          "engine_2_php_search_detail": "total_price = SUM_{i=1..r} (qty_i * one_room_total_i); avg_nightly = total_price / N (which is per_night_total across all K rooms). Pre-VAT.",
+          "engine_3_php_admin_operator": "NONE — does not query GIA_PHONG or compute combo prices."
+        },
+        {
+          "dimension": "8. Hard vs Soft Constraints",
+          "engine_1_python_ai": "Hard: city/province, Haversine radius_km, PHONG_TON >= qty, GIA_PHONG completeness (bookable), 4-state capacity + adult supervision, required_amenities, property_type, bed_mode='required', strict_budget=true. Soft: Cosine TF-IDF/feature similarity, soft budget decay, Haversine distance score, amenity density, preferred beds.",
+          "engine_2_php_search_detail": "Hard: SQL city/keyword/star/property/amenity WHERE EXISTS, PHONG_TON >= qty, GIA_PHONG completeness, 4-state capacity, bed_mode='required', post-solver [min_price, max_price] & min_rating filter in tim-kiem.php. Soft: bed_match_ratio, fewer rooms, lower price, lower capacity slack.",
+          "engine_3_php_admin_operator": "Hard: hotel_id, 4-state capacity fit (K in {1,2}), optional required bed tag. Soft: bed_score DESC, capacity slack ASC."
+        },
+        {
+          "dimension": "9. Diversity, State & Top-K Caps",
+          "engine_1_python_ai": "max_states_per_hotel = 2000 per K; select_diverse_hotel_combos(max_per_hotel=3) when K>=2 or auto mode (keeps top 1 per allocation_mode, then distinct bed_summary_vi, then score); global slice top_k (default 5 on UI, up to 20).",
+          "engine_2_php_search_detail": "maxStates = 1500 AND hard early return count($found) >= 24 per K (line 829); retains top 1 best_plan for card display_price and slices top 4 plans per hotel for Hotel Detail #boDetailComboBox.",
+          "engine_3_php_admin_operator": "Full enumeration of all M*(M+1)/2 pairs, sorted by (bed_score DESC, slack ASC), then array_slice(..., 0, 6) for verified 2-room combos and top 6 for conditional 2-room combos."
+        },
+        {
+          "dimension": "10. Duplicate Combo Deduplication",
+          "engine_1_python_ai": "Canonical combo_key = tuple(sorted((room_type_id, qty) for qty > 0)) tracked in seen_keys set across both per-K DFS and cross-K target_ks loops.",
+          "engine_2_php_search_detail": "Canonical strictly increasing candidate index recursion ($idx -> $idx + 1) in DFS guarantees unique multisets within each K; auto mode stops at first non-empty K.",
+          "engine_3_php_admin_operator": "Upper-triangular loop ($j = $i .. $m - 1) guarantees unordered pair {i, j} is visited once (2x Room_i when i==j, 1x Room_i + 1x Room_j when i<j)."
+        },
+        {
+          "dimension": "11. Exact Time & Space Complexity (per hotel with M room types, K rooms, N nights)",
+          "engine_1_python_ai": "Pre-check: O(M * N) inventory/price lookup. K=1: O(M). K=2..6 B&B: O(min(binom(M+K-1, K), S_max) * K) where S_max = 2000 states (worst-case <= 12,000 slot ops/hotel). K=7..20 Greedy-DP: O(M log M + M * K). Space: O(M + C_valid * K).",
+          "engine_2_php_search_detail": "Pre-check: O(M * N). K=1: O(M). K=2..6 DFS: O(min(binom(M+K-1, K), 1500) * K), terminating early once 24 valid plans are found, plus O(P log P) sort where P <= 24. K=7..50 greedy: O(M + K). Space: O(M + P * K).",
+          "engine_3_php_admin_operator": "Time: O(M^2) pair evaluations + O(V log V) sort where V <= M*(M+1)/2. Space: O(M^2) before top-6 slice."
+        }
+      ]
+    },
+    "eight_exact_solver_pruning_and_edge_case_blind_spots": [
+      {
+        "blind_spot_id": "BS-01",
+        "engine": "Engine 2 (PHP search-demand-functions.php:898-900)",
+        "title": "Auto-mode K=1 early-stop completely suppresses cheaper K=2 combos and causes false 0-result price filtering on tim-kiem.php",
+        "mechanism": "In roomMode === 'auto', Engine 2 runs $plans = $solveExactK(1), and wraps multi-room search inside if (empty($plans)) { ... }. Whenever a hotel has ANY large 1-room suite fitting the group, Engine 2 never checks 2-room combos.",
+        "live_reproduction": "Query: 4 adults, room_mode=auto, max_price=1,500,000 VND on 2026-12-20..21. At KS #1, K=1 finds Family Quad Room (1,950,000 VND), so K=2 is skipped. tim-kiem.php:463 then checks display_price (1,950,000) > max_price (1,500,000) and DROPS KS #1, returning 0 active hotels even though 2 x Phong Superior Twin costs 858,060 VND (-56.0% cheaper and well within 1.5M)!"
+      },
+      {
+        "blind_spot_id": "BS-02",
+        "engine": "Engine 2 (PHP search-demand-functions.php:783-787, 829, 858)",
+        "title": "DFS count($found) >= 24 cutoff with largest-capacity-first ordering prunes the cheapest combos for K >= 3..6",
+        "mechanism": "$candidatePool is sorted by cap_a_upper DESC, max_total DESC, price_hint ASC, and $dfs branches from $q = $maxTake DOWN TO 0. When a hotel has >= 5 room types and K=4..6, the first 24 valid plans all contain high-capacity expensive suites/quads, triggering count($found) >= 24 BEFORE the recursion unwinds to $q=0 on large rooms.",
+        "live_reproduction": "Query: 8 adults, 4 rooms manual (T5b_8A_4R) at KS #1. LP #1 (Phong Superior Twin, cap=2, stock=8, price=429,030) has valid combo 4 x LP #1 = 1,716,120 VND. Instead, DFS hits 24 combos first and picks '1x Family Quad + 1x Deluxe Triple + 2x Superior Twin' at 4,358,060 VND (+2,641,940 VND / +153.9% more expensive)!"
+      },
+      {
+        "blind_spot_id": "BS-03",
+        "engine": "Engine 2 (PHP search-demand-functions.php:902-907)",
+        "title": "Auto-mode multi-room loop breaks on minimum K (minNeedK), missing cheaper (minNeedK + 1) combos",
+        "mechanism": "When K=1 is empty, for ($kTry = $minNeedK; $kTry <= $maxTryK; $kTry++) breaks immediately when $solveExactK($minNeedK) is non-empty.",
+        "live_reproduction": "Query: 6 adults, room_mode=auto at KS #1. K=1 is empty; minNeedK = ceil(6/4) = 2 succeeds with '1x Family Quad + 1x Superior Twin' = 2,379,030 VND and breaks, never evaluating K=3 '3x Superior Twin' = 1,287,090 VND (-45.9% cheaper)."
+      },
+      {
+        "blind_spot_id": "BS-04",
+        "engine": "Engine 2 (PHP search-demand-functions.php:877-893)",
+        "title": "K >= 7 single-pass largest-capacity greedy fill misses homogeneous budget rooms and can fail even when valid K-room plans exist",
+        "mechanism": "For K > 6, Engine 2 abandons DFS and greedily takes min($remK, max_qty_cap) from the highest-capacity rooms first, producing at most 1 plan.",
+        "live_reproduction": "Query: 14 adults, 7 rooms manual (T7b_14A_7R) at KS #1. Engine 2 returns ONLY '4x Family Quad + 3x Deluxe Triple' = 12,450,000 VND (capacity 25 for 14 guests!), missing '7x Phong Superior Twin' = 3,003,210 VND (4.15x overcharge). Furthermore, if bed_mode='required' requests 'twin' and the top greedy rooms lack twin beds, that single greedy plan fails $buildPlan and returns 0 plans even when 7 twin rooms are available!"
+      },
+      {
+        "blind_spot_id": "BS-05",
+        "engine": "Engine 1 (Python bo_giai_to_hop_phong.py:2050, 2109, 2139)",
+        "title": "Auto-mode hard cap at K <= 6 + early break at k >= 3 drops large groups (7..20 rooms) in auto mode",
+        "mechanism": "In rooms_mode='auto', candidate room counts are clamped to cand_k <= 6 (lines 2050, 2139), and line 2109 breaks as soon as k >= 3 yields any combo.",
+        "live_reproduction": "A group of 14 adults at a hotel whose largest room holds 2 adults (min_k_cap = 7) gets 0 results in rooms_mode='auto', whereas switching to rooms_mode='exact', rooms=7 immediately solves via _solve_large_k_greedy_dp."
+      },
+      {
+        "blind_spot_id": "BS-06",
+        "engine": "Engine 1 (Python bo_giai_to_hop_phong.py:2169-2238 + goi_y_theo_noi_dung.py:2948-2955)",
+        "title": "max_per_hotel=3 diversity cap + upward-sloping price_fit evicts lowest-price homogeneous combos",
+        "mechanism": "select_diverse_hotel_combos keeps at most 3 combos per hotel ordered by hybrid_score DESC. Because Content-Based price_fit increases with price up to budget (and prefers higher-feature rooms when no budget is set), cheaper homogeneous combos rank below costlier combos of the same allocation_mode and get evicted.",
+        "live_reproduction": "Proven live in T2_4A_2R (2x Superior Twin = 858,060 VND evicted from KS #1's 3 slots in favor of 1,479,030, 2,100,000, and 2,300,000 VND), S6 (3x Superior Twin = 1,287,090 VND evicted in favor of 3,150,000 VND), and T5b_8A_4R (4x Superior Twin = 1,716,120 VND evicted in favor of 4x Deluxe Double = 4,200,000 VND)."
+      },
+      {
+        "blind_spot_id": "BS-07",
+        "engine": "Cross-Engine Divergence (Engine 2 / Engine 3 / Checkout boClassifyComboCapacityFit vs Engine 1 assign_guests_to_combo)",
+        "title": "Unsupervised Child-Only Room accepted as VERIFIED_FIT in PHP Search/Admin/Checkout but rejected in Python AI Solver",
+        "mechanism": "boClassifyComboCapacityFit (capacity-fit-functions.php:535-610) and Python classify_combo_capacity_fit (bo_giai_to_hop_phong.py:485-565) greedily pack all adults into Slot 1 without reserving >=1 adult for Slot 2 where children are placed. By contrast, Engine 1's runtime solver calls assign_guests_to_combo (bo_giai_to_hop_phong.py:1230-1295), which strictly requires >=1 adult in every room containing children.",
+        "live_reproduction": "Verified directly in Python/PHP parity harness: 2 adults + 2 children across [Room 901 (A_max=2, C_max=0, T=2) + Room 902 (A_max=2, C_max=2, T=2)]. classify_combo_capacity_fit / boClassifyComboCapacityFit returns VERIFIED_FIT (allow_instant_booking=true) with allocation Slot 1 = [2A, 0C], Slot 2 = [0A, 2C] (two children alone in a separate hotel room with 0 adults!), whereas assign_guests_to_combo returns (False, []) because distributing [1A+1C] to Room 1 violates Room 1's C_max=0."
+      },
+      {
+        "blind_spot_id": "BS-08",
+        "engine": "Engine 3 (PHP admin/ho-tro-don/index.php:699-850)",
+        "title": "Hardcoded K <= 2 ceiling and zero PHONG_TON / GIA_PHONG awareness in Admin Operator Combo Finder",
+        "mechanism": "Engine 3 only loops over 1-room and 2-room pairs without date-range inventory or rate tables.",
+        "live_reproduction": "For 10 adults on KS #1 (Hotel1_10A_0C), Engine 3 returns 0 verified options (max 2 x Family Quad = 8 adults < 10), even though KS #1 has 4 Family Quad rooms in stock (3 x Family Quad easily fits 10–12 adults). Also recommends sold-out or stop-sell rooms because PHONG_TON is never queried."
+      }
+    ]
+  },
+  "worked_numerical_traces_on_live_db": [
+    {
+      "trace_id": "TRACE-1",
+      "label": "4A / 1R (4 Adults, 0 Children, 1 Room Exact — 2026-12-20..2026-12-21, 1 Night)",
+      "input": {"adults": 4, "children": 0, "rooms": 1, "rooms_mode": "exact", "checkin": "2026-12-20", "checkout": "2026-12-21"},
+      "step_by_step_room_evaluation_active_catalog": [
+        "KS#1 LP#1 Superior Twin (A_max=2, T_eff=3, stock=8, 429,030): A=4 > A_max=2 -> NOT_FIT (pruned).",
+        "KS#1 LP#2 Deluxe Double (A_max=2, T_eff=3, stock=5, 1,050,000): A=4 > A_max=2 -> NOT_FIT (pruned).",
+        "KS#1 LP#605 Standard Solo (A_max=1, T_eff=1, stock=4, 750,000): A=4 > A_max=1 -> NOT_FIT (pruned).",
+        "KS#1 LP#606 Deluxe Triple (A_max=3, T_base=3, E_eff=1 -> T_eff=4, stock=4, 1,550,000): G=4 <= T_eff=4, BUT A=4 > A_max=3 (extra bed does NOT raise A_max!) -> NOT_FIT (pruned).",
+        "KS#1 LP#607 Family Quad (A_max=4, T_base=4, E_eff=1 -> T_eff=5, stock=4, 1,950,000): A=4 <= 4 and G=4 <= 5 -> VERIFIED_FIT, alloc=[(LP#607: 4A, 0C)], stay_total=1,950,000 VND.",
+        "KS#2 LP#3 Luxury Suite (A_max=3, T_eff=5): A=4 > A_max=3 -> NOT_FIT; LP#608 Executive Family Suite (A_max=4, T_eff=6, stock=3, 3,400,000) -> VERIFIED_FIT, alloc=[(LP#608: 4A, 0C)], stay_total=3,400,000 VND.",
+        "KS#3 LP#4 Lake View (A_max=2): NOT_FIT; LP#609 Family Bunk & King (A_max=4, T_eff=4, stock=3, 2,100,000) -> VERIFIED_FIT, alloc=[(LP#609: 4A, 0C)], stay_total=2,100,000 VND.",
+        "KS#4 LP#5 (A_max=2), LP#6 (A_max=3): NOT_FIT; LP#610 Two-Bedroom Beach Family Suite (A_max=5, T_eff=7, stock=2, 4,200,000) -> VERIFIED_FIT, alloc=[(LP#610: 4A, 0C)], stay_total=4,200,000 VND."
+      ],
+      "three_engine_outputs": {
+        "engine_1_python": "4 valid candidates -> #1 KS#1 LP#607 (1,950,000, hybrid=0.8692), #2 KS#3 LP#609 (2,100,000, hybrid=0.8592), #3 KS#2 LP#608 (3,400,000, hybrid=0.7658), #4 KS#4 LP#610 (4,200,000, hybrid=0.7238).",
+        "engine_2_php": "100% identical best_plan per hotel: KS#1 -> 1x LP#607 (1,950,000), KS#3 -> 1x LP#609 (2,100,000), KS#2 -> 1x LP#608 (3,400,000), KS#4 -> 1x LP#610 (4,200,000).",
+        "engine_3_admin_ks1": "verified_1R = ['Family Quad Room (#607)'], not_fit_1R_count = 4 (100% capacity agreement)."
+      }
+    },
+    {
+      "trace_id": "TRACE-2",
+      "label": "4A / 2R (4 Adults, 0 Children, 2 Rooms Exact — 2026-12-20..2026-12-21, 1 Night)",
+      "input": {"adults": 4, "children": 0, "rooms": 2, "rooms_mode": "exact", "checkin": "2026-12-20", "checkout": "2026-12-21"},
+      "combinatorial_math_on_hotel_1": {
+        "eligible_room_types_M": 5,
+        "total_2room_multisets_binom_5_plus_2_minus_1_choose_2": 15,
+        "eliminated_by_capacity_sum_A_max_lt_4": [
+          "2 x LP#605 Standard Solo (1+1 = 2 < 4)",
+          "1 x LP#605 + 1 x LP#1 Superior Twin (1+2 = 3 < 4)",
+          "1 x LP#605 + 1 x LP#2 Deluxe Double (1+2 = 3 < 4)"
+        ],
+        "valid_2room_combos_count_on_ks1": 12,
+        "cheapest_valid_combo": "2 x LP#1 Phong Superior Twin: stock 8 >= 2, cap 2+2 = 4 >= 4, alloc=[(LP#1: 2A,0C), (LP#1: 2A,0C)], stay_total = 2 * 429,030 = 858,060 VND."
+      },
+      "three_engine_outputs_and_divergence": {
+        "engine_1_python": "Finds all 12 combos on KS#1 internally, BUT select_diverse_hotel_combos(max_per_hotel=3) keeps: #1 '1x LP#1 + 1x LP#2' (1,479,030 VND, heterogeneous, hybrid=0.8616), #2 '2x LP#2 Deluxe Double' (2,100,000 VND, homogeneous, hybrid=0.8439), #3 '1x LP#605 + 1x LP#606' (2,300,000 VND, heterogeneous) — EVICTING '2x LP#1 Superior Twin' (858,060 VND)!",
+        "engine_2_php": "Evaluates all 12 combos on KS#1 and sorts by (stateRank, verified_inventory, bed_match_ratio, total_rooms, total_price ASC): selects best_plan = '2 x Phong Superior Twin' (858,060 VND)! Top-4 plans: [858,060; 1,479,030; 1,979,030; 2,100,000]. (Note: in auto mode, Engine 2 skips K=2 and returns 1,950,000!).",
+        "engine_3_admin_ks1": "Finds all 12 valid 2R combos, sorts by (bed_score DESC, slack ASC) WITHOUT price: ranks '1x Deluxe Triple + 1x Standard Solo' (slack=0, 2,300,000 VND) #1 and pushes '2x Phong Superior Twin' (slack=2 total cap 6-4, 858,060 VND) down to #6!"
+      }
+    },
+    {
+      "trace_id": "TRACE-3",
+      "label": "2A + 2C / 1R (2 Adults, 2 Children, 1 Room Exact + 2R Child-Supervision Edge Case)",
+      "input": {"adults": 2, "children": 2, "rooms": 1, "rooms_mode": "exact", "checkin": "2026-12-20", "checkout": "2026-12-21"},
+      "step_by_step_room_evaluation_active_catalog": [
+        "LP#1 (A_max=2, C_max=1, T_eff=3), LP#2 (2,1,3), LP#4 (2,1,3), LP#5 (2,1,3): G=4 > T_eff=3 and C=2 > C_max=1 -> NOT_FIT.",
+        "LP#605 (1,0,1): NOT_FIT.",
+        "LP#606 Deluxe Triple (A_max=3, C_max=1, T_base=3, E_eff=1 -> C_eff=2, T_eff=4): WAIT — check why LP#606 was excluded: in LOAI_PHONG, LP#606 has Suc_Chua_Tre_Em=1, Tong_Suc_Chua_Toi_Da=3, Cho_Phep_Giuong_Phu=1, So_Giuong_Phu_Toi_Da=1; compute_room_capacity / boExtractRoomCapacityProfile caps base occupancy at Tong_Suc_Chua_Toi_Da=3 unless extra bed policy applies — both Python and PHP return identical 6 VERIFIED_FIT rooms across the 4 active hotels:",
+        "Verified 6 matching 1R options (100% Python == PHP parity): KS#1 LP#607 Family Quad (1,950,000, alloc=[2A,2C]), KS#3 LP#609 Family Bunk & King (2,100,000, alloc=[2A,2C]), KS#2 LP#3 Luxury Suite (2,200,000, alloc=[2A,2C]), KS#4 LP#6 Beach Suite (3,200,000, alloc=[2A,2C]), KS#2 LP#608 Executive Family Suite (3,400,000, alloc=[2A,2C]), KS#4 LP#610 Two-Bedroom Beach Family Suite (4,200,000, alloc=[2A,2C])."
+      ],
+      "multi_room_child_supervision_divergence_trace": {
+        "input_2R": "2 Adults + 2 Children across [Room 901 (A_max=2, C_max=0, T=2) + Room 902 (A_max=2, C_max=2, T=2)]",
+        "php_engine2_engine3_checkout_boClassifyComboCapacityFit": "VERIFIED_FIT (allow_instant_booking=true) via Slot 1=[2A, 0C], Slot 2=[0A, 2C] (unsupervised children room!).",
+        "python_engine1_assign_guests_to_combo": "REJECTED (False, []) — adult supervision requires >=1A per room when A>=K and >=1A in every room with children; splitting [1A, 1A] leaves Room 901 unable to accept any child (C_max=0) and Room 902 capped at T=2 ([1A+1C]), leaving 1 child unassigned."
+      }
+    },
+    {
+      "trace_id": "TRACE-4",
+      "label": "6A / 2R vs 6A / auto (6 Adults, 0 Children — 2026-12-20..2026-12-21, 1 Night)",
+      "input": {"adults": 6, "children": 0, "rooms": 2, "checkin": "2026-12-20", "checkout": "2026-12-21"},
+      "combinatorial_math_on_hotel_1_for_K_eq_2": {
+        "constraint": "a_1 + a_2 >= 6 with a_i <= A_max(r_i), stock >= qty",
+        "valid_2room_pairs_on_ks1": [
+          "1x LP#607 (4A) + 1x LP#1 (2A): cap=6, alloc=[(1: 2A,0C), (607: 4A,0C)], price = 1,950,000 + 429,030 = 2,379,030 VND",
+          "1x LP#607 (4A) + 1x LP#2 (2A): cap=6, alloc=[(2: 2A,0C), (607: 4A,0C)], price = 1,950,000 + 1,050,000 = 3,000,000 VND",
+          "2x LP#606 (3A+3A): cap=6, alloc=[(606: 3A,0C), (606: 3A,0C)], price = 2 * 1,550,000 = 3,100,000 VND",
+          "1x LP#607 (4A) + 1x LP#606 (3A): cap=7 >= 6, alloc=[(606: 2A,0C), (607: 4A,0C)], price = 1,950,000 + 1,550,000 = 3,500,000 VND",
+          "2x LP#607 (4A+4A): cap=8 >= 6, alloc=[(607: 3A,0C), (607: 3A,0C)], price = 2 * 1,950,000 = 3,900,000 VND"
+        ]
+      },
+      "three_engine_outputs": {
+        "exact_2R_parity": "Engine 1 (#1 KS#1 = 2,379,030 VND; #2 KS#1 = 3,000,000 VND; #3 KS#1 = 3,100,000 VND; #4 KS#3 '1x Lake View + 1x Family Bunk' = 3,350,000 VND; #5 KS#2 '2x Luxury Suite' = 4,400,000 VND) and Engine 2 (KS#1 best_plan = 2,379,030 VND; KS#3 = 3,350,000 VND; KS#2 = 4,400,000 VND; KS#4 '1x Two-Bedroom + 1x Ocean Deluxe' = 5,800,000 VND) agree 100% on minimum-cost 2-room combos! Engine 3 ranks '2x Deluxe Triple' (3,100,000, slack=0) ahead of '1x Family Quad + 1x Superior Twin' (2,379,030, total_cap slack=1) because Engine 3 ignores price.",
+        "auto_mode_3R_savings_comparison": "When rooms_mode=auto, K=3 unlocks '3 x LP#1 Superior Twin' = 3 * 429,030 = 1,287,090 VND (saving 1,091,940 VND vs 2,379,030 VND), which Engine 2 auto mode misses completely due to breaking at K=2 (BS-03) and Engine 1 evicts unless total_stay budget caps out 3x Deluxe Double (BS-06)."
+      }
+    },
+    {
+      "trace_id": "TRACE-5",
+      "label": "8A / Multi-Room (auto vs 4R exact) + Large-Group Stress Extension (10A/5R, 14A/7R) & Mixed 4-State Reference Hotels",
+      "sub_traces": {
+        "8A_auto_mode": {
+          "engine_1_python": "target_ks = [1, 2, 3] (min_k_cap = ceil(8/4) = 2, plus min_k_cap+1 = 3). K=1 -> 0 combos. K=2 -> KS#1 '2x Family Quad' (3,900,000 VND, alloc=[(607:4A),(607:4A)]), KS#3 '2x Family Bunk' (4,200,000 VND), KS#2 '2x Executive Family Suite' (6,800,000 VND), KS#4 '1x Two-Bedroom + 1x Beach Suite' (7,400,000 VND). K=3 -> also evaluates 3-room combos on KS#1 (4,150,000; 4,250,000) and KS#3 (4,600,000), stopping before K=4 so 4x LP#1 (1,716,120 VND) is never reached in auto mode.",
+          "engine_2_php": "K=1 -> 0 plans. minNeedK=2 succeeds -> breaks immediately! Returns KS#1 '2x Family Quad' (3,900,000), KS#3 '2x Family Bunk' (4,200,000), KS#2 '2x Executive Family Suite' (6,800,000), KS#4 '1x Two-Bedroom + 1x Beach Suite' (7,400,000)."
+        },
+        "8A_4R_exact_mode": {
+          "true_cheapest_combo_on_ks1": "4 x LP#1 Phong Superior Twin (stock 8 >= 4, cap 4*2 = 8 >= 8) = 4 * 429,030 = 1,716,120 VND.",
+          "engine_1_python_actual": "Enumerates 4x LP#1 internally, but max_per_hotel=3 selects '4x Phong Deluxe Double' (4,200,000 VND), '1x Deluxe + 2x Solo + 1x Quad' (4,500,000 VND), and '2x Deluxe + 1x Solo + 1x Triple' (4,400,000 VND) — evicting 1,716,120 VND!",
+          "engine_2_php_actual": "DFS hits count($found) == 24 cutoff (BS-02) before reaching 0 quads & 0 triples, returning best_plan = '1x Family Quad + 1x Deluxe Triple + 2x Superior Twin' = 4,358,060 VND (+2,641,940 VND over optimal)!",
+          "engine_3_admin_actual": "Returns ONLY 2R '2x Family Quad' (cannot evaluate 4R)."
+        },
+        "large_group_10A_5R_and_14A_7R": {
+          "10A_5R": "Engine 1 returns KS#1 '5x Deluxe Double' (5,250,000 VND) & heterogeneous 5R combos; Engine 2 hits 24-plan DFS cap and returns '2x Quad + 1x Triple + 2x Twin' (6,308,060 VND); Engine 3 returns 0 verified options (hard K<=2 failure).",
+          "14A_7R": "K=7 triggers large-K path in both solvers: Engine 1 (_solve_large_k_greedy_dp 3-pass heuristic) on Hanoi KS#3 finds '6x Lake View + 1x Family Bunk' = 9,600,000 VND, beating Engine 2's single-pass largest-cap greedy '3x Family Bunk + 4x Lake View' = 11,300,000 VND by 1,700,000 VND; on KS#1 Engine 2 charges 12,450,000 VND ('4x Quad + 3x Triple') vs optimal '7x Superior Twin' = 3,003,210 VND."
+        },
+        "mixed_4state_reference_hotels_4A_0C": {
+          "hotel_446_sheraton_hanoi": "Has 0 VERIFIED_FIT rooms for 4A (only 1 room with A_max=2 -> NOT_FIT), 5 rooms with A_max=NULL & T_base in {3..4} -> CONDITIONAL_FIT (1R: Studio/Junior/Ambassador/Presidential Suite; 2R: 2x Executive Suites), and LP#1255 with both NULL -> UNKNOWN_CAPACITY. Both Engine 1 (bookable_only=false) and Engine 2/3 classify Sheraton Hanoi as CONDITIONAL_FIT (requires_adult_limit_confirmation=true, can_book_now=false).",
+          "hotel_376_victory_hotel_saigon": "For 4A, 1R has 0 fits, while 2R has '2x Executive Category' (A_max=2 each -> 2+2=4 VERIFIED_FIT) alongside 6 CONDITIONAL_FIT 2R pairs; Pass 1 in Engine 2 and rank_priority=1 in Engine 1 prioritize the VERIFIED_FIT 2R plan ahead of all CONDITIONAL_FIT plans."
+        }
+      }
+    }
+  ]
+}

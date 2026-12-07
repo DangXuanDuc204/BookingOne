@@ -1,0 +1,1300 @@
+{
+  "audit_metadata": {
+    "report_id": "BC178A",
+    "section": "Section XIII — Complete Forensic Audit of All 22 Candidate Algorithms & Exact Mathematical Formulas",
+    "agent_id": "bc178a-a5-feat-svc-scn",
+    "agent_role": "Agent 05: Feature, Facility, Service & Scenario Auditor",
+    "audit_mode": "STRICT_READ_ONLY_CODE_AND_LIVE_DB",
+    "database_verified": "ql_datphongkhachsan (via read-only account bookingone_ai_ro, SELECT/SHOW/DESCRIBE only)",
+    "zero_pii": true,
+    "zero_secrets": true,
+    "zero_code_or_db_writes": true
+  },
+  "executive_summary": {
+    "total_candidate_algorithms_audited": 22,
+    "counts_by_status": {
+      "ACTIVE_RUNTIME": 10,
+      "OFFLINE_RESEARCH_ONLY": 3,
+      "NOT_PRESENT_IN_CODEBASE": 9
+    },
+    "active_runtime_algorithms": [
+      "Rule-Based",
+      "Knowledge-Based",
+      "Content-Based Filtering",
+      "Hybrid Recommendation",
+      "Context-Aware Recommendation",
+      "Cosine Similarity",
+      "Haversine",
+      "Weighted Scoring",
+      "Constraint Satisfaction",
+      "Combinatorial Optimization"
+    ],
+    "offline_research_only_algorithms": [
+      "Random Forest",
+      "XGBoost",
+      "Gradient Boosting / HistGradientBoosting"
+    ],
+    "not_present_in_codebase_algorithms": [
+      "Collaborative Filtering",
+      "User-Based CF",
+      "Item-Based CF",
+      "Session-Based Recommendation",
+      "TF-IDF",
+      "KNN",
+      "Matrix Factorization",
+      "SVD",
+      "Linear Regression"
+    ],
+    "headline_forensic_findings": [
+      "1. TRUE DEFINITION OF 'HYBRID': HybridRoomRecommender (goi_y_ket_hop.py) is a deterministic Knowledge-Based / Constraint-Satisfaction + Combinatorial Room Optimization + Content-Based Cosine Similarity (w=0.40) + Rule-Based Price Utility (w=0.25) + Haversine Spatial Distance Decay (w=0.20) + Direct Set-Coverage Amenity Score (w=0.15) linear combiner. When verified destination or hotel coordinates are absent (or Toa_Do_Uoc_Luong=1), distance weight redistributes proportionally to Content=0.50, Price=0.3125, Amenity=0.1875.",
+      "2. ZERO COLLABORATIVE FILTERING & ZERO RUNTIME ML: Neither Collaborative Filtering (User-CF, Item-CF, Matrix Factorization, SVD, KNN) nor any trained ML regressor (Random Forest, XGBoost, HistGradientBoosting) executes during room/hotel/service recommendation or checkout pricing. All 3 ML models exist strictly in offline scripts trained on the Kaggle Portugal 2015-2017 EUR ADR dataset; VND model readiness is hard-gated as CHUA_DU_DU_LIEU.",
+      "3. ZERO TF-IDF: Despite frequent informal grouping of 'TF-IDF/Cosine', TfidfVectorizer and IDF corpus weighting do NOT exist anywhere in BookingOne. ContentBasedRoomRecommender._build_feature_vectors constructs a 38-dimensional dense continuous (6 dims: price_fit, capacity_fit, area_norm, star_norm, rating_norm, bed_fit) + L2-scaled multi-hot binary amenity vector (32 dims, scaled by w_amen / sqrt(|A_target|)) and applies sklearn cosine_similarity.",
+      "4. SERVICE SCORE DOES NOT ENTER ROOM HYBRID SCORE: ServiceRecommender (goi_y_dich_vu.py) is a separate 4-factor deterministic rule-based weighted scorer (0.40*Need + 0.30*Price + 0.15*Availability + 0.15*Context, or 0.55/0.15/0.30 when price is NULL) invoked AFTER HybridRoomRecommender finishes ranking rooms.",
+      "5. PARTIAL CONTEXT-AWARENESS: Explicit trip_type ('cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi', 'nhom_ban', 'mot_minh') and stay length (nights >= 3 or nights == 1) modulate ServiceRecommender scores, NOT HybridRoomRecommender room ranking weights."
+    ]
+  },
+  "forensic_hybrid_proof": {
+    "question": "HybridRoomRecommender calls itself 'Hybrid'. What does it actually hybrid from exact code lines, and does it use Collaborative Filtering, TF-IDF, Service Score, or runtime ML?",
+    "verdict": "DETERMINISTIC_KNOWLEDGE_CONTENT_SPATIAL_WEIGHTED_HYBRID_WITHOUT_CF_OR_RUNTIME_ML",
+    "exact_components_combined": [
+      {
+        "stage": "Stage 1 — Pre-Scoring Hard Constraint Satisfaction & Combinatorial Room Optimization",
+        "file_path": "BookingOne/BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "line_range": "L2394-L2883, L3860-L4100",
+        "delegated_solver": "BookingOne/BookingOne_AI/src/bo_giai_to_hop_phong.py#L1417-L2065",
+        "what_it_does": "Eliminates any hotel/room failing active status, verified partner deposit contract, city, canonical property_type, verified-coordinate Haversine radius (Toa_Do_Uoc_Luong=0), dated GIA_PHONG schedule, 4-state capacity (VERIFIED_FIT only in bookable mode), bidirectional #96 PHONG_TON turnover inventory, required amenities, required bed tags, or strict_budget; for rooms >= 2 or auto mode, solves multi-room combinations via Bounded Branch-and-Bound (K=2..6) or Greedy-DP (K=7..20)."
+      },
+      {
+        "stage": "Stage 2A — Content-Based Feature-Vector Cosine Similarity (S_content)",
+        "weight_with_distance": 0.4,
+        "weight_without_distance": 0.5,
+        "file_path": "BookingOne/BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "line_range": "L2885-L3023, L4101-L4138",
+        "what_it_does": "Computes Cosine Similarity between a 38-D user preference vector and 38-D candidate room/combo vector (6 continuous normalized features + 32 binary amenity indicators scaled by 1.8/sqrt(|A_target|)), followed by multi-room over-capacity tightness adjustment (0.85 + 0.15 * tightness), preferred-bed bonus (+0.10 * bed_match_score), and directory-only factor (* 0.92)."
+      },
+      {
+        "stage": "Stage 2B — Rule-Based / Knowledge-Based Real VND Price Utility (S_price)",
+        "weight_with_distance": 0.25,
+        "weight_without_distance": 0.3125,
+        "file_path": "BookingOne/BookingOne_AI/src/goi_y_ket_hop.py",
+        "line_range": "L315-L348",
+        "what_it_does": "Evaluates real MySQL GIA_PHONG total stay price P against budget_scope-scaled budget B (1.0 if P <= B, else max(0, 1 - 1.5*(P-B)/B)), or min-max relative affordability 1 - 0.5*(P - P_min)/(P_max - P_min) across candidates when budget is omitted. Never calls any ML model."
+      },
+      {
+        "stage": "Stage 2C — Haversine Great-Circle Spatial Distance Decay (S_distance)",
+        "weight_with_distance": 0.2,
+        "weight_without_distance": 0.0,
+        "file_path": "BookingOne/BookingOne_AI/src/goi_y_ket_hop.py",
+        "line_range": "L350-L383 (delegating to tinh_khoang_cach.py#L246-L365)",
+        "what_it_does": "Computes spherical Haversine distance d_km (R = 6371.0 km) ONLY when destination coordinates exist and hotel has verified coordinates (Toa_Do_Uoc_Luong == 0), mapping d_km -> round(1 / (1 + d_km / 5.0), 4). If unavailable, S_distance = None and its 0.20 weight is redistributed proportionally across Content, Price, and Amenity."
+      },
+      {
+        "stage": "Stage 2D — Direct Set-Coverage Amenity Score (S_amenity)",
+        "weight_with_distance": 0.15,
+        "weight_without_distance": 0.1875,
+        "file_path": "BookingOne/BookingOne_AI/src/goi_y_ket_hop.py",
+        "line_range": "L385-L397",
+        "what_it_does": "Computes |A_room ∩ A_target| / |A_target| where A_target = A_req ∪ A_pref; if A_target is empty, computes catalog amenity richness |A_room| / |A_all_active| (|A_all_active| = 32)."
+      }
+    ],
+    "what_is_excluded_from_hybrid_score": {
+      "collaborative_filtering": "EXCLUDED (0% weight; not implemented anywhere in codebase)",
+      "tf_idf_text_mining": "EXCLUDED (0% weight; binary multi-hot amenity vectors used instead of TF-IDF)",
+      "runtime_machine_learning_models": "EXCLUDED (0% weight; Random Forest / XGBoost / HistGradientBoosting are offline EUR research scripts only)",
+      "service_recommendation_score": "EXCLUDED FROM ROOM RANKING (api_goi_y.py#L1871-L1914 runs ServiceRecommender.recommend_for_hybrid_result() AFTER HybridRoomRecommender.recommend() has already finalized hybrid_score and rank)"
+    },
+    "exact_linear_formula_latex": "S_{\\text{hybrid}}(r) = \\operatorname{round}_4\\!\\left(\\sum_{k \\in \\mathcal{K}_{\\text{avail}}(r)} \\tilde{w}_k(r)\\, S_k(r)\\right), \\quad \\tilde{w}_k(r) = \\frac{w_k}{\\sum_{j \\in \\mathcal{K}_{\\text{avail}}(r)} w_j}",
+    "default_weights": {
+      "content": 0.4,
+      "price": 0.25,
+      "distance": 0.2,
+      "amenity": 0.15
+    },
+    "redistributed_weights_when_no_verified_distance": {
+      "content": 0.5,
+      "price": 0.3125,
+      "distance": 0.0,
+      "amenity": 0.1875
+    },
+    "redistributed_weights_when_reference_no_price_and_no_distance": {
+      "content": 0.727273,
+      "price": 0.0,
+      "distance": 0.0,
+      "amenity": 0.272727,
+      "exact_fractions": "content = 0.40 / 0.55 = 8/11, amenity = 0.15 / 0.55 = 3/11"
+    }
+  },
+  "candidate_algorithms_22_audit": [
+    {
+      "algorithm_index": 1,
+      "algorithm_name": "Rule-Based",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Scores and filters hotel add-on services (ServiceRecommender in Python and brRuleBasedServiceFallback in PHP), enforces #96 late-checkout physical room turnover limits, prevents double-charging included amenities/services, and parses Vietnamese free-text trip_description into structured parameters.",
+        "2_mathematical_formula": {
+          "latex": "S_{\\text{svc}}(s) = \\begin{cases} \\operatorname{round}_4\\!\\big(0.40\\,S_{\\text{need}}(s) + 0.30\\,S_{\\text{price}}(s) + 0.15\\,S_{\\text{avail}}(s) + 0.15\\,S_{\\text{ctx}}(s)\\big), & \\text{if } p_s \\text{ verified} \\\\ \\operatorname{round}_4\\!\\big(0.55\\,S_{\\text{need}}(s) + 0.15\\,S_{\\text{avail}}(s) + 0.30\\,S_{\\text{ctx}}(s)\\big), & \\text{if } p_s = \\text{NULL} \\end{cases}",
+          "plain_notation": "If price verified: round(0.40*S_need + 0.30*S_price + 0.15*S_avail + 0.15*S_ctx, 4); if price is NULL (or in PHP fallback when service_budget is NULL): round(0.55*S_need + 0.15*S_avail + 0.30*S_ctx, 4)."
+        },
+        "3_variables_explained": {
+          "s": "Candidate hotel service linked via KHACHSAN_DICHVU (and optional LOAI_PHONG_DICHVU override) with Trang_Thai='active' and Trang_Thai_Xac_Minh='da_xac_minh'.",
+          "p_s": "Effective unit price in VND (0 if Mien_Phi=1, else LOAI_PHONG_DICHVU.Gia_Dich_Vu ?? KHACHSAN_DICHVU.Gia_Dich_Vu).",
+          "S_need": "Need & trip-purpose match score in [0, 1] (base 0.45 when service_needs empty, else 0.95 on token/category hit or 0.30 on miss; +0.30 if breakfast, +0.25 if parking; trip_type boosts +0.10..+0.32; stay-length boosts +0.20 if nights>=3 & tien_ich, +0.10 if nights>=3 & thu_gian, +0.12 if nights==1 & di_chuyen).",
+          "S_price": "Service affordability score in [0, 1] (None if p_s=NULL; 1.0 if free or p_s <= B_svc; 0.0 if B_svc==0 & p_s>0; max(0, 1 - 1.25*(p_s - B_svc)/max(B_svc, 1)) if p_s > B_svc > 0; or 1 - 0.5*(p_s - p_min)/(p_max - p_min) [0.90 if p_max==p_min] without budget in Python).",
+          "S_avail": "Availability & group threshold score in [0, 1] (1.0 if adults+children >= Ap_Dung_Tu_So_Nguoi else 0.0; note goi_y_dich_vu.py#L891 hard-eliminates below-threshold items first, so S_avail=1.0 for all scored candidates).",
+          "S_ctx": "Stay-context score in [0, 1] (base 0.65, or 0.90 if 'ngay' in Don_Vi_Tinh and nights>=1, or 1.0 if breakfast/parking; +0.25 if nights>=3 & category in ('tien_ich','thu_gian'); +0.25 if nights==1 & category=='di_chuyen'; +0.15 if children>0 & category in ('an_uong','di_chuyen'))."
+        },
+        "4_input_features": [
+          "ma_khach_san",
+          "ma_loai_phong",
+          "so_nguoi_lon",
+          "so_tre_em",
+          "so_dem",
+          "so_phong",
+          "ngay_tra",
+          "ngan_sach_dich_vu (service_budget)",
+          "loai_chuyen_di (trip_type)",
+          "nhu_cau_dich_vu (service_needs)",
+          "DICHVU.Loai_Dich_Vu / Ten_Dich_Vu / Don_Vi_Tinh / Ma_Tien_Nghi_Lien_Ket",
+          "KHACHSAN_DICHVU.Gia_Dich_Vu / Mien_Phi / Bao_Gom_Trong_Gia_Phong / Ap_Dung_Tu_So_Nguoi",
+          "PHONG_TON[lp_id][checkout_date] & active #96 late-checkout bookings"
+        ],
+        "5_normalization_method": "Bounded additive rule clamping min(1.0, max(0.0, x)) on S_need, S_avail, S_ctx; linear over-budget ratio decay or min-max scaling on S_price.",
+        "6_exact_weights": {
+          "python_verified_price": {
+            "need": 0.4,
+            "price": 0.3,
+            "availability": 0.15,
+            "context": 0.15
+          },
+          "python_unverified_null_price": {
+            "need": 0.55,
+            "price": 0.0,
+            "availability": 0.15,
+            "context": 0.3
+          },
+          "php_fallback_note": "In booking-request-functions.php#L431-L434, brRuleBasedServiceFallback uses 0.40/0.30/0.15/0.15 ONLY when serviceBudget !== null, and falls back to 0.55/0.15/0.30 whenever serviceBudget === null (whereas Python computes min-max S_price across paid_prices and keeps 0.40/0.30/0.15/0.15)."
+        },
+        "7_exact_thresholds": {
+          "top_badge_highlight_threshold_ui": "hasContext == true and count < topK and score >= 0.62 (booking-request-functions.php#L668-L671)",
+          "over_budget_decay_slope": 1.25,
+          "no_budget_minmax_slope": 0.5,
+          "long_stay_nights_threshold": 3,
+          "short_stay_nights_threshold": 1,
+          "late_checkout_service_id": 96,
+          "max_service_qty_checkout": 50
+        },
+        "8_scoring_function_name": "ServiceRecommender.recommend_services (Python) / brRuleBasedServiceFallback (PHP)",
+        "9_hard_elimination_conditions": [
+          "DICHVU.Trang_Thai != 'active' or KHACHSAN_DICHVU.Trang_Thai != 'active'",
+          "DICHVU.Trang_Thai_Xac_Minh != 'da_xac_minh' or KHACHSAN_DICHVU.Trang_Thai_Xac_Minh != 'da_xac_minh'",
+          "Legacy [Demo] or corrupted '?' service name (_is_legacy_demo_service / isLegacyDemoOrCorruptedServiceName)",
+          "LOAI_PHONG_DICHVU.Trang_Thai == 'inactive' for requested Ma_Loai_Phong",
+          "Bao_Gom_Trong_Gia_Phong == 1 or Ma_Tien_Nghi_Lien_Ket present in hotel/room amenities -> moved to included_in_room (0 VND), excluded from paid upsell",
+          "Service #96 (Late Checkout 15:00) when PHONG_TON[checkout_date] has Dung_Ban=1 or remaining_turnover_slots = raw_avail - existing_lc_rooms < rooms_requested"
+        ],
+        "10_ranking_and_tie_break_order": "(-diem_phu_hop DESC, gia_vnd is None ASC [verified price before NULL price], gia_vnd ASC, ma_dich_vu ASC)",
+        "11_output_schema": "Dict with hop_le, ma_loi, thuat_toan='rule_based_service_scoring', goi_y_dich_vu (list of ranked service dicts with diem_phu_hop, diem_thanh_phan, trong_so_ap_dung, unit_pricing, turnover_check, ly_do_goi_y), dich_vu_da_bao_gom, dich_vu_loai_bo.",
+        "12_time_and_space_complexity": "Time O(S_h log S_h) per hotel/room where S_h <= 15 is active verified services of hotel h; Space O(S_h).",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_dich_vu.py",
+            "line_range": "L863-L1278"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/booking-request-functions.php",
+            "line_range": "L223-L454"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/service-functions.php",
+            "line_range": "L515-L960"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/goi-y-khach-san.php",
+            "line_range": "L200-L335"
+          }
+        ],
+        "14_runtime_execution_trigger": "Triggered on POST /api/recommendations, POST /api/service-recommendations, PHP api/service-recommendations.php, goi-y-khach-san.php, chi-tiet-khach-san.php (#services), yeu-cau-dat-phong.php, and dat-phong.php (#servicesCard).",
+        "15_limitations": [
+          "Static hand-tuned additive bonuses; does not learn conversion probabilities from DATPHONG_DICHVU (which currently has 6 rows).",
+          "Minor weight divergence between Python and PHP fallback when service_budget is omitted (Python uses 0.40/0.30/0.15/0.15 with min-max price_score; PHP fallback uses 0.55/0.15/0.30 ignoring price dispersion)."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 2,
+      "algorithm_name": "Knowledge-Based",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Encodes explicit hospitality domain knowledge mapping customer requirements (adults, children, child ages, dates, budget scope, bed configurations, property types, landmarks) to room suitability states, utility functions, and counterfactual relaxation advice without requiring historical user profiles.",
+        "2_mathematical_formula": {
+          "latex": "\\text{CapState}(r, A, C, K) = \\begin{cases} \\text{VERIFIED\\_FIT}, & m_A > 0 \\land K m_A \\ge A \\land K \\tilde{m}_C \\ge C \\land K \\tilde{m}_T \\ge A+C \\\\ \\text{CONDITIONAL\\_FIT}, & m_A = \\varnothing \\land m_T > 0 \\land K m_T \\ge A+C \\\\ \\text{UNKNOWN\\_CAPACITY}, & m_A = \\varnothing \\land m_T = \\varnothing \\\\ \\text{NOT\\_FIT}, & \\text{otherwise} \\end{cases}",
+          "plain_notation": "4-state domain capacity contract: VERIFIED_FIT (explicit adult cap & total cap satisfied across K rooms), CONDITIONAL_FIT (only total cap published & satisfied; requires adult-limit confirmation), UNKNOWN_CAPACITY (both caps NULL; consultation only), NOT_FIT (any published cap violated)."
+        },
+        "3_variables_explained": {
+          "A": "Effective adult count after reclassifying any child with age >= 12 to adult.",
+          "C": "Remaining children count (age < 12 or unspecified age).",
+          "K": "Number of rooms evaluated.",
+          "m_A": "Published LOAI_PHONG.So_Nguoi_Lon_Toi_Da (NULL/<=0 treated as unverified, NEVER defaulted to 2 or 4).",
+          "tilde_m_C": "Published LOAI_PHONG.So_Tre_Em_Toi_Da (0 if NULL).",
+          "tilde_m_T": "Published LOAI_PHONG.Tong_Suc_Chua_Toi_Da if >0, else m_A + tilde_m_C."
+        },
+        "4_input_features": [
+          "adults",
+          "children",
+          "child_ages[]",
+          "rooms / rooms_mode",
+          "budget & budget_scope ('per_room_night' | 'per_night_total' | 'total_stay')",
+          "LOAI_PHONG capacity columns (So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da)",
+          "loai_phong_giuong + loai_giuong_chuan + Hang_Phong_Chuan",
+          "dia_danh_du_lich (41 verified landmarks)"
+        ],
+        "5_normalization_method": "Budget normalized to total-stay comparison scale B_eff = B * N * K (per_room_night), B * N (per_night_total), or B (total_stay); guest equivalence G_eq = A + 0.5*C for soft capacity tightness.",
+        "6_exact_weights": {
+          "child_equivalence_in_soft_capacity": 0.5,
+          "under_budget_reward_slope_content": 0.15,
+          "over_budget_penalty_slope_content": 1.25,
+          "over_budget_penalty_slope_hybrid": 1.5,
+          "over_capacity_penalty_slope_content": 0.2
+        },
+        "7_exact_thresholds": {
+          "child_to_adult_age_cutoff_years": 12,
+          "group_consultation_guest_threshold": 13,
+          "max_online_rooms_per_order": 20,
+          "large_group_bed_tag_capacity": 5
+        },
+        "8_scoring_function_name": "classify_room_capacity_fit / classify_combo_capacity_fit / _build_zero_match_diagnostics (Python) & boClassifyRoomCapacityFit / parseSearchDemand (PHP)",
+        "9_hard_elimination_conditions": [
+          "CapState != VERIFIED_FIT when bookable_only=True (instant online booking strictly gated on VERIFIED_FIT + Trang_Thai_Mo_Ban='mo_ban')",
+          "CapState == NOT_FIT in all modes",
+          "Total stay price > B_eff when strict_budget=True"
+        ],
+        "10_ranking_and_tie_break_order": "Capacity state tier order: VERIFIED_FIT (rank 1) < CONDITIONAL_FIT (rank 2) < UNKNOWN_CAPACITY (rank 3); within tier, Hybrid / Demand Tier A -> B -> C.",
+        "11_output_schema": "Capacity dict {state, state_rank, allow_instant_booking, allow_consultation_request, requires_adult_limit_confirmation, min_rooms_verified} + zero_match_diagnostics {failed_constraints, relaxation_suggestions}.",
+        "12_time_and_space_complexity": "Time O(R) for single-room knowledge evaluation across R=1,263 rooms; O(F * R) for F<=5 single-constraint counterfactual relaxations on 0-match.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/bo_giai_to_hop_phong.py",
+            "line_range": "L725-L980"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_theo_noi_dung.py",
+            "line_range": "L2885-L2965, L3492-L3731"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/capacity-fit-functions.php",
+            "line_range": "L1-L260"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/search-demand-functions.php",
+            "line_range": "L90-L360"
+          }
+        ],
+        "14_runtime_execution_trigger": "Every search, AI recommendation, hotel detail room evaluation, booking request, and checkout validation.",
+        "15_limitations": [
+          "Relies on structured catalog completeness (e.g., 1,251 of 1,263 rooms are in 'tham_khao' reference mode; only 12 rooms across 4 hotels are 'mo_ban' instant-bookable)."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 3,
+      "algorithm_name": "Content-Based Filtering",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Builds 38-dimensional structured feature + multi-hot amenity vectors for the user query and every candidate room/combo, ranking candidates by Cosine Similarity plus post-cosine multi-room tightness and preferred-bed adjustments.",
+        "2_mathematical_formula": {
+          "latex": "\\mathbf{u} = \\big[1.6,\\; 1.0,\\; 0.65\\cdot 0.5,\\; 0.9\\cdot 0.9,\\; 0.9\\cdot 0.9,\\; 1.0\\cdot w_{\\text{bed}},\\; \\alpha\\mathbb{I}(a_1\\in A^*),\\dots,\\alpha\\mathbb{I}(a_M\\in A^*)\\big], \\quad \\mathbf{v}_i = \\big[1.6 f_p(i),\\; 1.0 f_c(i),\\; 0.5 f_a(i),\\; 0.9 f_s(i),\\; 0.9 f_r(i),\\; w_{\\text{bed}} f_b(i),\\; \\alpha\\mathbb{I}(a_1\\in A_i),\\dots,\\alpha\\mathbb{I}(a_M\\in A_i)\\big]",
+          "plain_notation": "u = [1.6, 1.0, 0.325, 0.81, 0.81, w_bed, alpha*I(a_1 in A*), ..., alpha*I(a_32 in A*)]; v_i = [1.6*price_fit, 1.0*cap_fit, 0.5*area_norm, 0.9*star_norm, 0.9*rating_norm, w_bed*bed_fit, alpha*I(a_1 in A_i), ..., alpha*I(a_32 in A_i)], where alpha = 1.8 / sqrt(max(1, |A*|)) if |A*| > 0 else 0.0. S_content = round(clip(adj(cos(u, v_i)), 0, 1), 4)."
+        },
+        "3_variables_explained": {
+          "M": "Number of active amenities in TIENNGHI (M = 32 -> total vector dimension 6 + 32 = 38).",
+          "A*": "Target amenity ID set A_req U A_pref.",
+          "A_i": "Candidate room/combo combined amenity ID set (hotel amenities U room amenities; union across combo rooms).",
+          "alpha": "Amenity dimension scale: 1.8 / sqrt(|A*|) when |A*| > 0, else 0.0.",
+          "w_bed": "1.4 when requested_bed_types is non-empty, else 0.35.",
+          "f_p(i)": "Price fit in [0, 1]: with budget B, 1 - 0.15*((B-P)/B) if P<=B else max(0, 1 - 1.25*((P-B)/B)); without budget, 1 - 0.6*((P-P_min)/(P_max-P_min)) (or 0.85 if P_max==P_min; 0.5 if P is None).",
+          "f_c(i)": "Capacity tightness in (0, 1]: 1 / (1 + 0.20 * max(0, (max_adults + 0.5*max_children) - (adults + 0.5*children))).",
+          "f_a(i)": "Normalized room area in [0, 1]: min(1.0, area_m2 / max_area_among_candidates) (0.5 fallback if area_m2 <= 0).",
+          "f_s(i)": "Normalized hotel star rating: clamp(So_Sao / 5.0, 0, 1).",
+          "f_r(i)": "Normalized verified review score: clamp(score / scale, 0, 1) (scale 5 or 10) if verified review count > 0, else neutral 0.75.",
+          "f_b(i)": "Bed match ratio in [0, 1] against requested canonical bed tokens (1.0 when no bed filter requested)."
+        },
+        "4_input_features": [
+          "Stay total price VND (_stay_total_price from GIA_PHONG)",
+          "Adult & child max capacity (So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da)",
+          "Room area Dien_Tich_M2",
+          "Hotel stars So_Sao",
+          "Verified post-stay rating Diem_Danh_Gia & So_Luong_Danh_Gia",
+          "Structured bed tags (_bed_tags from loai_phong_giuong + loai_giuong_chuan + Hang_Phong_Chuan)",
+          "Combined binary amenity set (_amenity_ids from KHACHSAN_TIENNGHI U LOAI_PHONG_TIENNGHI)"
+        ],
+        "5_normalization_method": "Continuous features scaled to [0, 1] before multiplying by feature weights; amenity block L2-normalized by 1/sqrt(|A*|); final similarity L2-normalized by Cosine Similarity ||u||_2 * ||v_i||_2.",
+        "6_exact_weights": {
+          "price": 1.6,
+          "capacity": 1.0,
+          "area": 0.5,
+          "quality_stars": 0.9,
+          "quality_rating": 0.9,
+          "bed_when_requested": 1.4,
+          "bed_when_not_requested": 0.35,
+          "amenities_block_l2": 1.8
+        },
+        "7_exact_thresholds": {
+          "user_target_area_norm": 0.65,
+          "user_target_quality_norm": 0.9,
+          "unrated_hotel_neutral_rating_norm": 0.75,
+          "multi_room_tightness_blend": "0.85 + 0.15 * (1 / (1 + 0.12 * max(0, total_max_adults - adults)))",
+          "preferred_bed_post_cosine_bonus": "min(1.0, score + 0.10 * bed_match_score)",
+          "directory_reference_only_factor": 0.92
+        },
+        "8_scoring_function_name": "ContentBasedRoomRecommender._build_feature_vectors & ContentBasedRoomRecommender.recommend",
+        "9_hard_elimination_conditions": [
+          "Executed in _filter_candidates BEFORE vector construction: inactive hotel/room, unverified partner contract in bookable mode, city mismatch, property_type mismatch, Haversine radius > ban_kinh_km or estimated coords when radius active, missing GIA_PHONG date, PHONG_TON/#96 turnover shortage, capacity != VERIFIED_FIT in bookable mode, missing required_amenities, missing required bed_types, or P > B_eff when strict_budget=True."
+        ],
+        "10_ranking_and_tie_break_order": "(is_directory_reference_only ASC, capacity_fit_rank ASC, -diem_tuong_dong DESC, gia_co_ban ASC, -ton_toi_thieu DESC, ma_loai_phong ASC)",
+        "11_output_schema": "Dict with hop_le, thuat_toan='content_based_cosine_similarity', so_dem, goi_y (list of room/combo dicts with diem_tuong_dong rounded to 4 decimals).",
+        "12_time_and_space_complexity": "Vector construction & Cosine Similarity: Time O(N_cand * (6 + M)) = O(38 * N_cand), Space O(38 * N_cand) where N_cand <= 1,263.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_theo_noi_dung.py",
+            "line_range": "L1997-L2015, L2885-L3023, L4101-L4165"
+          }
+        ],
+        "14_runtime_execution_trigger": "Called inside HybridRoomRecommender.recommend() on every /api/recommendations request.",
+        "15_limitations": [
+          "Does NOT vectorize unstructured room/hotel text descriptions (Mo_Ta_Ngan, Mo_Ta_Chi_Tiet), so text-only attributes like 'Ocean View' or 'Kitchenette' are invisible.",
+          "When user selects 0 required and 0 preferred amenities, alpha = 0.0, zeroing all 32 amenity dimensions in Cosine Similarity (compensated by HybridRoomRecommender's 0.15 amenity richness term). Conversely, when |A*| > 0, non-requested amenities present on a room still contribute alpha^2 to ||v_i||_2 in the denominator, slightly penalizing extra non-requested amenities inside raw Cosine."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 4,
+      "algorithm_name": "Collaborative Filtering",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "BookingOne_AI/src/goi_y_theo_noi_dung.py#L4-L8 explicitly states Content-Based Filtering was chosen instead of Collaborative Filtering to avoid Cold-Start on sparse interaction logs. Full repository scan confirmed zero user-item rating/booking matrix CF implementation."
+    },
+    {
+      "algorithm_index": 5,
+      "algorithm_name": "User-Based CF",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Full repository scan across all .py, .ipynb, .php, and .js files confirmed zero user-user similarity computation or neighbor preference aggregation."
+    },
+    {
+      "algorithm_index": 6,
+      "algorithm_name": "Item-Based CF",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Full repository scan across all .py, .ipynb, .php, and .js files confirmed zero item-item co-booking or co-rating similarity matrix."
+    },
+    {
+      "algorithm_index": 7,
+      "algorithm_name": "Hybrid Recommendation",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Primary production room & room-combination ranking engine combining Content-Based Cosine Similarity, real-VND Price Utility, Haversine Spatial Distance Decay, and Direct Amenity Set Coverage on top of hard Constraint Satisfaction and Combinatorial Room Optimization.",
+        "2_mathematical_formula": {
+          "latex": "S_{\\text{hybrid}}(r) = \\operatorname{round}_4\\!\\left(\\sum_{k \\in \\mathcal{K}_{\\text{avail}}(r)} \\frac{w_k}{\\sum_{j \\in \\mathcal{K}_{\\text{avail}}(r)} w_j}\\, S_k(r)\\right), \\quad (w_c, w_p, w_d, w_a) = (0.40, 0.25, 0.20, 0.15)",
+          "plain_notation": "With verified distance & price: round(0.40*S_content + 0.25*S_price + 0.20*S_distance + 0.15*S_amenity, 4). Without verified distance: round(0.50*S_content + 0.3125*S_price + 0.1875*S_amenity, 4)."
+        },
+        "3_variables_explained": {
+          "S_content": "Adjusted Content-Based Cosine Similarity in [0, 1] from ContentBasedRoomRecommender (rounded to 4 decimals).",
+          "S_price": "Price utility in [0, 1]: 1.0 if P <= B_eff; round(max(0, 1 - 1.5*(P - B_eff)/max(B_eff, 1)), 4) if P > B_eff; or round(clamp(1 - 0.5*(P - P_min)/(P_max - P_min), 0, 1), 4) when no budget is given (None for unpriced reference rooms).",
+          "S_distance": "Haversine distance decay in (0, 1]: round(1 / (1 + d_km / 5.0), 4) when verified destination & hotel coordinates (Toa_Do_Uoc_Luong == 0) exist, else None.",
+          "S_amenity": "Amenity coverage in [0, 1]: round(|A_room ∩ A_target| / |A_target|, 4) if A_target non-empty, else round(|A_room| / 32, 4).",
+          "K_avail(r)": "Subset of {'content', 'price', 'distance', 'amenity'} whose component score S_k(r) is not None."
+        },
+        "4_input_features": [
+          "checkin, checkout, adults, children, rooms, rooms_mode",
+          "budget, strict_budget, budget_scope",
+          "city, property_type",
+          "dest_lat, dest_lng, radius_km, landmark_id, landmark_slug, landmark_query, trip_description",
+          "required_amenities[], preferred_amenities[]",
+          "bed_types[], bed_mode ('required' | 'preferred')",
+          "bookable_only, mode"
+        ],
+        "5_normalization_method": "Each component S_k is bounded in [0, 1] and rounded to 4 decimals; active weights w_k over non-null components are L1-normalized so sum(tilde_w_k) = 1.0.",
+        "6_exact_weights": {
+          "content": 0.4,
+          "price": 0.25,
+          "distance": 0.2,
+          "amenity": 0.15,
+          "redistributed_no_distance": {
+            "content": 0.5,
+            "price": 0.3125,
+            "distance": 0.0,
+            "amenity": 0.1875
+          }
+        },
+        "7_exact_thresholds": {
+          "distance_decay_half_score_scale_km": 5.0,
+          "over_budget_penalty_multiplier": 1.5,
+          "unbudgeted_price_spread_multiplier": 0.5,
+          "estimated_coordinate_exclusion_flag": "Toa_Do_Uoc_Luong == 1 -> S_distance = None"
+        },
+        "8_scoring_function_name": "HybridRoomRecommender.recommend (_compute_price_score, _compute_distance_info, _compute_amenity_score, _redistribute_weights)",
+        "9_hard_elimination_conditions": [
+          "Inherits all hard elimination gates of ContentBasedRoomRecommender._filter_candidates (zero unbookable or capacity-violating rooms can enter bookable_only=True output)."
+        ],
+        "10_ranking_and_tie_break_order": "(not bookable ASC [bookable first], is_directory_reference_only ASC, capacity_fit_rank ASC, -diem_tong_hop DESC, khoang_cach_km ASC [inf if None], tong_tien_du_kien_vnd ASC [inf if None], ma_loai_phong ASC, ma_khach_san ASC)",
+        "11_output_schema": "JSON/Dict with thuat_toan='hybrid_weighted_content_price_distance_amenity', trong_so_mac_dinh, goi_y / recommendations[] containing hybrid_score (diem_tong_hop), score_breakdown (diem_thanh_phan), applied_weights (trong_so_ap_dung), rooms_allocated, guest_allocation, checkout_items, public_reasons.",
+        "12_time_and_space_complexity": "Time O(T_solver + N_cand log N_cand) where N_cand <= 1,263; Space O(N_cand). Sub-15ms typical in-memory execution with cached 30s catalog.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_ket_hop.py",
+            "line_range": "L55-L543"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/api_goi_y.py",
+            "line_range": "L1775-L1940"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/functions.php",
+            "line_range": "L1590-L1823, L1981-L2113"
+          }
+        ],
+        "14_runtime_execution_trigger": "POST /api/recommendations called by goi-y-khach-san.php (Dedicated AI page), tim-kiem.php (via enrichSearchResultsWithFlaskAi when sort='de_xuat'), chi-tiet-khach-san.php & index.php (via rankHotelsWithHybrid).",
+        "15_limitations": [
+          "Double-counts price and amenities across S_content (which already embeds price_fit w=1.6 and binary amenities w=1.8) and the outer linear terms S_price (0.25) and S_amenity (0.15).",
+          "Does not incorporate Collaborative Filtering, learned-to-rank weights, or trip_type room-weight adaptation."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 8,
+      "algorithm_name": "Context-Aware Recommendation",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Adapts recommendations to explicit trip context: temporal context (check-in/check-out dates, weekend/holiday rates in GIA_PHONG, stay duration N nights), party context (adults, children, child ages), spatial context (landmark or GPS coordinates + radius), and trip-purpose context (trip_type in ServiceRecommender).",
+        "2_mathematical_formula": {
+          "latex": "S_{\\text{ctx}}(s \\mid N, C) = \\operatorname{clamp}_{[0,1]}\\!\\big(b_{\\text{unit}}(s, N) + \\Delta_{\\text{stay}}(s, N) + \\Delta_{\\text{children}}(s, C)\\big), \\quad S_{\\text{need}}(s \\mid \\tau, N, C) = \\operatorname{clamp}_{[0,1]}\\!\\big(b_{\\text{need}}(s) + \\Delta_{\\text{trip}}(s, \\tau, C) + \\Delta_{\\text{stay,need}}(s, N)\\big)",
+          "plain_notation": "In ServiceRecommender: S_ctx = clamp(base_unit(0.65 | 0.90 | 1.0) + stay_length_ctx_bonus(N) + children_ctx_bonus(C), 0.0, 1.0), combined with trip_type and stay-length boosts in S_need."
+        },
+        "3_variables_explained": {
+          "tau (trip_type)": "Explicit trip purpose in {'cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi', 'nhom_ban', 'mot_minh'}.",
+          "N": "Stay length in nights (checkout - checkin).",
+          "A, C": "Adults and children counts.",
+          "Delta_stay": "In S_ctx: +0.25 if N>=3 and category in ('tien_ich','thu_gian'), +0.25 if N==1 and category=='di_chuyen'. In S_need: +0.20 if N>=3 & 'tien_ich', +0.10 if N>=3 & 'thu_gian', +0.12 if N==1 & 'di_chuyen'.",
+          "Delta_party": "In S_ctx: +0.15 if C>0 and category in ('an_uong','di_chuyen'); hard eligibility requires A + C >= Ap_Dung_Tu_So_Nguoi.",
+          "Delta_trip": "In S_need: cong_tac (+0.30 di_chuyen, +0.22 tien_ich, +0.12 an_uong); nghi_duong (+0.32 thu_gian, +0.16 an_uong); gia_dinh with C>0 (+0.18 an_uong, +0.12 di_chuyen); cap_doi (+0.26 thu_gian, +0.18 an_uong, +0.10 tien_ich); nhom_ban (+0.20 di_chuyen, +0.18 an_uong, +0.14 thu_gian); mot_minh (+0.16 di_chuyen, +0.14 tien_ich)."
+        },
+        "4_input_features": [
+          "checkin, checkout (stay_nights N)",
+          "adults A, children C, child_ages[]",
+          "trip_type (loai_chuyen_di)",
+          "dest_lat, dest_lng, landmark_id/slug/query, radius_km"
+        ],
+        "5_normalization_method": "Clamped to [0.0, 1.0].",
+        "6_exact_weights": {
+          "service_context_weight_with_price": 0.15,
+          "service_context_weight_null_price": 0.3,
+          "room_Spatial_distance_context_weight": 0.2,
+          "room_trip_type_weight": 0.0
+        },
+        "7_exact_thresholds": {
+          "long_stay_nights": 3,
+          "single_night_stay": 1,
+          "family_children_positive": 1,
+          "group_adults_min": 3
+        },
+        "8_scoring_function_name": "ServiceRecommender.recommend_services (context_score & need_score) + ContentBasedRoomRecommender.recommend (temporal/spatial/party context)",
+        "9_hard_elimination_conditions": [
+          "Temporal context: eliminates rooms lacking GIA_PHONG rates or PHONG_TON/#96 inventory on any night t in [checkin, checkout).",
+          "Spatial context: eliminates properties outside radius_km or with Toa_Do_Uoc_Luong=1 when radius_km is active."
+        ],
+        "10_ranking_and_tie_break_order": "Feeds into ServiceRecommender (-diem_phu_hop) and HybridRoomRecommender (-diem_tong_hop).",
+        "11_output_schema": "Context explanations in ly_do_goi_y (e.g., 'Phù hợp chuyến công tác', 'Hữu ích cho kỳ nghỉ từ 3 đêm') and resolved_landmark metadata.",
+        "12_time_and_space_complexity": "Time O(1) per candidate service/room; O(N) over stay nights for inventory/rate lookup.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_dich_vu.py",
+            "line_range": "L1074-L1197"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/api_goi_y.py",
+            "line_range": "L1784-L1888"
+          }
+        ],
+        "14_runtime_execution_trigger": "Active on /api/recommendations, /api/service-recommendations, goi-y-khach-san.php, chi-tiet-khach-san.php, dat-phong.php.",
+        "15_limitations": [
+          "CRITICAL LIMITATION: In api_goi_y.py#L1784-L1815, trip_type is NOT passed into HybridRoomRecommender.recommend()! Thus selecting 'Công tác' vs 'Nghỉ dưỡng' changes recommended add-on services, NOT room/hotel ranking unless the user also selects amenities, property_type, or bed_types.",
+          "No implicit context sensing (weather, device type, user time-of-day, or season auto-boost beyond partner's GIA_PHONG table)."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 9,
+      "algorithm_name": "Session-Based Recommendation",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Forensic check of $_SESSION['recently_viewed'] and KHACHSAN_DA_XEM (chi-tiet-khach-san.php#L92-L123, khach-san-da-xem.php#L42-L134, index.php#L273) confirmed they ONLY display chronological viewing history (ORDER BY Lan_Xem_Cuoi DESC LIMIT 24). $_SESSION['customer_destination'] (includes/functions.php#L982-L1016) only persists map pin coordinates. Zero sequence modeling, co-view transition matrix, or next-item prediction exists."
+    },
+    {
+      "algorithm_index": 10,
+      "algorithm_name": "Cosine Similarity",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Measures angular similarity between the 38-D weighted user preference vector u and each 38-D candidate room/combo feature vector v_i inside ContentBasedRoomRecommender.",
+        "2_mathematical_formula": {
+          "latex": "\\cos(\\mathbf{u}, \\mathbf{v}_i) = \\frac{\\mathbf{u} \\cdot \\mathbf{v}_i}{\\|\\mathbf{u}\\|_2 \\, \\|\\mathbf{v}_i\\|_2} = \\frac{\\sum_{d=1}^{38} u_d \\, v_{i,d}}{\\sqrt{\\sum_{d=1}^{38} u_d^2}\\,\\sqrt{\\sum_{d=1}^{38} v_{i,d}^2}}",
+          "plain_notation": "raw_cosine = dot(u, v_i) / (norm2(u) * norm2(v_i)) via sklearn.metrics.pairwise.cosine_similarity(user_vec, room_matrix)[0]."
+        },
+        "3_variables_explained": {
+          "u": "1 x 38 float64 numpy user query vector.",
+          "v_i": "1 x 38 float64 numpy candidate room/combo vector (row i of room_matrix).",
+          "||u||_2, ||v_i||_2": "Euclidean L2 norms of user and candidate vectors."
+        },
+        "4_input_features": [
+          "38 weighted features (6 continuous + 32 binary amenity dimensions) produced by _build_feature_vectors."
+        ],
+        "5_normalization_method": "Intrinsic L2 vector norm division ||u||_2 * ||v_i||_2 mapping non-negative vectors into [0, 1].",
+        "6_exact_weights": {
+          "embedded_dimension_weights": {
+            "price": 1.6,
+            "capacity": 1.0,
+            "area": 0.5,
+            "stars": 0.9,
+            "rating": 0.9,
+            "bed": "1.4 or 0.35",
+            "amenities_l2_block": "1.8 or 0.0"
+          }
+        },
+        "7_exact_thresholds": {
+          "output_range": "[0.0, 1.0]",
+          "rounding_decimals": 4
+        },
+        "8_scoring_function_name": "sklearn.metrics.pairwise.cosine_similarity (called in ContentBasedRoomRecommender.recommend)",
+        "9_hard_elimination_conditions": [
+          "Only non-eliminated candidates from _filter_candidates are passed into cosine_similarity."
+        ],
+        "10_ranking_and_tie_break_order": "Post-adjusted into S_content and weighted by 0.40 (or 0.50 without distance) inside HybridRoomRecommender.",
+        "11_output_schema": "1-D numpy float64 array of length N_cand, adjusted and rounded to 4 decimals as diem_tuong_dong / content_score.",
+        "12_time_and_space_complexity": "Time O(38 * N_cand) via BLAS matrix-vector product; Space O(38 * N_cand).",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_theo_noi_dung.py",
+            "line_range": "L60, L2885-L3023, L4108-L4130"
+          }
+        ],
+        "14_runtime_execution_trigger": "Executed on every non-empty candidate set during ContentBasedRoomRecommender.recommend() / HybridRoomRecommender.recommend().",
+        "15_limitations": [
+          "Scale-invariance of Cosine Similarity means multiplying all components of v_i by a constant leaves raw_cosine unchanged; furthermore, extra unrequested amenities on v_i increase ||v_i||_2 without increasing u . v_i when |A*| > 0."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 11,
+      "algorithm_name": "TF-IDF",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "CRITICAL FORENSIC FINDING: Exhaustive scan of all .py, .ipynb, .php, and .js files confirmed zero occurrences of TfidfVectorizer, TfidfTransformer, or IDF log(N/df) formulas. ContentBasedRoomRecommender._build_feature_vectors (goi_y_theo_noi_dung.py#L2960-L3019) uses uniform L2-normalized binary multi-hot amenity indicators (am_scale = 1.8 / sqrt(|A_target|)), NOT TF-IDF!"
+    },
+    {
+      "algorithm_index": 12,
+      "algorithm_name": "KNN",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Exhaustive repository scan confirmed zero occurrences of KNeighborsRegressor, KNeighborsClassifier, NearestNeighbors, or k-nearest-neighbor voting/averaging."
+    },
+    {
+      "algorithm_index": 13,
+      "algorithm_name": "Matrix Factorization",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Exhaustive repository scan confirmed zero occurrences of ALS, NMF, FunkSVD, BPR-MF, or user/item latent factor matrices."
+    },
+    {
+      "algorithm_index": 14,
+      "algorithm_name": "SVD",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Exhaustive repository scan confirmed zero occurrences of TruncatedSVD, numpy.linalg.svd, scipy.sparse.linalg.svds, or surprise.SVD."
+    },
+    {
+      "algorithm_index": 15,
+      "algorithm_name": "Linear Regression",
+      "status": "NOT_PRESENT_IN_CODEBASE",
+      "evidence": "Exhaustive repository scan confirmed zero occurrences of sklearn.linear_model.LinearRegression, Ridge, Lasso, or ElasticNet. Offline ML benchmarks use DummyRegressor(strategy='mean') as the naive baseline instead of LinearRegression."
+    },
+    {
+      "algorithm_index": 16,
+      "algorithm_name": "Random Forest",
+      "status": "OFFLINE_RESEARCH_ONLY",
+      "details_15_items": {
+        "1_purpose": "Offline research & benchmark regression of hotel Average Daily Rate (ADR in EUR) on the Kaggle Hotel Booking Demand (Portugal 2015-2017) dataset, plus a gated VND training pipeline stub that refuses to activate until live VND data meets strict volume thresholds.",
+        "2_mathematical_formula": {
+          "latex": "\\hat{y}_{\\text{RF}}(\\mathbf{x}) = \\frac{1}{B} \\sum_{b=1}^{B} T_b(\\mathbf{x}; \\Theta_b), \\quad B = 200",
+          "plain_notation": "Ensemble mean prediction over B=200 CART regression trees T_b trained on bootstrap samples with min_samples_leaf=2, max_depth=None (or B=150..200 in benchmark_ml_bc162.py)."
+        },
+        "3_variables_explained": {
+          "x": "Preprocessed feature vector (OneHotEncoder on categorical columns + SimpleImputer median on numeric columns inside sklearn ColumnTransformer Pipeline).",
+          "B": "Number of decision trees (n_estimators = 200 in huan_luyen_mo_hinh_gia.py).",
+          "T_b(x; Theta_b)": "Prediction of the b-th regression tree grown by MSE impurity reduction.",
+          "y_hat": "Predicted ADR (EUR/night on Kaggle dataset)."
+        },
+        "4_input_features": [
+          "Kaggle EUR pipeline (17 leakage-free features): hotel, arrival_date_month, arrival_date_week_number, arrival_date_day_of_month, stays_in_weekend_nights, stays_in_week_nights, adults, children, babies, meal, market_segment, distribution_channel, is_repeated_guest, previous_cancellations, previous_bookings_not_canceled, reserved_room_type, customer_type, lead_time, total_of_special_requests, required_car_parking_spaces (excludes leakage columns reservation_status, assigned_room_type, deposit_type, adr<=0)."
+        ],
+        "5_normalization_method": "Numeric median imputation (SimpleImputer(strategy='median')); categorical missing-value fill + OneHotEncoder(handle_unknown='ignore'); tree splits are invariant to monotonic feature scaling.",
+        "6_exact_weights": {
+          "tree_aggregation": "Uniform 1/B = 1/200 per tree"
+        },
+        "7_exact_thresholds": {
+          "n_estimators": 200,
+          "min_samples_leaf": 2,
+          "random_state": 42,
+          "adr_valid_range_eur": "(0, 2000]",
+          "vnd_training_readiness_gates": {
+            "MIN_ROWS_FOR_RF_TRAINING": 200,
+            "MIN_DISTINCT_HOTELS": 15,
+            "MIN_DISTINCT_ROOM_TYPES": 25,
+            "current_status": "CHUA_DU_DU_LIEU (model_ready=false)"
+          }
+        },
+        "8_scoring_function_name": "train_and_evaluate_adr_model (huan_luyen_mo_hinh_gia.py) / run_bc162_ml_benchmark (benchmark_ml_bc162.py)",
+        "9_hard_elimination_conditions": [
+          "Offline cleaning drops rows with is_canceled == 1 (when filtering completed stays), adr <= 0, adr > 2000, or adults + children + babies == 0.",
+          "Runtime gate: NEVER loaded or called by /api/recommendations; /api/price-model-status explicitly reports checkout_price_source='mysql_gia_phong' and model_ready=False."
+        ],
+        "10_ranking_and_tie_break_order": "Evaluated offline by MAE, RMSE, R^2, and MAPE under temporal split (2015-2016 train -> 2017 test) and GroupKFold.",
+        "11_output_schema": "Offline joblib artifact + JSON evaluation report (bookingone_vnd_price_quality_report.json / benchmark metrics).",
+        "12_time_and_space_complexity": "Training O(B * D * N_train log N_train); Inference O(B * depth) — 0 runtime cost because never invoked at runtime.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/huan_luyen_mo_hinh_gia.py",
+            "line_range": "L1-L396"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/benchmark_ml_bc162.py",
+            "line_range": "L320-L338"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/pipeline_827_audit_train.py",
+            "line_range": "L140-L155"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
+            "line_range": "L50-L90, L850-L999"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/notebooks/01_EDA_Hotel_Booking.ipynb",
+            "line_range": "Notebook cells"
+          }
+        ],
+        "14_runtime_execution_trigger": "NONE (CLI offline training only; /api/price-model-status only reads static JSON metadata + read-only DB row counts).",
+        "15_limitations": [
+          "Trained on 2015-2017 Portuguese hotels in EUR, which cannot transfer directly to Vietnamese VND hotel pricing.",
+          "Live BookingOne VND dataset has insufficient verified commercial volume (4 mo_ban hotels / 12 mo_ban room types vs required 15 hotels / 25 room types / 200 rows), so VND Random Forest is honestly disabled."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 17,
+      "algorithm_name": "XGBoost",
+      "status": "OFFLINE_RESEARCH_ONLY",
+      "details_15_items": {
+        "1_purpose": "Offline gradient-boosted decision tree benchmark model comparing tabular regression accuracy against Random Forest, HistGradientBoosting, and DummyRegressor on Kaggle Portugal EUR ADR.",
+        "2_mathematical_formula": {
+          "latex": "\\hat{y}_{\\text{XGB}}(\\mathbf{x}) = \\sum_{m=1}^{M} \\eta \\, f_m(\\mathbf{x}), \\quad \\mathcal{L} = \\sum_{i} (y_i - \\hat{y}_i)^2 + \\sum_{m=1}^{M}\\left(\\gamma T_m + \\frac{1}{2}\\lambda \\|w_m\\|_2^2 + \\alpha \\|w_m\\|_1\\right)",
+          "plain_notation": "Additive second-order regularized gradient boosted trees over M=300 trees with learning_rate eta=0.06, max_depth=8, subsample=0.85, colsample_bytree=0.85."
+        },
+        "3_variables_explained": {
+          "M": "Number of boosting rounds (n_estimators = 300).",
+          "eta": "Shrinkage learning rate (0.06).",
+          "f_m": "m-th CART tree fitted to second-order Taylor expansion of squared error loss.",
+          "lambda, alpha": "L2 (reg_lambda=1.0) and L1 (reg_alpha=0.1) leaf weight regularization."
+        },
+        "4_input_features": [
+          "Same leakage-free Kaggle Hotel Booking Demand tabular features encoded via ColumnTransformer (OneHotEncoder + SimpleImputer)."
+        ],
+        "5_normalization_method": "Median imputation + One-Hot Encoding.",
+        "6_exact_weights": {
+          "learning_rate": 0.06,
+          "reg_lambda": 1.0,
+          "reg_alpha": 0.1
+        },
+        "7_exact_thresholds": {
+          "n_estimators": 300,
+          "max_depth": 8,
+          "subsample": 0.85,
+          "colsample_bytree": 0.85,
+          "random_state": 42
+        },
+        "8_scoring_function_name": "run_bc162_ml_benchmark (XGBRegressor pipeline)",
+        "9_hard_elimination_conditions": [
+          "Offline ADR filter (0 < adr <= 2000); never loaded by Flask api_goi_y.py or PHP."
+        ],
+        "10_ranking_and_tie_break_order": "Offline model comparison by temporal test MAE / RMSE / R^2.",
+        "11_output_schema": "Offline serialized pipeline models/v162/adr_xgboost_bc162.joblib + benchmark JSON metrics.",
+        "12_time_and_space_complexity": "Offline histogram/exact tree boosting O(M * depth * N_train); 0 runtime cost.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/benchmark_ml_bc162.py",
+            "line_range": "L358-L385"
+          }
+        ],
+        "14_runtime_execution_trigger": "NONE (CLI offline benchmark script only).",
+        "15_limitations": [
+          "Offline Kaggle Portugal EUR ADR benchmark only; zero integration with live BookingOne VND rooms or recommendations."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 18,
+      "algorithm_name": "Gradient Boosting / HistGradientBoosting",
+      "status": "OFFLINE_RESEARCH_ONLY",
+      "details_15_items": {
+        "1_purpose": "Offline histogram-based gradient boosting regression benchmark on Kaggle Portugal EUR ADR in BC82.7 and BC162.",
+        "2_mathematical_formula": {
+          "latex": "\\hat{y}_{\\text{HGB}}(\\mathbf{x}) = F_0 + \\sum_{m=1}^{M} \\eta \\, h_m(\\operatorname{bin}(\\mathbf{x}))",
+          "plain_notation": "LightGBM-style 255-bin histogram gradient boosted regression trees (max_iter=300, learning_rate=0.06, max_leaf_nodes=63, min_samples_leaf=20, l2_regularization=0.1)."
+        },
+        "3_variables_explained": {
+          "bin(x)": "255-quantile histogram binning of dense features.",
+          "M": "max_iter = 300 boosting iterations.",
+          "eta": "learning_rate = 0.06.",
+          "h_m": "Leaf-wise regression tree with max_leaf_nodes = 63."
+        },
+        "4_input_features": [
+          "Same leakage-free Kaggle Hotel Booking Demand features (converted to dense array after ColumnTransformer)."
+        ],
+        "5_normalization_method": "Median imputation + One-Hot Encoding + 255-bin quantile discretization.",
+        "6_exact_weights": {
+          "learning_rate": 0.06,
+          "l2_regularization": 0.1
+        },
+        "7_exact_thresholds": {
+          "max_iter": 300,
+          "max_leaf_nodes": 63,
+          "min_samples_leaf": 20,
+          "random_state": 42
+        },
+        "8_scoring_function_name": "run_bc162_ml_benchmark / pipeline_827_audit_train",
+        "9_hard_elimination_conditions": [
+          "Offline Kaggle ADR data cleaning; never imported or invoked by Flask api_goi_y.py or PHP."
+        ],
+        "10_ranking_and_tie_break_order": "Offline model comparison by temporal test MAE / RMSE / R^2.",
+        "11_output_schema": "Offline artifact models/v82_7/adr_hist_gradient_boosting_v82_7.joblib + benchmark report.",
+        "12_time_and_space_complexity": "Offline training O(M * N_bins * N_features + M * N_train); 0 runtime cost.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/pipeline_827_audit_train.py",
+            "line_range": "L156-L175"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/benchmark_ml_bc162.py",
+            "line_range": "L340-L356"
+          }
+        ],
+        "14_runtime_execution_trigger": "NONE (CLI offline benchmark script only).",
+        "15_limitations": [
+          "Offline Kaggle Portugal EUR ADR benchmark only; zero runtime usage."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 19,
+      "algorithm_name": "Haversine",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Computes exact great-circle straight-line distance in kilometers between a verified customer destination / landmark (dia_danh_du_lich or GPS/map pin) and verified hotel coordinates (Toa_Do_Uoc_Luong=0) for hard radius filtering, distance sorting, and Hybrid spatial decay scoring.",
+        "2_mathematical_formula": {
+          "latex": "a = \\sin^2\\!\\left(\\frac{\\Delta\\phi}{2}\\right) + \\cos(\\phi_1)\\cos(\\phi_2)\\sin^2\\!\\left(\\frac{\\Delta\\lambda}{2}\\right), \\quad d = 2R\\arcsin\\!\\big(\\min(1, \\sqrt{a})\\big), \\quad R = 6371.0\\text{ km}, \\quad S_{\\text{dist}}(d) = \\operatorname{round}_4\\!\\left(\\frac{1}{1 + d/5.0}\\right)",
+          "plain_notation": "d_km = 2 * 6371.0 * asin(min(1.0, sqrt(sin(dlat/2)^2 + cos(lat1)*cos(lat2)*sin(dlng/2)^2))) [or atan2(sqrt(a), sqrt(1-a)) in tinh_khoang_cach.py]; S_distance = round(1.0 / (1.0 + d_km / 5.0), 4)."
+        },
+        "3_variables_explained": {
+          "phi_1, lambda_1": "Destination / landmark latitude and longitude in radians.",
+          "phi_2, lambda_2": "Hotel latitude and longitude in radians (strictly verified: Toa_Do_Uoc_Luong == 0).",
+          "R": "Mean Earth radius = 6371.0 km (BAN_KINH_TRAI_DAT_KM).",
+          "d": "Great-circle straight-line distance in km.",
+          "S_dist": "Continuous spatial decay score in (0, 1] with half-decay scale 5.0 km."
+        },
+        "4_input_features": [
+          "Destination (dest_lat, dest_lng) or dia_danh_du_lich (Vi_Do, Kinh_Do, Ban_Kinh_Mac_Dinh_Km)",
+          "Hotel (KHACHSAN.Vi_Do, KHACHSAN.Kinh_Do, KHACHSAN.Toa_Do_Uoc_Luong)",
+          "Optional ban_kinh_km / radius_km"
+        ],
+        "5_normalization_method": "Hyperbolic inverse distance decay 1 / (1 + d / 5.0) mapping [0, inf) -> (0, 1].",
+        "6_exact_weights": {
+          "hybrid_distance_weight": 0.2
+        },
+        "7_exact_thresholds": {
+          "earth_radius_km": 6371.0,
+          "latitude_valid_bounds": "[-90.0, 90.0] (Vietnam detail check [8.0, 24.0])",
+          "longitude_valid_bounds": "[-180.0, 180.0] (Vietnam detail check [102.0, 110.0])",
+          "same_point_epsilon_deg": 1e-09,
+          "decay_scale_km": 5.0
+        },
+        "8_scoring_function_name": "tinh_khoang_cach_haversine / sap_xep_khach_san_theo_khoang_cach (Python) & boGeoHaversineKm / attachAndSortHotelsByDistance (PHP)",
+        "9_hard_elimination_conditions": [
+          "Rejects NaN, Inf, boolean, null, or out-of-bounds coordinates.",
+          "When radius_km > 0 is active: eliminates any hotel with missing coordinates, Toa_Do_Uoc_Luong == 1 (province-centroid estimate), or d_km > radius_km."
+        ],
+        "10_ranking_and_tie_break_order": "In distance sort ('khoang_cach'): valid verified-coordinate hotels ordered by d_km ASC, Ma_Khach_San ASC, with missing/estimated-coordinate hotels placed last.",
+        "11_output_schema": "Distance float d_km (rounded to 2 decimals for UI display, exact float used inside S_distance before 4-decimal rounding) + label 'Khoảng cách đường chim bay (Haversine)'.",
+        "12_time_and_space_complexity": "Time O(1) trigonometric ops per hotel (O(H log H) to sort H hotels); Space O(H).",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/tinh_khoang_cach.py",
+            "line_range": "L39, L246-L470"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_ket_hop.py",
+            "line_range": "L59, L350-L383"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/functions.php",
+            "line_range": "L1062-L1277, L1418-L1573, L2184-L2193"
+          }
+        ],
+        "14_runtime_execution_trigger": "Active whenever user selects a landmark, map pin, 'Gần tôi' GPS location, or distance sort across tim-kiem.php, khach-san.php, chi-tiet-khach-san.php, and goi-y-khach-san.php.",
+        "15_limitations": [
+          "Measures straight-line ('đường chim bay') distance rather than road travel distance unless GOOGLE_MAPS_API_KEY is configured for calculateGoogleRoutesDistances() (UI honestly discloses 'đường chim bay — không phải quãng đường đường bộ')."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 20,
+      "algorithm_name": "Weighted Scoring",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Multi-criteria decision analysis (MCDA) linear aggregation used in both HybridRoomRecommender (4 room criteria) and ServiceRecommender (4 service criteria), with automatic missing-criterion weight redistribution.",
+        "2_mathematical_formula": {
+          "latex": "S(\\mathbf{x}) = \\operatorname{round}_4\\!\\left(\\sum_{k \\in \\mathcal{K}_{\\text{avail}}} \\tilde{w}_k \\, S_k(\\mathbf{x})\\right), \\quad \\sum_{k \\in \\mathcal{K}_{\\text{avail}}} \\tilde{w}_k = 1",
+          "plain_notation": "Room MCDA: 0.40*Content + 0.25*Price + 0.20*Distance + 0.15*Amenity (or 0.50/0.3125/0.1875 without Distance). Service MCDA: 0.40*Need + 0.30*Price + 0.15*Availability + 0.15*Context (or 0.55/0.15/0.30 when price is NULL)."
+        },
+        "3_variables_explained": {
+          "S_k(x)": "Normalized criterion score k in [0, 1].",
+          "tilde_w_k": "Normalized non-negative weight of criterion k over available criteria."
+        },
+        "4_input_features": [
+          "Component criterion scores S_content, S_price, S_distance, S_amenity (rooms) or S_need, S_price, S_avail, S_ctx (services)."
+        ],
+        "5_normalization_method": "All component scores normalized to [0, 1]; active weights L1-normalized to sum to 1.0.",
+        "6_exact_weights": {
+          "room_hybrid_default": {
+            "content": 0.4,
+            "price": 0.25,
+            "distance": 0.2,
+            "amenity": 0.15
+          },
+          "service_default": {
+            "need": 0.4,
+            "price": 0.3,
+            "availability": 0.15,
+            "context": 0.15
+          },
+          "service_null_price": {
+            "need": 0.55,
+            "price": 0.0,
+            "availability": 0.15,
+            "context": 0.3
+          }
+        },
+        "7_exact_thresholds": {
+          "score_bounds": "[0.0, 1.0]",
+          "rounding_precision": 4
+        },
+        "8_scoring_function_name": "HybridRoomRecommender._redistribute_weights & recommend; ServiceRecommender.recommend_services",
+        "9_hard_elimination_conditions": [
+          "Applied strictly AFTER hard constraint satisfaction so high soft weights can NEVER resurrect an unavailable or capacity-violating room/service."
+        ],
+        "10_ranking_and_tie_break_order": "Descending by weighted sum S(x), with deterministic tie-breakers on price, distance, and primary key ID.",
+        "11_output_schema": "Total score + diem_thanh_phan (component dict) + trong_so_ap_dung (applied weights dict).",
+        "12_time_and_space_complexity": "Time O(|K| * N_cand) = O(4 * N_cand); Space O(N_cand).",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_ket_hop.py",
+            "line_range": "L55-L61, L127-L141, L399-L435"
+          },
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_dich_vu.py",
+            "line_range": "L880-L895, L1145-L1165"
+          }
+        ],
+        "14_runtime_execution_trigger": "Every room and service recommendation call.",
+        "15_limitations": [
+          "Linear compensatory trade-off among soft criteria; weights are expert-configured constants rather than learned via pairwise preference data."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 21,
+      "algorithm_name": "Constraint Satisfaction",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Enforces 100% hard business, legal, spatial, inventory, capacity, amenity, and bed invariants prior to soft ranking, and runs single-constraint counterfactual relaxation diagnostics when all candidates are eliminated.",
+        "2_mathematical_formula": {
+          "latex": "\\mathcal{F}(Q) = \\big\\{r \\in \\mathcal{R} \\;\\big|\\; \\bigwedge_{c \\in \\mathcal{C}_{\\text{hard}}(Q)} \\Phi_c(r, Q) = \\text{True}\\big\\}, \\quad \\Delta_c = \\big|\\mathcal{F}(Q \\setminus \\{c\\})\\big|",
+          "plain_notation": "Feasible set F(Q) = intersection of all active hard predicates Phi_c(r, Q). If |F(Q)| == 0, counterfactual probe evaluates preview_match_count = |F(Q without c)| for each active constraint c."
+        },
+        "3_variables_explained": {
+          "R": "Catalog of rooms / multi-room combinations.",
+          "Phi_c(r, Q)": "Boolean hard constraint predicate c (status, contract, city, property_type, radius, dated_price, capacity_4state, inventory_and_96_turnover, required_amenities, required_beds, strict_budget).",
+          "Delta_c": "Counterfactual match count recovered when relaxing constraint c alone."
+        },
+        "4_input_features": [
+          "KS_Trang_Thai, LP_Trang_Thai, Trang_Thai_Mo_Ban, An_Danh_Muc_Chinh",
+          "DOITAC verification & deposit policy contract",
+          "Ma_Tinh_Thanh / Ten_Tinh_Thanh, Loai_Hinh",
+          "Vi_Do, Kinh_Do, Toa_Do_Uoc_Luong, ban_kinh_km",
+          "GIA_PHONG[lp_id][night], PHONG_TON[lp_id][night], #96 holdings on checkin & checkout",
+          "4-state capacity, _amenity_ids, _bed_tags, strict_budget"
+        ],
+        "5_normalization_method": "Exact boolean predicate satisfaction {False, True}.",
+        "6_exact_weights": {
+          "hard_constraint_violation_multiplier": 0.0
+        },
+        "7_exact_thresholds": {
+          "min_available_rooms_each_night": "eff_avail(lp, night) = max(0, So_Phong_Con_Trong - lc96_held(lp, night)) >= qty_needed and Dung_Ban == 0",
+          "required_amenity_subset": "A_req <= A_room",
+          "required_bed_match": "At least one OR-group satisfies requested bed tokens",
+          "strict_budget_cap": "total_stay_price <= B_eff"
+        },
+        "8_scoring_function_name": "ContentBasedRoomRecommender._filter_candidates & _build_zero_match_diagnostics (Python) / buildBookableNowSqlFilter & evaluateHotelForDemand (PHP)",
+        "9_hard_elimination_conditions": [
+          "All 11 predicates in Phi_c; violation of any single predicate immediately excludes the candidate and logs a structured rejection reason."
+        ],
+        "10_ranking_and_tie_break_order": "Counterfactual relaxation suggestions ordered by preview_match_count > 0 following priority sequence: strict_budget -> bed_mode='preferred' -> clear_bed -> clear_required_amenities -> expand_radius (x2 up to 30 km) -> clear_property_type -> auto_rooms -> include_reference.",
+        "11_output_schema": "Feasible candidate list + rejected list + zero_match_diagnostics {active_hard_filters, failed_constraints, relaxation_suggestions}.",
+        "12_time_and_space_complexity": "Filtering: O(R * N_nights); 0-match counterfactual relaxation: O(K_relax * T_filter) where K_relax <= 8.",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/goi_y_theo_noi_dung.py",
+            "line_range": "L2394-L2883, L3492-L3731"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/search-demand-functions.php",
+            "line_range": "L380-L759"
+          }
+        ],
+        "14_runtime_execution_trigger": "Executed at the start of every search and recommendation request.",
+        "15_limitations": [
+          "Counterfactual relaxation tests relaxing one constraint family at a time (1-step lookahead); if two hard constraints simultaneously yield 0 matches (e.g., impossible budget AND impossible required amenity), single-step preview_match_count can be 0 for each individual relaxation."
+        ]
+      }
+    },
+    {
+      "algorithm_index": 22,
+      "algorithm_name": "Combinatorial Optimization",
+      "status": "ACTIVE_RUNTIME",
+      "details_15_items": {
+        "1_purpose": "Solves the multi-room allocation problem within each hotel for families and groups (1 to 20 rooms, homogeneous or heterogeneous mixes like 1xDouble + 1xTwin), minimizing waste capacity and total stay price subject to per-room inventory, 4-state capacity, strict budget, and bed constraints.",
+        "2_mathematical_formula": {
+          "latex": "\\min_{\\mathbf{q} \\in \\mathbb{Z}_{\\ge 0}^{|R_h|}} \\; J(\\mathbf{q}) = \\big(\\text{cap\\_rank}(\\mathbf{q}),\\; -\\mathbb{I}_{\\text{bed}}(\\mathbf{q}),\\; P_{\\text{stay}}(\\mathbf{q}),\\; W_{\\text{adult}}(\\mathbf{q}),\\; K(\\mathbf{q})\\big) \\;\\;\\text{s.t.}\\;\\; 0 \\le q_i \\le \\text{avail}_i,\\; \\sum_i q_i = K,\\; \\sum_i q_i m_{A,i} \\ge A,\\; \\sum_i q_i \\tilde{m}_{C,i} \\ge C,\\; \\sum_i q_i \\tilde{m}_{T,i} \\ge A+C",
+          "plain_notation": "Bounded Branch-and-Bound over room-type multiplicities q_i for K=2..6 (max_states_per_hotel=2,500) and Deterministic Greedy + Local Swap DP for K=7..20, followed by Pareto frontier dominance pruning and deterministic guest-to-room assignment."
+        },
+        "3_variables_explained": {
+          "R_h": "Bookable (or reference) active room types of hotel h.",
+          "q_i": "Integer number of rooms allocated of room type i (0 <= q_i <= avail_i).",
+          "K": "Target room count (exact K in manual mode, or searched over K in [K_min, min(20, A, sum(avail_i))] in auto mode).",
+          "P_stay(q)": "Exact total stay VND sum_i q_i * stay_price_i.",
+          "W_adult(q)": "Adult capacity waste max(0, sum_i q_i * m_{A,i} - A)."
+        },
+        "4_input_features": [
+          "Hotel room types R_h with nightly stay totals, min_available inventory, 4-state capacities, and structured bed groups",
+          "adults A, children C, rooms / rooms_mode ('auto' | 'exact')",
+          "requested_bed_types[], bed_mode ('required' | 'preferred')",
+          "budget_val, strict_budget, budget_scope"
+        ],
+        "5_normalization_method": "Lexicographic / Pareto multi-objective comparison on exact integer capacities and exact VND stay totals; combo tightness normalized via 1 / (1 + 0.12 * W_adult) in post-cosine scoring.",
+        "6_exact_weights": {
+          "combo_tightness_blend_in_content": {
+            "base": 0.85,
+            "tightness_weight": 0.15,
+            "waste_decay": 0.12
+          }
+        },
+        "7_exact_thresholds": {
+          "exact_branch_and_bound_max_k": 6,
+          "greedy_dp_k_range": "7..20",
+          "max_online_rooms_cap": 20,
+          "max_branch_and_bound_states_per_hotel": 2500,
+          "max_top_combos_retained_per_hotel": 3
+        },
+        "8_scoring_function_name": "solve_hotel_room_combinations (_solve_exact_k_branch_and_bound, _solve_large_k_greedy_dp, _prune_dominated_combos, assign_guests_to_combo) & PHP evaluateHotelForDemand",
+        "9_hard_elimination_conditions": [
+          "q_i > min_available_i (prevents overbooking across homogeneous and heterogeneous mixes)",
+          "K > 20 or K > adults (prevents empty rooms without an adult)",
+          "Combo CapState == NOT_FIT (or != VERIFIED_FIT in bookable mode)",
+          "P_stay(q) > B_eff when strict_budget=True",
+          "Combo fails required bed tokens when bed_mode='required'"
+        ],
+        "10_ranking_and_tie_break_order": "Pareto pruning removes any combo dominated on (higher price AND higher/equal waste AND worse/equal bed match); remaining combos sorted by (capacity_fit_rank ASC, -bed_match_score DESC, total_stay_vnd ASC, adult_waste ASC, total_rooms ASC, combo_signature ASC).",
+        "11_output_schema": "Combo dict with allocation_mode ('single_room' | 'homogeneous_combo' | 'heterogeneous_combo'), rooms_count, items[], checkout_items {lp_id: qty}, guest_allocation, total_stay_vnd, bed_match_score.",
+        "12_time_and_space_complexity": "Time O(min(2500, C(|R_h|+K-1, K))) per hotel for K<=6, O(K * |R_h| log |R_h|) for K=7..20; Space O(|R_h| * K).",
+        "13_code_locations": [
+          {
+            "file_path": "BookingOne/BookingOne_AI/src/bo_giai_to_hop_phong.py",
+            "line_range": "L1180-L2065"
+          },
+          {
+            "file_path": "BookingOne/booking_khach_san/includes/search-demand-functions.php",
+            "line_range": "L760-L1180"
+          }
+        ],
+        "14_runtime_execution_trigger": "Active on every multi-guest / multi-room / auto-room query in tim-kiem.php, chi-tiet-khach-san.php (#boDetailComboBox), and Flask /api/recommendations (goi-y-khach-san.php).",
+        "15_limitations": [
+          "For K >= 7 rooms, switches from exact Branch-and-Bound to Greedy-DP heuristic for latency bounding, which is deterministic and fast though not guaranteed globally optimal on pathological price-capacity distributions."
+        ]
+      }
+    }
+  ],
+  "worked_numerical_example_live_db": {
+    "purpose": "Complete step-by-step arithmetic proof on live ql_datphongkhachsan (read-only via bookingone_ai_ro) showing why Candidate #1 beats Candidate #2 down to 4+ decimal places.",
+    "live_query_executed": {
+      "checkin": "2026-12-20",
+      "checkout": "2026-12-22",
+      "nights": 2,
+      "adults": 2,
+      "children": 0,
+      "rooms": 1,
+      "rooms_mode": "exact",
+      "city": "TP. Hồ Chí Minh",
+      "budget_per_room_night_vnd": 1500000.0,
+      "budget_scope": "per_room_night",
+      "effective_total_stay_budget_vnd": 3000000.0,
+      "strict_budget": false,
+      "required_amenities": [
+        "Wifi miễn phí"
+      ],
+      "preferred_amenities": [
+        "Hồ bơi",
+        "Spa",
+        "Bồn tắm nằm"
+      ],
+      "resolved_target_amenity_ids": [
+        1,
+        2,
+        10,
+        16
+      ],
+      "bed_types": [
+        "double"
+      ],
+      "bed_mode": "preferred",
+      "landmark_slug": "cho-ben-thanh",
+      "resolved_landmark": {
+        "Ma_Dia_Danh": 1,
+        "Ten_Dia_Danh": "Chợ Bến Thành",
+        "Vi_Do": 10.7725301,
+        "Kinh_Do": 106.6980365
+      },
+      "radius_km": 5.0,
+      "bookable_only": true
+    },
+    "shared_corpus_and_user_vector_constants": {
+      "qualifying_candidates_in_hcm_after_hard_filters": [
+        {
+          "room_type_id": 1,
+          "room_name": "Phòng Superior Twin",
+          "hotel_id": 1,
+          "area_m2": 25.0,
+          "stay_2n_vnd": 858060.0
+        },
+        {
+          "room_type_id": 2,
+          "room_name": "Phòng Deluxe Double",
+          "hotel_id": 1,
+          "area_m2": 32.0,
+          "stay_2n_vnd": 2100000.0
+        },
+        {
+          "room_type_id": 606,
+          "room_name": "Deluxe Triple City View",
+          "hotel_id": 1,
+          "area_m2": 38.0,
+          "stay_2n_vnd": 3100000.0
+        },
+        {
+          "room_type_id": 607,
+          "room_name": "Family Quad Room",
+          "hotel_id": 1,
+          "area_m2": 46.0,
+          "stay_2n_vnd": 3900000.0
+        },
+        {
+          "room_type_id": 3,
+          "room_name": "Luxury Suite",
+          "hotel_id": 2,
+          "area_m2": 55.0,
+          "stay_2n_vnd": 4400000.0
+        },
+        {
+          "room_type_id": 608,
+          "room_name": "Executive Family Suite",
+          "hotel_id": 2,
+          "area_m2": 68.0,
+          "stay_2n_vnd": 6800000.0
+        }
+      ],
+      "eliminated_hcm_mo_ban_room": {
+        "room_type_id": 605,
+        "room_name": "Standard Solo Single",
+        "reason": "MaxA=1 < requested adults=2 -> CapState=NOT_FIT for 1 room, eliminated before scoring."
+      },
+      "max_area_m2_among_candidates": 68.0,
+      "active_amenities_M": 32,
+      "total_vector_dimension": 38,
+      "target_amenity_count": 4,
+      "am_scale_calculation": "w_amen / sqrt(|A_target|) = 1.8 / sqrt(4) = 0.90000000",
+      "user_vector_u_nonzero_entries": {
+        "dim_0_price (1.0 * 1.6)": 1.6,
+        "dim_1_capacity (1.0 * 1.0)": 1.0,
+        "dim_2_area (0.65 * 0.5)": 0.325,
+        "dim_3_stars (0.90 * 0.9)": 0.81,
+        "dim_4_rating (0.90 * 0.9)": 0.81,
+        "dim_5_bed (1.0 * 1.4)": 1.4,
+        "dim_6_am_1_Wifi": 0.9,
+        "dim_7_am_2_Pool": 0.9,
+        "dim_15_am_10_Spa": 0.9,
+        "dim_21_am_16_Bathtub": 0.9
+      },
+      "user_vector_l2_norm_calculation": "sqrt(1.6^2 + 1.0^2 + 0.325^2 + 0.81^2 + 0.81^2 + 1.4^2 + 4 * 0.9^2) = sqrt(2.56 + 1.0 + 0.105625 + 0.6561 + 0.6561 + 1.96 + 3.24) = sqrt(10.177825) = 3.19027036"
+    },
+    "candidate_1_step_by_step": {
+      "rank": 1,
+      "hotel_id": 1,
+      "hotel_name": "Saigon Central Hotel",
+      "room_type_id": 2,
+      "room_name": "Phòng Deluxe Double",
+      "raw_db_attributes": {
+        "Dien_Tich_M2": 32.0,
+        "So_Sao": 4,
+        "Diem_Danh_Gia_verified_reviews": 0,
+        "So_Nguoi_Lon_Toi_Da": 2,
+        "So_Tre_Em_Toi_Da": 1,
+        "Tong_Suc_Chua_Toi_Da": 3,
+        "bed_groups": [
+          "Group 1: 1 double -> tags ['double']",
+          "Group 2: 2 single -> tags ['multi_bed','single','twin']"
+        ],
+        "nightly_gia_phong": {
+          "2026-12-20": 1050000.0,
+          "2026-12-21": 1050000.0
+        },
+        "total_stay_price_P_vnd": 2100000.0,
+        "hotel_coords": [
+          10.775659,
+          106.701424
+        ],
+        "Toa_Do_Uoc_Luong": 0,
+        "combined_amenity_ids": [
+          1,
+          3,
+          4,
+          5,
+          6,
+          8,
+          12,
+          13,
+          14
+        ]
+      },
+      "step_1_content_based_cosine_term": {
+        "price_fit": "P=2,100,000 <= B=3,000,000 -> saving_ratio=(3,000,000-2,100,000)/3,000,000 = 0.30 -> price_fit = 1.0 - 0.15*0.30 = 0.955 -> v[0] = 0.955 * 1.6 = 1.52800000",
+        "capacity_fit": "guest_eq = 2 + 0.5*0 = 2.0; room_eq = 2 + 0.5*1 = 2.5 -> over_cap = 0.5 -> cap_fit = 1 / (1 + 0.20*0.5) = 1/1.1 = 0.90909091 -> v[1] = 0.90909091",
+        "area_norm": "32.0 / 68.0 = 0.47058824 -> v[2] = 0.47058824 * 0.5 = 0.23529412",
+        "star_norm": "4 / 5 = 0.80 -> v[3] = 0.80 * 0.9 = 0.72000000",
+        "rating_norm": "0 verified post-stay reviews -> neutral 0.75 -> v[4] = 0.75 * 0.9 = 0.67500000",
+        "bed_fit": "'double' in Group 1 tags -> bed_match_score = 1.0 -> v[5] = 1.0 * 1.4 = 1.40000000",
+        "amenity_entries": "9 active amenities [1,3,4,5,6,8,12,13,14] each set to 0.90000000; only ID=1 (Wifi miễn phí) overlaps user's [1,2,10,16]",
+        "dot_product_u_dot_v1": "1.6*1.528 + 1.0*0.90909091 + 0.325*0.23529412 + 0.81*0.72 + 0.81*0.675 + 1.4*1.4 + 0.9*0.9 = 2.4448 + 0.90909091 + 0.07647059 + 0.5832 + 0.54675 + 1.96 + 0.81 = 7.33031150",
+        "room_l2_norm_v1": "sqrt(1.528^2 + 0.90909091^2 + 0.23529412^2 + 0.72^2 + 0.675^2 + 1.4^2 + 9*0.9^2) = sqrt(2.334784 + 0.82644628 + 0.05536332 + 0.5184 + 0.455625 + 1.96 + 7.29) = sqrt(13.44061860) = 3.66614492",
+        "raw_cosine": "7.33031150 / (3.19027036 * 3.66614492) = 7.33031150 / 11.69599357 = 0.62673697",
+        "post_cosine_preferred_bed_bonus": "min(1.0, 0.62673697 + 0.10 * 1.0) = 0.72673697",
+        "content_score_4dec": 0.7267
+      },
+      "step_2_hybrid_price_term": {
+        "calculation": "P = 2,100,000 VND <= B_eff = 3,000,000 VND -> price_score = 1.0000",
+        "price_score_4dec": 1.0
+      },
+      "step_3_haversine_distance_term": {
+        "calculation": "dlat = rad(10.775659 - 10.7725301) = 0.0000546096 rad; dlng = rad(106.701424 - 106.6980365) = 0.0000591230 rad; a = sin(dlat/2)^2 + cos(rad(10.7725301))*cos(rad(10.775659))*sin(dlng/2)^2 = 7.4555e-10 + 0.9649986 * 8.7388e-10 = 1.58884e-9 -> d_km = 2 * 6371.0 * asin(sqrt(a)) = 0.50790851 km (displayed 0.51 km)",
+        "decay_formula": "round(1.0 / (1.0 + 0.50790851 / 5.0), 4) = round(1.0 / 1.10158170, 4) = round(0.90778559, 4) = 0.9078",
+        "distance_score_4dec": 0.9078
+      },
+      "step_4_direct_amenity_coverage_term": {
+        "calculation": "|{1,3,4,5,6,8,12,13,14} ∩ {1,2,10,16}| / |{1,2,10,16}| = |{1}| / 4 = 1 / 4 = 0.2500",
+        "amenity_score_4dec": 0.25
+      },
+      "step_5_total_weighted_hybrid_score": {
+        "linear_combination": "0.40 * 0.7267 + 0.25 * 1.0000 + 0.20 * 0.9078 + 0.15 * 0.2500 = 0.29068 + 0.25000 + 0.18156 + 0.03750 = 0.75974",
+        "hybrid_score_4dec": 0.7597
+      }
+    },
+    "candidate_2_step_by_step": {
+      "rank": 2,
+      "hotel_id": 1,
+      "hotel_name": "Saigon Central Hotel",
+      "room_type_id": 606,
+      "room_name": "Deluxe Triple City View",
+      "raw_db_attributes": {
+        "Dien_Tich_M2": 38.0,
+        "So_Sao": 4,
+        "Diem_Danh_Gia_verified_reviews": 0,
+        "So_Nguoi_Lon_Toi_Da": 3,
+        "So_Tre_Em_Toi_Da": 1,
+        "Tong_Suc_Chua_Toi_Da": 3,
+        "bed_groups": [
+          "Group 1: 1 single + 1 double -> tags ['double','multi_bed','single'] (+ 'extra_bed' allowed)"
+        ],
+        "nightly_gia_phong": {
+          "2026-12-20": 1550000.0,
+          "2026-12-21": 1550000.0
+        },
+        "total_stay_price_P_vnd": 3100000.0,
+        "hotel_coords": [
+          10.775659,
+          106.701424
+        ],
+        "Toa_Do_Uoc_Luong": 0,
+        "combined_amenity_ids": [
+          1,
+          3,
+          4,
+          5,
+          6,
+          8,
+          12,
+          13,
+          14
+        ]
+      },
+      "step_1_content_based_cosine_term": {
+        "price_fit": "P=3,100,000 > B=3,000,000 -> over_ratio=(3,100,000-3,000,000)/3,000,000 = 1/30 = 0.03333333 -> price_fit = 1.0 - 1.25*(1/30) = 0.95833333 -> v[0] = 0.95833333 * 1.6 = 1.53333333",
+        "capacity_fit": "guest_eq = 2.0; room_eq = 3 + 0.5*1 = 3.5 -> over_cap = 1.5 -> cap_fit = 1 / (1 + 0.20*1.5) = 1/1.3 = 0.76923077 -> v[1] = 0.76923077",
+        "area_norm": "38.0 / 68.0 = 0.55882353 -> v[2] = 0.55882353 * 0.5 = 0.27941176",
+        "star_norm": "4 / 5 = 0.80 -> v[3] = 0.72000000",
+        "rating_norm": "0 verified post-stay reviews -> neutral 0.75 -> v[4] = 0.67500000",
+        "bed_fit": "'double' in Group 1 tags -> bed_match_score = 1.0 -> v[5] = 1.40000000",
+        "amenity_entries": "Same 9 active amenities [1,3,4,5,6,8,12,13,14] at 0.90000000; ID=1 overlaps user's [1,2,10,16]",
+        "dot_product_u_dot_v2": "1.6*1.53333333 + 1.0*0.76923077 + 0.325*0.27941176 + 0.81*0.72 + 0.81*0.675 + 1.4*1.4 + 0.9*0.9 = 2.45333333 + 0.76923077 + 0.09080882 + 0.5832 + 0.54675 + 1.96 + 0.81 = 7.21332293",
+        "room_l2_norm_v2": "sqrt(1.53333333^2 + 0.76923077^2 + 0.27941176^2 + 0.72^2 + 0.675^2 + 1.4^2 + 9*0.9^2) = sqrt(2.35111111 + 0.59171598 + 0.07807093 + 0.5184 + 0.455625 + 1.96 + 7.29) = sqrt(13.24492302) = 3.63935750",
+        "raw_cosine": "7.21332293 / (3.19027036 * 3.63935750) = 7.21332293 / 11.61053445 = 0.62127398",
+        "post_cosine_preferred_bed_bonus": "min(1.0, 0.62127398 + 0.10 * 1.0) = 0.72127398",
+        "content_score_4dec": 0.7213
+      },
+      "step_2_hybrid_price_term": {
+        "calculation": "P = 3,100,000 VND > B_eff = 3,000,000 VND -> over_ratio = 100,000 / 3,000,000 = 1/30 -> round(max(0.0, 1.0 - 1.5 * (1/30)), 4) = round(1.0 - 0.05, 4) = 0.9500",
+        "price_score_4dec": 0.95
+      },
+      "step_3_haversine_distance_term": {
+        "calculation": "Same hotel coordinates (10.775659, 106.701424) -> d_km = 0.50790851 km -> distance_score = 0.9078",
+        "distance_score_4dec": 0.9078
+      },
+      "step_4_direct_amenity_coverage_term": {
+        "calculation": "|{1}| / 4 = 0.2500",
+        "amenity_score_4dec": 0.25
+      },
+      "step_5_total_weighted_hybrid_score": {
+        "linear_combination": "0.40 * 0.7213 + 0.25 * 0.9500 + 0.20 * 0.9078 + 0.15 * 0.2500 = 0.28852 + 0.23750 + 0.18156 + 0.03750 = 0.74508",
+        "hybrid_score_4dec": 0.7451
+      }
+    },
+    "why_candidate_1_beat_candidate_2_proof": {
+      "final_score_candidate_1": 0.7597,
+      "final_score_candidate_2": 0.7451,
+      "exact_margin_4dec": 0.0146,
+      "exact_unrounded_margin": "0.75974 - 0.74508 = +0.01466",
+      "term_by_term_contributions": {
+        "price_term_advantage_cand1": "0.25 * (1.0000 - 0.9500) = +0.01250 (Candidate #1 is 2,100,000 VND <= 3,000,000 VND budget -> 1.0000; Candidate #2 is 3,100,000 VND, 3.33% over budget -> penalized by 1.5x to 0.9500).",
+        "content_term_advantage_cand1": "0.40 * (0.7267 - 0.7213) = +0.00216 (Candidate #1 fits 2 adults tightly with MaxA=2 [cap_fit=0.9091] whereas Candidate #2 has MaxA=3 wasting 1 adult slot [cap_fit=0.7692], outweighing Candidate #2's larger 38 m2 vs 32 m2 area).",
+        "distance_term_difference": "0.20 * (0.9078 - 0.9078) = 0.00000 (both rooms belong to Saigon Central Hotel, 0.5079 km from Chợ Bến Thành; note Cross-Hotel Luxury Suite #3 at Saigon Luxury Palace [10.784369, 106.684409] is d=1.9885 km away -> distance_score=0.7155 and P=4,400,000 VND -> price_score=0.3000).",
+        "amenity_term_difference": "0.15 * (0.2500 - 0.2500) = 0.00000 (both match 1 of 4 target amenities: Wifi miễn phí)."
+      }
+    }
+  }
+}

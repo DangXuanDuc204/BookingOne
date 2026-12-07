@@ -1,0 +1,562 @@
+{
+  "cross_review_metadata": {
+    "report_id": "BC178A-SECTION-XXIII-CROSS-REVIEW-03",
+    "wave": "Wave 2 — Independent Forensic Cross-Examination",
+    "reviewer_agent_id": "bc178a-a5-feat-svc-scn",
+    "reviewer_role": "Agent 05: Feature, Facility, Service & Scenario Auditor",
+    "audited_target_agent_id": "bc178a-a4-price-room",
+    "audited_target_role": "Agent 04: Price, Room & Multi-Room Recommendation Auditor",
+    "generated_at_utc": "2026-12-07T18:08:50Z",
+    "audited_artifacts": [
+      {
+        "path": "evidence/bc178a/04_price_room_combo/PRICE_AND_BUDGET_AUDIT_BC178A.json",
+        "bytes": 58187,
+        "sha256": "a9b1ec0e640125755665c4964a032b17caca83a2955b4216b1894911759ca1fe"
+      },
+      {
+        "path": "evidence/bc178a/04_price_room_combo/ROOM_CAPACITY_AND_MULTIROOM_SOLVER_AUDIT_BC178A.json",
+        "bytes": 35273,
+        "sha256": "7042fe75c4ea2784da8c4b64dc3747f2485656cb83d738d1e044f571e36c7b7a"
+      }
+    ],
+    "safety_and_read_only_attestation": {
+      "product_code_modified": false,
+      "database_writes_executed": 0,
+      "db_session_mode": "bookingone_ai_ro + SET SESSION TRANSACTION READ ONLY",
+      "pii_present": false,
+      "secrets_present": false
+    }
+  },
+  "executive_cross_review_verdict": {
+    "overall_verdict": "ALL_CORE_PRICE_AND_SOLVER_FINDINGS_CONFIRMED_100PCT_WITH_6_FORENSIC_PRECISION_REFINEMENTS",
+    "summary": "Independent code inspection and live Python + PHP CLI execution against read-only MariaDB CONFIRMED 100% of Agent 04's core algorithmic, financial, and combinatorial findings: FINDING-P1..P6 (3-way 0-VND pre-VAT parity across P1..P5, +10% Checkout VAT boundary on room_subtotal only, upward-sloping Content price_fit + flat 1.0 Hybrid plateau, cross-page budget_scope mismatch, S11 total_stay zero-match diagnostic bug, and S12 Gia_Tham_Khao_VND up to 10,000,000 VND bypassing strict_budget=2,000,000 VND) and ALL 8 Multi-Room Solver Blind Spots (BS-01..BS-08). In addition, independent cross-examination uncovered 2 deeper root-cause extensions (pre-Hybrid Content-stage combo eviction at goi_y_theo_noi_dung.py:4459 and silent child-dropping at Checkout boAllocateGuestsAcrossRooms multiroom-booking-functions.php:953-1067 + 1,658 live DB pairs producing unsupervised child-only allocation_plan slots) and 6 minor DDL/formula/line-number precision corrections in Agent 04's prose.",
+    "counts": {
+      "price_findings_audited": 6,
+      "price_findings_confirmed": 6,
+      "solver_blind_spots_audited": 8,
+      "solver_blind_spots_confirmed": 8,
+      "deeper_mechanistic_extensions_added_by_reviewer": 2,
+      "minor_ddl_formula_line_corrections_noted": 6
+    }
+  },
+  "part_a_finding_p3_inverted_price_fit_and_combo_eviction": {
+    "target_claim": "FINDING-P3: Inverted Content-Based price_fit = 0.85 + 0.15 * min(1.0, gia / B) at goi_y_theo_noi_dung.py:2948-2955 + flat 1.0000 Hybrid price_score plateau at goi_y_ket_hop.py:80-95 causes costlier rooms/combos within budget to outrank or evict cheaper combos under max_per_hotel=3.",
+    "verification_status": "CONFIRMED_100PCT_AND_DEEPENED",
+    "exact_code_verification": {
+      "content_price_fit_lines": "BookingOne_AI/src/goi_y_theo_noi_dung.py:2948-2959",
+      "exact_python_source_verified": {
+        "within_budget": "if gia <= budget_val: ratio = gia / budget_val; price_fit = 0.85 + 0.15 * min(1.0, ratio)",
+        "over_budget": "over_ratio = (gia - budget_val) / max(budget_val, 1.0); price_fit = max(0.0, 1.0 - 1.25 * over_ratio)",
+        "no_budget": "price_fit = 1.0 - 0.35 * ((gia - min_p) / (max_p - min_p)) if max_p > min_p else 1.0"
+      },
+      "hybrid_price_score_lines": "BookingOne_AI/src/goi_y_ket_hop.py:80-95",
+      "exact_hybrid_source_verified": "if gia_vnd <= ngan_sach: return 1.0; else: round(max(0.0, 1.0 - 1.5 * over_ratio), 4)",
+      "pre_hybrid_eviction_call_site": "BookingOne_AI/src/goi_y_theo_noi_dung.py:4446-4475 (select_diverse_hotel_combos called INSIDE ContentBasedRoomRecommender.recommend() BEFORE HybridRoomRecommender runs!)"
+    },
+    "deeper_root_cause_uncovered_by_reviewer": "Agent 04 attributed BS-06 / FINDING-P3 eviction to select_diverse_hotel_combos sorting by hybrid_score DESC. Exact code trace at goi_y_theo_noi_dung.py:4446-4465 reveals an even stronger root cause: select_diverse_hotel_combos(max_per_hotel=3) executes inside ContentBasedRoomRecommender.recommend() sorted by content_score (-diem_tuong_dong) BEFORE HybridRoomRecommender even computes S_price! Consequently: (1) when a budget is set, upward-sloping price_fit boosts costlier combos in Cosine similarity; (2) even when NO budget is set (where price_fit = 1 - 0.35*(p-p_min)/(p_max-p_min)), larger room area (LP#2 32m2 vs LP#1 25m2) gives 2x Deluxe Double (2,100,000 VND, content=0.9939) and 4x Deluxe Double (4,200,000 VND, content=0.9915) higher Cosine similarity than 2x Superior Twin (858,060 VND) and 4x Superior Twin (1,716,120 VND), evicting the cheapest combos BEFORE Hybrid S_price (w=0.25/0.3125) ever runs — making 4,200,000 VND the false min_price (price_score=1.0) in 8A/4R!",
+    "independent_live_reproductions": {
+      "S05_4A_2R_budget_1500k_per_night_total": [
+        {
+          "rank": 1,
+          "combo": "1 × Phòng Superior Twin + 1 × Phòng Deluxe Double",
+          "actual_price_per_room_night_vnd": 739515.0,
+          "estimated_total_vnd": 1479030.0,
+          "content_score": 0.9991,
+          "price_score": 1.0,
+          "hybrid_score": 0.8648
+        },
+        {
+          "rank": 2,
+          "combo": "2 × Phòng Superior Twin",
+          "actual_price_per_room_night_vnd": 429030.0,
+          "estimated_total_vnd": 858060.0,
+          "content_score": 0.999,
+          "price_score": 1.0,
+          "hybrid_score": 0.8647
+        }
+      ],
+      "S06_6A_auto_per_room_night_1500k_evicts_1287090": [
+        {
+          "rank": 1,
+          "hotel_id": 1,
+          "combo": "1 × Phòng Superior Twin + 1 × Family Quad Room",
+          "estimated_total_vnd": 2379030.0,
+          "hybrid_score": 0.869
+        },
+        {
+          "rank": 2,
+          "hotel_id": 3,
+          "combo": "3 × Lake View Room",
+          "estimated_total_vnd": 3750000.0,
+          "hybrid_score": 0.8631
+        },
+        {
+          "rank": 3,
+          "hotel_id": 1,
+          "combo": "2 × Phòng Superior Twin + 1 × Phòng Deluxe Double",
+          "estimated_total_vnd": 1908060.0,
+          "hybrid_score": 0.863
+        },
+        {
+          "rank": 4,
+          "hotel_id": 1,
+          "combo": "3 × Phòng Deluxe Double",
+          "estimated_total_vnd": 3150000.0,
+          "hybrid_score": 0.863
+        }
+      ],
+      "S06_6A_auto_total_stay_2500k_restores_1287090_at_rank_3": [
+        {
+          "rank": 1,
+          "hotel_id": 1,
+          "combo": "1 × Phòng Superior Twin + 1 × Family Quad Room",
+          "estimated_total_vnd": 2379030.0,
+          "hybrid_score": 0.8689
+        },
+        {
+          "rank": 2,
+          "hotel_id": 1,
+          "combo": "2 × Phòng Superior Twin + 1 × Phòng Deluxe Double",
+          "estimated_total_vnd": 1908060.0,
+          "hybrid_score": 0.8619
+        },
+        {
+          "rank": 3,
+          "hotel_id": 1,
+          "combo": "3 × Phòng Superior Twin",
+          "estimated_total_vnd": 1287090.0,
+          "hybrid_score": 0.8616
+        }
+      ]
+    }
+  },
+  "part_b_finding_p4_p1_p2_p6_budget_scopes_diagnostics_reference_and_vat": {
+    "1_cross_page_budget_scope_mismatch_FINDING_P4": {
+      "verification_status": "CONFIRMED_100PCT",
+      "code_and_live_proof": "Verified in booking_khach_san/goi-y-khach-san.php (budget input labeled 'VNĐ / phòng / đêm', never sending budget_scope -> defaults to 'per_room_night') and booking_khach_san/includes/functions.php:2004-2027 (enrichSearchResultsWithFlaskAi sends 'budget' => $maxPriceVal WITHOUT 'budget_scope' => 'per_night_total', even though tim-kiem.php:463 filters $eval['display_price'] as per_night_total across all rooms in best_plan). Live S03 proof (2A+2C, auto, budget=2,000,000 per_room_night): Rank #1 is '2 x Ocean Deluxe' (3,200,000 VND/night) and Rank #3 is '3 x Ocean Deluxe' (4,800,000 VND/night)!"
+    },
+    "2_S11_total_stay_zero_match_diagnostics_bug_FINDING_P4": {
+      "verification_status": "CONFIRMED_100PCT_WITH_EXACT_FILE_LINE_CORRECTION",
+      "line_correction_note": "Agent 04 cited api_goi_y.py:485-535 (which is _build_statistical_reference_vnd). The actual buggy code is in BookingOne_AI/src/goi_y_theo_noi_dung.py:3338-3382 inside ContentBasedRoomRecommender._build_zero_match_diagnostics().",
+      "exact_bug_mechanism": "At goi_y_theo_noi_dung.py:3343-3375, avail_prices reads c['_gia'] (per-room-per-night = 429,030 VND) instead of stay_total_vnd (1,716,120 VND for 4 nights), prints hardcoded '/đêm' in explanation ('cao hơn mức ngân sách 1.500.000 đ/đêm (giá thấp nhất hiện có: 429.030 đ/đêm)'), computes step_budget = 500,000 VND, and probes _probe(ngan_sach=500000.0, strict_budget=True) under budget_scope='total_stay' (which yields 0 matches for 4 nights -> relax_budget_min is omitted!).",
+      "live_reproduced_payload": {
+        "active_hard_filters": {
+          "adults": 2,
+          "bed_mode": null,
+          "bed_types": [],
+          "bookable_only": true,
+          "budget_per_night_vnd": 1500000.0,
+          "budget_scope": "total_stay",
+          "checkin": "2026-12-20",
+          "children": 0,
+          "city": null,
+          "nights": 4,
+          "property_type": null,
+          "radius_km": null,
+          "required_amenities": [],
+          "rooms": null,
+          "rooms_mode": "auto",
+          "strict_budget": true
+        },
+        "failed_constraints": [
+          {
+            "eliminated_count": 11,
+            "explanation": "Có 11 lựa chọn phù hợp các tiêu chí khác nhưng cao hơn mức ngân sách 1.500.000 đ/đêm (giá thấp nhất hiện có: 429.030 đ/đêm).",
+            "filter": "budget",
+            "label": "Ngân sách tối đa",
+            "min_available_price_vnd": 429030.0,
+            "requested_value": 1500000.0
+          }
+        ],
+        "group_consultation_guidance": null,
+        "is_group_request": false,
+        "relaxation_options": [
+          {
+            "adjust_params": {
+              "budget": null,
+              "strict_budget": false
+            },
+            "filter": "budget",
+            "id": "clear_budget",
+            "label": "Bỏ giới hạn ngân sách (11 lựa chọn)",
+            "preview_match_count": 11
+          },
+          {
+            "adjust_params": {
+              "bookable_only": false,
+              "mode": "reference"
+            },
+            "filter": "bookable_only",
+            "id": "include_reference_consultation",
+            "label": "Xem 616 hạng phòng gửi yêu cầu tư vấn",
+            "preview_match_count": 616
+          }
+        ],
+        "relaxation_suggestions": [
+          {
+            "adjust_params": {
+              "budget": null,
+              "strict_budget": false
+            },
+            "filter": "budget",
+            "id": "clear_budget",
+            "label": "Bỏ giới hạn ngân sách (11 lựa chọn)",
+            "preview_match_count": 11
+          },
+          {
+            "adjust_params": {
+              "bookable_only": false,
+              "mode": "reference"
+            },
+            "filter": "bookable_only",
+            "id": "include_reference_consultation",
+            "label": "Xem 616 hạng phòng gửi yêu cầu tư vấn",
+            "preview_match_count": 616
+          }
+        ]
+      }
+    },
+    "3_S12_reference_Gia_Tham_Khao_VND_bypasses_strict_budget_FINDING_P6": {
+      "verification_status": "CONFIRMED_100PCT",
+      "live_proof_binh_duong_strict_budget_2000k": [
+        {
+          "hotel_id": 387,
+          "room_type_id": 737,
+          "room_name": "Executive Suite Room",
+          "reference_price_vnd": 2646000.0,
+          "over_budget": false,
+          "price_score": null
+        },
+        {
+          "hotel_id": 387,
+          "room_type_id": 736,
+          "room_name": "Business Suite Room",
+          "reference_price_vnd": 2042500.0,
+          "over_budget": false,
+          "price_score": null
+        },
+        {
+          "hotel_id": 387,
+          "room_type_id": 738,
+          "room_name": "Family Suite Room",
+          "reference_price_vnd": 3780000.0,
+          "over_budget": false,
+          "price_score": null
+        },
+        {
+          "hotel_id": 387,
+          "room_type_id": 739,
+          "room_name": "President Suite Room",
+          "reference_price_vnd": 10000000.0,
+          "over_budget": false,
+          "price_score": null
+        }
+      ],
+      "finding": "Not only LP#737 (2,646,000 VND) and LP#736 (2,042,500 VND), but also LP#738 Family Suite (3,780,000 VND) and LP#739 President Suite (10,000,000 VND — 5x the strict budget!) at The Mira Hotel (#387) are returned with over_budget=False and price_score=None."
+    },
+    "4_checkout_10pct_vat_boundary_and_asymmetric_tax_base_FINDING_P1_P2": {
+      "verification_status": "CONFIRMED_100PCT",
+      "live_doitac_tax_rates_ks1_to_ks4": [
+        {
+          "Ma_Khach_San": 1,
+          "Ten_Khach_San": "Saigon Central Hotel",
+          "vat_pct": 10.0,
+          "svc_fee_pct": 0.0
+        },
+        {
+          "Ma_Khach_San": 2,
+          "Ten_Khach_San": "Saigon Luxury Palace",
+          "vat_pct": 10.0,
+          "svc_fee_pct": 0.0
+        },
+        {
+          "Ma_Khach_San": 3,
+          "Ten_Khach_San": "Hanoi Lake View Hotel",
+          "vat_pct": 10.0,
+          "svc_fee_pct": 0.0
+        },
+        {
+          "Ma_Khach_San": 4,
+          "Ten_Khach_San": "Danang Beach Resort",
+          "vat_pct": 10.0,
+          "svc_fee_pct": 0.0
+        }
+      ],
+      "exact_code_line": "booking_khach_san/includes/multiroom-booking-functions.php:1554-1559 ($taxFeeAmt = $pricingOk ? round($roomSubtotal * ($taxInfo['total_pct'] / 100.0)) : 0.0;)",
+      "live_php_cli_proof": {
+        "P1_single_room_LP1": {
+          "room_subtotal_vnd": 429030,
+          "tax_fee_amount_vnd": 42903,
+          "payable_vnd": 471933
+        },
+        "P5_LP606_2nights_plus_extrabed_700k_plus_services_500k": {
+          "room_subtotal_vnd": 3100000,
+          "extra_bed_subtotal_vnd": 700000,
+          "services_subtotal_vnd": 500000,
+          "tax_fee_amount_10pct_on_room_only_vnd": 310000,
+          "grand_room_plus_extrabed_plus_tax_vnd": 4110000,
+          "final_tong_tien_with_services_vnd": 4610000
+        }
+      }
+    }
+  },
+  "part_c_all_eight_multi_room_solver_blind_spots_audit": [
+    {
+      "blind_spot_id": "BS-01",
+      "verdict": "CONFIRMED_100PCT",
+      "exact_code_location": "booking_khach_san/includes/search-demand-functions.php:897-900 + tim-kiem.php:463",
+      "independent_live_php_proof": {
+        "auto_mode_4A": {
+          "tier": "A",
+          "display_price": 1950000,
+          "best_plan_summary": null,
+          "best_plan_rooms": 1,
+          "dropped_by_max_price_1500k": true
+        },
+        "manual_2R_4A": {
+          "tier": "A",
+          "display_price": 858060,
+          "best_plan_summary": null,
+          "kept_by_max_price_1500k": true
+        },
+        "explanation": "In room_mode='auto' for 4 adults, $solveExactK(1) returns 1x Family Quad Room (1,950,000 VND), so if (empty($plans)) is false and K=2 is skipped. tim-kiem.php:463 then drops KS#1 under max_price=1,500,000 VND even though 2x Superior Twin costs 858,060 VND (-56.0% cheaper)."
+      }
+    },
+    {
+      "blind_spot_id": "BS-02",
+      "verdict": "CONFIRMED_100PCT",
+      "exact_code_location": "booking_khach_san/includes/search-demand-functions.php:783-787, 829, 858",
+      "independent_live_php_proof": {
+        "manual_4R_8A_on_KS1": {
+          "plans_retained_top4": 4,
+          "display_price": 4358060,
+          "best_plan_summary": null
+        },
+        "optimal_combo_missed": "4 x LP#1 Phòng Superior Twin = 1,716,120 VND",
+        "actual_price_returned_vnd": 4358060,
+        "overcharge_vnd": 2641940,
+        "overcharge_pct": 153.95
+      }
+    },
+    {
+      "blind_spot_id": "BS-03",
+      "verdict": "CONFIRMED_100PCT",
+      "exact_code_location": "booking_khach_san/includes/search-demand-functions.php:902-907",
+      "independent_live_php_proof": {
+        "auto_6A_on_KS1": {
+          "display_price": 2379030,
+          "best_plan_summary": null,
+          "best_plan_rooms": 2
+        },
+        "optimal_3R_missed": "3 x LP#1 Phòng Superior Twin = 1,287,090 VND (-45.9% cheaper than 2,379,030 VND)"
+      }
+    },
+    {
+      "blind_spot_id": "BS-04",
+      "verdict": "CONFIRMED_100PCT",
+      "exact_code_location": "booking_khach_san/includes/search-demand-functions.php:877-893",
+      "independent_live_php_proof": {
+        "manual_7R_14A_on_KS1": {
+          "display_price": 12450000,
+          "best_plan_summary": null,
+          "with_required_twin_tier": "D",
+          "with_required_twin_plans_count": 0
+        },
+        "explanation": "Single-pass largest-capacity greedy charges 12,450,000 VND (vs 7x Superior Twin = 3,003,210 VND, 4.15x overcharge), AND when bed_types=['twin'] + bed_mode='required' is added, returns tier='D' (0 plans!) even though KS#1 has 8 Twin rooms in stock!"
+      }
+    },
+    {
+      "blind_spot_id": "BS-05",
+      "verdict": "CONFIRMED_100PCT",
+      "exact_code_location": "BookingOne_AI/src/bo_giai_to_hop_phong.py:2050, 2109, 2139",
+      "independent_live_python_proof": {
+        "auto_combos_count": 0,
+        "exact7_combos_count": 1,
+        "exact7_total_vnd": 3003210.0
+      }
+    },
+    {
+      "blind_spot_id": "BS-06",
+      "verdict": "CONFIRMED_100PCT_WITH_PRE_HYBRID_ROOT_CAUSE_EXTENSION",
+      "exact_code_location": "BookingOne_AI/src/goi_y_theo_noi_dung.py:2948-2959, 4459-4464 + bo_giai_to_hop_phong.py:2169-2238",
+      "independent_live_python_proof": {
+        "T2_4A_2R_ks1_retained_totals_vnd": [
+          1479030.0,
+          2100000.0,
+          2300000.0
+        ],
+        "T2_4A_2R_evicted_cheapest_vnd": 858060,
+        "T5b_8A_4R_ks1_retained_totals_vnd": [
+          4200000.0,
+          4500000.0,
+          4400000.0
+        ],
+        "T5b_8A_4R_evicted_cheapest_vnd": 1716120
+      }
+    },
+    {
+      "blind_spot_id": "BS-07",
+      "verdict": "CONFIRMED_100PCT_AND_EXPANDED_TO_CHECKOUT_CHILD_DROP_AND_1658_LIVE_DB_PAIRS",
+      "exact_code_location": "booking_khach_san/includes/capacity-fit-functions.php:518-595 (boClassifyComboCapacityFit) & BookingOne_AI/src/bo_giai_to_hop_phong.py:485-565 (classify_combo_capacity_fit) vs bo_giai_to_hop_phong.py:1197-1306 (assign_guests_to_combo) & booking_khach_san/includes/multiroom-booking-functions.php:953-1067 (boAllocateGuestsAcrossRooms)",
+      "three_tier_forensic_proof": {
+        "1_synthetic_901_902_2A2C_feasibility_and_checkout_child_drop": {
+          "boClassifyComboCapacityFit_state": "VERIFIED_FIT",
+          "boClassifyComboCapacityFit_allocation": [
+            {
+              "slot_no": 1,
+              "room_id": 901,
+              "room_name": "Adult Only Double",
+              "tier": "explicit_adult",
+              "adults": 2,
+              "children": 0,
+              "total": 2
+            },
+            {
+              "slot_no": 2,
+              "room_id": 902,
+              "room_name": "Family Double",
+              "tier": "explicit_adult",
+              "adults": 0,
+              "children": 2,
+              "total": 2
+            }
+          ],
+          "python_assign_guests_to_combo": [
+            false,
+            []
+          ],
+          "checkout_boAllocateGuestsAcrossRooms_silent_child_loss": {
+            "allocated_lines": [
+              {
+                "ma_loai_phong": 901,
+                "ten_loai_phong": "Adult Only Double",
+                "so_luong_phong": 1,
+                "max_adults_per_room": 2,
+                "max_children_per_room": 0,
+                "max_total_per_room": 2,
+                "so_nguoi_lon": 1,
+                "so_tre_em": 0,
+                "So_Nguoi_Lon": 1,
+                "So_Tre_Em": 0
+              },
+              {
+                "ma_loai_phong": 902,
+                "ten_loai_phong": "Family Double",
+                "so_luong_phong": 1,
+                "max_adults_per_room": 2,
+                "max_children_per_room": 2,
+                "max_total_per_room": 2,
+                "so_nguoi_lon": 1,
+                "so_tre_em": 1,
+                "So_Nguoi_Lon": 1,
+                "So_Tre_Em": 1
+              }
+            ],
+            "requested_children": 2,
+            "persisted_sum_so_tre_em": 1,
+            "bug_discovery": "NEW EXTENSION: After boClassifyComboCapacityFit approves [Room 901 (2A,0C,T=2), Room 902 (2A,2C,T=2)] for 2A+2C via [2A,0C]+[0A,2C], Checkout's boAllocateGuestsAcrossRooms() refuses to reduce Room 902 below 1 adult ($minAdultsKeep=1 at line 1032) and SILENTLY DROPS 1 CHILD (persisting 1A+0C and 1A+1C -> total 1 child instead of 2)!"
+          }
+        },
+        "2_live_commercial_ks1_checkout_unsupervised_allocation": {
+          "combo_fit_state": "VERIFIED_FIT",
+          "allow_instant_booking": true,
+          "allocation_plan": [
+            {
+              "slot_no": 1,
+              "room_id": 605,
+              "room_name": "Standard Solo Single",
+              "tier": "explicit_adult",
+              "adults": 1,
+              "children": 0,
+              "total": 1
+            },
+            {
+              "slot_no": 2,
+              "room_id": 605,
+              "room_name": "Standard Solo Single",
+              "tier": "explicit_adult",
+              "adults": 1,
+              "children": 0,
+              "total": 1
+            },
+            {
+              "slot_no": 3,
+              "room_id": 607,
+              "room_name": "Family Quad Room",
+              "tier": "explicit_adult",
+              "adults": 0,
+              "children": 2,
+              "total": 2
+            }
+          ],
+          "checkout_validator_ok": true,
+          "checkout_validator_cap_ok": true,
+          "checkout_room_subtotal": 3450000,
+          "checkout_allocated_lines": [
+            {
+              "ma_loai_phong": 605,
+              "so_luong_phong": 2,
+              "so_nguoi_lon": 1,
+              "so_tre_em": 0
+            },
+            {
+              "ma_loai_phong": 607,
+              "so_luong_phong": 1,
+              "so_nguoi_lon": 1,
+              "so_tre_em": 2
+            }
+          ]
+        },
+        "3_full_1263_room_live_db_census": {
+          "strict_feasibility_divergences_on_existing_2room_same_hotel_pairs": 0,
+          "unsupervised_child_only_allocation_plans_on_existing_2room_same_hotel_pairs": 1658,
+          "explanation": "Across all 1,263 live DB rooms, 0 existing same-hotel 2-room pairs have C_1=0 paired with T_2==C_2 (where feasibility booleans diverge), BUT 1,658 real 2-room family pairs (including KS#1 2x LP#1 Superior Twin for 2A+2C!) produce an unsupervised child-only room in boClassifyComboCapacityFit['allocation_plan'] (Slot 1=[2A,1C], Slot 2=[0A,1C]) because Pass 1 packs all adults into Slot 1's free_a=2!"
+        }
+      }
+    },
+    {
+      "blind_spot_id": "BS-08",
+      "verdict": "CONFIRMED_100PCT_WITH_SOFT_BED_FILTER_NOTE",
+      "exact_code_location": "booking_khach_san/admin/ho-tro-don/index.php:699-850",
+      "detail": "Confirmed hardcoded K in {1, 2} upper-triangular loop, 0 PHONG_TON inventory queries, 0 GIA_PHONG price queries, and (bed_score DESC, slack ASC) sorting (returning 0 verified options for 10A on KS#1 and ranking 2,300,000 VND ahead of 858,060 VND on 4A/2R). Minor precision note: in Agent 04's Dimension 8 table (line 154), combo_bed_type was listed under Hard constraints ('optional required bed tag'), whereas lines 788 & 816-843 of admin/ho-tro-don/index.php treat combo_bed_type purely as a soft sort score (bed_score in {0, 1, 2}), never filtering out bed_score==0."
+    }
+  ],
+  "part_d_six_minor_forensic_precision_corrections_to_agent_04_prose": [
+    {
+      "correction_id": "CR03-CORR-01",
+      "location_in_agent_04": "PRICE_AND_BUDGET_AUDIT_BC178A.json:42, 48",
+      "agent_04_statement": "Stated physical columns of GIA_PHONG are (Ma_Gia, Ma_Loai_Phong, Ngay_Ap_Dung, Gia_Moi_Dem, Gia_Khuyen_Mai, Co_Khuyen_Mai, Nguon_Gia, Ghi_Chu, Ngay_Cap_Nhat).",
+      "verified_live_truth": "Live SHOW COLUMNS FROM GIA_PHONG returns (Ma_Gia_Phong, Ma_Loai_Phong, Ngay_Ap_Dung, Gia_Moi_Dem, Gia_Khuyen_Mai, Trang_Thai, Nguon_Cap_Nhat, Nguoi_Cap_Nhat, Thoi_Gian_Cap_Nhat). Co_Khuyen_Mai is a derived SQL/code boolean (Gia_Khuyen_Mai IS NOT NULL AND Gia_Khuyen_Mai > 0 AND Gia_Khuyen_Mai < Gia_Moi_Dem), not a physical column."
+    },
+    {
+      "correction_id": "CR03-CORR-02",
+      "location_in_agent_04": "PRICE_AND_BUDGET_AUDIT_BC178A.json:65 & ROOM_CAPACITY_AND_MULTIROOM_SOLVER_AUDIT_BC178A.json:22, 38-48, 284",
+      "agent_04_statement": "Cited boExtractRoomCapacityProfile() reading LOAI_PHONG.Suc_Chua_Nguoi_Lon, Suc_Chua_Tre_Em, So_Giuong_Phu_Toi_Da, Trang_Thai_Van_Hanh and expanding T_eff = T_base + E_eff (then noted uncertainty at line 284 over why LP#606 was excluded for 2A+2C).",
+      "verified_live_truth": "Actual function is boExtractRoomCapacityMeta() (capacity-fit-functions.php:95-147) reading physical columns So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da, Trang_Thai_Mo_Ban. So_Giuong_Phu_Toi_Da does NOT exist in LOAI_PHONG, and extra bed (Cho_Phep_Giuong_Phu) does NOT expand T_eff or C_eff in 4-state capacity (which cleanly explains why LP#606 with So_Tre_Em_Toi_Da=1, Tong_Suc_Chua_Toi_Da=3 is NOT_FIT for 2A+2C!)."
+    },
+    {
+      "correction_id": "CR03-CORR-03",
+      "location_in_agent_04": "PRICE_AND_BUDGET_AUDIT_BC178A.json:115-123",
+      "agent_04_statement": "Wrote COALESCE(KHACHSAN_DICHVU.Gia_Ap_Dung, DICHVU.Don_Gia), listed #94 only on hotels [1,2,3], #96 overrides {2:350k, 3:250k, 4:400k}, and #98 as 450k/500k unit 'nguoi'.",
+      "verified_live_truth": "DICHVU has NO price column (Don_Gia does not exist); price lives on KHACHSAN_DICHVU.Gia_Dich_Vu and LOAI_PHONG_DICHVU.Gia_Dich_Vu. Live DB verified prices across KS#1..#4: #93={1:300k, 2:350k, 3:320k, 4:280k}; #94={1:70k, 2:85k, 3:65k, 4:75k} (all 4 hotels); #95=0 free (all 4); #96={1:200k, 2:300k, 3:220k, 4:250k} (0 included on LP#3 & LP#6); #97=0 included (all 4); #98 ('Liệu trình Spa thư giãn 60 phút', unit 'lượt')={2:550k, 4:450k}."
+    },
+    {
+      "correction_id": "CR03-CORR-04",
+      "location_in_agent_04": "PRICE_AND_BUDGET_AUDIT_BC178A.json:333",
+      "agent_04_statement": "Stated over-budget Content-Based price_fit formula is max(0.05, 1.0 - 1.35 * (g - B)/B).",
+      "verified_live_truth": "goi_y_theo_noi_dung.py:2955 computes max(0.0, 1.0 - 1.25 * over_ratio) (floor 0.0, slope 1.25)."
+    },
+    {
+      "correction_id": "CR03-CORR-05",
+      "location_in_agent_04": "PRICE_AND_BUDGET_AUDIT_BC178A.json:35, 254, 523",
+      "agent_04_statement": "Cited _build_zero_match_diagnostics at api_goi_y.py:485-535.",
+      "verified_live_truth": "_build_zero_match_diagnostics is in BookingOne_AI/src/goi_y_theo_noi_dung.py:3255-3732 (budget block at lines 3338-3382); api_goi_y.py:485-556 is _build_statistical_reference_vnd."
+    },
+    {
+      "correction_id": "CR03-CORR-06",
+      "location_in_agent_04": "ROOM_CAPACITY_AND_MULTIROOM_SOLVER_AUDIT_BC178A.json:152, 154",
+      "agent_04_statement": "Dimension 8 prose mentioned 'Cosine TF-IDF/feature similarity' for Engine 1 and 'optional required bed tag' as a hard constraint for Engine 3.",
+      "verified_live_truth": "Engine 1 uses a 38-D dense continuous + L2-scaled multi-hot amenity Cosine vector (0% TF-IDF in codebase), and Engine 3 treats combo_bed_type purely as a soft sort key (bed_score DESC)."
+    }
+  ]
+}

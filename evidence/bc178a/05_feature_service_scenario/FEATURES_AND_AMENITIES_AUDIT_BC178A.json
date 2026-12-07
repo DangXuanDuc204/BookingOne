@@ -1,0 +1,1169 @@
+{
+  "audit_metadata": {
+    "report_id": "BC178A",
+    "section": "Section IX — Feature, Amenity & Preference Forensic Audit",
+    "agent_id": "bc178a-a5-feat-svc-scn",
+    "agent_role": "Agent 05: Feature, Facility, Service & Scenario Auditor",
+    "audit_mode": "STRICT_READ_ONLY_CODE_AND_LIVE_DB",
+    "database_verified": "ql_datphongkhachsan (bookingone_ai_ro SELECT-only)",
+    "zero_pii": true,
+    "zero_secrets": true
+  },
+  "executive_summary": {
+    "total_listed_features_audited": 19,
+    "counts_by_support_status": {
+      "SUPPORTED": 14,
+      "PARTIAL": 4,
+      "NOT_IMPLEMENTED": 1
+    },
+    "supported_features_14": [
+      "Wi-Fi",
+      "Pool",
+      "Breakfast",
+      "Parking",
+      "Restaurant",
+      "Gym",
+      "Spa",
+      "AC",
+      "Balcony",
+      "Bathtub",
+      "Kids amenities",
+      "Workspace",
+      "Bed type",
+      "Property type"
+    ],
+    "partial_features_4": [
+      "View",
+      "Room area m2",
+      "Family suitability",
+      "Business suitability"
+    ],
+    "not_implemented_features_1": [
+      "Kitchen"
+    ],
+    "live_db_catalog_truth": {
+      "tiennghi_total_rows": 32,
+      "tiennghi_active_rows": 32,
+      "tiennghi_hotel_type_rows": 20,
+      "tiennghi_room_type_rows": 12,
+      "khachsan_tiennghi_total_rows": 1490,
+      "loai_phong_tiennghi_total_rows": 4002,
+      "loai_giuong_chuan_rows": 7,
+      "loai_phong_giuong_rows": 1527,
+      "orphan_tiennghi_with_zero_links_anywhere": [
+        {
+          "Ma_Tien_Nghi": 23,
+          "Ten_Tien_Nghi": "Thuê xe máy/ô tô",
+          "Loai_Tien_Nghi": "hotel"
+        },
+        {
+          "Ma_Tien_Nghi": 30,
+          "Ten_Tien_Nghi": "Trạm sạc xe điện",
+          "Loai_Tien_Nghi": "hotel"
+        },
+        {
+          "Ma_Tien_Nghi": 32,
+          "Ten_Tien_Nghi": "Sân thượng ngắm cảnh",
+          "Loai_Tien_Nghi": "hotel"
+        }
+      ],
+      "instant_bookable_mo_ban_coverage_gap": "Among the 32 active TIENNGHI rows, ONLY 14 amenities (#1..#14) are linked to the 4 public instant-bookable (mo_ban) hotels (#1, #2, #3, #4; 12 rooms). Amenities #15..#32 (including Ban công riêng #15, Bồn tắm nằm #16, Bàn làm việc #20, Đưa đón sân bay #24, Phòng họp #27, Khu vui chơi trẻ em #28, Bãi biển riêng #31) have 0 public mo_ban links and only match public 'reference' (request-to-book) properties when bookable_only=False!"
+    }
+  },
+  "tiennghi_32_live_catalog_breakdown": [
+    {
+      "Ma_Tien_Nghi": 1,
+      "Ten_Tien_Nghi": "Wifi miễn phí",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 180,
+      "pub_active_hotel_links": 4,
+      "hidden_demo_hotel_links": 60,
+      "pub_room_links": 443,
+      "pub_moban_room_links": 12,
+      "hidden_demo_room_links": 3
+    },
+    {
+      "Ma_Tien_Nghi": 2,
+      "Ten_Tien_Nghi": "Hồ bơi",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 55,
+      "pub_active_hotel_links": 1,
+      "hidden_demo_hotel_links": 41,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 3,
+      "Ten_Tien_Nghi": "Bãi đỗ xe",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 115,
+      "pub_active_hotel_links": 4,
+      "hidden_demo_hotel_links": 60,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 4,
+      "Ten_Tien_Nghi": "Nhà hàng",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 113,
+      "pub_active_hotel_links": 4,
+      "hidden_demo_hotel_links": 43,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 5,
+      "Ten_Tien_Nghi": "Điều hòa",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 107,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 57,
+      "pub_room_links": 311,
+      "pub_moban_room_links": 12,
+      "hidden_demo_room_links": 130
+    },
+    {
+      "Ma_Tien_Nghi": 6,
+      "Ten_Tien_Nghi": "Lễ tân 24h",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 115,
+      "pub_active_hotel_links": 4,
+      "hidden_demo_hotel_links": 60,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 7,
+      "Ten_Tien_Nghi": "Gần biển",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 24,
+      "pub_active_hotel_links": 1,
+      "hidden_demo_hotel_links": 1,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 8,
+      "Ten_Tien_Nghi": "Bữa sáng",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 50,
+      "pub_active_hotel_links": 4,
+      "hidden_demo_hotel_links": 36,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 9,
+      "Ten_Tien_Nghi": "Phòng gia đình",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 19,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 1,
+      "pub_room_links": 23,
+      "pub_moban_room_links": 4,
+      "hidden_demo_room_links": 41
+    },
+    {
+      "Ma_Tien_Nghi": 10,
+      "Ten_Tien_Nghi": "Spa",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 36,
+      "pub_active_hotel_links": 1,
+      "hidden_demo_hotel_links": 14,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 11,
+      "Ten_Tien_Nghi": "Gym",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 22,
+      "pub_active_hotel_links": 1,
+      "hidden_demo_hotel_links": 13,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 12,
+      "Ten_Tien_Nghi": "Tủ lạnh",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 43,
+      "pub_room_links": 100,
+      "pub_moban_room_links": 12,
+      "hidden_demo_room_links": 130
+    },
+    {
+      "Ma_Tien_Nghi": 13,
+      "Ten_Tien_Nghi": "Nước nóng",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 43,
+      "pub_room_links": 32,
+      "pub_moban_room_links": 12,
+      "hidden_demo_room_links": 130
+    },
+    {
+      "Ma_Tien_Nghi": 14,
+      "Ten_Tien_Nghi": "Vòi tắm đứng",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 43,
+      "pub_room_links": 316,
+      "pub_moban_room_links": 12,
+      "hidden_demo_room_links": 130
+    },
+    {
+      "Ma_Tien_Nghi": 15,
+      "Ten_Tien_Nghi": "Ban công riêng",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 168,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 84
+    },
+    {
+      "Ma_Tien_Nghi": 16,
+      "Ten_Tien_Nghi": "Bồn tắm nằm",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 255,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 84
+    },
+    {
+      "Ma_Tien_Nghi": 17,
+      "Ten_Tien_Nghi": "Két an toàn",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 257,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 41
+    },
+    {
+      "Ma_Tien_Nghi": 18,
+      "Ten_Tien_Nghi": "Máy sấy tóc",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 183,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 127
+    },
+    {
+      "Ma_Tien_Nghi": 19,
+      "Ten_Tien_Nghi": "Ấm đun siêu tốc",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 92,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 127
+    },
+    {
+      "Ma_Tien_Nghi": 20,
+      "Ten_Tien_Nghi": "Bàn làm việc",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 212,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 84
+    },
+    {
+      "Ma_Tien_Nghi": 21,
+      "Ten_Tien_Nghi": "TV màn hình phẳng",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 372,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 127
+    },
+    {
+      "Ma_Tien_Nghi": 22,
+      "Ten_Tien_Nghi": "Dịch vụ giặt là",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 6,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 32,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 23,
+      "Ten_Tien_Nghi": "Thuê xe máy/ô tô",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 24,
+      "Ten_Tien_Nghi": "Đưa đón sân bay",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 13,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 12,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 25,
+      "Ten_Tien_Nghi": "Quầy bar",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 37,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 26,
+      "Ten_Tien_Nghi": "Hồ bơi vô cực",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 1,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 12,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 27,
+      "Ten_Tien_Nghi": "Phòng họp",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 14,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 28,
+      "Ten_Tien_Nghi": "Khu vui chơi trẻ em",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 3,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 29,
+      "Ten_Tien_Nghi": "Xe đạp miễn phí",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 1,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 30,
+      "Ten_Tien_Nghi": "Trạm sạc xe điện",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 31,
+      "Ten_Tien_Nghi": "Bãi biển riêng",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 8,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    },
+    {
+      "Ma_Tien_Nghi": 32,
+      "Ten_Tien_Nghi": "Sân thượng ngắm cảnh",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active",
+      "pub_hotel_links": 0,
+      "pub_active_hotel_links": 0,
+      "hidden_demo_hotel_links": 0,
+      "pub_room_links": 0,
+      "pub_moban_room_links": 0,
+      "hidden_demo_room_links": 0
+    }
+  ],
+  "architectural_distinctions": {
+    "hotel_level_vs_room_level_amenities": {
+      "schema_storage": "TIENNGHI.Loai_Tien_Nghi is enum('hotel','room') (20 'hotel', 12 'room'), while links live in KHACHSAN_TIENNGHI (Ma_Khach_San, Ma_Tien_Nghi) and LOAI_PHONG_TIENNGHI (Ma_Loai_Phong, Ma_Tien_Nghi).",
+      "python_inheritance_rule": "In ContentBasedRoomRecommender.__init__ (goi_y_theo_noi_dung.py#L2045-L2075), each room inherits its hotel's amenities via set union: combined_am_ids = hotel_am_ids | room_am_ids. Thus hotel-only amenities like Hồ bơi (#2, 0 room links) are automatically satisfied by every room in that hotel.",
+      "php_tim_kiem_ui_vs_sql_asymmetry": "CRITICAL FORENSIC FINDING: tim-kiem.php#L154-L162 loads ONLY WHERE Trang_Thai='active' AND Loai_Tien_Nghi='hotel' (20 checkboxes) in the left filter sidebar, hiding all 12 'room' amenities (#5 AC, #9 Family room, #15 Balcony, #16 Bathtub, #20 Workspace, etc.) from UI selection! If a room amenity ID is passed via URL (?amenities[]=15), tim-kiem.php#L330-L355 runs hotel-level WHERE (EXISTS KHACHSAN_TIENNGHI OR EXISTS LOAI_PHONG_TIENNGHI), which passes the whole hotel even if evaluateHotelForDemand() (search-demand-functions.php, 0 amenity checks) picks a cheaper room in that hotel that lacks amenity #15! Conversely, goi-y-khach-san.php renders ALL 32 amenities and filters at exact room/combo level."
+    },
+    "amenities_vs_included_services_vs_paid_services": {
+      "amenities": "Static property/room facilities in TIENNGHI (0 VND extra charge; used for room search/ranking).",
+      "included_services": "Operational services in KHACHSAN_DICHVU / LOAI_PHONG_DICHVU where Bao_Gom_Trong_Gia_Phong=1 OR DICHVU.Ma_Tien_Nghi_Lien_Ket matches an active amenity of the hotel/room (e.g., DICHVU #97 'Bữa sáng Buffet tiêu chuẩn' linked via Ma_Tien_Nghi_Lien_Ket=8 to TIENNGHI #8 'Bữa sáng'; and LOAI_PHONG_DICHVU #8/#9 making DICHVU #96 'Trả phòng muộn đến 15:00' complimentary on Luxury Suite #3 and Beach Suite #6). Displayed in purple 'Đã bao gồm trong giá phòng (0 ₫)' badge box and blocked from double-billing in validateSelectedBookingServices() (reason='included_service_cannot_be_billed').",
+      "free_opt_in_services": "Services with Mien_Phi=1 and Bao_Gom_Trong_Gia_Phong=0 (e.g., DICHVU #95 'Nước uống chào mừng khi nhận phòng' at 0 VND, or #79 Salinda PQC shuttle): shown as 0 VND selectable checkboxes.",
+      "paid_addon_services": "Verified services with Gia_Dich_Vu > 0, Mien_Phi=0, Bao_Gom_Trong_Gia_Phong=0 (e.g., #93 Airport Shuttle 300k-400k, #94 Express Laundry 70k-90k/kg, #96 Late Checkout 200k-350k on non-suite rooms, #98 Spa 60m 550k-650k): opt-in checkboxes only, NEVER auto-checked."
+    },
+    "hard_constraints_vs_soft_preferences": {
+      "hard_constraints": [
+        "tim-kiem.php: amenities[] (conjunctive SQL WHERE EXISTS AND-chain), loai_hinh (equality), bed_types[] when bed_mode='required', min_price/max_price, radius_km, adults/children/rooms capacity & inventory.",
+        "goi-y-khach-san.php / HybridRoomRecommender: required_amenities[] (subset check A_req <= A_room), property_type, bed_types[] when bed_mode='required', budget when strict_budget=True, radius_km, city, 4-state capacity & #96 turnover inventory."
+      ],
+      "soft_preferences": [
+        "goi-y-khach-san.php / HybridRoomRecommender: preferred_amenities[] (enters 38-D Cosine vector with L2 block weight 1.8 and Hybrid S_amenity with weight 0.15), bed_types[] when bed_mode='preferred' (w_bed=1.4 in Cosine + +0.10*bed_match_score post-cosine bonus), budget when strict_budget=False (1.25x slope in Cosine price_fit + 1.50x slope in Hybrid S_price), room area Dien_Tich_M2 (implicit target 0.65, w_area=0.5 in Cosine), stars & verified reviews (target 0.90, w_qual=0.9 each in Cosine), Haversine distance decay (1/(1+d/5), w_dist=0.20)."
+      ]
+    },
+    "sql_where_exists_vs_content_based_vector_scoring": {
+      "tim_kiem_php_sql": "Boolean conjunctive hotel filter (100% pass/fail per selected amenity ID via KHACHSAN_TIENNGHI OR LOAI_PHONG_TIENNGHI). No partial-match credit; missing 1 of 4 checked amenities drops the hotel.",
+      "python_content_and_hybrid": "Separates required_amenities (boolean hard gate at room/combo level) from preferred_amenities (continuous credit via Cosine multi-hot vector [am_scale = 1.8/sqrt(|A*|)] + Hybrid S_amenity = |A_room ∩ A*| / |A*|)."
+    }
+  },
+  "features_19_forensic_audit": [
+    {
+      "feature_index": 1,
+      "feature_name": "Wi-Fi",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 1,
+            "Ten_Tien_Nghi": "Wifi miễn phí",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 180,
+            "pub_active_hotel_links": 4,
+            "pub_room_links": 443,
+            "pub_moban_room_links": 12
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": []
+      },
+      "level": "Both hotel-level (KHACHSAN_TIENNGHI: 180 public hotels) and room-level (LOAI_PHONG_TIENNGHI: 443 public rooms, including all 12 mo_ban rooms).",
+      "constraint_modes": "Hard filter on tim-kiem.php (amenities[]=1) and goi-y-khach-san.php (required_amenities); Soft preference on goi-y-khach-san.php (preferred_amenities + trip_description regex /wifi/iu)."
+    },
+    {
+      "feature_index": 2,
+      "feature_name": "Pool",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 2,
+            "Ten_Tien_Nghi": "Hồ bơi",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 55,
+            "pub_active_hotel_links": 1,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          },
+          {
+            "Ma_Tien_Nghi": 26,
+            "Ten_Tien_Nghi": "Hồ bơi vô cực",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 1,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": []
+      },
+      "level": "Hotel-level only (KHACHSAN_TIENNGHI), inherited by rooms in Python via hotel_am_ids | room_am_ids (e.g., Hotel #4 Danang Beach Resort rooms #5, #6, #610 inherit #2).",
+      "constraint_modes": "Hard filter (tim-kiem.php & required_amenities) and Soft preference (preferred_amenities + trip_description regex /hồ bơi|bể bơi|pool/iu -> 'Hồ bơi'). Note: selecting #26 'Hồ bơi vô cực' does NOT automatically match #2 'Hồ bơi' (distinct IDs, no synonym hierarchy between #2 and #26)."
+    },
+    {
+      "feature_index": 3,
+      "feature_name": "Breakfast",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 8,
+            "Ten_Tien_Nghi": "Bữa sáng",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 50,
+            "pub_active_hotel_links": 4,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": [
+          {
+            "Ma_Dich_Vu": 97,
+            "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+            "Ma_Tien_Nghi_Lien_Ket": 8,
+            "verified_ks_links": 4,
+            "ks_included_links": 4
+          }
+        ]
+      },
+      "level": "Dual representation: Hotel-level amenity TIENNGHI #8 AND verified included service DICHVU #97 (linked via Ma_Tien_Nghi_Lien_Ket=8 and Bao_Gom_Trong_Gia_Phong=1 across all 4 active bookable hotels).",
+      "constraint_modes": "Hard/Soft amenity in room search + Anti-double-charge included service (0 VND) in ServiceRecommender & Checkout (blocks paid double-billing)."
+    },
+    {
+      "feature_index": 4,
+      "feature_name": "Parking",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 3,
+            "Ten_Tien_Nghi": "Bãi đỗ xe",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 115,
+            "pub_active_hotel_links": 4,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          },
+          {
+            "Ma_Tien_Nghi": 30,
+            "Ten_Tien_Nghi": "Trạm sạc xe điện",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 0,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": [
+          {
+            "Ma_Dich_Vu": 42,
+            "Ten_Dich_Vu": "Chỗ đậu xe có mái che (Demo)",
+            "Trang_Thai_Xac_Minh": "chua_xac_minh",
+            "verified_ks_links": 0,
+            "note": "Excluded from runtime by verification & legacy-demo guard"
+          }
+        ]
+      },
+      "level": "Hotel-level amenity TIENNGHI #3 (115 public hotels including all 4 mo_ban hotels). Note: EV charging #30 has 0 links; paid parking service #42 is unverified demo and inactive at runtime.",
+      "constraint_modes": "Hard filter (tim-kiem.php & required_amenities) and Soft preference (preferred_amenities + trip_description regex /đỗ xe|đậu xe|parking/iu)."
+    },
+    {
+      "feature_index": 5,
+      "feature_name": "Restaurant",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 4,
+            "Ten_Tien_Nghi": "Nhà hàng",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 113,
+            "pub_active_hotel_links": 4,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          },
+          {
+            "Ma_Tien_Nghi": 25,
+            "Ten_Tien_Nghi": "Quầy bar",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 37,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": [
+          "Verified dining/table-reservation services #62, #65, #76, #81, #84, #87, #90, #92 (Loai_Dich_Vu='an_uong') on specific reference hotels"
+        ]
+      },
+      "level": "Hotel-level amenity (#4, #25) + hotel-scoped 'an_uong' services.",
+      "constraint_modes": "Hard filter & Soft preference on #4 and #25; 'an_uong' need chip in ServiceRecommender."
+    },
+    {
+      "feature_index": 6,
+      "feature_name": "Gym",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 11,
+            "Ten_Tien_Nghi": "Gym",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 22,
+            "pub_active_hotel_links": 1,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": []
+      },
+      "level": "Hotel-level amenity TIENNGHI #11 (22 public hotels; 1 mo_ban hotel: #4 Danang Beach Resort).",
+      "constraint_modes": "Hard filter (tim-kiem.php & required_amenities) and Soft preference (preferred_amenities)."
+    },
+    {
+      "feature_index": 7,
+      "feature_name": "Spa",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 10,
+            "Ten_Tien_Nghi": "Spa",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 36,
+            "pub_active_hotel_links": 1,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": [
+          {
+            "Ma_Dich_Vu": 98,
+            "Ten_Dich_Vu": "Liệu trình Spa thư giãn 60 phút",
+            "Loai_Dich_Vu": "thu_gian",
+            "verified_ks_links": 2,
+            "note": "Linked on Hotel #2 Saigon Luxury Palace (550,000 VND) and Hotel #4 Danang Beach Resort (650,000 VND)"
+          },
+          "Plus 10 official-website verified spa services (#63, #66, #69, #72, #75, #78, #80, #82, #85, #88) on reference properties"
+        ]
+      },
+      "level": "Dual representation: Hotel-level amenity TIENNGHI #10 + paid/inquiry add-on services in DICHVU (Loai_Dich_Vu='thu_gian'). Forensic note: Hotel #2 Saigon Luxury Palace sells DICHVU #98 Spa (550k VND) in KHACHSAN_DICHVU without having TIENNGHI #10 in KHACHSAN_TIENNGHI!",
+      "constraint_modes": "Hard/Soft amenity + trip_description regex /spa|massage/iu + 'spa' need chip & 'nghi_duong'/'cap_doi' boosts in ServiceRecommender."
+    },
+    {
+      "feature_index": 8,
+      "feature_name": "AC",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 5,
+            "Ten_Tien_Nghi": "Điều hòa",
+            "Loai_Tien_Nghi": "room",
+            "pub_hotel_links": 107,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 311,
+            "pub_moban_room_links": 12
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": []
+      },
+      "level": "Room-level amenity TIENNGHI #5 (311 public rooms including all 12 mo_ban rooms, plus 107 public hotel links).",
+      "constraint_modes": "Full hard/soft support on goi-y-khach-san.php. On tim-kiem.php, hidden from sidebar UI (because Loai_Tien_Nghi='room'), though URL ?amenities[]=5 or legacy ?am_dieu_hoa=1 triggers SQL WHERE EXISTS."
+    },
+    {
+      "feature_index": 9,
+      "feature_name": "Balcony",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 15,
+            "Ten_Tien_Nghi": "Ban công riêng",
+            "Loai_Tien_Nghi": "room",
+            "pub_hotel_links": 0,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 168,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": []
+      },
+      "level": "Room-level only (LOAI_PHONG_TIENNGHI: 168 public reference rooms, 0 hotel links, 0 mo_ban links).",
+      "constraint_modes": "Hard/Soft on goi-y-khach-san.php (returns 0 results when bookable_only=True because 0 mo_ban rooms have #15; matches 168 rooms when bookable_only=False). Hidden from tim-kiem.php sidebar UI."
+    },
+    {
+      "feature_index": 10,
+      "feature_name": "View",
+      "status": "PARTIAL",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 32,
+            "Ten_Tien_Nghi": "Sân thượng ngắm cảnh",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 0,
+            "pub_room_links": 0,
+            "note": "ORPHAN ROW — 0 links in entire DB"
+          },
+          {
+            "Ma_Tien_Nghi": 7,
+            "Ten_Tien_Nghi": "Gần biển",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 24,
+            "pub_active_hotel_links": 1,
+            "note": "Proximity, NOT room view"
+          },
+          {
+            "Ma_Tien_Nghi": 31,
+            "Ten_Tien_Nghi": "Bãi biển riêng",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 8,
+            "pub_active_hotel_links": 0,
+            "note": "Beach access, NOT room view"
+          }
+        ],
+        "loai_phong_columns": [
+          "NONE — LOAI_PHONG has NO Huong_Nhin / View column; view strings like 'City View', 'Lake View', 'Ocean Deluxe' exist only inside Ten_Loai_Phong / Mo_Ta_Ngan"
+        ],
+        "dichvu": []
+      },
+      "level": "NO structured room-view amenity ('View biển', 'View thành phố', 'View núi') exists in TIENNGHI, and #32 'Sân thượng ngắm cảnh' has 0 DB links.",
+      "constraint_modes": "Cannot filter or score rooms by Ocean/City/Lake/Mountain View; unstructured room names are NOT vectorized."
+    },
+    {
+      "feature_index": 11,
+      "feature_name": "Bathtub",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 16,
+            "Ten_Tien_Nghi": "Bồn tắm nằm",
+            "Loai_Tien_Nghi": "room",
+            "pub_hotel_links": 0,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 255,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": []
+      },
+      "level": "Room-level only (LOAI_PHONG_TIENNGHI: 255 public reference rooms, distinct from #14 'Vòi tắm đứng' [316 public rooms]; 0 mo_ban links).",
+      "constraint_modes": "Hard/Soft on goi-y-khach-san.php (matches 255 rooms in reference mode; 0 in bookable_only=True mode). Hidden from tim-kiem.php sidebar UI."
+    },
+    {
+      "feature_index": 12,
+      "feature_name": "Kitchen",
+      "status": "NOT_IMPLEMENTED",
+      "db_mapping": {
+        "tiennghi": [],
+        "closest_non_kitchen_appliances_in_tiennghi": [
+          {
+            "Ma_Tien_Nghi": 12,
+            "Ten_Tien_Nghi": "Tủ lạnh"
+          },
+          {
+            "Ma_Tien_Nghi": 19,
+            "Ten_Tien_Nghi": "Ấm đun siêu tốc"
+          }
+        ],
+        "loai_phong_columns": [
+          "NONE (Hang_Phong_Chuan has 'Apartment' [60 rows] and 'Studio' [35 rows], NOT a kitchen indicator)"
+        ],
+        "dichvu": []
+      },
+      "level": "ABSENT FROM DATABASE SCHEMA & CATALOG — None of the 32 TIENNGHI rows represents a Kitchen / Kitchenette ('Bếp' / 'Bếp riêng'), and LOAI_PHONG has no kitchen column.",
+      "constraint_modes": "Passing 'Bếp' or 'Bếp riêng' in required_amenities triggers unknown_required_amenities -> 0 candidates; passing in preferred_amenities is silently ignored."
+    },
+    {
+      "feature_index": 13,
+      "feature_name": "Kids amenities",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 28,
+            "Ten_Tien_Nghi": "Khu vui chơi trẻ em",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 3,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [
+          "So_Tre_Em_Toi_Da",
+          "Chinh_Sach_Tuoi_Tre_Em"
+        ],
+        "dichvu": []
+      },
+      "level": "Hotel-level amenity TIENNGHI #28 (3 public reference hotels, 0 mo_ban hotels) + room-level child occupancy & age policy columns + CHINHSACH_KHACHSAN.Chinh_Sach_Tre_Em + free-text chip '+ Giường phụ / Nôi em bé' on yeu-cau-dat-phong.php.",
+      "constraint_modes": "Hard/Soft filter on #28 (tim-kiem.php sidebar & goi-y-khach-san.php); strict child capacity & child_ages >= 12 reclassification across search and checkout. Note: no structured baby crib/babysitting row exists in TIENNGHI or DICHVU."
+    },
+    {
+      "feature_index": 14,
+      "feature_name": "Workspace",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 20,
+            "Ten_Tien_Nghi": "Bàn làm việc",
+            "Loai_Tien_Nghi": "room",
+            "pub_hotel_links": 0,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 212,
+            "pub_moban_room_links": 0
+          },
+          {
+            "Ma_Tien_Nghi": 27,
+            "Ten_Tien_Nghi": "Phòng họp",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 14,
+            "pub_active_hotel_links": 0,
+            "pub_room_links": 0,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [],
+        "dichvu": [
+          "Verified meeting/conference services #71 (Caravelle), #74 (Metropole), #77 (Furama ICP), #91 (Wyndham Halong)"
+        ]
+      },
+      "level": "Room-level #20 'Bàn làm việc' (212 public reference rooms, 0 mo_ban rooms) + Hotel-level #27 'Phòng họp' (14 public reference hotels, 0 mo_ban hotels).",
+      "constraint_modes": "#20 is Hard/Soft on goi-y-khach-san.php (hidden from tim-kiem.php sidebar UI); #27 is in both tim-kiem.php sidebar and goi-y-khach-san.php."
+    },
+    {
+      "feature_index": 15,
+      "feature_name": "Bed type",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "loai_giuong_chuan": [
+          {
+            "Ma_Loai_Giuong": 1,
+            "Ma_Code": "single",
+            "Ten_Tieng_Viet": "Giường đơn",
+            "distinct_rooms": 497
+          },
+          {
+            "Ma_Loai_Giuong": 2,
+            "Ma_Code": "double",
+            "Ten_Tieng_Viet": "Giường đôi",
+            "distinct_rooms": 217
+          },
+          {
+            "Ma_Loai_Giuong": 3,
+            "Ma_Code": "queen",
+            "Ten_Tieng_Viet": "Giường Queen",
+            "distinct_rooms": 117
+          },
+          {
+            "Ma_Loai_Giuong": 4,
+            "Ma_Code": "king",
+            "Ten_Tieng_Viet": "Giường King",
+            "distinct_rooms": 649
+          },
+          {
+            "Ma_Loai_Giuong": 5,
+            "Ma_Code": "bunk",
+            "Ten_Tieng_Viet": "Giường tầng",
+            "distinct_rooms": 12
+          },
+          {
+            "Ma_Loai_Giuong": 6,
+            "Ma_Code": "sofa_bed",
+            "Ten_Tieng_Viet": "Sofa giường",
+            "distinct_rooms": 12
+          },
+          {
+            "Ma_Loai_Giuong": 7,
+            "Ma_Code": "extra_bed",
+            "Ten_Tieng_Viet": "Giường phụ",
+            "distinct_rooms": 1
+          }
+        ],
+        "loai_phong_giuong": "1,527 structured rows supporting Nhom_Cau_Hinh OR-groups (flexible '1 Double OR 2 Single' rooms)",
+        "loai_phong_columns": [
+          "Loai_Giuong",
+          "Hang_Phong_Chuan",
+          "Cau_Hinh_Giuong_Linh_Hoat",
+          "Cho_Phep_Giuong_Phu (33 rooms)",
+          "Phi_Giuong_Phu"
+        ]
+      },
+      "level": "Room-level structured relational model + derived canonical tags ('double', 'twin', 'king', 'queen', 'single', 'bunk', 'sofa_bed', 'extra_bed', 'multi_bed', 'family', 'connecting').",
+      "constraint_modes": "Full dual-mode support on BOTH tim-kiem.php and goi-y-khach-san.php: bed_mode='required' (hard elimination across single rooms and multi-room combinations) vs bed_mode='preferred' (soft Cosine weight w_bed=1.4 + +0.10*bed_match_score bonus), plus opt-in extra-bed fee checkbox at dat-phong.php checkout."
+    },
+    {
+      "feature_index": 16,
+      "feature_name": "Room area m2",
+      "status": "PARTIAL",
+      "db_mapping": {
+        "loai_phong_columns": [
+          "Dien_Tich_M2 decimal(6,2) — populated > 0 on 1,166 / 1,263 rooms (92.3%), min 16.0 m2, max 900.0 m2; all 12 mo_ban rooms populated (20.0 to 92.0 m2)"
+        ]
+      },
+      "level": "Room-level numeric column on LOAI_PHONG (summed across rooms for multi-room combinations).",
+      "constraint_modes": "Displayed on room cards and embedded as soft dimension #2 in ContentBasedRoomRecommender._build_feature_vectors (area_norm = min(1, area / max_area) vs fixed user target 0.65, weight w_area = 0.5). PARTIAL because NO user-facing min_area_m2 / max_area_m2 filter or preference input exists in tim-kiem.php, goi-y-khach-san.php, or /api/recommendations."
+    },
+    {
+      "feature_index": 17,
+      "feature_name": "Property type",
+      "status": "SUPPORTED",
+      "db_mapping": {
+        "khachsan_columns": [
+          "KHACHSAN.Loai_Hinh varchar(100)"
+        ],
+        "live_distribution": [
+          {
+            "Loai_Hinh": "Biệt thự",
+            "Trang_Thai": "active",
+            "cnt": 5
+          },
+          {
+            "Loai_Hinh": "Biệt thự",
+            "Trang_Thai": "reference",
+            "cnt": 9
+          },
+          {
+            "Loai_Hinh": "Căn hộ",
+            "Trang_Thai": "reference",
+            "cnt": 9
+          },
+          {
+            "Loai_Hinh": "Homestay",
+            "Trang_Thai": "active",
+            "cnt": 7
+          },
+          {
+            "Loai_Hinh": "Homestay",
+            "Trang_Thai": "reference",
+            "cnt": 9
+          },
+          {
+            "Loai_Hinh": "Hostel",
+            "Trang_Thai": "pending",
+            "cnt": 1
+          },
+          {
+            "Loai_Hinh": "Hostel",
+            "Trang_Thai": "reference",
+            "cnt": 4
+          },
+          {
+            "Loai_Hinh": "Khách sạn",
+            "Trang_Thai": "active",
+            "cnt": 25
+          },
+          {
+            "Loai_Hinh": "Khách sạn",
+            "Trang_Thai": "inactive",
+            "cnt": 6
+          },
+          {
+            "Loai_Hinh": "Khách sạn",
+            "Trang_Thai": "pending",
+            "cnt": 3
+          },
+          {
+            "Loai_Hinh": "Khách sạn",
+            "Trang_Thai": "reference",
+            "cnt": 230
+          },
+          {
+            "Loai_Hinh": "Resort",
+            "Trang_Thai": "active",
+            "cnt": 13
+          },
+          {
+            "Loai_Hinh": "Resort",
+            "Trang_Thai": "pending",
+            "cnt": 1
+          },
+          {
+            "Loai_Hinh": "Resort",
+            "Trang_Thai": "reference",
+            "cnt": 52
+          }
+        ]
+      },
+      "level": "Hotel-level canonical attribute ('Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel').",
+      "constraint_modes": "Hard equality filter across tim-kiem.php, khach-san.php, goi-y-khach-san.php, trip_description regex, landmark prefix parser ('resort gần...'), and Python _filter_candidates(). Live data note: among instant-bookable mo_ban hotels (4 hotels), only 'Khách sạn' (3) and 'Resort' (1) have mo_ban rooms; 'Homestay' and 'Biệt thự' have active hotels without mo_ban rooms or reference rows, while 'Căn hộ' (9) and 'Hostel' (4) exist only in 'reference'/'pending' status."
+    },
+    {
+      "feature_index": 18,
+      "feature_name": "Family suitability",
+      "status": "PARTIAL",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 9,
+            "Ten_Tien_Nghi": "Phòng gia đình",
+            "Loai_Tien_Nghi": "room",
+            "pub_hotel_links": 19,
+            "pub_room_links": 23,
+            "pub_moban_room_links": 4
+          },
+          {
+            "Ma_Tien_Nghi": 28,
+            "Ten_Tien_Nghi": "Khu vui chơi trẻ em",
+            "Loai_Tien_Nghi": "hotel",
+            "pub_hotel_links": 3,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [
+          "Hang_Phong_Chuan IN ('Family Room' [33], 'Family Suite' [82], 'Quadruple' [4], 'Villa' [55], 'Apartment' [60])",
+          "So_Nguoi_Lon_Toi_Da",
+          "So_Tre_Em_Toi_Da",
+          "Tong_Suc_Chua_Toi_Da"
+        ],
+        "derived_bed_tag": "'family' tag in boBuildRoomBedTags / _build_room_bed_tags"
+      },
+      "level": "Composite across room capacity, multi-room combinatorial solver, TIENNGHI #9 & #28, 'family' bed tag, and ServiceRecommender trip_type='gia_dinh'.",
+      "constraint_modes": "PARTIAL because while explicit adults+children capacity, multi-room solver, bed_types=['family'], and amenity #9/#28 work rigorously, selecting trip_type='gia_dinh' on goi-y-khach-san.php is NOT passed to HybridRoomRecommender and therefore does NOT boost family rooms/amenities unless the user also sets children>0, adults>=3, bed_types=['family'], or amenity #9!"
+    },
+    {
+      "feature_index": 19,
+      "feature_name": "Business suitability",
+      "status": "PARTIAL",
+      "db_mapping": {
+        "tiennghi": [
+          {
+            "Ma_Tien_Nghi": 1,
+            "Ten_Tien_Nghi": "Wifi miễn phí"
+          },
+          {
+            "Ma_Tien_Nghi": 20,
+            "Ten_Tien_Nghi": "Bàn làm việc",
+            "pub_room_links": 212,
+            "pub_moban_room_links": 0
+          },
+          {
+            "Ma_Tien_Nghi": 27,
+            "Ten_Tien_Nghi": "Phòng họp",
+            "pub_hotel_links": 14,
+            "pub_moban_room_links": 0
+          },
+          {
+            "Ma_Tien_Nghi": 22,
+            "Ten_Tien_Nghi": "Dịch vụ giặt là",
+            "pub_hotel_links": 6,
+            "pub_moban_room_links": 0
+          }
+        ],
+        "loai_phong_columns": [
+          "Hang_Phong_Chuan = 'Executive' (57 rooms)"
+        ],
+        "dichvu": [
+          "Express Laundry #94, Airport Shuttle #93, Meeting/Business Centre services #71, #74, #77, #91"
+        ]
+      },
+      "level": "Composite across individual workspace/meeting/wifi amenities and ServiceRecommender trip_type='cong_tac'.",
+      "constraint_modes": "PARTIAL because no dedicated business-suitability flag or room-ranking profile exists: selecting trip_type='cong_tac' boosts airport shuttle (+0.40/+0.25) and laundry (+0.40/+0.25) in ServiceRecommender, NOT workspace (#20), meeting room (#27), or Executive rooms in HybridRoomRecommender."
+    }
+  ],
+  "seven_amenity_edge_cases_tested_live": [
+    {
+      "edge_case_id": "EC-AM-01",
+      "name": "Unknown / Non-Existent Required Amenity (e.g. 'Bếp riêng')",
+      "code_path": "ContentBasedRoomRecommender._resolve_amenity_tokens & recommend (goi_y_theo_noi_dung.py#L2020-L2043, L3821, L3910-L3938)",
+      "live_test_input": "city='TP. Hồ Chí Minh', adults=2, rooms=1, required_amenities=['Bếp riêng'], bookable_only=True",
+      "actual_live_behavior": "Fails closed (0 false positives): returns ma_loi='no_candidates', count=0, message='Một số tiện nghi yêu cầu chưa có trong danh mục (Bếp riêng).', and populates zero_match_diagnostics suggesting 'Bỏ lọc tiện nghi bắt buộc (6 hạng phòng)' with preview_match_count=6.",
+      "verdict": "PASS_HONEST_FAIL_CLOSED"
+    },
+    {
+      "edge_case_id": "EC-AM-02",
+      "name": "Unknown / Non-Existent Preferred Amenity (e.g. 'Bếp riêng')",
+      "code_path": "ContentBasedRoomRecommender._resolve_amenity_tokens (goi_y_theo_noi_dung.py#L3822) & HybridRoomRecommender._compute_amenity_score (goi_y_ket_hop.py#L385-L397)",
+      "live_test_input": "city='TP. Hồ Chí Minh', adults=2, rooms=1, preferred_amenities=['Bếp riêng'], bookable_only=True",
+      "actual_live_behavior": "Graceful soft degradation: unknown token resolves to des_am_ids=set(), does NOT eliminate valid rooms (returns 5 matches), records unknown_preferred_amenities=['Bếp riêng'] in API query echo, sets am_scale=0.0 in Cosine, and falls back to catalog richness |A_room|/32 (e.g. 9/32 = 0.2812) in Hybrid amenity_score.",
+      "verdict": "PASS_GRACEFUL_SOFT_IGNORE"
+    },
+    {
+      "edge_case_id": "EC-AM-03",
+      "name": "Hotel-Level vs Room-Level Amenity Inheritance ('Hồ bơi' #2 vs 'Ban công riêng' #15)",
+      "code_path": "goi_y_theo_noi_dung.py#L2045-L2075 (combined_am_ids = hotel_am_ids | room_am_ids) vs tim-kiem.php#L154-L162 & L330-L355",
+      "live_test_input": "(a) Đà Nẵng, required_amenities=['Hồ bơi'], bookable_only=True; (b) TP.HCM, required_amenities=['Ban công riêng'], che_do='reference'",
+      "actual_live_behavior": "(a) Even though LOAI_PHONG_TIENNGHI has 0 rows for #2 'Hồ bơi', rooms #5, #6, #610 of Hotel #4 inherit #2 from KHACHSAN_TIENNGHI and all 3 match. (b) Even though KHACHSAN_TIENNGHI has 0 rows for #15 'Ban công riêng', 168 reference rooms match via LOAI_PHONG_TIENNGHI. Asymmetry found on tim-kiem.php: sidebar hides #15 (filters Loai_Tien_Nghi='hotel' only), and URL ?amenities[]=15 filters at hotel level without room-level enforcement in evaluateHotelForDemand().",
+      "verdict": "PASS_IN_AI_ENGINE_WITH_PHP_SEARCH_UI_ASYMMETRY"
+    },
+    {
+      "edge_case_id": "EC-AM-04",
+      "name": "Multi-Room Heterogeneous Combo Amenity (Intersection for Required vs Union for Preferred)",
+      "code_path": "goi_y_theo_noi_dung.py#L2618-L2630 (_filter_candidates pre-solver filter) vs L2275-L2345 (_assemble_combo_record union_amenity_ids)",
+      "live_test_input": "TP.HCM, adults=4..6, rooms=2, testing 'Phòng gia đình' (#9, present on Room #607/#608, absent on Room #1/#2/#3) as required vs preferred",
+      "actual_live_behavior": "When #9 is REQUIRED: _filter_candidates filters h_rooms BEFORE calling solve_hotel_room_combinations, enforcing strict INTERSECTION (only '2 x Family Quad Room' #607 and '2 x Executive Family Suite' #608 pass). Subtle nuance when #9 is PREFERRED: _assemble_combo_record assigns _amenity_ids = union_amenity_ids, so mixed combo '1 x Phòng Superior Twin (#1, no #9) + 1 x Family Quad Room (#607, has #9)' gets amenity_score = 1.0 (100% match) even though only 1 of the 2 rooms has #9!",
+      "verdict": "REQUIRED_IS_STRICT_INTERSECTION_PREFERRED_IS_UNION"
+    },
+    {
+      "edge_case_id": "EC-AM-05",
+      "name": "Dual Amenity + Service Overlap & Anti-Double-Charge ('Bữa sáng' #8 <-> DICHVU #97; Room Override #96)",
+      "code_path": "goi_y_dich_vu.py#L945-L1025 & includes/service-functions.php#L730-L875, L3201-L3206",
+      "live_test_input": "ServiceRecommender on Hotel #1 Room #1 (has TIENNGHI #8 + DICHVU #97) and Hotel #2 Room #3 vs Room #608 (LOAI_PHONG_DICHVU #8 gives free Late Checkout #96 to Room #3 only)",
+      "actual_live_behavior": "DICHVU #97 ('Bữa sáng Buffet tiêu chuẩn', Ma_Tien_Nghi_Lien_Ket=8, Bao_Gom_Trong_Gia_Phong=1) is automatically routed to dich_vu_da_bao_gom / included (0 VND, anti_double_charge_applied=True) and blocked from paid checkout selection. On Hotel #2, Room #3 ('Luxury Suite') moves #96 ('Trả phòng muộn đến 15:00') into included (0 VND) via LOAI_PHONG_DICHVU override, while sibling Room #608 ('Executive Family Suite') keeps #96 as a 300,000 VND paid selectable add-on. Converse data gap: DICHVU #93 ('Đưa đón sân bay (1 chiều)') has Ma_Tien_Nghi_Lien_Ket=NULL and Hotels #1..#4 lack TIENNGHI #24, so filtering by amenity #24 misses hotels selling service #93.",
+      "verdict": "PASS_ANTI_DOUBLE_CHARGE_WITH_SHUTTLE_LINK_GAP"
+    },
+    {
+      "edge_case_id": "EC-AM-06",
+      "name": "Zero Amenities Selected (Cold-Start Amenity Vector vs Hybrid Richness Score)",
+      "code_path": "goi_y_theo_noi_dung.py#L2963-L2966 (am_scale=0.0) vs goi_y_ket_hop.py#L395-L397 (len(room_am)/total_active_amenities)",
+      "live_test_input": "TP.HCM, adults=2, rooms=1, required_amenities=[], preferred_amenities=[], bookable_only=True",
+      "actual_live_behavior": "In ContentBasedRoomRecommender, desired_amenity_ids is empty so am_scale=0.0 and all 32 amenity dimensions are 0.0 in both user and room vectors (S_content driven purely by price, capacity, area, stars, rating, bed -> 0.9879..0.9990). In HybridRoomRecommender, S_amenity switches to catalog richness |A_room|/32: Room #1/#2/#606/#3 (9 amenities) score 9/32 = 0.2812, while Room #607/#608 (10 amenities, adding #9) score 10/32 = 0.3125.",
+      "verdict": "PASS_DOCUMENTED_DUAL_BEHAVIOR"
+    },
+    {
+      "edge_case_id": "EC-AM-07",
+      "name": "Conflicting / Impossible Valid Required Amenity Combination ('Wifi miễn phí' + 'Bãi biển riêng' in TP.HCM)",
+      "code_path": "goi_y_theo_noi_dung.py#L2618-L2630 & _build_zero_match_diagnostics (#L3570-L3695)",
+      "live_test_input": "city='TP. Hồ Chí Minh', adults=2, rooms=1, required_amenities=['Wifi miễn phí', 'Bãi biển riêng'], bookable_only=True",
+      "actual_live_behavior": "Conjunctive subset check A_req <= A_room eliminates all 6 HCM candidates (0 matches, ma_loi='no_candidates'), accurately reports failed_constraints=[{filter:'required_amenities', eliminated_count:6}], and offers 1-click counterfactual relaxation 'Bỏ lọc tiện nghi bắt buộc (6 hạng phòng)' (preview_match_count=6).",
+      "verdict": "PASS_CONJUNCTIVE_GATE_WITH_COUNTERFACTUAL_RELAXATION"
+    }
+  ]
+}

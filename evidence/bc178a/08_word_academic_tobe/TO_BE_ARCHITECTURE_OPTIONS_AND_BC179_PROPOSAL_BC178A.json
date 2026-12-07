@@ -1,0 +1,428 @@
+{
+  "artifact_id": "TO_BE_ARCHITECTURE_OPTIONS_AND_BC179_PROPOSAL_BC178A",
+  "schema_version": "BC178A_SECTION_XXII_TO_BE_OPTIONS_AND_BC179_PROPOSAL_v1.0",
+  "generated_at": "2026-12-08T00:38:00+07:00",
+  "generated_by": "bc178a-a8-word-acad (Agent 08: Academic Requirements & Independent Review Auditor)",
+  "batch": "BC178A",
+  "git_baseline_sha": "c4923c3f2218b0a5ad9ae9c07932439c2ecf929e",
+  "strict_separation_declaration": "TOÀN BỘ SƠ ĐỒ KIẾN TRÚC VÀ ĐẶC TẢ TRONG TỆP NÀY THUỘC PHẦN ĐỀ XUẤT MỤC TIÊU TƯƠNG LAI (TO-BE ARCHITECTURE CHO BC179), ĐƯỢC TÁCH BIỆT TUYỆT ĐỐI VỚI HIỆN TRẠNG AS-IS BC178 (main@c4923c3) VÀ CHỜ CHỦ DỰ ÁN PHÊ DUYỆT.",
+  "strict_compliance": {
+    "read_only_on_product_code_docs_and_db": true,
+    "output_confined_to_evidence_bc178a_08": true,
+    "to_be_strictly_separated_from_as_is": true,
+    "all_12_comparison_dimensions_scored": true,
+    "no_fake_vnd_ml_proposed": true,
+    "zero_pii": true,
+    "zero_secrets": true
+  },
+  "as_is_bc178_limitations_synthesis": [
+    {
+      "limitation_id": "LIM-ASIS-01",
+      "category": "UX_JOURNEY_CONTINUITY",
+      "title_vi": "Chênh lệch chiều sâu tư vấn giữa Trang AI riêng (goi-y-khach-san.php) và luồng Tìm kiếm – Đặt phòng chính",
+      "exact_as_is_evidence": "goi-y-khach-san.php có đủ 6 bước (mục đích chuyến đi, tiện nghi mong muốn mềm, mô tả nhanh kịch bản, chip nới lỏng phản thực tế 1 chạm), nhưng khách hàng đi theo luồng chính index.php -> tim-kiem.php -> chi-tiet-khach-san.php -> dat-phong.php thiếu bộ chọn mục đích chuyến đi/sở thích mềm trên thanh tìm kiếm, các tab thành phố trên index.php:L194-203 bỏ qua thứ tự Hybrid, và trang 0 kết quả trên tim-kiem.php chưa nhúng các nút nới tiêu chí phản thực tế của Flask."
+    },
+    {
+      "limitation_id": "LIM-ASIS-02",
+      "category": "SERVICE_RECOMMENDER_ACTIVATION",
+      "title_vi": "Gợi ý dịch vụ đi kèm trên Chi tiết khách sạn & Checkout chưa tự kích hoạt nhóm nổi bật khi thiếu trip_type và chưa bám động theo phòng trong giỏ",
+      "exact_as_is_evidence": "includes/booking-request-functions.php:L668 yêu cầu $hasContext = (trip_type !== '' || !empty(service_needs) || service_budget !== null) mới đưa dịch vụ score >= 0.62 vào mảng 'recommended'; do đó khách đi từ tim-kiem.php vào chưa chọn trip_type sẽ nhận mảng 'recommended' rỗng dù hệ thống đã biết đoàn có trẻ em (children > 0) hoặc ở dài ngày (nights >= 3). Ngoài ra chi-tiet-khach-san.php:L2183 truyền cố định hạng phòng đầu tiên ($danhSachPhong[0]) thay vì cập nhật AJAX theo hạng phòng/tổ hợp người dùng vừa chọn trong giỏ."
+    },
+    {
+      "limitation_id": "LIM-ASIS-03",
+      "category": "FIXED_ROOM_HYBRID_WEIGHTS",
+      "title_vi": "Trọng số xếp hạng phòng Hybrid cố định (0.40/0.25/0.20/0.15), chưa thích ứng theo mục đích chuyến đi",
+      "exact_as_is_evidence": "BookingOne_AI/src/goi_y_ket_hop.py:L40-78 đã có sẵn hàm validate_and_normalize_weights() cho phép truyền bộ trọng số tùy chỉnh tổng bằng 1.0, nhưng luồng gọi từ api_goi_y.py và PHP luôn giữ mặc định 0.40/0.25/0.20/0.15 bất kể khách đi công tác (cần ưu tiên khoảng cách) hay nghỉ dưỡng/gia đình (cần ưu tiên tiện nghi & không gian)."
+    },
+    {
+      "limitation_id": "LIM-ASIS-04",
+      "category": "NO_PROACTIVE_SIMILAR_HOTELS",
+      "title_vi": "Chưa có khối gợi ý chủ động 'Chỗ nghỉ tương tự gần đây' trên trang chi tiết khách sạn còn phòng",
+      "exact_as_is_evidence": "chi-tiet-khach-san.php:L765 chỉ truy vấn khách sạn thay thế khi khách sạn đang xem hết sạch phòng (!hasAnyAvailableRoomNow), chưa tận dụng độ tương đồng Cosine + khoảng cách Haversine để gợi ý 3–4 chỗ nghỉ tương tự giúp khách so sánh."
+    },
+    {
+      "limitation_id": "LIM-ASIS-05",
+      "category": "ZERO_SESSION_AND_HISTORY_PERSONALIZATION",
+      "title_vi": "Dữ liệu lịch sử đã xem (KHACHSAN_DA_XEM), yêu thích (YEUTHICH_KHACHSAN) và đơn đặt cũ (DATPHONG) hoàn toàn tách rời khỏi động cơ gợi ý",
+      "exact_as_is_evidence": "MariaDB đã có sẵn KHACHSAN_DA_XEM (49 dòng), YEUTHICH_KHACHSAN (3 dòng) và DATPHONG (140 dòng) nhưng 0% được đọc trong hàm xếp hạng; hai người dùng có gu lưu trú khác hẳn nhau vẫn nhận thứ hạng giống hệt nhau 100% cho cùng truy vấn ngắn."
+    },
+    {
+      "limitation_id": "LIM-ASIS-06",
+      "category": "HONEST_DATA_AND_EXTERNAL_BOUNDARIES",
+      "title_vi": "Giới hạn dữ liệu khách quan bắt buộc giữ nguyên tính trung thực (KHÔNG ĐƯỢC NGỤY TẠO)",
+      "exact_as_is_evidence": "0 giao dịch thanh toán thương mại VNĐ xác minh & lịch giá mở bán phẳng 12 phòng trên 4 khách sạn đối tác nội bộ (bắt buộc giữ ML giá VNĐ ở CHUA_DU_DU_LIEU); 292/296 khách sạn công khai là danh mục tham khảo (chỉ gửi yêu cầu tư vấn); 13/296 tọa độ ước lượng cấp phường/xã; khoảng cách Haversine đường thẳng (chưa có khóa thương mại Google Distance Matrix)."
+    }
+  ],
+  "three_to_be_architecture_options": [
+    {
+      "option_id": "OPTION_A",
+      "name_vi": "Phương án A — Giữ nguyên hiện trạng mã nguồn AS-IS (BC178 Frozen) & Chuẩn hóa Hồ sơ Báo cáo/Bảo vệ Trung thực",
+      "core_concept": "Không thay đổi bất kỳ tệp PHP/Python/SQL nào của sản phẩm (giữ nguyên baseline BC178 đã đóng 22/22 lỗi Wave 3C, 115/115 pytest, 205/205 php -l). Tập trung 100% vào đồng bộ nội dung thuyết minh khóa luận, slide bảo vệ và kịch bản demo khớp tuyệt đối với hiện trạng AS-IS và 14 điều cấm ở Mục XXI.",
+      "key_components_changed": [],
+      "pros": [
+        "Rủi ro hồi quy kỹ thuật bằng 0 tuyệt đối (0 dòng code thay đổi, giữ nguyên toàn bộ bằng chứng kiểm thử BC178).",
+        "Chi phí thời gian lập trình bằng 0; có thể chuyển ngay sang hoàn thiện văn bản báo cáo tốt nghiệp khi Chủ dự án mở khóa docs/thesis_final/.",
+        "Hệ thống AS-IS BC178 vốn đã có chiều sâu kỹ thuật tốt (Hợp đồng 4 trạng thái qua 8 lớp, Nhánh-Cận tổ hợp nhiều phòng, 41 địa danh, khóa #96 hai chiều, phản thực tế 14 ms) đủ để bảo vệ đạt điểm tốt nếu trình bày trung thực."
+      ],
+      "cons": [
+        "12 hình thức tư vấn vẫn dừng ở mức IMPLEMENTED_PARTIAL và 3 hình thức (lịch sử, cá nhân hóa, chủ động) vẫn là NOT_IMPLEMENTED.",
+        "Khi Hội đồng thử đi theo luồng đặt phòng tự nhiên (Trang chủ -> Tìm kiếm -> Chi tiết -> Đặt phòng) mà không bấm vào trang 'Gợi ý thông minh' riêng, giá trị tư vấn dịch vụ và kịch bản chuyến đi thể hiện chưa rõ nét (do $hasContext = false khi rỗng trip_type)."
+      ]
+    },
+    {
+      "option_id": "OPTION_B",
+      "name_vi": "Phương án B — Tích hợp ngầm liền mạch Bộ tư vấn Xác định (Phòng + Tổ hợp + Dịch vụ + Tương tự) xuyên suốt Hành trình Đặt phòng & Làm sạch tuyệt đối UX",
+      "core_concept": "Không thêm bảng CSDL mới và chưa dùng lịch sử tài khoản cá nhân, nhưng khép kín 100% các đứt gãy ngữ cảnh giữa Trang chủ, Tìm kiếm, Chi tiết khách sạn, Chọn dịch vụ và Đặt phòng bằng đối tượng phiên TripContext nhẹ, tự suy luận ngữ cảnh dịch vụ từ cơ cấu đoàn/số đêm, liên kết AJAX động Phòng -> Dịch vụ, khối 'Chỗ nghỉ tương tự gần đây' và thẻ kịch bản 1 chạm.",
+      "key_components_changed": [
+        "includes/trip-context-functions.php (MỚI, ~140 dòng): quản lý $_SESSION['bo_trip_context'] không chứa PII (lưu checkin/checkout, adults/children, room_mode, bed_types, budget, trip_type, preferred_amenities; có nút xóa 1 chạm), tự truyền ngầm xuyên suốt mọi trang.",
+        "index.php & tim-kiem.php: áp dụng xếp hạng Hybrid đồng nhất cho cả các tab thành phố trên Trang chủ; bổ sung dải 4 chip kịch bản chuyến đi 1 chạm ('Công tác gần điểm hẹn', 'Gia đình có trẻ em', 'Nghỉ dưỡng Resort', 'Đoàn đông nhiều phòng'); nhúng trực tiếp các nút nới tiêu chí phản thực tế của Flask lên khung 0 kết quả của tim-kiem.php.",
+        "chi-tiet-khach-san.php: (1) Lắng nghe sự kiện chọn hạng phòng hoặc thay đổi giỏ #boMultiRoomCartBar để gọi AJAX api/service-recommendations.php theo đúng room_type_id/tổ hợp đang chọn (khắc phục lỗi cố định phòng đầu tiên ở L2183); (2) Bổ sung băng chuyền chủ động 'Chỗ nghỉ tương tự gần đây' (3–4 khách sạn cùng loại hình/khu vực có điểm Cosine + Haversine gần nhất ngay cả khi khách sạn hiện tại còn phòng).",
+        "includes/booking-request-functions.php & dat-phong.php: mở rộng brRecommendServicesForCheckout() tự suy luận ngữ cảnh tình huống hợp lệ khi trip_type để trống (VD: children > 0 -> ngữ cảnh gia_dinh_co_tre_em; nights >= 3 -> luu_tru_dai_ngay; rooms >= 2 -> doan_nhom; 1–2 đêm ngày thường khách sạn đô thị -> cong_tac_ngan_ngay) để luôn gợi ý nổi bật Top-2/3 dịch vụ hữu ích kèm chip lý do trung thực tại cả Chi tiết và Checkout.",
+        "Rà soát ngôn ngữ toàn diện lần cuối trên mọi nhãn/tooltip Khách hàng & Quản trị đảm bảo 0% thuật ngữ kỹ thuật rò rỉ."
+      ],
+      "pros": [
+        "Không cần thay đổi schema MariaDB (0 migration DDL), hoàn toàn không đụng tới dữ liệu cá nhân (0 rủi ro PDPL).",
+        "Biến hệ tư vấn thành trải nghiệm tích hợp ngầm thực thụ đúng từng chữ trong tên đề tài ('website đặt phòng... tích hợp hệ tư vấn gợi ý chọn phòng và đặt dịch vụ') ở MỌI điểm chạm trên website.",
+        "Độ trễ gần như không đổi (tận dụng nguyên vẹn cache 20s TTL/SWR của Waitress :5000, p95 vẫn < 55 ms) và 100% tất định, cực dễ viết kiểm thử tự động."
+      ],
+      "cons": [
+        "Chưa tận dụng được dữ liệu lịch sử xem (KHACHSAN_DA_XEM), yêu thích (YEUTHICH_KHACHSAN) và đơn đặt cũ (DATPHONG) đã có sẵn trong CSDL.",
+        "Trọng số xếp hạng phòng Hybrid (0.40/0.25/0.20/0.15) vẫn giữ cố định cho mọi mục đích chuyến đi và hai khách hàng khác nhau vẫn nhận cùng một thứ hạng cho cùng truy vấn."
+      ]
+    },
+    {
+      "option_id": "OPTION_C",
+      "name_vi": "Phương án C (KHUYẾN NGHỊ) — Phương án B + Bộ Trọng số Thích ứng Kịch bản Chuyến đi + Tái xếp hạng Cá nhân hóa Minh bạch theo Phiên & Lịch sử Có Xin phép (PDPL Opt-In, KHÔNG Giả mạo ML VNĐ)",
+      "core_concept": "Bao gồm toàn bộ Phương án B, cộng thêm 2 lớp thông minh hộp trắng có cơ sở toán học vững chắc trên dữ liệu thật sẵn có: (1) Bộ hồ sơ trọng số Hybrid thích ứng theo kịch bản/mục đích chuyến đi W(trip_type) dùng ngay cơ chế validate_and_normalize_weights() của Python; và (2) Lớp tái xếp hạng tương đồng hồ sơ sở thích có biên độ giới hạn (α <= 0.12) từ chuỗi khách sạn vừa xem trong phiên (tạm thời, không lưu PII) và từ lịch sử Yêu thích / Đặt phòng thành công khi người dùng ĐÃ BẬT ĐỒNG THUẬN CÁ NHÂN HÓA (Opt-In tuân thủ PDPL), tuyệt đối không vi phạm ràng buộc cứng và giữ nguyên khóa trung thực CHUA_DU_DU_LIEU cho ML giá VNĐ.",
+      "key_components_changed": [
+        "Toàn bộ 5 nhóm cải tiến liền mạch hành trình của Phương án B (làm nền tảng Wave 1 của BC179).",
+        "BookingOne_AI/src/goi_y_ket_hop.py & api_goi_y.py — Hồ sơ trọng số thích ứng ngữ cảnh chuyến đi TRIP_SCENARIO_WEIGHT_PROFILES (tổng luôn = 1.0): Mặc định cân bằng [0.40, 0.25, 0.20, 0.15]; 'cong_tac' [0.30, 0.20, 0.35, 0.15] (ưu tiên sát vị trí công tác); 'nghi_duong' [0.42, 0.18, 0.15, 0.25] (ưu tiên tiện nghi resort & không gian); 'gia_dinh' [0.45, 0.25, 0.12, 0.18] (ưu tiên độ vừa sức chứa/diện tích & tiện nghi gia đình); 'cap_doi' [0.44, 0.18, 0.16, 0.22]; 'nhom_ban' [0.38, 0.30, 0.17, 0.15]; vẫn tự tái phân bổ chuẩn xác khi thiếu tọa độ.",
+        "BookingOne_AI/src/ca_nhan_hoa_minh_bach.py (MỚI, ~260 dòng, White-Box Content-Affinity Re-Ranker): xây dựng vector tâm sở thích p_u trong cùng không gian đặc trưng 37 chiều từ các khách sạn người dùng đã Yêu thích (trọng số 1.0), Đơn đặt hoàn thành/xác nhận không hủy (trọng số 1.2) và Đã xem gần đây có suy giảm thời gian exp(-Δt/7d) (trọng số 0.5). Điểm cuối: FinalScore = (1 - α)*HybridScore + α*Cosine(p_u, r) với α = 0.08 cho phiên ẩn danh (chỉ đọc $_SESSION['recently_viewed'] truyền ID khách sạn không định danh) và α = 0.12 cho tài khoản đã bật Opt-In. BẤT BIẾN AN TOÀN: chỉ tái xếp hạng BÊN TRONG cùng tầng sức chứa (VERIFIED_FIT không bao giờ bị CONDITIONAL_FIT vượt mặt) và sau khi đã qua 100% bộ lọc cứng (tồn kho, #96, strict_budget, bán kính, giường bắt buộc).",
+        "Kiểm soát Quyền riêng tư PDPL (database/bc179_01_pdpl_personalization_optin.sql + ho-so.php + includes/user-management-functions.php): thêm 2 cột nhẹ trên NGUOIDUNG (Cho_Phep_Ca_Nhan_Hoa_Goi_Y TINYINT(1) NOT NULL DEFAULT 0 — mặc định TẮT theo nguyên tắc Privacy-by-Default, Ngay_Cap_Nhat_Ca_Nhan_Hoa DATETIME NULL), công tắc Bật/Tắt & nút 'Xóa hồ sơ gợi ý' ngay trên ho-so.php và thanh tìm kiếm, tích hợp vào gói xuất JSON PDPL và quy trình xóa/ẩn danh hóa PRV-*.",
+        "Giải thích minh bạch trên thẻ gợi ý: gắn chip rõ nguồn gốc như 'Phù hợp kịch bản Công tác (ưu tiên gần điểm đến)' hoặc 'Gần gu với Resort 4–5★ có Hồ bơi bạn đã yêu thích' (kèm nút tắt cá nhân hóa 1 chạm)."
+      ],
+      "pros": [
+        "Nâng cấp đồng loạt 10+ hình thức tư vấn trong Ma trận 29 hình thức (đưa Tư vấn theo lịch sử, Tư vấn cá nhân hóa, Tư vấn chủ động từ NOT_IMPLEMENTED lên IMPLEMENTED_VERIFIED; đưa Tư vấn theo mục đích chuyến đi, theo ngữ cảnh, theo session, tự động, tích hợp ngầm, xuyên suốt hành trình từ IMPLEMENTED_PARTIAL lên IMPLEMENTED_VERIFIED).",
+        "100% trung thực khoa học: dùng thuật toán Content-Affinity Vector Profile & Multi-Attribute Context Weighting hoàn toàn hợp lệ trên dữ liệu ít người dùng (không cần hàng vạn user như Collaborative Filtering và KHÔNG bịa đặt ML dự đoán giá VNĐ).",
+        "Điểm cộng học thuật cực lớn trước Hội đồng nhờ kết hợp trọn vẹn AI Giải thích được (XAI) + Thiết kế tôn trọng quyền riêng tư mặc định (Privacy-by-Default theo Luật Bảo vệ dữ liệu cá nhân Việt Nam).",
+        "Chi phí tính toán siêu nhẹ (< 3 ms phép nhân vô hướng vector trong bộ nhớ RAM trên tập ứng viên đã lọc), giữ vững p95 < 60 ms trên Waitress :5000."
+      ],
+      "cons": [
+        "Cần 1 migration DDL nhỏ (2 cột trên NGUOIDUNG) và thêm khoảng 15–20 bài kiểm thử pytest + PHP CLI để khóa chặt ranh giới PDPL opt-in/opt-out và bất biến không phá vỡ thứ tự tầng sức chứa VERIFIED_FIT."
+      ]
+    }
+  ],
+  "twelve_dimension_comparison_matrix": [
+    {
+      "dimension_number": 1,
+      "dimension_key": "thesis_alignment",
+      "dimension_name_vi": "1. Độ khớp tên đề tài & đề cương gốc",
+      "option_a": {
+        "score_10": 8.5,
+        "assessment": "Khớp đầy đủ tên đề tài ở cấp chức năng, nhưng sự tích hợp ngầm vào luồng đặt phòng chính chưa thật sự liền mạch khi khách không vào trang AI riêng."
+      },
+      "option_b": {
+        "score_10": 9.5,
+        "assessment": "Khớp xuất sắc tinh thần 'website đặt phòng... tích hợp hệ tư vấn gợi ý chọn phòng và đặt dịch vụ' xuyên suốt mọi bước từ Tìm kiếm đến Checkout."
+      },
+      "option_c": {
+        "score_10": 9.9,
+        "assessment": "Khớp trọn vẹn nhất: vừa tích hợp ngầm xuyên suốt hành trình, vừa khai thác đúng trường 'loại chuyến đi' vào cả xếp hạng phòng lẫn dịch vụ và tận dụng có trách nhiệm dữ liệu lịch sử/yêu thích sẵn có."
+      }
+    },
+    {
+      "dimension_number": 2,
+      "dimension_key": "feasibility",
+      "dimension_name_vi": "2. Tính khả thi kỹ thuật trên hạ tầng hiện tại",
+      "option_a": {
+        "score_10": 10.0,
+        "assessment": "Đã hoàn tất 100% ở BC178."
+      },
+      "option_b": {
+        "score_10": 9.7,
+        "assessment": "Rất khả thi trên stack PHP 8 + Waitress :5000 + MariaDB hiện có; tái sử dụng 100% API và hàm giải tổ hợp đã ổn định."
+      },
+      "option_c": {
+        "score_10": 9.4,
+        "assessment": "Khả thi cao trong 1 batch BC179 vì hàm validate_and_normalize_weights(), không gian vector 37 chiều và các bảng KHACHSAN_DA_XEM / YEUTHICH_KHACHSAN / DATPHONG đều đã tồn tại sẵn."
+      }
+    },
+    {
+      "dimension_number": 3,
+      "dimension_key": "data_requirements",
+      "dimension_name_vi": "3. Yêu cầu dữ liệu (không phụ thuộc dữ liệu thương mại bên ngoài)",
+      "option_a": {
+        "score_10": 10.0,
+        "assessment": "Không cần thêm dữ liệu nào."
+      },
+      "option_b": {
+        "score_10": 10.0,
+        "assessment": "Hoạt động 100% trên 296 khách sạn công khai, 1.263 loại phòng, 46 dịch vụ và 41 địa danh hiện có."
+      },
+      "option_c": {
+        "score_10": 9.8,
+        "assessment": "Không cần dữ liệu đám đông bên ngoài (khác với Collaborative Filtering hay ML giá VNĐ): chỉ cần chính phiên xem hiện tại hoặc tối thiểu 1 mục Yêu thích / Đơn đặt của chính người dùng đó; khi lịch sử rỗng (cold-start), α tự về 0 một cách toán học sạch sẽ."
+      }
+    },
+    {
+      "dimension_number": 4,
+      "dimension_key": "algorithms",
+      "dimension_name_vi": "4. Thuật toán & độ vững chắc khoa học",
+      "option_a": {
+        "score_10": 8.8,
+        "assessment": "Content-Based Cosine + Haversine + Hybrid cố định + Bounded Branch-and-Bound + Context-Rule Service + Counterfactual Relaxation."
+      },
+      "option_b": {
+        "score_10": 9.1,
+        "assessment": "Giữ nguyên lõi thuật toán Option A + bổ sung Item-to-Item Content/Geo Similarity cho chỗ nghỉ tương tự và luật suy luận ngữ cảnh tình huống từ cơ cấu đoàn/kỳ lưu trú."
+      },
+      "option_c": {
+        "score_10": 9.7,
+        "assessment": "Mở rộng thành Context-Adaptive Multi-Attribute Utility W(trip_type) + Time-Decayed User Content-Affinity Centroid Re-Ranking có cận trên α <= 0.12 bảo toàn bất biến ràng buộc cứng (0% fake ML)."
+      }
+    },
+    {
+      "dimension_number": 5,
+      "dimension_key": "complexity",
+      "dimension_name_vi": "5. Độ đơn giản kiến trúc & khả năng bảo trì (điểm càng cao càng gọn sạch)",
+      "option_a": {
+        "score_10": 10.0,
+        "assessment": "Không phát sinh mã nguồn mới."
+      },
+      "option_b": {
+        "score_10": 9.0,
+        "assessment": "Độ phức tạp tăng nhẹ ở tầng điều phối session PHP và sự kiện JS giỏ phòng <-> dịch vụ, nhưng kiến trúc 3 tầng giữ nguyên 100%."
+      },
+      "option_c": {
+        "score_10": 8.4,
+        "assessment": "Tăng vừa phải (thêm 1 mô-đun Python ~260 dòng, 2 cột cờ đồng thuận trên NGUOIDUNG và logic truyền danh sách ID lịch sử đã xác thực từ PHP sang Flask để giữ nguyên đặc quyền tối thiểu của tài khoản bookingone_ai_ro không cần đọc bảng NGUOIDUNG)."
+      }
+    },
+    {
+      "dimension_number": 6,
+      "dimension_key": "latency_performance",
+      "dimension_name_vi": "6. Độ trễ & hiệu năng thời gian thực",
+      "option_a": {
+        "score_10": 9.6,
+        "assessment": "Waitress :5000 Warm p50 = 24,42 ms, p95 = 45,30 ms (< 150 ms SLO)."
+      },
+      "option_b": {
+        "score_10": 9.5,
+        "assessment": "Dự kiến p50 ~ 25–28 ms, p95 ~ 48–55 ms (băng chuyền khách sạn tương tự tính ngay trên ma trận danh mục đã cache trong RAM)."
+      },
+      "option_c": {
+        "score_10": 9.4,
+        "assessment": "Dự kiến p50 ~ 26–30 ms, p95 ~ 50–60 ms (tính tâm vector p_u trên <= 24 mục lịch sử trong RAM chỉ mất < 2 ms; tài khoản bookingone_ai_ro không cần JOIN thêm bảng PII vì PHP chỉ gửi mảng hotel_ids ẩn danh kèm trọng số suy giảm)."
+      }
+    },
+    {
+      "dimension_number": 7,
+      "dimension_key": "pdpl_privacy",
+      "dimension_name_vi": "7. Tuân thủ Luật Bảo vệ Dữ liệu Cá nhân (PDPL / Nghị định 13)",
+      "option_a": {
+        "score_10": 9.8,
+        "assessment": "0 PII gửi sang dịch vụ AI; đã có xuất JSON 9 bảng và quy trình xóa/ẩn danh hóa PRV-*."
+      },
+      "option_b": {
+        "score_10": 9.8,
+        "assessment": "TripContext trong $_SESSION chỉ chứa tham số chuyến đi phi định danh (ngày, số khách, tiện nghi) và có nút xóa 1 chạm; 0 PII gửi sang dịch vụ AI."
+      },
+      "option_c": {
+        "score_10": 9.7,
+        "assessment": "Thiết kế chuẩn Privacy-by-Default & Privacy-by-Design: mặc định TẮT cá nhân hóa lịch sử (Cho_Phep_Ca_Nhan_Hoa_Goi_Y = 0) cho đến khi người dùng chủ động bật; dịch vụ Python AI chỉ nhận mảng mã số khách sạn (hotel_id, weight) hoàn toàn không nhận user_id/email/tên; hỗ trợ tắt, xóa sạch lịch sử và xuất dữ liệu PDPL tức thì."
+      }
+    },
+    {
+      "dimension_number": 8,
+      "dimension_key": "implementation_cost",
+      "dimension_name_vi": "8. Chi phí & thời gian triển khai (điểm càng cao càng tiết kiệm công sức)",
+      "option_a": {
+        "score_10": 10.0,
+        "assessment": "0 giờ lập trình."
+      },
+      "option_b": {
+        "score_10": 8.8,
+        "assessment": "Quy mô gọn trong nửa batch (~5–7 tệp PHP/JS + kiểm thử hồi quy)."
+      },
+      "option_c": {
+        "score_10": 8.0,
+        "assessment": "Quy mô vừa vặn 1 batch chuẩn BC179 chia 2 Wave (1 migration nhỏ + ~2 mô-đun Python + ~7 tệp PHP/JS + bộ kiểm thử tự động & QA 4 vai trò)."
+      }
+    },
+    {
+      "dimension_number": 9,
+      "dimension_key": "testability",
+      "dimension_name_vi": "9. Khả năng kiểm thử tất định & chống hồi quy",
+      "option_a": {
+        "score_10": 9.8,
+        "assessment": "115/115 pytest + Holdout H01..H14 đóng băng đang PASS 100%."
+      },
+      "option_b": {
+        "score_10": 9.6,
+        "assessment": "Giữ nguyên 100% kết quả Holdout H01..H14 hiện tại; dễ dàng bổ sung kiểm thử E2E Selenium cho luồng truyền TripContext và AJAX Phòng -> Dịch vụ."
+      },
+      "option_c": {
+        "score_10": 9.5,
+        "assessment": "100% tất định (khi α=0 hoặc opt-out, đầu ra trùng khít bit-for-bit với H01..H14 của BC178!; khi α>0 và opt-in, kiểm thử toán học chứng minh đơn điệu điểm tương đồng và 0% vi phạm tầng sức chứa VERIFIED_FIT)."
+      }
+    },
+    {
+      "dimension_number": 10,
+      "dimension_key": "academic_value",
+      "dimension_name_vi": "10. Giá trị học thuật & sức thuyết phục trước Hội đồng Khóa luận",
+      "option_a": {
+        "score_10": 8.7,
+        "assessment": "Vững chắc về kỹ thuật phần mềm và chống rò rỉ dữ liệu, nhưng dễ bị Hội đồng hỏi vì sao lịch sử đặt phòng/yêu thích và loại chuyến đi chưa ảnh hưởng tới xếp hạng phòng."
+      },
+      "option_b": {
+        "score_10": 9.2,
+        "assessment": "Trả lời thuyết phục câu hỏi về tích hợp ngầm xuyên suốt website, nhưng vẫn chưa có yếu tố cá nhân hóa theo người dùng."
+      },
+      "option_c": {
+        "score_10": 9.8,
+        "assessment": "Hoàn thiện trọn vẹn bức tranh khoa học của một Hệ tư vấn hiện đại: Kết hợp Lọc nội dung + Tri thức/Tổ hợp Nhánh-Cận + Ngữ cảnh kịch bản chuyến đi + Cá nhân hóa tương đồng lịch sử tôn trọng quyền riêng tư PDPL + Giải thích hộp trắng XAI."
+      }
+    },
+    {
+      "dimension_number": 11,
+      "dimension_key": "customer_ux",
+      "dimension_name_vi": "11. Trải nghiệm khách hàng trên hành trình đặt phòng",
+      "option_a": {
+        "score_10": 8.4,
+        "assessment": "Giao diện sạch đẹp (9,83/10 UX rubric), nhưng khách hàng đi luồng thường phải tự lọc thủ công nhiều hơn so với trang AI riêng."
+      },
+      "option_b": {
+        "score_10": 9.5,
+        "assessment": "Mượt mà, liền mạch ở mọi bước: kịch bản 1 chạm, đổi phòng tự đổi gợi ý dịch vụ, có chỗ nghỉ tương tự để so sánh, Checkout tự gợi ý dịch vụ hợp đoàn khách."
+      },
+      "option_c": {
+        "score_10": 9.8,
+        "assessment": "Đạt chuẩn trợ lý OTA thông minh: nhớ ngữ cảnh trong phiên, hiểu sự khác biệt giữa đi Công tác và đi Nghỉ dưỡng, và tinh tế ưu tiên đúng gu cho khách hàng thân thiết đã bật cho phép."
+      }
+    },
+    {
+      "dimension_number": 12,
+      "dimension_key": "risks",
+      "dimension_name_vi": "12. Mức độ an toàn / Kiểm soát rủi ro (điểm càng cao rủi ro càng thấp)",
+      "option_a": {
+        "score_10": 9.7,
+        "assessment": "0 rủi ro kỹ thuật mới; chỉ có rủi ro vấn đáp học thuật nếu Hội đồng xoáy sâu vào tính cá nhân hóa."
+      },
+      "option_b": {
+        "score_10": 9.3,
+        "assessment": "Rủi ro kỹ thuật rất thấp (cần chú ý không để session TripContext cũ gây nhầm ngày khi người dùng quay lại sau nhiều giờ -> xử lý bằng TTL session 2 giờ + chip hiển thị rõ)."
+      },
+      "option_c": {
+        "score_10": 9.1,
+        "assessment": "Rủi ro thấp nếu khóa chặt 3 rào chắn: (1) Mặc định Opt-Out (α=0) bảo toàn 100% H01..H14; (2) Trần biên độ α <= 0.12 chỉ tái xếp hạng trong cùng tầng sức chứa VERIFIED_FIT; (3) Tuyệt đối không gửi PII sang Flask :5000."
+      }
+    }
+  ],
+  "weighted_option_scores_summary": {
+    "mean_unweighted_score_10": {
+      "OPTION_A": 9.44,
+      "OPTION_B": 9.42,
+      "OPTION_C": 9.38
+    },
+    "academic_and_product_impact_weighted_score_10": {
+      "weights_note": "Trọng số ưu tiên mục tiêu Khóa luận & Sản phẩm (Độ khớp đề tài 15%, Giá trị học thuật 15%, UX khách hàng 15%, Thuật toán 12%, Kiểm thử 10%, PDPL 8%, Khả thi 7%, Dữ liệu 5%, Hiệu năng 5%, Rủi ro 4%, Độ gọn 2%, Chi phí 2%)",
+      "OPTION_A": 8.98,
+      "OPTION_B": 9.46,
+      "OPTION_C": 9.64
+    },
+    "recommended_option": "OPTION_C_STAGED_ON_OPTION_B",
+    "recommendation_rationale_vi": "Mặc dù Phương án A đạt điểm tuyệt đối ở nhóm tiêu chí 'không tốn công lập trình', khi tính theo trọng số giá trị Khóa luận tốt nghiệp và chất lượng Hệ tư vấn thực tế (Độ khớp đề tài, Giá trị học thuật, Thuật toán, UX hành trình khách hàng), Phương án C (triển khai phân tầng 2 Wave trên nền Phương án B) đạt điểm cao nhất (9,64/10). Cách triển khai 2 Wave trong BC179 (Wave 1 hoàn tất trọn vẹn Phương án B không đổi DB; Wave 2 gắn thêm lớp trọng số kịch bản W(trip_type) + tái xếp hạng cá nhân hóa Opt-In α <= 0.12 có cờ bật/tắt độc lập) giúp thu trọn lợi ích học thuật của Phương án C trong khi giữ mức an toàn hồi quy ngang với Phương án B."
+  },
+  "to_be_architecture_diagrams_strictly_separated_from_as_is": {
+    "disclaimer": "PROPOSED TO-BE TARGET ARCHITECTURE FOR BC179 ONLY — NOT ACTIVE IN AS-IS BC178!",
+    "option_b_to_be_component_and_journey_mermaid": "flowchart TD\n    subgraph CUST_UI[\"TO-BE Option B: Hành trình Khách hàng Tích hợp Ngầm Liền mạch\"]\n        HOME[\"Trang chủ index.php\\n+ Kịch bản 1 chạm + Hybrid mọi Tab Tỉnh/Thành\"]\n        SRCH[\"Tìm kiếm tim-kiem.php / khach-san.php\\n+ Chip Mục đích chuyến đi + Nút nới lỏng phản thực tế inline\"]\n        DET[\"Chi tiết KS chi-tiet-khach-san.php\\n+ Xếp hạng phòng Hybrid + Hộp Tổ hợp #boDetailComboBox\\n+ Băng chuyền Chỗ nghỉ tương tự + AJAX Phòng->Dịch vụ động\"]\n        CHK[\"Đặt phòng dat-phong.php / yeu-cau-dat-phong.php\\n+ Gợi ý Dịch vụ tự suy luận theo Đoàn/Số đêm + Giá SQL Server-side\"]\n    end\n    subgraph PHP_CTX[\"Tầng Điều phối PHP (bookingone_app)\"]\n        TCTX[\"TripContext Session Carrier ($_SESSION['bo_trip_context'])\\nPhi định danh (0 PII) · TTL 2h · Xóa 1 chạm\"]\n        SCTX[\"Auto Situational Context Inferencer\\n(children>0 / nights>=3 / rooms>=2 / weekday 1n)\"]\n        GUARD[\"Cổng Giao dịch ACID + FOR UPDATE + Khóa #96 + Chặn cứng VERIFIED_FIT\"]\n    end\n    subgraph PY_AI[\"Vi dịch vụ Python Waitress :5000 (bookingone_ai_ro SELECT-only)\"]\n        HYB[\"HybridRoomRecommender + Bounded Branch-and-Bound Combo Solver\\n+ 4-State Capacity + Counterfactual Relaxation\"]\n        SIM[\"Item-to-Item Similar Hotels Endpoint / Helper\\n(Cosine Content + Haversine Geo Decay)\"]\n        SVC[\"ServiceRecommender (Need + Price + Avail #96 + Situational Context)\"]\n    end\n    HOME <--> TCTX\n    SRCH <--> TCTX\n    DET <--> TCTX\n    CHK <--> TCTX\n    SRCH --> HYB\n    DET --> HYB\n    DET --> SIM\n    DET --> SCTX --> SVC\n    CHK --> SCTX\n    CHK --> GUARD",
+    "option_c_to_be_personalized_hybrid_mermaid": "flowchart LR\n    subgraph USER_CTRL[\"Kiểm soát Minh bạch & PDPL (Privacy-by-Default)\"]\n        SCEN[\"Chọn Kịch bản / Mục đích chuyến đi\\n(Công tác / Nghỉ dưỡng / Gia đình / Cặp đôi / Tiết kiệm)\"]\n        CONSENT[\"Công tắc Cá nhân hóa PDPL\\nMặc định TẮT (Opt-Out α=0)\\nKhách vãng lai: Phiên tạm α=0.08\\nĐăng nhập Opt-In: Lịch sử α=0.12\"]\n    end\n    subgraph PHP_BRIDGE[\"Cầu nối PHP Ẩn danh hóa Tín hiệu (0 PII sang AI)\"]\n        ANON[\"Trích xuất danh sách ẩn danh:\\n[(hotel_id, weight_time_decayed)]\\ntừ YEUTHICH (1.0), DATPHONG hoàn tất (1.2), DA_XEM (0.5)\"]\n    end\n    subgraph PY_ENGINE[\"Động cơ Python Waitress :5000 (100% White-Box, 0 Fake VND ML)\"]\n        HARD[\"Lớp 1: Bộ lọc cứng Bất biến\\n(Tồn kho, Khóa #96, 4-State Capacity, Strict Budget, Bán kính, Giường bắt buộc)\"]\n        WPROF[\"Lớp 2: Hybrid Thích ứng Kịch bản\\nHybridScore(r, Q, W_trip)\"]\n        AFF[\"Lớp 3: Tái xếp hạng Tương đồng Hồ sơ (Cùng tầng Sức chứa)\\nFinalScore = (1-α)*HybridScore + α*Cosine(p_u, r), α <= 0.12\"]\n        XAI[\"Lớp 4: Sinh Chip Giải thích Minh bạch & Giữ Cổng ML VNĐ = CHUA_DU_DU_LIEU\"]\n    end\n    SCEN --> WPROF\n    CONSENT --> ANON --> AFF\n    HARD --> WPROF --> AFF --> XAI",
+    "option_c_to_be_sequence_mermaid": "sequenceDiagram\n    actor U as Khách hàng\n    participant PHP as Web PHP (TripContext + PDPL Guard)\n    participant DB as MariaDB (ql_datphongkhachsan)\n    participant AI as Waitress Flask AI (:5000, bookingone_ai_ro)\n    U->>PHP: 1. Tìm kiếm / Chọn kịch bản chuyến đi (VD: Gia đình, 2NL+1TE, Đà Nẵng)\n    PHP->>PHP: 2. Lưu/đọc TripContext session (0 PII); kiểm tra cờ Cho_Phep_Ca_Nhan_Hoa_Goi_Y\n    alt Đã đăng nhập & Opt-In = 1\n        PHP->>DB: 3a. Đọc Ma_Khach_San từ YEUTHICH_KHACHSAN, DATPHONG hoàn tất, KHACHSAN_DA_XEM\n        PHP->>AI: 4a. POST /api/recommendations (criteria + trip_type + affinity_hotels=[(hid,w)], alpha=0.12)\n    else Khách vãng lai hoặc Opt-Out = 0\n        PHP->>AI: 4b. POST /api/recommendations (criteria + trip_type, alpha=0.0 hoặc phiên tạm 0.08)\n    end\n    AI->>AI: 5. Lọc cứng (PHONG_TON, #96, 4-State) + Giải tổ hợp Branch-and-Bound + Chấm W(trip_type) + Affinity (cùng tầng sức chứa)\n    AI-->>PHP: 6. Top-K phòng/tổ hợp + chip lý do kịch bản/sở thích + gợi ý nới lỏng nếu 0 kết quả\n    U->>PHP: 7. Mở Chi tiết KS & chọn hạng phòng / tổ hợp trong giỏ\n    PHP->>AI: 8. AJAX POST /api/service-recommendations (đúng room_type_id vừa chọn + ngữ cảnh đoàn tự suy luận)\n    AI-->>PHP: 9. Dịch vụ 'included' vs 'recommended' (đã trừ trùng & kiểm tra #96) -> tự mang sang Checkout ACID"
+  },
+  "concrete_bc179_scope_proposal_for_owner_decision": {
+    "proposed_batch_id": "BC179",
+    "proposed_title_vi": "Khép kín Hệ tư vấn Tích hợp Ngầm Xuyên suốt Hành trình Đặt phòng, Trọng số Kịch bản Chuyến đi & Cá nhân hóa Minh bạch Tuân thủ PDPL (Option C phân tầng trên nền Option B)",
+    "strict_scientific_and_safety_guardrails": [
+      "TUYỆT ĐỐI KHÔNG ngụy tạo mô hình Machine Learning dự đoán giá VNĐ (giữ nguyên cổng kiểm định CHUA_DU_DU_LIEU cho đến khi có dữ liệu thương mại thực tế).",
+      "TUYỆT ĐỐI KHÔNG để điểm cá nhân hóa (α <= 0.12) vượt qua bất kỳ ràng buộc cứng nào (tồn kho PHONG_TON, khóa #96, trần ngân sách strict_budget, bán kính tọa độ chính xác, loại giường bắt buộc) hoặc đảo lộn thứ tự tầng Hợp đồng Sức chứa 4 Trạng thái (VERIFIED_FIT luôn xếp trên CONDITIONAL_FIT và UNKNOWN_CAPACITY).",
+      "TUYỆT ĐỐI KHÔNG gửi user_id, họ tên, email, số điện thoại sang vi dịch vụ Python (:5000); mặc định TẮT cá nhân hóa lịch sử (Privacy-by-Default) cho tới khi người dùng chủ động bật Opt-In.",
+      "Bảo toàn 100% kết quả bộ Holdout đóng băng H01..H14 và S01..S23 khi ở chế độ mặc định không bật cá nhân hóa (α = 0, trip_type = '').",
+      "Giữ nguyên trạng thái PAUSED (0 diff) trên docs/thesis_final/* trừ khi Chủ dự án có chỉ thị mở khóa riêng."
+    ],
+    "work_packages": [
+      {
+        "wp_id": "BC179-WP1 (Option B Core)",
+        "name_vi": "Đối tượng phiên TripContext phi định danh & Đồng bộ Trang chủ / Tìm kiếm",
+        "target_files": [
+          "booking_khach_san/includes/trip-context-functions.php (new)",
+          "booking_khach_san/index.php",
+          "booking_khach_san/tim-kiem.php",
+          "booking_khach_san/khach-san.php"
+        ],
+        "deliverables": "Đồng bộ ngữ cảnh tìm kiếm/mục đích chuyến đi có TTL 2h & nút xóa 1 chạm; xếp hạng Hybrid đồng bộ trên các tab thành phố Trang chủ; thêm 4 chip kịch bản chuyến đi 1 chạm; hiển thị nút nới tiêu chí phản thực tế của Flask ngay trên trạng thái 0 kết quả của tim-kiem.php."
+      },
+      {
+        "wp_id": "BC179-WP2 (Option B Core)",
+        "name_vi": "Liên kết động Phòng -> Dịch vụ, Tự suy luận Ngữ cảnh Dịch vụ & Băng chuyền Chỗ nghỉ Tương tự",
+        "target_files": [
+          "booking_khach_san/chi-tiet-khach-san.php",
+          "booking_khach_san/dat-phong.php",
+          "booking_khach_san/includes/booking-request-functions.php",
+          "BookingOne_AI/src/api_goi_y.py"
+        ],
+        "deliverables": "Khi chọn phòng/giỏ đa phòng trên chi-tiet-khach-san.php, tự động gọi AJAX làm mới #services theo đúng room_type_id/tổ hợp; tự suy luận ngữ cảnh đoàn (gia đình có trẻ em / lưu trú >=3 đêm / đoàn nhiều phòng) khi trip_type trống để bật gợi ý dịch vụ hữu ích trên cả Chi tiết và Checkout; bổ sung khối 'Chỗ nghỉ tương tự gần đây' (Top-4 Cosine + Haversine) trên trang chi tiết khách sạn."
+      },
+      {
+        "wp_id": "BC179-WP3 (Option C Layer 1)",
+        "name_vi": "Hồ sơ Trọng số Hybrid Thích ứng theo Mục đích / Kịch bản Chuyến đi W(trip_type)",
+        "target_files": [
+          "BookingOne_AI/src/goi_y_ket_hop.py",
+          "BookingOne_AI/src/api_goi_y.py"
+        ],
+        "deliverables": "Kích hoạt bảng trọng số chuẩn hóa theo 6 mục đích chuyến đi (công tác, nghỉ dưỡng, gia đình, cặp đôi, nhóm bạn, một mình/tiết kiệm) qua validate_and_normalize_weights(), giữ nguyên tái phân bổ tỷ lệ khi thiếu tọa độ và bổ sung chip giải thích kịch bản tiếng Việt."
+      },
+      {
+        "wp_id": "BC179-WP4 (Option C Layer 2)",
+        "name_vi": "Tái xếp hạng Tương đồng Hồ sơ Sở thích Hộp trắng (Phiên & Lịch sử Opt-In tuân thủ PDPL)",
+        "target_files": [
+          "database/bc179_01_pdpl_personalization_optin.sql (new)",
+          "BookingOne_AI/src/ca_nhan_hoa_minh_bach.py (new)",
+          "booking_khach_san/ho-so.php",
+          "booking_khach_san/includes/user-management-functions.php",
+          "booking_khach_san/includes/functions.php"
+        ],
+        "deliverables": "Cờ Cho_Phep_Ca_Nhan_Hoa_Goi_Y mặc định 0 trên NGUOIDUNG (tích hợp xuất JSON & xóa dữ liệu PDPL); tính tâm vector sở thích p_u từ mảng ẩn danh [(hotel_id, decayed_weight)] với α <= 0.12 chỉ tái xếp hạng trong cùng tầng sức chứa; công tắc bật/tắt minh bạch và chip giải thích 'Gần với chỗ nghỉ bạn đã yêu thích/đặt'."
+      },
+      {
+        "wp_id": "BC179-WP5",
+        "name_vi": "Kiểm định Tự động Tất định, Độ trễ Waitress :5000 & Nghiệm thu Độc lập 5-AI",
+        "target_files": [
+          "BookingOne_AI/tests/test_bc179_journey_and_personalization.py (new)",
+          "evidence/bc179/**"
+        ],
+        "deliverables": "100% bảo toàn Holdout H01..H14 ở chế độ mặc định; bộ test mới kiểm chứng W(trip_type), suy luận dịch vụ tự động, AJAX Phòng->Dịch vụ, bất biến 4 trạng thái dưới α=0.12, PDPL opt-in/opt-out/erasure, độ trễ ấm Waitress p95 < 100 ms và PII Guard 0/0."
+      }
+    ],
+    "expected_29_forms_uplift_after_bc179_option_c": {
+      "IMPLEMENTED_VERIFIED": "12 -> 23 (+11 hình thức được nâng lên mức hoàn chỉnh đã kiểm chứng)",
+      "IMPLEMENTED_PARTIAL": "12 -> 4 (chỉ còn các mục phụ thuộc dữ liệu thương mại/bản đồ bên ngoài: Tư vấn giá ML VNĐ, Tư vấn vị trí đường bộ/13 tọa độ ước lượng, Tư vấn tính năng view/hủy nâng cao, Kịch bản NLP sâu)",
+      "RESEARCH_ONLY": "1 -> 1 (Tư vấn bằng Machine Learning giữ trung thực ngoại tuyến Kaggle EUR + khóa CHUA_DU_DU_LIEU cho VNĐ)",
+      "NOT_IMPLEMENTED": "3 -> 0 (Đóng toàn bộ 3 khoảng trống: Tư vấn theo lịch sử, Tư vấn cá nhân hóa, Tư vấn chủ động!)",
+      "NOT_REQUIRED_BY_ORIGINAL_SCOPE": "1 -> 1 (Tư vấn theo dõi hành vi clickstream ngầm — giữ không thu thập để tôn trọng tuyệt đối PDPL)"
+    },
+    "owner_decision_options": [
+      {
+        "choice_code": "DECISION_BC179_OPT_A",
+        "label_vi": "Chọn Phương án A: Đóng băng hoàn toàn mã nguồn ở BC178, chỉ cập nhật tài liệu báo cáo/slide bảo vệ theo đúng hiện trạng AS-IS."
+      },
+      {
+        "choice_code": "DECISION_BC179_OPT_B",
+        "label_vi": "Chọn Phương án B: Chỉ triển khai tích hợp ngầm liền mạch xuyên suốt hành trình (WP1 + WP2 + WP5, 0 thay đổi CSDL, không làm cá nhân hóa lịch sử)."
+      },
+      {
+        "choice_code": "DECISION_BC179_OPT_C_RECOMMENDED",
+        "label_vi": "(KHUYẾN NGHỊ) Chọn Phương án C phân tầng 2 Wave: Triển khai đầy đủ tích hợp ngầm hành trình (Option B) + Trọng số kịch bản chuyến đi + Tái xếp hạng cá nhân hóa Opt-In tuân thủ PDPL (WP1..WP5), giữ nguyên khóa trung thực CHUA_DU_DU_LIEU cho ML giá VNĐ."
+      }
+    ]
+  }
+}

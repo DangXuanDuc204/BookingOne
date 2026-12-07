@@ -1,0 +1,1233 @@
+{
+  "audit_metadata": {
+    "report_id": "BC178A-SECTION-XI-SERVICE-RECOMMENDATION-AUDIT",
+    "agent_id": "bc178a-a5-feat-svc-scn",
+    "agent_role": "Agent 05: Feature, Facility, Service & Scenario Auditor",
+    "section": "Section XI — Service Recommendation System Audit",
+    "generated_at_utc": "2026-12-07T17:54:14Z",
+    "safety_and_read_only_attestation": {
+      "product_code_modified": false,
+      "database_writes_executed": 0,
+      "paid_services_added_to_cart_or_booked": 0,
+      "db_connection_account": "bookingone_ai_ro (SELECT-only)",
+      "pii_present": false,
+      "secrets_present": false
+    },
+    "primary_inspected_files": [
+      "BookingOne_AI/src/goi_y_dich_vu.py (lines 1-1291)",
+      "BookingOne_AI/src/api_goi_y.py (lines 1775-2185)",
+      "booking_khach_san/includes/service-functions.php (lines 1-3577)",
+      "booking_khach_san/includes/booking-request-functions.php (lines 310-684)",
+      "booking_khach_san/api/service-recommendations.php (lines 1-63)",
+      "booking_khach_san/tim-kiem.php (lines 585-635) & includes/hotel-card.php (lines 1-353)",
+      "booking_khach_san/chi-tiet-khach-san.php (lines 2182-2500) & includes/room-card-8215.php (lines 1-374)",
+      "booking_khach_san/yeu-cau-dat-phong.php (lines 70-120, 370-450, 665-730)",
+      "booking_khach_san/goi-y-khach-san.php (lines 410-560, 1396-1535, 1980-2065)",
+      "booking_khach_san/dat-phong.php (lines 151-244, 967-1149) & xu-ly-dat-phong.php (lines 285-330, 796-816)",
+      "booking_khach_san/dat-phong-thanh-cong.php (lines 170-235) & chi-tiet-don-dat-phong.php (lines 110-160, 560-650)",
+      "booking_khach_san/admin/dat-phong/check-in-out.php (lines 349-372, 1282-1323, 1519-1609)"
+    ]
+  },
+  "executive_verdict": {
+    "service_recommender_status": "ACTIVE_RUNTIME_RULE_BASED_MULTI_FACTOR_SCORER",
+    "algorithm_class": "Deterministic Rule-Based & Knowledge-Based 4-Factor Linear Weighted Scoring (0% ML, 0% Collaborative Filtering, 0% User History)",
+    "zero_paid_services_auto_checked_into_cart": true,
+    "zero_auto_check_proof_summary": "Confirmed across all 7 customer journey touchpoints: (1) Search renders 0 service checkboxes; (2) Hotel Detail ($detailPreselectedAiSvc in chi-tiet-khach-san.php) defaults to [] unless ai_svc_confirmed=1 is explicitly in URL from user click; (3) Room Selection & Request-to-Book (yeu-cau-dat-phong.php:73-86) never pre-check services from GET; (4) Dedicated AI Page (goi-y-khach-san.php:1405) initializes $defaultCheckedSvcIds = [] and appends ai_svc_confirmed=1&ai_svc[]=... ONLY when the user ticks a checkbox; (5) Checkout (dat-phong.php:154-168) enforces $_GET['ai_svc_confirmed'] === '1', otherwise forces $aiSvcIds = [] and displays explicit opt-in disclosure banner (#aiSuggestedOptInHint at dat-phong.php:1049-1052); (6) Post-Booking is read-only receipt display; (7) In-Stay Front Desk PMS requires explicit staff form submission + CSRF + confirmation.",
+    "live_db_catalog_truth": {
+      "DICHVU_total_rows": 46,
+      "DICHVU_legacy_demo_unverified_blocked_rows": 9,
+      "DICHVU_verified_external_official_url_rows": 31,
+      "DICHVU_verified_internal_operational_rows": 6,
+      "KHACHSAN_DICHVU_total_rows": 423,
+      "KHACHSAN_DICHVU_verified_active_rows": 53,
+      "LOAI_PHONG_DICHVU_total_rows": 2,
+      "DATPHONG_DICHVU_total_rows": 6,
+      "YEU_CAU_DAT_PHONG_DICHVU_total_rows": 1,
+      "CHI_PHI_PHAT_SINH_LUUTRU_total_rows": 0
+    },
+    "key_forensic_nuances_discovered": [
+      "1. DICHVU has NO default price column (Gia_Mac_Dinh does NOT exist); service prices live exclusively on KHACHSAN_DICHVU.Gia_Dich_Vu and room-level override LOAI_PHONG_DICHVU.Gia_Dich_Vu.",
+      "2. Of 46 DICHVU rows, 9 legacy '[Demo]' rows (#41..#47, #49, #52) and their 370 KHACHSAN_DICHVU links have Trang_Thai_Xac_Minh='chua_xac_minh' and are 100% hard-blocked at SQL load and runtime validation in both Python and PHP.",
+      "3. Of the 37 verified ('da_xac_minh') DICHVU rows, 31 (#62..#92) belong to reference luxury hotels with official hotel URLs (30 have Gia_Dich_Vu=NULL 'Giá cần khách sạn xác nhận' scored by 3-factor weights 0.55/0.15/0.30; 1 is free #79 Salinda PQC shuttle), while 6 (#93..#98) are internal operational catalog services ('internal://bookingone-operational-catalog') generating 22 verified priced links across the 4 commercial mo_ban hotels (#1..#4).",
+      "4. Anti-double-charge works via TWO independent guards: explicit Bao_Gom_Trong_Gia_Phong=1 (on KHACHSAN_DICHVU or LOAI_PHONG_DICHVU) AND implicit DICHVU.Ma_Tien_Nghi_Lien_Ket matching KHACHSAN_TIENNGHI U LOAI_PHONG_TIENNGHI (#97 Breakfast linked to TIENNGHI #8; #96 Late Checkout overridden as Bao_Gom_Trong_Gia_Phong=1 on Suites LP#3 and LP#6).",
+      "5. Bidirectional #96 Late Checkout inventory guard subtracts BOTH explicit DATPHONG_DICHVU (#96) holdings AND implicit suite bookings with LOAI_PHONG_DICHVU (#96 Bao_Gom_Trong_Gia_Phong=1) from PHONG_TON[room_type_id][checkout_date], blocking #96 upsell when Dung_Ban=1 or remaining_turnover_slots < rooms_requested.",
+      "6. Python vs PHP Fallback formula divergence: when service_budget is NULL on priced services, Python ServiceRecommender computes relative min-max price_score = 1.0 - 0.5*(p - p_min)/(p_max - p_min) under 4-factor weights (0.40/0.30/0.15/0.15), whereas PHP offline fallback brRuleBasedServiceFallback() (booking-request-functions.php:415-434) drops price_score whenever $serviceBudget === null and switches to 3-factor weights (0.55/0.15/0.30).",
+      "7. Context-badge gate ($hasContext) in brRecommendServicesForCheckout() (booking-request-functions.php:668-675): when trip_type='', service_needs=[], and service_budget=null, PHP still calls Flask and sorts services by score, but puts 0 services into 'recommended' (putting all into 'others' without 'Gợi ý cho bạn' badges), even if children > 0 or nights >= 3.",
+      "8. Static room binding on Hotel Detail (chi-tiet-khach-san.php:2183-2189): the #services section binds room_type_id to the first displayed room ($firstRoomForSvc) on initial render and AJAX refresh rather than dynamically re-binding when the user adds different room types into the multi-room cart (reconciled cleanly at dat-phong.php via getMultiRoomBookableServices())."
+    ]
+  },
+  "database_catalog_forensic_breakdown": {
+    "tables": {
+      "DICHVU": {
+        "physical_table_name": "dichvu",
+        "total_rows": 46,
+        "primary_key": "Ma_Dich_Vu",
+        "columns": [
+          "Ma_Dich_Vu int(11) PK AUTO_INCREMENT",
+          "Ten_Dich_Vu varchar(150) NOT NULL",
+          "Mo_Ta text NULL",
+          "Loai_Dich_Vu enum('an_uong','di_chuyen','thu_gian','tien_ich','khac') NOT NULL",
+          "Don_Vi_Tinh varchar(50) NOT NULL",
+          "Ma_Tien_Nghi_Lien_Ket int(11) NULL (FK -> TIENNGHI.Ma_Tien_Nghi)",
+          "Trang_Thai enum('active','inactive') NOT NULL",
+          "Ngay_Tao datetime NOT NULL",
+          "Nguon_Xac_Minh_URL varchar(500) NULL",
+          "Ngay_Xac_Minh date NULL",
+          "Trang_Thai_Xac_Minh enum('chua_xac_minh','da_xac_minh','cho_xac_nhan') NOT NULL"
+        ],
+        "schema_note": "No Gia_Mac_Dinh column exists on DICHVU; pricing is strictly hotel-specific (KHACHSAN_DICHVU) or room-type-specific (LOAI_PHONG_DICHVU).",
+        "row_categories": {
+          "legacy_demo_blocked": {
+            "count": 9,
+            "service_ids": [
+              41,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47,
+              49,
+              52
+            ],
+            "verification_status": "chua_xac_minh",
+            "runtime_behavior": "100% excluded by SQL WHERE Trang_Thai_Xac_Minh='da_xac_minh' AND regex _is_legacy_demo_service() / isLegacyDemoOrCorruptedServiceName()."
+          },
+          "verified_external_official_hotel_services": {
+            "count": 31,
+            "service_ids": [
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              69,
+              70,
+              71,
+              72,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92
+            ],
+            "verification_status": "da_xac_minh",
+            "provenance_class": "verified_external",
+            "runtime_behavior": "Linked 1-to-1 with 11 reference luxury hotels (31 links total: 30 with Gia_Dich_Vu=NULL inquiry-only 'Giá cần khách sạn xác nhận', 1 free #79 Salinda PQC airport shuttle). Used on reference hotel detail pages and yeu-cau-dat-phong.php."
+          },
+          "verified_internal_operational_catalog": {
+            "count": 6,
+            "service_ids": [
+              93,
+              94,
+              95,
+              96,
+              97,
+              98
+            ],
+            "verification_status": "da_xac_minh",
+            "provenance_class": "internal_operational",
+            "nguon_xac_minh_url": "internal://bookingone-operational-catalog",
+            "services": [
+              {
+                "Ma_Dich_Vu": 93,
+                "Ten_Dich_Vu": "Đưa đón sân bay (1 chiều)",
+                "Loai_Dich_Vu": "di_chuyen",
+                "Don_Vi_Tinh": "lượt",
+                "Ma_Tien_Nghi_Lien_Ket": null,
+                "Trang_Thai": "active",
+                "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+                "Ngay_Xac_Minh": "2026-12-05",
+                "Trang_Thai_Xac_Minh": "da_xac_minh"
+              },
+              {
+                "Ma_Dich_Vu": 94,
+                "Ten_Dich_Vu": "Giặt ủi nhanh trong ngày",
+                "Loai_Dich_Vu": "tien_ich",
+                "Don_Vi_Tinh": "kg",
+                "Ma_Tien_Nghi_Lien_Ket": null,
+                "Trang_Thai": "active",
+                "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+                "Ngay_Xac_Minh": "2026-12-05",
+                "Trang_Thai_Xac_Minh": "da_xac_minh"
+              },
+              {
+                "Ma_Dich_Vu": 95,
+                "Ten_Dich_Vu": "Nước uống chào mừng khi nhận phòng",
+                "Loai_Dich_Vu": "an_uong",
+                "Don_Vi_Tinh": "lượt",
+                "Ma_Tien_Nghi_Lien_Ket": null,
+                "Trang_Thai": "active",
+                "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+                "Ngay_Xac_Minh": "2026-12-05",
+                "Trang_Thai_Xac_Minh": "da_xac_minh"
+              },
+              {
+                "Ma_Dich_Vu": 96,
+                "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+                "Loai_Dich_Vu": "tien_ich",
+                "Don_Vi_Tinh": "lượt",
+                "Ma_Tien_Nghi_Lien_Ket": null,
+                "Trang_Thai": "active",
+                "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+                "Ngay_Xac_Minh": "2026-12-05",
+                "Trang_Thai_Xac_Minh": "da_xac_minh"
+              },
+              {
+                "Ma_Dich_Vu": 97,
+                "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+                "Loai_Dich_Vu": "an_uong",
+                "Don_Vi_Tinh": "suất/ngày",
+                "Ma_Tien_Nghi_Lien_Ket": 8,
+                "Trang_Thai": "active",
+                "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+                "Ngay_Xac_Minh": "2026-12-05",
+                "Trang_Thai_Xac_Minh": "da_xac_minh"
+              },
+              {
+                "Ma_Dich_Vu": 98,
+                "Ten_Dich_Vu": "Liệu trình Spa thư giãn 60 phút",
+                "Loai_Dich_Vu": "thu_gian",
+                "Don_Vi_Tinh": "lượt",
+                "Ma_Tien_Nghi_Lien_Ket": null,
+                "Trang_Thai": "active",
+                "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+                "Ngay_Xac_Minh": "2026-12-05",
+                "Trang_Thai_Xac_Minh": "da_xac_minh"
+              }
+            ],
+            "runtime_behavior": "Linked across the 4 commercial mo_ban hotels (KS#1..KS#4, 22 verified links total) with exact VND unit prices for instant-bookable E2E checkout."
+          }
+        }
+      },
+      "KHACHSAN_DICHVU": {
+        "physical_table_name": "khachsan_dichvu",
+        "total_rows": 423,
+        "status_breakdown": [
+          {
+            "Trang_Thai": "active",
+            "Trang_Thai_Xac_Minh": "chua_xac_minh",
+            "row_count": 354,
+            "included_count": 0,
+            "free_count": 46,
+            "priced_count": 354,
+            "null_price_count": 0
+          },
+          {
+            "Trang_Thai": "active",
+            "Trang_Thai_Xac_Minh": "da_xac_minh",
+            "row_count": 53,
+            "included_count": 4,
+            "free_count": 5,
+            "priced_count": 23,
+            "null_price_count": 30
+          },
+          {
+            "Trang_Thai": "inactive",
+            "Trang_Thai_Xac_Minh": "chua_xac_minh",
+            "row_count": 16,
+            "included_count": 0,
+            "free_count": 4,
+            "priced_count": 16,
+            "null_price_count": 0
+          }
+        ],
+        "commercial_mo_ban_hotel_links_22_rows": [
+          {
+            "Ma_KS_Dich_Vu": 569,
+            "Ma_Khach_San": 1,
+            "Ten_Khach_San": "Saigon Central Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 93,
+            "Ten_Dich_Vu": "Đưa đón sân bay (1 chiều)",
+            "Loai_Dich_Vu": "di_chuyen",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 300000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 570,
+            "Ma_Khach_San": 1,
+            "Ten_Khach_San": "Saigon Central Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 94,
+            "Ten_Dich_Vu": "Giặt ủi nhanh trong ngày",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "kg",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 70000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 571,
+            "Ma_Khach_San": 1,
+            "Ten_Khach_San": "Saigon Central Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 95,
+            "Ten_Dich_Vu": "Nước uống chào mừng khi nhận phòng",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 1,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 572,
+            "Ma_Khach_San": 1,
+            "Ten_Khach_San": "Saigon Central Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 200000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 573,
+            "Ma_Khach_San": 1,
+            "Ten_Khach_San": "Saigon Central Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 97,
+            "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "suất/ngày",
+            "Ma_Tien_Nghi_Lien_Ket": 8,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 1,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 574,
+            "Ma_Khach_San": 2,
+            "Ten_Khach_San": "Saigon Luxury Palace",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 93,
+            "Ten_Dich_Vu": "Đưa đón sân bay (1 chiều)",
+            "Loai_Dich_Vu": "di_chuyen",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 350000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 575,
+            "Ma_Khach_San": 2,
+            "Ten_Khach_San": "Saigon Luxury Palace",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 94,
+            "Ten_Dich_Vu": "Giặt ủi nhanh trong ngày",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "kg",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 85000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 576,
+            "Ma_Khach_San": 2,
+            "Ten_Khach_San": "Saigon Luxury Palace",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 95,
+            "Ten_Dich_Vu": "Nước uống chào mừng khi nhận phòng",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 1,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 577,
+            "Ma_Khach_San": 2,
+            "Ten_Khach_San": "Saigon Luxury Palace",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 300000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 578,
+            "Ma_Khach_San": 2,
+            "Ten_Khach_San": "Saigon Luxury Palace",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 97,
+            "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "suất/ngày",
+            "Ma_Tien_Nghi_Lien_Ket": 8,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 1,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 579,
+            "Ma_Khach_San": 2,
+            "Ten_Khach_San": "Saigon Luxury Palace",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 98,
+            "Ten_Dich_Vu": "Liệu trình Spa thư giãn 60 phút",
+            "Loai_Dich_Vu": "thu_gian",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 550000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 580,
+            "Ma_Khach_San": 3,
+            "Ten_Khach_San": "Hanoi Lake View Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 93,
+            "Ten_Dich_Vu": "Đưa đón sân bay (1 chiều)",
+            "Loai_Dich_Vu": "di_chuyen",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 320000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 581,
+            "Ma_Khach_San": 3,
+            "Ten_Khach_San": "Hanoi Lake View Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 94,
+            "Ten_Dich_Vu": "Giặt ủi nhanh trong ngày",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "kg",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 65000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 582,
+            "Ma_Khach_San": 3,
+            "Ten_Khach_San": "Hanoi Lake View Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 95,
+            "Ten_Dich_Vu": "Nước uống chào mừng khi nhận phòng",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 1,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 583,
+            "Ma_Khach_San": 3,
+            "Ten_Khach_San": "Hanoi Lake View Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 220000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 584,
+            "Ma_Khach_San": 3,
+            "Ten_Khach_San": "Hanoi Lake View Hotel",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 97,
+            "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "suất/ngày",
+            "Ma_Tien_Nghi_Lien_Ket": 8,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 1,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 585,
+            "Ma_Khach_San": 4,
+            "Ten_Khach_San": "Danang Beach Resort",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 93,
+            "Ten_Dich_Vu": "Đưa đón sân bay (1 chiều)",
+            "Loai_Dich_Vu": "di_chuyen",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 280000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 586,
+            "Ma_Khach_San": 4,
+            "Ten_Khach_San": "Danang Beach Resort",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 94,
+            "Ten_Dich_Vu": "Giặt ủi nhanh trong ngày",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "kg",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 75000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 587,
+            "Ma_Khach_San": 4,
+            "Ten_Khach_San": "Danang Beach Resort",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 95,
+            "Ten_Dich_Vu": "Nước uống chào mừng khi nhận phòng",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 1,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 588,
+            "Ma_Khach_San": 4,
+            "Ten_Khach_San": "Danang Beach Resort",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "Loai_Dich_Vu": "tien_ich",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 250000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 589,
+            "Ma_Khach_San": 4,
+            "Ten_Khach_San": "Danang Beach Resort",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 97,
+            "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+            "Loai_Dich_Vu": "an_uong",
+            "Don_Vi_Tinh": "suất/ngày",
+            "Ma_Tien_Nghi_Lien_Ket": 8,
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 1,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          },
+          {
+            "Ma_KS_Dich_Vu": 590,
+            "Ma_Khach_San": 4,
+            "Ten_Khach_San": "Danang Beach Resort",
+            "KS_Trang_Thai": "active",
+            "Ma_Dich_Vu": 98,
+            "Ten_Dich_Vu": "Liệu trình Spa thư giãn 60 phút",
+            "Loai_Dich_Vu": "thu_gian",
+            "Don_Vi_Tinh": "lượt",
+            "Ma_Tien_Nghi_Lien_Ket": null,
+            "Gia_Dich_Vu": 450000.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 0,
+            "Ap_Dung_Tu_So_Nguoi": 1,
+            "Nguon_Xac_Minh_URL": "internal://bookingone-operational-catalog",
+            "Trang_Thai_Xac_Minh": "da_xac_minh"
+          }
+        ]
+      },
+      "LOAI_PHONG_DICHVU": {
+        "physical_table_name": "loai_phong_dichvu",
+        "total_rows": 2,
+        "columns": [
+          "Ma_LP_Dich_Vu int(11) PK",
+          "Ma_Loai_Phong int(11) NOT NULL",
+          "Ma_Dich_Vu int(11) NOT NULL",
+          "Gia_Dich_Vu decimal(12,2) NULL",
+          "Mien_Phi tinyint(1) NOT NULL",
+          "Bao_Gom_Trong_Gia_Phong tinyint(1) NOT NULL",
+          "Trang_Thai enum('active','inactive') NOT NULL"
+        ],
+        "all_live_rows": [
+          {
+            "Ma_LP_Dich_Vu": 8,
+            "Ma_Loai_Phong": 3,
+            "Ten_Loai_Phong": "Luxury Suite",
+            "Ma_Khach_San": 2,
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 1,
+            "Trang_Thai": "active"
+          },
+          {
+            "Ma_LP_Dich_Vu": 9,
+            "Ma_Loai_Phong": 6,
+            "Ten_Loai_Phong": "Beach Suite",
+            "Ma_Khach_San": 4,
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "Gia_Dich_Vu": 0.0,
+            "Mien_Phi": 0,
+            "Bao_Gom_Trong_Gia_Phong": 1,
+            "Trang_Thai": "active"
+          }
+        ]
+      },
+      "DATPHONG_DICHVU": {
+        "physical_table_name": "datphong_dichvu",
+        "total_rows": 6,
+        "aggregate_by_service_zero_pii": [
+          {
+            "Ma_Dich_Vu": 93,
+            "Ten_Dich_Vu": "Đưa đón sân bay (1 chiều)",
+            "row_count": 5,
+            "total_qty": 5,
+            "min_unit_price_vnd": 300000.0,
+            "max_unit_price_vnd": 300000.0
+          },
+          {
+            "Ma_Dich_Vu": 96,
+            "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+            "row_count": 1,
+            "total_qty": 1,
+            "min_unit_price_vnd": 200000.0,
+            "max_unit_price_vnd": 200000.0
+          }
+        ]
+      },
+      "YEU_CAU_DAT_PHONG_DICHVU": {
+        "physical_table_name": "yeu_cau_dat_phong_dichvu",
+        "total_rows": 1,
+        "columns": [
+          "Ma_Yeu_Cau_Dich_Vu int(11)",
+          "Ma_Yeu_Cau int(11)",
+          "Ma_Dich_Vu int(11)",
+          "Trang_Thai enum('cho_xac_nhan','da_xac_nhan','tu_choi')",
+          "Ghi_Chu varchar(255)",
+          "Ngay_Tao datetime",
+          "Nguoi_Xu_Ly int(11)",
+          "Ngay_Xu_Ly datetime",
+          "Ghi_Chu_Xu_Ly varchar(255)"
+        ],
+        "purpose": "Stores user-selected consultation/request-to-book services submitted from yeu-cau-dat-phong.php without charging online payment."
+      },
+      "CHI_PHI_PHAT_SINH_LUUTRU": {
+        "physical_table_name": "chi_phi_phat_sinh_luutru",
+        "total_rows": 0,
+        "columns": [
+          "Ma_Chi_Phi int(11)",
+          "Ma_Dat_Phong int(11)",
+          "Ma_Khach_San int(11)",
+          "Mo_Ta varchar(255)",
+          "So_Tien decimal(15,2)",
+          "Trang_Thai enum('chua_thanh_toan','da_thanh_toan','mien_phi')",
+          "Ma_Nguoi_Tao int(11)",
+          "Ngay_Tao datetime"
+        ],
+        "aggregate_by_type_zero_pii": [],
+        "purpose": "Front-desk in-stay incidental ledger (check-in-out.php -> boAddInStayCatalogService / manual incidentals), isolated from OTA room GMV & commission."
+      }
+    }
+  },
+  "eleven_technical_questions_audit": [
+    {
+      "question_no": 1,
+      "topic": "Exact Database Tables & Verification Gates",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "The service recommendation and billing subsystem reads 4 catalog/amenity tables and writes (only upon explicit user/staff submission) to 3 transactional tables: Catalog tables: DICHVU (46 rows: 37 verified active, 9 unverified '[Demo]' blocked), KHACHSAN_DICHVU (423 rows: 53 verified active, 370 unverified blocked), LOAI_PHONG_DICHVU (2 rows: room-level overrides for #96 Late Checkout on Suites LP#3 and LP#6), plus KHACHSAN_TIENNGHI (1,490 rows) & LOAI_PHONG_TIENNGHI (4,002 rows) for Ma_Tien_Nghi_Lien_Ket anti-double-charge lookup, and PHONG_TON + DATPHONG + DATPHONG_PHONG + DATPHONG_DICHVU for real-time #96 Late Checkout turnover capacity. Transactional persistence tables: DATPHONG_DICHVU (6 rows, instant-book checkout add-ons), YEU_CAU_DAT_PHONG_DICHVU (inquiry/request-to-book service selections), and CHI_PHI_PHAT_SINH_LUUTRU (in-stay PMS front-desk catalog & manual incidentals).",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:553-755 (load_service_catalog_from_mysql)",
+        "booking_khach_san/includes/service-functions.php:363-520 (getHotelVerifiedServices, getRoomBookableServices)",
+        "booking_khach_san/includes/booking-request-functions.php:474-529 (brRecommendServicesForCheckout)"
+      ]
+    },
+    {
+      "question_no": 2,
+      "topic": "Hotel-Scoping & Cross-Hotel Isolation",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "100% strictly scoped to the target Ma_Khach_San (hotel_id). Python ServiceRecommender indexes verified KHACHSAN_DICHVU rows in self.hotel_services_by_ks[ks_id] (goi_y_dich_vu.py:813-845) and rejects unknown or unlinked hotel IDs immediately. PHP brRecommendServicesForCheckout() queries WHERE ksd.Ma_Khach_San = :h AND ksd.Trang_Thai='active' AND ksd.Trang_Thai_Xac_Minh='da_xac_minh' AND dv.Trang_Thai='active' (booking-request-functions.php:490-503) and intersects Flask's response against $selectableById[$sid] of that exact hotel (line 628). At checkout submission, validateSelectedBookingServices() (includes/service-functions.php) re-queries the hotel/room eligible map inside the booking validation flow and rejects any foreign Ma_Dich_Vu with error code 'service_not_eligible'.",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:782-878",
+        "booking_khach_san/includes/booking-request-functions.php:490-504, 626-629",
+        "booking_khach_san/includes/service-functions.php:1290-1465 (validateSelectedBookingServices)"
+      ]
+    },
+    {
+      "question_no": 3,
+      "topic": "Room-Type Compatibility & Multi-Room Cart Overrides (LOAI_PHONG_DICHVU)",
+      "status": "IMPLEMENTED_VERIFIED_WITH_DETAIL_PAGE_STATIC_BINDING_NUANCE",
+      "answer": "Services defined in KHACHSAN_DICHVU apply to all rooms of that hotel by default unless overridden by LOAI_PHONG_DICHVU(Ma_Loai_Phong, Ma_Dich_Vu): (a) If LOAI_PHONG_DICHVU.Trang_Thai = 'inactive', the service is hard-excluded for that room (goi_y_dich_vu.py:880-887; booking-request-functions.php:492). (b) If LOAI_PHONG_DICHVU specifies Gia_Dich_Vu, Mien_Phi, or Bao_Gom_Trong_Gia_Phong=1, those override the hotel-level defaults (goi_y_dich_vu.py:900-905). In live DB, LP#3 (Luxury Suite, KS#2) and LP#6 (Beach Suite, KS#4) have LOAI_PHONG_DICHVU rows setting #96 Late Checkout to Gia_Dich_Vu=0.00, Bao_Gom_Trong_Gia_Phong=1, whereas sibling rooms in KS#2 (LP#608, #609) and KS#4 (LP#5, #610) offer #96 as a paid selectable add-on (300,000 VND and 350,000 VND). (c) For heterogeneous multi-room carts at checkout (e.g., 1 x LP#3 Suite + 1 x LP#608 Family Suite), getMultiRoomBookableServices() (service-functions.php:840-1035) places a service in 'included' ONLY if it is included across ALL room types in the cart; when included in LP#3 but paid in LP#608, #96 stays in 'selectable' with partially_included=true and late_checkout_target_rooms counting only the non-included rooms. Forensic UX nuance: on chi-tiet-khach-san.php:2183-2189, the #services panel statically binds room_type_id to the first displayed room ($firstRoomForSvc) rather than re-firing AJAX when the customer selects a different room in the multi-room cart; dat-phong.php reconciles this accurately before payment.",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:880-905",
+        "booking_khach_san/includes/service-functions.php:660-1035 (getRoomBookableServices, getMultiRoomBookableServices)",
+        "booking_khach_san/chi-tiet-khach-san.php:2183-2189"
+      ]
+    },
+    {
+      "question_no": 4,
+      "topic": "Included-in-Rate vs Free Opt-in vs Paid Add-on vs Date-Unavailable Separation",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "The architecture enforces a strict 4-bucket partition so customers are never double-billed for amenities already included in their room rate: (1) Included in Room Rate ('dich_vu_da_bao_gom' / 'included'): triggered when KHACHSAN_DICHVU.Bao_Gom_Trong_Gia_Phong=1 OR LOAI_PHONG_DICHVU.Bao_Gom_Trong_Gia_Phong=1 OR DICHVU.Ma_Tien_Nghi_Lien_Ket is present in the hotel/room active amenities (KHACHSAN_TIENNGHI U LOAI_PHONG_TIENNGHI — e.g., #97 Breakfast linked to TIENNGHI #8 'Bữa sáng'). Rendered in a non-clickable 0 VND disclosure box and hard-rejected from billing in validateSelectedBookingServices() ('included_service_cannot_be_billed'). (2) Free Opt-in ('la_mien_phi=True, bao_gom_trong_gia_phong=False'): e.g., #95 Welcome Drink (0 VND on KS#1..#4) and #79 Salinda PQC Airport Shuttle (0 VND). Scored in 'selectable' with price_score=1.0 and 0 VND checkout line total. (3) Paid Selectable Add-on ('gia_vnd > 0' or NULL inquiry price): e.g., #93 Airport Shuttle (280k-350k), #94 Express Laundry (70k-90k), #96 Late Checkout (200k-350k), #98 60-min Spa (550k-650k). Rendered as unchecked opt-in checkboxes. (4) Unavailable for Selected Checkout Date ('unavailable_for_dates'): #96 Late Checkout is dynamically checked against PHONG_TON[lp_id][checkout_date], subtracting BOTH explicit DATPHONG_DICHVU (#96) rooms AND implicit LOAI_PHONG_DICHVU (#96 included) suite bookings checking out on checkout_date; if Dung_Ban=1 or remaining_turnover_slots < rooms_requested, #96 is moved out of 'selectable' into 'dich_vu_loai_bo' / 'unavailable_for_dates' and blocked at transactional checkout ('late_checkout_unavailable_for_dates').",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:210-388 (evaluate_late_checkout_availability), 911-984",
+        "booking_khach_san/includes/service-functions.php:525-658 (evaluateLateCheckoutTurnoverAvailability), 1340-1455"
+      ]
+    },
+    {
+      "question_no": 5,
+      "topic": "Guest-Count Dependency (adults, children, rooms)",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "Guest count (total_guests = adults + children) affects eligibility, scoring, turnover capacity, and advisory quantity: (a) Hard eligibility threshold: if total_guests < KHACHSAN_DICHVU.Ap_Dung_Tu_So_Nguoi (default 1), the service is hard-eliminated into 'dich_vu_loai_bo' (goi_y_dich_vu.py:890-897; booking-request-functions.php:354-355). (b) Child-aware scoring boosts: when children > 0, context_score receives +0.15 on 'an_uong' and 'di_chuyen' (goi_y_dich_vu.py:1150-1151; PHP line 404); additionally, when trip_type=='gia_dinh' AND children > 0, need_score receives +0.18 on 'an_uong' and +0.12 on 'di_chuyen' (goi_y_dich_vu.py:1086-1090; note PHP fallback lines 380-384 gives +0.12 even when children==0, +0.18 when children>0). (c) Rooms count (rooms_requested): directly governs #96 Late Checkout turnover feasibility (remaining_turnover_slots >= rooms_requested). (d) Advisory quantity calculation: calculate_service_line_price() (goi_y_dich_vu.py:390-465) computes suggested_stay_quantity (e.g. total_guests * nights for 'suất/ngày', nights for 'ngày', rooms for room-turnover units) while keeping checkout_quantity=1 default so billing never silently multiplies unit prices without user input (user edits quantity 1..50 at dat-phong.php).",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:390-465, 890-897, 1086-1090, 1138, 1150-1151",
+        "booking_khach_san/includes/booking-request-functions.php:354-355, 380-384, 404"
+      ]
+    },
+    {
+      "question_no": 6,
+      "topic": "Stay-Length (nights) Dependency",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "Stay duration (nights = max(1, so_dem)) modifies both need_score and context_score: (a) Long stay (nights >= 3): adds +0.20 to need_score for 'tien_ich' (laundry, late checkout) and +0.10 for 'thu_gian' (spa) (goi_y_dich_vu.py:1111-1114), AND adds +0.25 to context_score for both 'tien_ich' and 'thu_gian' (line 1146), appending rationale 'Hữu ích cho kỳ nghỉ từ 3 đêm' (line 1193-1194). Empirically verified on KS#1: #94 Express Laundry jumps from 0.7275 (2 nights, no trip_type) to 0.9330 (#1 ranked service on 7 nights). (b) Short transit stay (nights == 1): adds +0.12 to need_score for 'di_chuyen' (airport shuttle, line 1115-1116; note PHP fallback omits this +0.12 need boost) and adds +0.25 to context_score for 'di_chuyen' in both Python (line 1148-1149) and PHP fallback (line 403). (c) Daily unit match: in Python (line 1142-1143), if 'ngay' is in Don_Vi_Tinh and nights >= 1, base context_score starts at 0.90 instead of 0.65.",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:1111-1116, 1141-1149, 1193-1194",
+        "booking_khach_san/includes/booking-request-functions.php:397-403"
+      ]
+    },
+    {
+      "question_no": 7,
+      "topic": "Trip-Type (loai_chuyen_di) & Explicit Service-Needs Dependency",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "Unlike room-level HybridRoomRecommender (which ignores trip_type), ServiceRecommender actively uses all 6 canonical trip_type values plus explicit service_needs tokens: (a) Canonical trip_type aliases (_TRIP_TYPE_ALIASES in goi_y_dich_vu.py:66-92): 'cong_tac' (di_chuyen +0.30, tien_ich +0.22, an_uong +0.12), 'nghi_duong' (thu_gian +0.32, an_uong +0.16), 'gia_dinh' (with children>0: an_uong +0.18, di_chuyen +0.12), 'cap_doi' (thu_gian +0.26, an_uong +0.18, tien_ich +0.10), 'nhom_ban' (di_chuyen +0.20, an_uong +0.18, thu_gian +0.14), 'mot_minh' (di_chuyen +0.16, tien_ich +0.14). (b) Explicit service_needs chips/tokens (e.g., 'dua don san bay', 'giat ui', 'spa', 'an uong'): when provided, matching services jump from base need_score 0.45 to 0.95 (before trip/night caps at 1.0), while non-matching services drop from 0.45 to 0.30 (goi_y_dich_vu.py:1060-1068), creating a +0.65 raw need_score spread (+0.2600 final weighted spread at w_need=0.40).",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:66-92, 1060-1110, 1179-1192",
+        "booking_khach_san/includes/booking-request-functions.php:361-396"
+      ]
+    },
+    {
+      "question_no": 8,
+      "topic": "Service Budget (ngan_sach_dich_vu / service_budget) Dependency",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "Service budget is modeled as a continuous soft constraint (never hard-eliminating verified paid services so customers can still see upgrade add-ons, while penalizing rank and attaching a warning badge): - Free services (la_mien_phi=True or gia_vnd==0): price_score = 1.0 regardless of budget (even if service_budget == 0). - Paid services when service_budget == 0: price_score = 0.0 and over_service_budget = True. - Paid services when 0 < gia_vnd <= service_budget: price_score = 1.0 and over_service_budget = False. - Paid services when gia_vnd > service_budget > 0: linear decay price_score = max(0.0, 1.0 - 1.25 * ((gia_vnd - service_budget) / max(service_budget, 1.0))) (reaching 0.0 when gia_vnd >= 1.80 * service_budget), setting over_service_budget = True and rendering red warning badge 'Vượt ngân sách DV' in UI.",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:1119-1131, 1167-1172, 1198-1207",
+        "booking_khach_san/includes/booking-request-functions.php:414-431, 636-637"
+      ]
+    },
+    {
+      "question_no": 9,
+      "topic": "User Booking History & Behavioral Personalization Dependency",
+      "status": "NOT_IMPLEMENTED",
+      "answer": "0% dependency on past user booking history or behavioral signals. Neither Python ServiceRecommender.recommend_services() nor Flask POST /api/service-recommendations nor PHP brRecommendServicesForCheckout() accepts user_id / Ma_Nguoi_Dung. DATPHONG_DICHVU (6 rows total in live DB: 5 rows of #93 Airport Shuttle, 1 row of #96 Late Checkout) is queried ONLY for physical room-turnover collision checking on #96 Late Checkout (Ngay_Tra_Phong == checkout_date), never for collaborative filtering, co-occurrence mining, or repeat-purchase personalization.",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:766-815 (recommend_services signature has zero user_id parameter)",
+        "BookingOne_AI/src/api_goi_y.py:2092-2185 (api_service_recommendations payload schema)",
+        "booking_khach_san/includes/booking-request-functions.php:460-473"
+      ]
+    },
+    {
+      "question_no": 10,
+      "topic": "Dedicated Service Ranking Mathematical Formula vs Plain List Display (and Python vs PHP Fallback Comparison)",
+      "status": "IMPLEMENTED_VERIFIED_WITH_FALLBACK_FORMULA_DIVERGENCE",
+      "answer": "BookingOne implements a dedicated 4-factor linear weighted scoring model ('rule_based_service_scoring') in Python ServiceRecommender (used on Dedicated AI Page, Hotel Detail, Request-to-Book, and Checkout) rather than a plain static list — EXCEPT on Post-Booking (plain receipt list) and In-Stay Front Desk PMS (plain alphabetical SQL catalog dropdown). Exact Python formula (goi_y_dich_vu.py:1047-1220): - Case 1 (has_verified_price: gia_vnd is not None): S_svc = round(0.40 * S_need + 0.30 * S_price + 0.15 * S_avail + 0.15 * S_ctx, 4).   When service_budget is omitted, S_price = 1.0 (if free), 1.0 - 0.5 * (p - p_min)/(p_max - p_min) (if p_max > p_min across eligible paid services), or 0.90 (if p_max == p_min). - Case 2 (unpriced inquiry services: gia_vnd is None, #62..#92): S_svc = round(0.55 * S_need + 0.15 * S_avail + 0.30 * S_ctx, 4). - Note on S_avail: because line 891 hard-rejects total_guests < Ap_Dung_Tu_So_Nguoi beforehand, S_avail is identically 1.0 for every surviving candidate (+0.15 constant floor). - Deterministic tie-break order (line 1219): (-diem_phu_hop, gia_vnd is None, gia_vnd_asc, ma_dich_vu_asc). Forensic divergence in PHP offline fallback brRuleBasedServiceFallback() (booking-request-functions.php:415-434) & UI badge gate (lines 668-675): (1) When Flask is offline and $serviceBudget === null, PHP fallback does NOT compute min-max S_price across paid_prices; it switches straight to the 3-factor formula (0.55*S_need + 0.15*1.0 + 0.30*S_ctx) even for priced services, and omits breakfast/parking/1-night-need/ngay-unit boosts. (2) In brRecommendServicesForCheckout() (lines 668-675), PHP badges topK items as 'recommended' ONLY when $hasContext is true (trip_type != '' OR service_needs != [] OR service_budget != null) AND score >= 0.62; when $hasContext is false, all ranked services fall into 'others' without recommendation badges.",
+      "exact_math_formulas": {
+        "latex_4_factor_priced": "S_{\\text{svc}}(s) = \\operatorname{round}\\!\\left(\\min\\!\\left(1,\\max\\!\\left(0,\\; 0.40\\,S_{\\text{need}}(s) + 0.30\\,S_{\\text{price}}(s) + 0.15\\,S_{\\text{avail}}(s) + 0.15\\,S_{\\text{ctx}}(s)\\right)\\right),\\, 4\\right)",
+        "latex_3_factor_unpriced": "S_{\\text{svc,unpriced}}(s) = \\operatorname{round}\\!\\left(\\min\\!\\left(1,\\max\\!\\left(0,\\; 0.55\\,S_{\\text{need}}(s) + 0.15\\,S_{\\text{avail}}(s) + 0.30\\,S_{\\text{ctx}}(s)\\right)\\right),\\, 4\\right)",
+        "latex_price_score": "S_{\\text{price}}(s) = \\begin{cases} \\text{None} & p_s = \\text{NULL} \\\\ 1.0 & \\text{free}(s) \\lor p_s = 0 \\\\ 0.0 & B_{\\text{svc}} = 0 \\land p_s > 0 \\\\ 1.0 & B_{\\text{svc}} > 0 \\land p_s \\le B_{\\text{svc}} \\\\ \\max\\!\\left(0,\\; 1 - 1.25\\,\\frac{p_s - B_{\\text{svc}}}{\\max(B_{\\text{svc}}, 1)}\\right) & B_{\\text{svc}} > 0 \\land p_s > B_{\\text{svc}} \\\\ 1 - 0.5\\,\\frac{p_s - p_{\\min}}{p_{\\max} - p_{\\min}} & B_{\\text{svc}} = \\text{None} \\land p_{\\max} > p_{\\min} \\\\ 0.90 & B_{\\text{svc}} = \\text{None} \\land p_{\\max} = p_{\\min} \\end{cases}"
+      },
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:1046-1225",
+        "booking_khach_san/includes/booking-request-functions.php:335-454, 666-683"
+      ]
+    },
+    {
+      "question_no": 11,
+      "topic": "Service Provenance Classification & Anti-Fabrication Honesty",
+      "status": "IMPLEMENTED_VERIFIED",
+      "answer": "Both Python classify_service_provenance() (goi_y_dich_vu.py:157-189) and PHP classifyServiceProvenance() (includes/service-functions.php:75-120) classify every verified service URL into: (a) 'verified_external' (31 services #62..#92 pointing to official hotel websites such as caravellehotel.com, sofitel-legend-metropole-hanoi.com, furamavietnam.com, salindaresort.com), (b) 'internal_operational' (6 services #93..#98 tagged 'internal://bookingone-operational-catalog' for the 4 commercial mo_ban hotels), or (c) 'unverified' (blocked). Internal academic strings are stripped from customer UI while full provenance metadata is exposed in API payloads.",
+      "code_evidence": [
+        "BookingOne_AI/src/goi_y_dich_vu.py:157-189, 906-910",
+        "booking_khach_san/includes/service-functions.php:75-120"
+      ]
+    }
+  ],
+  "seven_customer_journey_touchpoints_audit": [
+    {
+      "touchpoint_no": 1,
+      "touchpoint_name": "Search",
+      "php_entrypoints": [
+        "booking_khach_san/tim-kiem.php (lines 585-635)",
+        "booking_khach_san/includes/hotel-card.php (lines 1-353)"
+      ],
+      "service_display_mode": "NOT_DISPLAYED_AT_TOUCHPOINT",
+      "calls_service_recommender": "INDIRECT_UNUSED_PAYLOAD (enrichSearchResultsWithFlaskAi calls POST /api/recommendations which computes top-3 recommended_services per room in Flask JSON, but tim-kiem.php and hotel-card.php only consume _hybrid_score/_hybrid_reason and render ZERO service UI)",
+      "dedicated_ranking_vs_plain_list": "NONE (only static hotel amenity pills from KHACHSAN_TIENNGHI are shown on hotel cards)",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "tim-kiem.php renders 0 service checkboxes and passes 0 ai_svc[] parameters in outbound hotel detail URLs."
+    },
+    {
+      "touchpoint_no": 2,
+      "touchpoint_name": "Hotel Detail",
+      "php_entrypoints": [
+        "booking_khach_san/chi-tiet-khach-san.php (lines 2182-2500)",
+        "booking_khach_san/api/service-recommendations.php (lines 1-63)"
+      ],
+      "service_display_mode": "ACTIVE_AI_RANKED_WITH_LIVE_AJAX_RE_RANKING",
+      "calls_service_recommender": "YES — SSR calls brRecommendServicesForCheckout() -> Flask POST /api/service-recommendations (topK=3), plus live client-side XHR POST api/service-recommendations.php whenever user changes #detailAiTripType, #detailAiSvcBudget, or .detail-ai-need-chip",
+      "dedicated_ranking_vs_plain_list": "DEDICATED_RANKING (separates 'Đã bao gồm trong giá phòng (0 đ)' box from ranked opt-in checkboxes; badges top-3 items >=0.62 as 'Gợi ý cho bạn' when trip_type/needs/budget context is active, else lists in ranked order without badge)",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "chi-tiet-khach-san.php initializes $detailPreselectedAiSvc = [] unless $_GET['ai_svc_confirmed'] === '1' is explicitly present in URL; live AJAX re-ranking preserves only checkboxes actively ticked by the user in DOM Set selectedIds."
+    },
+    {
+      "touchpoint_no": 3,
+      "touchpoint_name": "Room Selection (Room Cards, Multi-Room Cart & Request-to-Book Flow)",
+      "php_entrypoints": [
+        "booking_khach_san/chi-tiet-khach-san.php (#rooms section & multi-room sticky cart JS lines 2440-2500, 2750-2920)",
+        "booking_khach_san/includes/room-card-8215.php (lines 1-374)",
+        "booking_khach_san/yeu-cau-dat-phong.php (lines 73-86, 375-445, 675-725)"
+      ],
+      "service_display_mode": "CART_LINK_SYNC_ON_ROOM_CARDS_PLUS_ACTIVE_AI_RANKER_ON_REQUEST_TO_BOOK",
+      "calls_service_recommender": "Room cards sync user-checked service IDs from Touchpoint 2 into single-room 'Đặt phòng', multi-room 'Đặt các phòng đã chọn', and 'Gửi yêu cầu đặt phòng' CTAs; yeu-cau-dat-phong.php independently runs SSR brRecommendServicesForCheckout() + live AJAX POST api/service-recommendations.php",
+      "dedicated_ranking_vs_plain_list": "DEDICATED_RANKING on yeu-cau-dat-phong.php; room-card-8215.php displays room amenities + Cho_Phep_Giuong_Phu extra-bed notice and delegates add-on service selection to #services / checkout",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "syncDetailServiceCtas() appends ai_svc_confirmed=1&ai_svc[]=... ONLY when checkedBoxes.length > 0; yeu-cau-dat-phong.php:73-86 explicitly ignores unconfirmed GET preselection and checks boxes ONLY on POST validation reload."
+    },
+    {
+      "touchpoint_no": 4,
+      "touchpoint_name": "Dedicated AI Page",
+      "php_entrypoints": [
+        "booking_khach_san/goi-y-khach-san.php (lines 410-560, 1396-1535, 1980-2065)"
+      ],
+      "service_display_mode": "ACTIVE_INLINE_AI_SERVICE_RECOMMENDATIONS_PER_ROOM_OR_COMBO_CARD",
+      "calls_service_recommender": "YES — Flask POST /api/recommendations invokes ServiceRecommender.recommend_for_hybrid_result() (top_k_services=3 per recommended room/combo) in the same S2S round-trip; PHP fallback calls brRecommendServicesForCheckout()",
+      "dedicated_ranking_vs_plain_list": "DEDICATED_RANKING (renders 'Dịch vụ đã bao gồm (0 đ)' pills + top-3 context-scored opt-in checkboxes with suitability rationale and red 'Vượt ngân sách DV' badge when over service_budget)",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "goi-y-khach-san.php:1405 sets $defaultCheckedSvcIds = [] unconditionally ('Mặc định KHÔNG tự tick dịch vụ trả phí để tránh cộng phí ngoài ý muốn'); JS listener appends ai_svc_confirmed=1&ai_svc[]=... to outbound dat-phong.php href ONLY when user manually checks an input.ai-svc-checkbox."
+    },
+    {
+      "touchpoint_no": 5,
+      "touchpoint_name": "Checkout & Transactional Order Processing",
+      "php_entrypoints": [
+        "booking_khach_san/dat-phong.php (lines 151-244, 967-1149, 1730-1820)",
+        "booking_khach_san/xu-ly-dat-phong.php (lines 285-330, 796-816)"
+      ],
+      "service_display_mode": "ACTIVE_AI_ANNOTATED_OPT_IN_CHECKOUT_WITH_TRANSACTIONAL_SERVER_VALIDATION",
+      "calls_service_recommender": "YES — dat-phong.php loads getRoomBookableServices() / getMultiRoomBookableServices() and calls brRecommendServicesForCheckout() (dat-phong.php:198) to annotate eligible services with 'Gợi ý phù hợp' badges and short reasons",
+      "dedicated_ranking_vs_plain_list": "DEDICATED_RANKING_ANNOTATION_ON_FULL_ELIGIBLE_CATALOG (renders 3 distinct zones in #servicesCard: [1] Included 0 VND box, [2] Date-unavailable #96 turnover disclosure box, [3] All selectable services with AI 'Gợi ý phù hợp' badge + quantity stepper 1..50 + live JS recalculateBookingTotal())",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "dat-phong.php:154-168 checks $aiSvcConfirmedByUser = isset($_GET['ai_svc_confirmed']) && (string)$_GET['ai_svc_confirmed'] === '1'; without explicit confirmation flag, $aiSvcIds is forced to [] and dat-phong.php:1049-1052 renders disclosure banner 'Các dịch vụ mang nhãn AI gợi ý bên dưới đang bỏ chọn mặc định'. On POST, xu-ly-dat-phong.php processes ONLY $_POST['selected_services'] submitted by checked boxes, re-validates every ID/price/turnover slot via validateSelectedBookingServices() using DB prices (never trusting client DOM prices), and inserts into DATPHONG_DICHVU inside the PDO transaction."
+    },
+    {
+      "touchpoint_no": 6,
+      "touchpoint_name": "Post-Booking (Confirmation & My Bookings Detail)",
+      "php_entrypoints": [
+        "booking_khach_san/dat-phong-thanh-cong.php (lines 175-235)",
+        "booking_khach_san/chi-tiet-don-dat-phong.php (lines 110-155, 570-645)"
+      ],
+      "service_display_mode": "PLAIN_READ_ONLY_BOOKED_RECEIPT_ONLY (NO_POST_BOOKING_UPSELL_RECOMMENDER)",
+      "calls_service_recommender": "NO — calls getBookingServicesByBookingId() on DATPHONG_DICHVU and boGetBookingIncidentalCharges() on CHI_PHI_PHAT_SINH_LUUTRU",
+      "dedicated_ranking_vs_plain_list": "PLAIN_LIST_RECEIPT (chronological PK order Ma_DP_Dich_Vu ASC; note helper boAddLateCheckoutServiceToBooking() exists in includes/service-functions.php:1475-1610 for programmatic/test use but has 0 customer UI callers)",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "Read-only receipt views with zero cart or service purchase forms."
+    },
+    {
+      "touchpoint_no": 7,
+      "touchpoint_name": "In-Stay Front Desk PMS",
+      "php_entrypoints": [
+        "booking_khach_san/admin/dat-phong/check-in-out.php (lines 349-372, 1282-1323, 1519-1609)",
+        "booking_khach_san/includes/service-functions.php (lines 3303-3576: boGetInStayAttachableCatalogServices, boAddInStayCatalogService)"
+      ],
+      "service_display_mode": "PLAIN_VERIFIED_HOTEL_CATALOG_DROPDOWN_AND_MANUAL_INCIDENTAL_LEDGER (NO_AI_RANKING)",
+      "calls_service_recommender": "NO — calls boGetInStayAttachableCatalogServices() directly against MariaDB KHACHSAN_DICHVU + LOAI_PHONG_DICHVU + evaluateLateCheckoutTurnoverAvailability()",
+      "dedicated_ranking_vs_plain_list": "PLAIN_ALPHABETICAL_CATALOG_LIST (SQL ORDER BY dv.Loai_Dich_Vu ASC, dv.Ten_Dich_Vu ASC; excludes included-in-rate services, disables #96 option when turnover slots exhausted, and records staff-attached services into CHI_PHI_PHAT_SINH_LUUTRU with ota_gmv_isolated=true + dual audit logs in LICHSU_LUUTRU and SECURITY_AUDIT_LOG)",
+      "paid_services_auto_checked_into_cart": 0,
+      "auto_check_forensic_proof": "Admin/operator-only PMS form requiring authenticated staff role, CSRF token, explicit <select> choice, and form submission."
+    }
+  ],
+  "worked_live_numerical_examples": {
+    "example_1_commercial_business_3nights_budget250k_laundry_need": {
+      "query_inputs": {
+        "hotel_id": 1,
+        "hotel_name": "Saigon Central Hotel",
+        "room_type_id": 2,
+        "room_name": "Phòng Deluxe Double",
+        "adults": 2,
+        "children": 0,
+        "nights": 3,
+        "rooms": 1,
+        "trip_type": "cong_tac",
+        "service_budget_vnd": 250000,
+        "service_needs": [
+          "giat ui"
+        ],
+        "checkout_date": "2026-12-23"
+      },
+      "step_by_step_arithmetic_proof": [
+        "Step 1 (Anti-Double-Charge Partition): Hotel #1 has 5 verified operational services (#93, #94, #95, #96, #97). Service #97 ('Bữa sáng Buffet tiêu chuẩn') has Bao_Gom_Trong_Gia_Phong=1 AND Ma_Tien_Nghi_Lien_Ket=8 (present in KHACHSAN_TIENNGHI for KS#1) -> moved immediately to dich_vu_da_bao_gom at 0 VND.",
+        "Step 2 (Candidate #94 'Giặt ủi nhanh trong ngày', loai='tien_ich', gia=70,000 VND, don_vi='kg'): need_token 'giat ui' matches ten_norm -> base S_need=0.95; trip_type='cong_tac' & 'tien_ich' -> min(1.0, 0.95+0.22)=1.0000; nights=3>=3 & 'tien_ich' -> min(1.0, 1.0+0.20)=1.0000. Price 70,000 <= budget 250,000 -> S_price=1.0000. Guests 2 >= 1 -> S_avail=1.0000. Base S_ctx=0.65; nights=3>=3 & 'tien_ich' -> min(1.0, 0.65+0.25)=0.9000. Final score = round(0.40*1.0000 + 0.30*1.0000 + 0.15*1.0000 + 0.15*0.9000, 4) = round(0.40 + 0.30 + 0.15 + 0.135, 4) = 0.9850 (Rank #1).",
+        "Step 3 (Candidate #96 'Trả phòng muộn đến 15:00', loai='tien_ich', gia=200,000 VND, don_vi='lượt'): turnover check on PHONG_TON[2]['2026-12-23'] passes; need_token 'giat ui' misses -> base S_need=0.30; 'cong_tac' & 'tien_ich' (+0.22) + nights>=3 & 'tien_ich' (+0.20) -> S_need=0.7200. Price 200,000 <= 250,000 -> S_price=1.0000. S_avail=1.0000. S_ctx = 0.65 + 0.25 = 0.9000. Final score = round(0.40*0.7200 + 0.30*1.0000 + 0.15*1.0000 + 0.15*0.9000, 4) = round(0.288 + 0.30 + 0.15 + 0.135, 4) = 0.8730 (Rank #2).",
+        "Step 4 (Candidate #95 'Nước uống chào mừng khi nhận phòng', loai='an_uong', free gia=0 VND): need_token misses -> 0.30; 'cong_tac' & 'an_uong' (+0.12) -> S_need=0.4200. Free -> S_price=1.0000. S_avail=1.0000. S_ctx=0.6500. Final score = round(0.40*0.4200 + 0.30*1.0000 + 0.15*1.0000 + 0.15*0.6500, 4) = round(0.168 + 0.30 + 0.15 + 0.0975, 4) = 0.7155 (Rank #3).",
+        "Step 5 (Candidate #93 'Đưa đón sân bay (1 chiều)', loai='di_chuyen', gia=300,000 VND > budget 250,000 VND): need_token misses -> 0.30; 'cong_tac' & 'di_chuyen' (+0.30) -> S_need=0.6000. Over-budget ratio = (300000 - 250000)/250000 = 0.20 -> S_price = max(0, 1.0 - 1.25*0.20) = 0.7500 (over_service_budget=True!). S_avail=1.0000. S_ctx=0.6500. Final score = round(0.40*0.6000 + 0.30*0.7500 + 0.15*1.0000 + 0.15*0.6500, 4) = round(0.24 + 0.225 + 0.15 + 0.0975, 4) = 0.7125 (Rank #4, flagged over_service_budget=True)."
+      ],
+      "live_engine_output": {
+        "included_services": [
+          {
+            "ma_dich_vu": 97,
+            "ten_dich_vu": "Bữa sáng Buffet tiêu chuẩn",
+            "gia_vnd": 0.0,
+            "bao_gom_trong_gia_phong": true
+          }
+        ],
+        "ranked_selectable_services": [
+          {
+            "thu_hang": 1,
+            "ma_dich_vu": 94,
+            "ten_dich_vu": "Giặt ủi nhanh trong ngày",
+            "gia_vnd": 70000.0,
+            "diem_phu_hop": 0.985,
+            "over_service_budget": false,
+            "diem_thanh_phan": {
+              "need_score": 1.0,
+              "price_score": 1.0,
+              "availability_score": 1.0,
+              "context_score": 0.9
+            },
+            "trong_so_ap_dung": {
+              "need": 0.4,
+              "price": 0.3,
+              "availability": 0.15,
+              "context": 0.15
+            },
+            "ly_do_goi_y": "Phù hợp ngân sách dịch vụ (250.000 đ); Khớp nhu cầu khách hàng (giat ui); Hữu ích cho kỳ nghỉ từ 3 đêm."
+          },
+          {
+            "thu_hang": 2,
+            "ma_dich_vu": 96,
+            "ten_dich_vu": "Trả phòng muộn đến 15:00",
+            "gia_vnd": 200000.0,
+            "diem_phu_hop": 0.873,
+            "over_service_budget": false,
+            "diem_thanh_phan": {
+              "need_score": 0.72,
+              "price_score": 1.0,
+              "availability_score": 1.0,
+              "context_score": 0.9
+            },
+            "trong_so_ap_dung": {
+              "need": 0.4,
+              "price": 0.3,
+              "availability": 0.15,
+              "context": 0.15
+            },
+            "ly_do_goi_y": "Phù hợp ngân sách dịch vụ (250.000 đ); Phù hợp chuyến công tác; Hữu ích cho kỳ nghỉ từ 3 đêm; Tùy thuộc tình trạng phòng trống ngày trả phòng; có thể trùng khung giờ nhận phòng 14:00 nếu hết phòng dự phòng."
+          },
+          {
+            "thu_hang": 3,
+            "ma_dich_vu": 95,
+            "ten_dich_vu": "Nước uống chào mừng khi nhận phòng",
+            "gia_vnd": 0.0,
+            "diem_phu_hop": 0.7155,
+            "over_service_budget": false,
+            "diem_thanh_phan": {
+              "need_score": 0.42,
+              "price_score": 1.0,
+              "availability_score": 1.0,
+              "context_score": 0.65
+            },
+            "trong_so_ap_dung": {
+              "need": 0.4,
+              "price": 0.3,
+              "availability": 0.15,
+              "context": 0.15
+            },
+            "ly_do_goi_y": "Dịch vụ miễn phí tại khách sạn; Phù hợp chuyến công tác."
+          },
+          {
+            "thu_hang": 4,
+            "ma_dich_vu": 93,
+            "ten_dich_vu": "Đưa đón sân bay (1 chiều)",
+            "gia_vnd": 300000.0,
+            "diem_phu_hop": 0.7125,
+            "over_service_budget": true,
+            "diem_thanh_phan": {
+              "need_score": 0.6,
+              "price_score": 0.75,
+              "availability_score": 1.0,
+              "context_score": 0.65
+            },
+            "trong_so_ap_dung": {
+              "need": 0.4,
+              "price": 0.3,
+              "availability": 0.15,
+              "context": 0.15
+            },
+            "ly_do_goi_y": "Vượt ngân sách dịch vụ (250.000 đ); Phù hợp chuyến công tác."
+          }
+        ]
+      }
+    },
+    "example_2_room_level_override_hotel2_lp3_suite_vs_lp608": {
+      "purpose": "Proves LOAI_PHONG_DICHVU override on Hotel #2 (Saigon Luxury Palace): #96 Late Checkout is moved to 0 VND included on LP#3 (Luxury Suite) via Ma_LP_Dich_Vu=8, while remaining a 300,000 VND paid selectable add-on on sibling room LP#608 (Executive Family Suite).",
+      "lp3_luxury_suite_included_ids": [
+        96,
+        97
+      ],
+      "lp3_luxury_suite_selectable": [
+        {
+          "thu_hang": 1,
+          "ma_dich_vu": 95,
+          "ten_dich_vu": "Nước uống chào mừng khi nhận phòng",
+          "gia_vnd": 0.0,
+          "diem_phu_hop": 0.7995
+        },
+        {
+          "thu_hang": 2,
+          "ma_dich_vu": 94,
+          "ten_dich_vu": "Giặt ủi nhanh trong ngày",
+          "gia_vnd": 85000.0,
+          "diem_phu_hop": 0.7675
+        },
+        {
+          "thu_hang": 3,
+          "ma_dich_vu": 98,
+          "ten_dich_vu": "Liệu trình Spa thư giãn 60 phút",
+          "gia_vnd": 550000.0,
+          "diem_phu_hop": 0.6815
+        },
+        {
+          "thu_hang": 4,
+          "ma_dich_vu": 93,
+          "ten_dich_vu": "Đưa đón sân bay (1 chiều)",
+          "gia_vnd": 350000.0,
+          "diem_phu_hop": 0.642
+        }
+      ],
+      "lp608_executive_family_suite_included_ids": [
+        97
+      ],
+      "lp608_executive_family_suite_selectable": [
+        {
+          "thu_hang": 1,
+          "ma_dich_vu": 95,
+          "ten_dich_vu": "Nước uống chào mừng khi nhận phòng",
+          "gia_vnd": 0.0,
+          "diem_phu_hop": 0.7995
+        },
+        {
+          "thu_hang": 2,
+          "ma_dich_vu": 94,
+          "ten_dich_vu": "Giặt ủi nhanh trong ngày",
+          "gia_vnd": 85000.0,
+          "diem_phu_hop": 0.7675
+        },
+        {
+          "thu_hang": 3,
+          "ma_dich_vu": 96,
+          "ten_dich_vu": "Trả phòng muộn đến 15:00",
+          "gia_vnd": 300000.0,
+          "diem_phu_hop": 0.6981
+        },
+        {
+          "thu_hang": 4,
+          "ma_dich_vu": 98,
+          "ten_dich_vu": "Liệu trình Spa thư giãn 60 phút",
+          "gia_vnd": 550000.0,
+          "diem_phu_hop": 0.6815
+        },
+        {
+          "thu_hang": 5,
+          "ma_dich_vu": 93,
+          "ten_dich_vu": "Đưa đón sân bay (1 chiều)",
+          "gia_vnd": 350000.0,
+          "diem_phu_hop": 0.642
+        }
+      ]
+    },
+    "example_3_reference_hotel_unpriced_3factor_weights": {
+      "hotel_id": 143,
+      "purpose": "Proves 3-factor weight redistribution (need=0.55, availability=0.15, context=0.30) when verified external hotel services have Gia_Dich_Vu=NULL ('Giá cần khách sạn xác nhận').",
+      "ranked_services": [
+        {
+          "thu_hang": 1,
+          "ma_dich_vu": 69,
+          "ten_dich_vu": "KARA Spa - Caravelle Saigon",
+          "gia_vnd": null,
+          "service_provenance": "commercial_verified",
+          "diem_phu_hop": 0.895,
+          "diem_thanh_phan": {
+            "need_score": 1.0,
+            "price_score": null,
+            "availability_score": 1.0,
+            "context_score": 0.65
+          },
+          "trong_so_ap_dung": {
+            "need": 0.55,
+            "availability": 0.15,
+            "context": 0.3
+          }
+        },
+        {
+          "thu_hang": 2,
+          "ma_dich_vu": 70,
+          "ten_dich_vu": "Xe Limousine đưa đón - Caravelle Saigon",
+          "gia_vnd": null,
+          "service_provenance": "commercial_verified",
+          "diem_phu_hop": 0.51,
+          "diem_thanh_phan": {
+            "need_score": 0.3,
+            "price_score": null,
+            "availability_score": 1.0,
+            "context_score": 0.65
+          },
+          "trong_so_ap_dung": {
+            "need": 0.55,
+            "availability": 0.15,
+            "context": 0.3
+          }
+        },
+        {
+          "thu_hang": 3,
+          "ma_dich_vu": 71,
+          "ten_dich_vu": "Tư vấn hội họp & sự kiện - Caravelle Saigon",
+          "gia_vnd": null,
+          "service_provenance": "commercial_verified",
+          "diem_phu_hop": 0.51,
+          "diem_thanh_phan": {
+            "need_score": 0.3,
+            "price_score": null,
+            "availability_score": 1.0,
+            "context_score": 0.65
+          },
+          "trong_so_ap_dung": {
+            "need": 0.55,
+            "availability": 0.15,
+            "context": 0.3
+          }
+        }
+      ]
+    }
+  },
+  "identified_limitations_and_audit_recommendations": [
+    {
+      "id": "SVC-LIM-01",
+      "severity": "MEDIUM",
+      "title": "Zero User-History or Co-Purchase Personalization",
+      "detail": "ServiceRecommender is 100% stateless rule-based scoring; it accepts zero user_id and ignores past service preferences (DATPHONG_DICHVU currently holds only 6 rows total)."
+    },
+    {
+      "id": "SVC-LIM-02",
+      "severity": "LOW",
+      "title": "Python vs PHP Offline Fallback Price-Score Formula Divergence When service_budget Is Omitted",
+      "detail": "When service_budget is NULL on priced services, Python uses 4-factor weights (0.40/0.30/0.15/0.15) with min-max S_price = 1 - 0.5*(p-p_min)/(p_max-p_min), whereas PHP brRuleBasedServiceFallback() drops S_price and uses 3-factor weights (0.55/0.15/0.30)."
+    },
+    {
+      "id": "SVC-LIM-03",
+      "severity": "LOW",
+      "title": "Empty trip_type Suppresses 'Gợi ý cho bạn' Badge Gate ($hasContext=false) Even When Stay Length or Children Context Exists",
+      "detail": "In includes/booking-request-functions.php:668, $hasContext checks only trip_type, service_needs, and service_budget — so a 5-night stay or a family with 2 children landing on Hotel Detail/Checkout without selecting trip_type receives 0 'Gợi ý cho bạn' badges until they interact with the context bar."
+    },
+    {
+      "id": "SVC-LIM-04",
+      "severity": "LOW",
+      "title": "Static First-Room Service Binding on Hotel Detail Page (#services)",
+      "detail": "chi-tiet-khach-san.php:2183 binds room_type_id to $firstRoomForSvc rather than dynamically re-evaluating room-level LOAI_PHONG_DICHVU overrides as the user toggles rooms in the multi-room cart (mitigated safely at dat-phong.php via getMultiRoomBookableServices())."
+    },
+    {
+      "id": "SVC-LIM-05",
+      "severity": "INFO",
+      "title": "Residual 'AI gợi ý' Wording in Checkout Opt-In Banner",
+      "detail": "dat-phong.php:1050 (#aiSuggestedOptInHint) prints 'Các dịch vụ mang nhãn AI gợi ý bên dưới đang bỏ chọn mặc định' whereas individual service badges at line 1093 were cleaned to 'Gợi ý phù hợp'."
+    }
+  ]
+}

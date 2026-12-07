@@ -1,0 +1,252 @@
+{
+  "cross_review_metadata": {
+    "batch_code": "BC178A",
+    "section": "Section XXIII — Wave 2 Independent Cross-Examination (Cross-Review 04)",
+    "deliverable_id": "CROSS_REVIEW_04_ALGO_SERVICE_SCENARIO_METRICS",
+    "reviewer_agent_id": "bc178a-a4-price-room",
+    "reviewer_role": "Agent 04: Price, Room & Multi-Room Recommendation Auditor (Independent Cross-Examiner)",
+    "audited_peers": [
+      {
+        "agent_id": "bc178a-a5-feat-svc-scn",
+        "domain": "Sections IX, X, XI, XIII (22 Algorithms & Math Formulas, 19 Features/Amenities, 16 Trip Scenarios, Service Recommendation System)",
+        "files_examined": [
+          "evidence/bc178a/05_feature_service_scenario/ALGORITHMS_AND_MATH_FORMULAS_BC178A.json",
+          "evidence/bc178a/05_feature_service_scenario/FEATURES_AND_AMENITIES_AUDIT_BC178A.json",
+          "evidence/bc178a/05_feature_service_scenario/SCENARIOS_16_CONTEXT_AUDIT_BC178A.json",
+          "evidence/bc178a/05_feature_service_scenario/SERVICE_RECOMMENDATION_AUDIT_BC178A.json"
+        ]
+      },
+      {
+        "agent_id": "bc178a-a6-bench-eval",
+        "domain": "Sections XVI, XVII (Test Suites, Benchmarks, Holdout Provenance & Independent Metrics Recomputation)",
+        "files_examined": [
+          "evidence/bc178a/06_testing_benchmark_metrics/TEST_SUITES_AND_BENCHMARKS_AUDIT_BC178A.json",
+          "evidence/bc178a/06_testing_benchmark_metrics/AI_METRICS_INDEPENDENT_RECOMPUTATION_BC178A.json",
+          "evidence/bc178a/06_testing_benchmark_metrics/recompute_all_metrics_bc178a.py",
+          "evidence/bc178a/06_testing_benchmark_metrics/recomputed_metrics_raw_bc178a.json"
+        ]
+      }
+    ],
+    "generated_at_iso": "2026-12-08T01:06:00+07:00",
+    "read_only_compliance": {
+      "db_user_verified": "bookingone_ai_ro",
+      "session_mode": "SET SESSION TRANSACTION READ ONLY",
+      "bytecode_generation_disabled": true,
+      "db_writes_executed": 0,
+      "product_or_test_code_edits": 0,
+      "pii_or_secrets_exposed": 0
+    }
+  },
+  "overall_cross_examination_verdict": {
+    "agent_05_verdict": "CONFIRMED_WITH_3_MINOR_PRECISION_REFINEMENTS",
+    "agent_06_verdict": "CONFIRMED_100_PCT_EXACT_MATCH_WITH_1_MULTIROOM_PARITY_ADDENDUM",
+    "executive_summary": [
+      "1. All 22 candidate algorithm classifications by Agent 05 (10 ACTIVE_RUNTIME / 3 OFFLINE_RESEARCH_ONLY / 9 NOT_PRESENT_IN_CODEBASE) are 100% CONFIRMED by independent repository-wide regex/AST scan across all .py, .php, .js, and .ipynb files. Specifically, TF-IDF = 0 occurrences anywhere in the codebase; ContentBasedRoomRecommender uses a 38-D dense continuous (6 dims) + L2-scaled binary multi-hot amenity vector (32 dims) with sklearn cosine_similarity.",
+      "2. Agent 05's worked numerical example in ALGORITHMS_AND_MATH_FORMULAS_BC178A.json (lines 1035-1298: 2A/0C/1R, TP.HCM, 2 nights 2026-12-20..22, budget=1.5M/night soft, required=['Wifi mien phi'], preferred=['Ho boi','Spa','Bon tam nam'], bed='double' preferred, near Cho Ben Thanh) was independently recomputed from scratch via closed-form math AND live HTTP POST to Waitress :5000, matching 100.00% to 4-8 decimal places: Candidate #1 LP#2 Phong Deluxe Double = 0.7597 (S_content=0.7267, S_price=1.0000, S_distance=0.9078, S_amenity=0.2500) beats Candidate #2 LP#606 Deluxe Triple City View = 0.7451 (S_content=0.7213, S_price=0.9500, S_distance=0.9078, S_amenity=0.2500) by +0.0146. (We also caught and reconciled a harmless board-post #820 text-summary transcription slip where Agent 05 cited a 3-amenity variant in chat prose while the JSON deliverable itself is 100% exact).",
+      "3. Three minor code-constant refinements were identified in Agent 05's text descriptions (CR04-R1..R3) without changing any top-level verdict: (a) in bo_giai_to_hop_phong.py:2006, max_states_per_hotel is 2000 (not 2,500), auto mode caps K <= 6 (not 20), and no _prune_dominated_combos() function exists (deduplication uses seen_keys + select_diverse_hotel_combos(max_per_hotel=3)); (b) target_area_norm in goi_y_theo_noi_dung.py:2917-2924 is a 3-tier dynamic target {0.45, 0.65, 0.85} rather than a static 0.65 constant (evaluating to 0.65 at budget=1.5M), and unbudgeted price_fit slope at line 2958 is 0.35 (not 0.60); (c) reconciled board post #820 chat prose vs JSON lines 1035-1298.",
+      "4. All catalog, scenario, and service claims by Agent 05 are 100% CONFIRMED against live MariaDB and live :5000: trip_type is passed ONLY to ServiceRecommender (api_goi_y.py:1881) and NEVER to HybridRoomRecommender (api_goi_y.py:1784-1815, proven live: room scores [(2, 0.7597), (606, 0.7451), (1, 0.6640), (607, 0.6173)] are bit-for-bit identical between cong_tac and nghi_duong while service scores shift); Kitchen = 0 rows in TIENNGHI and 0 columns in LOAI_PHONG; DIA_DIEM_NOI_BAT = 0 tables while dia_danh_du_lich = 41 rows; ServiceRecommender weights 0.40/0.30/0.15/0.15 (0.55/0.15/0.30 when price is NULL) and 0 auto-checked paid services across all 7 touchpoints (dat-phong.php:166-183 requires ai_svc_confirmed==='1').",
+      "5. All benchmark, provenance, and metric sensitivity findings by Agent 06 are 100.00% CONFIRMED to 4 decimal places via independent live recomputation against :5000: 4-way (+ Variant E) Precision@K sensitivity (Variant A=1.0000, Variant B=0.9424, Variant C=0.4727, Variant D=0.4273, Variant E=0.7848 for P@10), 3-way NDCG@K pool sensitivity (N=11: 0.9811/0.9783; N=9 static rubric: 0.9769/0.9734; N=7 closed-world: 0.9702/0.9658), 0 public active customer reviews in DANHGIA (118 active hidden-demo + 2 hidden public -> constant 0.75 neutral rating_norm prior), and H07 = PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT (SHA-256 2eef92db... byte-identical to Wave 1 blueprint, profiled in Wave 3C W3-PERF-01 with 100% unchanged output semantics)."
+    ]
+  },
+  "part_a_22_algorithms_and_38d_cosine_verification": {
+    "status": "CONFIRMED_22_OF_22_CLASSIFICATIONS",
+    "verified_counts": {
+      "ACTIVE_RUNTIME": 10,
+      "OFFLINE_RESEARCH_ONLY": 3,
+      "NOT_PRESENT_IN_CODEBASE": 9
+    },
+    "independent_repo_wide_code_scan_proof": {
+      "files_scanned_extensions": [".py", ".php", ".js", ".ipynb"],
+      "excluded_non_product_dirs": ["evidence", "backups", ".git", "node_modules", "__pycache__"],
+      "TfidfVectorizer_or_tfidf_hits": [],
+      "KNN_sklearn_hits": [],
+      "SVD_or_MatrixFactorization_hits": [],
+      "LinearRegression_Ridge_Lasso_hits": [],
+      "Collaborative_Filtering_library_hits": [],
+      "Offline_ML_regressor_hits_strictly_non_runtime": [
+        "BookingOne_AI/notebooks/01_EDA_Hotel_Booking.ipynb",
+        "BookingOne_AI/src/benchmark_ml_bc162.py",
+        "BookingOne_AI/src/huan_luyen_mo_hinh_gia.py",
+        "BookingOne_AI/src/pipeline_827_audit_train.py"
+      ],
+      "joblib_or_pickle_load_hits_strictly_offline_eval_and_tests": [
+        "BookingOne_AI/src/danh_gia_mo_hinh.py",
+        "BookingOne_AI/tests/test_bc163_ai_suite.py",
+        "BookingOne_AI/tests/test_bc165_ai_suite.py",
+        "BookingOne_AI/tests/test_random_forest_gia.py"
+      ],
+      "runtime_wsgi_and_api_ml_imports": 0
+    },
+    "verified_38d_cosine_and_hybrid_architecture": {
+      "exact_code_lines": "BookingOne_AI/src/goi_y_theo_noi_dung.py:2885-3023 & BookingOne_AI/src/goi_y_ket_hop.py:55-543",
+      "vector_structure": "6 weighted continuous features [1.6*price_fit, 1.0*capacity_fit, 0.5*area_norm, 0.9*star_norm, 0.9*rating_norm, w_bed*bed_fit] + 32 active TIENNGHI binary indicators scaled by am_scale = 1.8 / sqrt(|A_target|) (0.0 when A_target is empty) = 38 dimensions total.",
+      "hybrid_linear_weights_verified": "With verified coordinates & price: 0.40*S_content + 0.25*S_price + 0.20*S_distance + 0.15*S_amenity. Without verified coordinates (or Toa_Do_Uoc_Luong==1): 0.50*S_content + 0.3125*S_price + 0.1875*S_amenity. Unpriced reference without coordinates: (8/11)*S_content + (3/11)*S_amenity."
+    }
+  },
+  "part_b_independent_recomputation_of_worked_numerical_example": {
+    "status": "CONFIRMED_EXACT_4_TO_8_DECIMAL_MATCH_IN_JSON",
+    "query_verified": {
+      "checkin": "2026-12-20",
+      "checkout": "2026-12-22",
+      "nights": 2,
+      "adults": 2,
+      "children": 0,
+      "rooms": 1,
+      "rooms_mode": "exact",
+      "city": "TP. Ho Chi Minh",
+      "budget": 1500000,
+      "budget_scope": "per_room_night",
+      "strict_budget": false,
+      "required_amenities": ["Wifi mien phi"],
+      "preferred_amenities": ["Ho boi", "Spa", "Bon tam nam"],
+      "bed_types": ["double"],
+      "bed_mode": "preferred",
+      "landmark_slug": "cho-ben-thanh",
+      "radius_km": 5.0,
+      "bookable_only": true
+    },
+    "independent_closed_form_vs_agent05_json_vs_live_waitress_5000": {
+      "candidate_1_LP2_Phong_Deluxe_Double": {
+        "agent_05_json_reported": {"S_content": 0.7267, "S_price": 1.0, "S_distance": 0.9078, "S_amenity": 0.25, "S_hybrid": 0.7597, "raw_cosine_8dec": 0.62673697, "d_km_8dec": 0.50790851},
+        "reviewer_04_closed_form_recomputed": {"S_content": 0.7267, "S_price": 1.0, "S_distance": 0.9078, "S_amenity": 0.25, "S_hybrid": 0.7597, "raw_cosine_8dec": 0.62673697, "d_km_8dec": 0.50790851},
+        "live_waitress_5000_http_response": {"rank": 1, "room_type_id": 2, "hybrid_score": 0.7597, "distance_km": 0.51, "estimated_total_vnd": 2100000.0},
+        "exact_match": true
+      },
+      "candidate_2_LP606_Deluxe_Triple_City_View": {
+        "agent_05_json_reported": {"S_content": 0.7213, "S_price": 0.95, "S_distance": 0.9078, "S_amenity": 0.25, "S_hybrid": 0.7451, "raw_cosine_8dec": 0.62127398, "d_km_8dec": 0.50790851},
+        "reviewer_04_closed_form_recomputed": {"S_content": 0.7213, "S_price": 0.95, "S_distance": 0.9078, "S_amenity": 0.25, "S_hybrid": 0.7451, "raw_cosine_8dec": 0.62127398, "d_km_8dec": 0.50790851},
+        "live_waitress_5000_http_response": {"rank": 2, "room_type_id": 606, "hybrid_score": 0.7451, "distance_km": 0.51, "estimated_total_vnd": 3100000.0},
+        "exact_match": true
+      },
+      "candidate_3_LP1_Phong_Superior_Twin_live_context": {
+        "live_waitress_5000_http_response": {"rank": 3, "room_type_id": 1, "hybrid_score": 0.664, "distance_km": 0.51, "estimated_total_vnd": 858060.0},
+        "why_LP2_beat_LP1": "LP#1 has Twin beds only (bed_fit=0.0 vs 1.0 on LP#2 under w_bed=1.4, and misses the +0.10 post-cosine preferred-bed bonus)."
+      },
+      "verified_margin_decomposition": "0.75974 - 0.74508 = +0.01466 (+0.0146 rounded): +0.01250 from Hybrid price penalty on LP#606 (3.1M > 3.0M 2-night budget -> S_price=0.95 vs 1.00) + +0.00216 from tighter 2-adult capacity fit on LP#2 (MaxA=2 -> cap_fit=0.9091 vs MaxA=3 -> cap_fit=0.7692)."
+    }
+  },
+  "part_c_features_scenarios_and_service_recommender_verification": {
+    "trip_type_disconnect_verification": {
+      "verdict": "CONFIRMED_100_PCT",
+      "code_proof": "BookingOne_AI/src/api_goi_y.py:1784-1815 calls recommender.recommend(...) without trip_type / loai_chuyen_di; line 1881 passes loai_chuyen_di=trip_type exclusively to service_recommender.recommend_for_hybrid_result(...).",
+      "live_ab_http_test_on_waitress_5000": {
+        "rooms_cong_tac": [[2, 0.7597], [606, 0.7451], [1, 0.664], [607, 0.6173]],
+        "rooms_nghi_duong": [[2, 0.7597], [606, 0.7451], [1, 0.664], [607, 0.6173]],
+        "room_ranking_and_scores_identical": true,
+        "top_room_services_cong_tac": [[94, 0.8155], [95, 0.7755], [96, 0.7307], [93, 0.6975]],
+        "top_room_services_nghi_duong": [[95, 0.7915], [94, 0.7275], [96, 0.6427], [93, 0.5775]],
+        "service_ranking_changed": true
+      }
+    },
+    "tiennghi_kitchen_and_landmark_table_verification": {
+      "verdict": "CONFIRMED_100_PCT",
+      "live_db_counts": {
+        "TIENNGHI_total": 32,
+        "TIENNGHI_hotel_type": 20,
+        "TIENNGHI_room_type": 12,
+        "Kitchen_rows_in_TIENNGHI": 0,
+        "Kitchen_columns_in_LOAI_PHONG": 0,
+        "orphan_TIENNGHI_zero_links": [
+          {"Ma_Tien_Nghi": 23, "Ten_Tien_Nghi": "Thue xe may/o to"},
+          {"Ma_Tien_Nghi": 30, "Ten_Tien_Nghi": "Tram sac xe dien"},
+          {"Ma_Tien_Nghi": 32, "Ten_Tien_Nghi": "San thuong ngam canh"}
+        ],
+        "DIA_DIEM_NOI_BAT_table_exists": false,
+        "dia_danh_du_lich_rows": 41
+      }
+    },
+    "service_recommender_and_zero_autocheck_verification": {
+      "verdict": "CONFIRMED_100_PCT",
+      "live_db_counts": {
+        "DICHVU_total": 46,
+        "DICHVU_verified_da_xac_minh": 37,
+        "DICHVU_unverified_demo_blocked": 9,
+        "KHACHSAN_DICHVU_total": 423,
+        "KHACHSAN_DICHVU_active_verified": 53,
+        "LOAI_PHONG_DICHVU_suite_overrides": 2
+      },
+      "weights_and_cart_safety_verified": "Confirmed ServiceRecommender formula round(0.40*S_need + 0.30*S_price + 0.15*S_avail + 0.15*S_ctx, 4) (0.55/0.15/0.30 when Gia_Dich_Vu IS NULL, and in PHP brRuleBasedServiceFallback when $serviceBudget === null), dual anti-double-charge (Bao_Gom_Trong_Gia_Phong=1 or Ma_Tien_Nghi_Lien_Ket match), bidirectional #96 turnover deduction, and 0 paid services auto-checked into cart (dat-phong.php:166-183, 1048-1052, 1087 strictly requires ai_svc_confirmed==='1' or user_svc[])."
+    }
+  },
+  "part_d_agent_06_metrics_and_holdout_provenance_verification": {
+    "four_way_precision_at_k_sensitivity_N11": {
+      "verdict": "CONFIRMED_100_PCT_EXACT_4_DECIMAL_MATCH",
+      "agent_06_reported_vs_reviewer_04_recomputed": {
+        "Variant_A_grade_ge_1_adaptive_min_K_n_BC178_reported": {
+          "agent_06": {"P@1": 1.0, "P@3": 1.0, "P@5": 1.0, "P@10": 1.0},
+          "reviewer_04": {"P@1": 1.0, "P@3": 1.0, "P@5": 1.0, "P@10": 1.0},
+          "exact_match": true
+        },
+        "Variant_B_grade_ge_2_adaptive_min_K_n_BC177_threshold": {
+          "agent_06": {"P@1": 1.0, "P@3": 1.0, "P@5": 1.0, "P@10": 0.9424},
+          "reviewer_04": {"P@1": 1.0, "P@3": 1.0, "P@5": 1.0, "P@10": 0.9424},
+          "exact_match": true
+        },
+        "Variant_C_grade_ge_1_classical_fixed_denom_K": {
+          "agent_06": {"P@1": 1.0, "P@3": 0.7273, "P@5": 0.6364, "P@10": 0.4727},
+          "reviewer_04": {"P@1": 1.0, "P@3": 0.7273, "P@5": 0.6364, "P@10": 0.4727},
+          "exact_match": true
+        },
+        "Variant_D_grade_ge_2_classical_fixed_denom_K": {
+          "agent_06": {"P@1": 1.0, "P@3": 0.7273, "P@5": 0.6364, "P@10": 0.4273},
+          "reviewer_04": {"P@1": 1.0, "P@3": 0.7273, "P@5": 0.6364, "P@10": 0.4273},
+          "exact_match": true
+        },
+        "Variant_E_grade_eq_3_ideal_only_adaptive_min_K_n": {
+          "agent_06": {"P@1": 0.9091, "P@3": 0.8788, "P@5": 0.8545, "P@10": 0.7848},
+          "reviewer_04": {"P@1": 0.9091, "P@3": 0.8788, "P@5": 0.8545, "P@10": 0.7848},
+          "exact_match": true
+        }
+      },
+      "structural_cause_verified": "8 of 11 ranked holdout queries return fewer than 10 items (H01=1, H04=1, H10=1, H11=1, H08=2, H09=4, H02=6, H03=6), and H02, H03, H05, H12 include grade=1 items inside top-10."
+    },
+    "ndcg_at_k_self_sorted_pool_sensitivity": {
+      "verdict": "CONFIRMED_100_PCT_EXACT_4_DECIMAL_MATCH",
+      "code_line_verified": "BookingOne_AI/tests/eval_bc178_ai_quality.py:969, 992 sets ideal_grades = sorted(grades, reverse=True) dynamically on open-world H12 and H14, guaranteeing NDCG=1.0 whenever 4-state tier ordering is monotonic.",
+      "recomputed_values": {
+        "N11_all_ranked_reported": {"NDCG@5": 0.9811, "NDCG@10": 0.9783},
+        "N9_static_rubric_excluding_H12_H14": {"NDCG@5": 0.9769, "NDCG@10": 0.9734},
+        "N7_closed_world_only": {"NDCG@5": 0.9702, "NDCG@10": 0.9658}
+      }
+    },
+    "zero_public_reviews_neutral_075_prior_verification": {
+      "verdict": "CONFIRMED_100_PCT",
+      "live_danhgia_query_proof": "DANHGIA has 120 total rows: 118 rows with Trang_Thai='active' belong to quarantined hidden demo hotels (KHACHSAN.An_Danh_Muc_Chinh=1), and the 2 rows on public hotels (An_Danh_Muc_Chinh=0) have Trang_Thai='hidden'. Thus active verified reviews on public hotels = 0, forcing rating_norm = 0.75 across 100% of public hotels."
+    },
+    "h07_holdout_reclassification_verification": {
+      "verdict": "CONFIRMED_100_PCT",
+      "holdout_sha256_verified": "2eef92dbeb3f90ed326ae264564c80b5640745c954f25c7721bc23730aa139c7 (matches evidence/bc178/06_arch_blueprint/bc178_holdout_scenarios.json bit-for-bit)",
+      "w3c_profiling_evidence_verified": "evidence/bc178/08_qa_roleplay/W3C_FIX_PMS_AI_PROOF_BC178.json:124-196 confirms cProfile was run directly on H07 in W3-PERF-01 to add pre-normalization and counterfactual fast-path caches (154.85ms -> 7.74ms warm in-process; 351.43ms -> 14.24ms Waitress HTTP) with 0 changes to ranking/diagnostic outputs. Classification PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT for H07 (vs PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT for H01..H06, H08..H14) is methodologically exact."
+    }
+  },
+  "cross_audit_discrepancies_and_refinements_log": [
+    {
+      "id": "CR04-R1",
+      "severity": "LOW_DOCUMENTATION_PRECISION",
+      "target_file": "evidence/bc178a/05_feature_service_scenario/ALGORITHMS_AND_MATH_FORMULAS_BC178A.json (Algorithm #22, lines 977, 982, 1004, 1008)",
+      "issue": "Agent 05 cited max_states_per_hotel=2,500, referenced _prune_dominated_combos, and wrote auto mode searches K up to min(20, A, sum(avail_i)).",
+      "verified_code_truth": "In bo_giai_to_hop_phong.py:2006, max_states_per_hotel default is 2000 (not 2,500); _prune_dominated_combos does not exist in codebase (deduplication uses seen_keys + select_diverse_hotel_combos(max_per_hotel=3) at lines 2169-2238); and rooms_mode='auto' caps candidate room counts at K <= 6 (lines 2050, 2139) with an early break at k >= 3 (line 2109). K=7..20 is solved only when rooms_mode='exact'."
+    },
+    {
+      "id": "CR04-R2",
+      "severity": "LOW_DOCUMENTATION_PRECISION",
+      "target_file": "evidence/bc178a/05_feature_service_scenario/ALGORITHMS_AND_MATH_FORMULAS_BC178A.json (Algorithm #3, lines 314, 342)",
+      "issue": "Agent 05 wrote unbudgeted price_fit slope = 0.60 and fixed user_target_area_norm = 0.65.",
+      "verified_code_truth": "In goi_y_theo_noi_dung.py:2958, unbudgeted price_fit uses slope 0.35 (1.0 - 0.35*(gia - min_p)/(max_p - min_p)), and lines 2917-2924 set target_area_norm dynamically in {0.45, 0.65, 0.85} based on budget_val / solo traveler status (evaluating to 0.65 for budget=1,500,000, so Agent 05's worked numerical example is 100% unaffected)."
+    },
+    {
+      "id": "CR04-R3",
+      "severity": "INFO_BOARD_SUMMARY_RECONCILIATION",
+      "target_file": "Swarm board message #820 prose vs ALGORITHMS_AND_MATH_FORMULAS_BC178A.json:1035-1298",
+      "issue": "In board summary #820, Agent 05 summarized the worked query as preferred=['Wifi mien phi','Dieu hoa','Bon tam nam'] with intermediate values S_content=0.8065, S_amenity=0.3733 alongside final 0.7597 vs 0.7451.",
+      "verified_code_truth": "Inside the actual deliverable ALGORITHMS_AND_MATH_FORMULAS_BC178A.json:1035-1298, the query uses required=['Wifi mien phi'] and preferred=['Ho boi','Spa','Bon tam nam'] with S_content=0.7267/0.7213, S_price=1.0000/0.9500, S_distance=0.9078, S_amenity=0.2500 -> S_hybrid=0.7597 vs 0.7451, which is 100% internally consistent and matches live Flask :5000 exactly."
+    },
+    {
+      "id": "CR04-R4",
+      "severity": "MEDIUM_CROSS_DOMAIN_SYNTHESIS",
+      "target_file": "evidence/bc178a/06_testing_benchmark_metrics/TEST_SUITES_AND_BENCHMARKS_AUDIT_BC178A.json (7,578 single-room parity vs 6 multi-room parity cases)",
+      "issue": "Agent 06 noted test_bc178_02 tests 7,578/7,614 single-room parity pairs but only 6 multi-room combo parity cases.",
+      "verified_code_truth": "Agent 04's BS-07 finding provides concrete empirical proof of Agent 06's methodological warning: while single-room 4-state parity is 100% (7,578/7,578), multi-room parity breaks on 2A+2C across [Room(2A,0C,T=2) + Room(2A,2C,T=2)] where boClassifyComboCapacityFit returns VERIFIED_FIT ([2A,0C] + [0A,2C] unsupervised child room) while Python solver assign_guests_to_combo returns False."
+    }
+  ]
+}

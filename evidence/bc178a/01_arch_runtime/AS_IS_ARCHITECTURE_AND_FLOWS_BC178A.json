@@ -1,0 +1,1167 @@
+{
+  "section": "Section V — AS-IS Architecture, Step-by-Step Flows & All 9 Required Diagrams (BC178A Forensic Audit)",
+  "agent_id": "bc178a-a1-arch-runtime",
+  "generated_at": "2026-12-08T00:44:41.679187+07:00",
+  "git_head": "c4923c3f2218b0a5ad9ae9c07932439c2ecf929e",
+  "strict_safety_compliance": {
+    "read_only_audit": true,
+    "live_waitress_stopped_or_disrupted": false,
+    "pickles_or_joblib_executed": 0,
+    "secrets_exposed": 0,
+    "pii_exposed": 0
+  },
+  "as_is_architecture_by_layer": {
+    "customer_ui_layer": {
+      "technology": "Server-Side Rendered PHP 8.2 HTML5 + CSS3 + Progressive Vanilla JS (Apache :80 at http://localhost/BookingOne/)",
+      "explicit_ai_page": {
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "nav_label": "Gợi ý thông minh",
+        "role": "Dedicated multi-criteria room, multi-room combo, and ancillary service advisor with soft/strict budget toggle, required/preferred bed & amenity controls, trip_type presets, and 1-click counterfactual zero-match relaxation chips."
+      },
+      "implicit_discovery_and_booking_pages": [
+        {
+          "file": "booking_khach_san/index.php",
+          "ai_touchpoint": "Calls rankHotelsWithHybrid() on every page load (line 182) for Top-4 AI picks and Top-8 featured cards."
+        },
+        {
+          "file": "booking_khach_san/tim-kiem.php",
+          "ai_touchpoint": "Runs PHP evaluateHotelForDemand() 4-state multi-room solver + implicit enrichSearchResultsWithFlaskAi() (line 599, 2s timeout) to re-rank within Tier A/B/C and attach AI reason chips."
+        },
+        {
+          "file": "booking_khach_san/khach-san.php",
+          "ai_touchpoint": "Runs PHP evaluateHotelForDemand() + calls rankHotelsWithHybrid() (line 454, 15s timeout) when sort='de_xuat' (default)."
+        },
+        {
+          "file": "booking_khach_san/chi-tiet-khach-san.php",
+          "ai_touchpoint": "Calls rankHotelsWithHybrid() for active rooms (line 707) and reference rooms (line 1482), renders PHP multi-room Smart Plan box (line 1539), and renders SSR + live AJAX ServiceRecommender section (lines 2184, 2415)."
+        },
+        {
+          "file": "booking_khach_san/dat-phong.php",
+          "ai_touchpoint": "Verifies live MariaDB prices/stock/VERIFIED_FIT capacity (line 81) and calls brRecommendServicesForCheckout() (line 198) to badge optional services with zero auto-checked paid services."
+        },
+        {
+          "file": "booking_khach_san/yeu-cau-dat-phong.php",
+          "ai_touchpoint": "Consultation form for reference/CONDITIONAL_FIT/UNKNOWN_CAPACITY rooms calling brRecommendServicesForCheckout() on SSR (line 380) and live AJAX (line 687)."
+        }
+      ],
+      "standalone_non_ai_history_pages": [
+        {
+          "file": "booking_khach_san/khach-san-da-xem.php",
+          "role": "Displays chronological recently viewed hotels from KHACHSAN_DA_XEM / $_SESSION['recently_viewed']. Zero connection to AI ranking."
+        },
+        {
+          "file": "booking_khach_san/yeu-thich.php",
+          "role": "Displays user saved favorites from YEUTHICH_KHACHSAN (toggled via toggle-yeu-thich.php). Zero connection to AI ranking."
+        }
+      ]
+    },
+    "javascript_client_layer": {
+      "files": [
+        {
+          "path": "booking_khach_san/assets/js/destination-picker.js",
+          "purpose": "Debounced (200ms) AbortController autocomplete calling ajax/search-destinations.php; manages hidden dest_place, dest_lat, dest_lng, dest_source, landmark_id, landmark_slug, and HTML5 Geolocation Near-Me."
+        },
+        {
+          "path": "booking_khach_san/assets/js/guest-room-picker.js",
+          "purpose": "Manages adults, children, per-child ages (0-17), room_mode ('auto' = Tự đề xuất phòng vs 'manual'), rooms count, and manual per-room guest allocation JSON (room_alloc)."
+        },
+        {
+          "path": "booking_khach_san/assets/js/bookingone-map.js",
+          "purpose": "Leaflet map displaying hotel pins, destination marker, Haversine radius circle, and ajax/geocode-cache.php lookup."
+        },
+        {
+          "path": "booking_khach_san/assets/js/booking.js",
+          "purpose": "Double-submit guard (BookingOneFormGuard) on transactional checkout/request forms."
+        },
+        {
+          "path": "booking_khach_san/chi-tiet-khach-san.php#L2354-L2499",
+          "purpose": "Inline CSP-nonced script listening to trip_type, service_budget, and .detail-ai-need-chip changes -> POST fetch('api/service-recommendations.php') and dynamically syncing opt-in ai_svc_confirmed=1&ai_svc[]=... onto room booking CTAs."
+        },
+        {
+          "path": "booking_khach_san/yeu-cau-dat-phong.php#L672-L744",
+          "purpose": "Inline script listening to trip_type, service_budget, need chips, dates, and guest counts -> POST fetch('api/service-recommendations.php')."
+        }
+      ]
+    },
+    "php_backend_and_session_layer": {
+      "php_runtime": "PHP 8.2 under Apache 2.4 (XAMPP Windows, mpm_winnt ZTS), thread-local outside-webroot env loader (config/env-loader.php) avoiding putenv() ZTS races.",
+      "session_keys_used": {
+        "$_SESSION['customer_destination']": "Stores last resolved {dest_lat, dest_lng, dest_place, dest_source, landmark_id, landmark_slug} across page navigations (includes/functions.php:980-1015).",
+        "$_SESSION['recently_viewed']": "MRU array of up to 24 viewed hotel IDs (chi-tiet-khach-san.php:92-98) — display-only, never read by AI.",
+        "$_SESSION['UserId' / 'UserRole' / 'ho_ten' / 'email']": "Authentication & pre-fill of contact fields on dat-phong.php — never sent to Flask :5000.",
+        "$_SESSION['csrf_token']": "CSRF protection for POST forms and toggle-yeu-thich.php.",
+        "$_SESSION['bo_recent_booking_ids'] & $_SESSION['bo_vnpay_checkout_nonce']": "Post-commit receipt authorization & one-time 600s VNPay redirect nonce (xu-ly-dat-phong.php:872-892)."
+      },
+      "parallel_php_recommendation_engines": [
+        "includes/search-demand-functions.php::evaluateHotelForDemand() — PHP-native 4-state multi-room DFS/Greedy combo solver running on Search, Listing, and Detail.",
+        "includes/capacity-fit-functions.php::boClassifyRoomCapacityFit() & boClassifyComboCapacityFit() — Canonical 4-state capacity SSOT across all 8 layers.",
+        "includes/booking-request-functions.php::brRuleBasedServiceFallback() — Pure-PHP rule-based service recommender fallback.",
+        "admin/ho-tro-don/index.php#L737-L850 — Operator O(M^2) 2-room combination finder.",
+        "includes/functions.php::boGeoHaversineKm() — In-process PHP Haversine distance calculator (R=6371.0 km)."
+      ]
+    },
+    "waitress_flask_ai_microservice_layer": {
+      "server": "Waitress 3.0.2 WSGI server (BookingOne_AI/wsgi.py), 127.0.0.1:5000, 8 worker threads, daemon startup cache warmer.",
+      "framework": "Flask 3.1.1 application factory create_app() in BookingOne_AI/src/api_goi_y.py (service version 'bc173').",
+      "authentication": "Header X-BookingOne-Internal-Token loaded from outside-webroot config_secrets/ai_internal_token.local.env and verified via constant-time hmac.compare_digest() on all routes except unauthenticated minimal GET /api/health.",
+      "endpoints": [
+        "GET /api/health (public minimal / authenticated full diagnostics)",
+        "POST /api/cache/invalidate (alias /api/internal/cache/invalidate)",
+        "POST /api/recommendations (alias /api/recommend)",
+        "POST /api/service-recommendations",
+        "POST /api/room-availability (mounted & tested, 0 PHP callers)",
+        "GET /api/price-model-status"
+      ]
+    },
+    "two_tier_in_memory_cache_architecture": {
+      "tier_1_mysql_catalog_cache": {
+        "room_catalog_cache": "_CATALOG_CACHE in BookingOne_AI/src/goi_y_theo_noi_dung.py#L92-L100",
+        "service_catalog_cache": "_SERVICE_CATALOG_CACHE in BookingOne_AI/src/goi_y_dich_vu.py#L55-L62",
+        "fresh_ttl_seconds": 20.0,
+        "stale_while_revalidate_seconds": 60.0,
+        "concurrency_control": "Global dict lock + per-cache-key singleflight threading.Lock (_CATALOG_KEY_LOCKS) + background daemon thread SWR refresh so warm/stale readers experience 0ms SQL wait.",
+        "cache_key": "(db_host, db_port, db_name, checkin_str, checkout_str, int(exclude_booking_id))"
+      },
+      "tier_2_recommender_index_cache": {
+        "hybrid_index_cache": "_cached_hybrid_entry in BookingOne_AI/src/api_goi_y.py#L1066-L1107",
+        "service_index_cache": "_cached_service_entry in BookingOne_AI/src/api_goi_y.py#L1110-L1148",
+        "invalidation_rule": "Rebuilds ContentBasedRoomRecommender.fit() feature matrix ONLY when catalog_obj pointer identity changes or 20s TTL expires."
+      },
+      "push_invalidation_webhook": {
+        "helper": "booking_khach_san/includes/ai-recommendation-functions.php::boInvalidateAiCache($scope)",
+        "timeouts": "CURLOPT_CONNECTTIMEOUT_MS = 300ms, CURLOPT_TIMEOUT_MS = 500ms (fail-safe non-blocking)",
+        "wired_call_sites": "51 call sites across 11 admin/include files on catalog, room, price, non-transactional inventory, service, hotel moderation, and photo moderation writes.",
+        "forensic_gap_noted": "xu-ly-dat-phong.php calls decreaseInventory() inside $db->beginTransaction() and does not call boInvalidateAiCache('catalog') after $db->commit(), so customer booking stock changes propagate to Flask discovery within <=20s TTL (Checkout itself bypasses cache via SELECT ... FOR UPDATE)."
+      }
+    },
+    "mariadb_database_and_privilege_separation": {
+      "engine": "MariaDB 10.4.32 on 127.0.0.1:3306, database ql_datphongkhachsan (79 base tables + 3 views = 82 objects; timezone +07:00).",
+      "php_db_account": "bookingone_app (Read/Write transactional application account loaded from storage_secure_config/db_runtime.local.env).",
+      "python_ai_db_account": "bookingone_ai_ro (SELECT-only least-privilege account; start_bookingone.ps1 explicitly strips DB_USER and DB_PASS from the Waitress child process environment so Python AI can NEVER mutate any table).",
+      "core_ai_read_tables": [
+        "KHACHSAN (374 rows: 230 roomed, 45 roomless directory, hidden test excluded via COALESCE(An_Danh_Muc_Chinh,0)=0)",
+        "LOAI_PHONG (1,263 active rows with nullable So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da)",
+        "loai_giuong_chuan (8 canonical bed types) & loai_phong_giuong (1,527 structured bed-group rows)",
+        "dia_danh_du_lich (41 verified Vietnam tourist landmarks with Ban_Kinh_Mac_Dinh_Km)",
+        "TIENNGHI (32 active rows), KHACHSAN_TIENNGHI, LOAI_PHONG_TIENNGHI",
+        "PHONG_TON (rolling 365-day daily stock, Dung_Ban, Nguon_Cap_Nhat <> 'legacy_seed')",
+        "GIA_PHONG (rolling 365-day daily VND rates, rejecting ai_%/ml_%/%predict%/%forecast%/legacy_seed provenance)",
+        "DOITAC (Trang_Thai_Xac_Minh='da_xac_minh', Duoc_Phep_Nhan_Booking=1) & CHINHSACH_KHACHSAN",
+        "DICHVU, KHACHSAN_DICHVU, LOAI_PHONG_DICHVU, DATPHONG, DATPHONG_PHONG, DATPHONG_DICHVU (for #96 Late Check-out 15:00 turnover count)",
+        "DANHGIA (verified post-stay non-quarantined reviews) & ANH_KHACHSAN"
+      ],
+      "unconnected_user_tables": [
+        "NGUOIDUNG (14 rows) — never read by Python AI.",
+        "KHACHSAN_DA_XEM (49 rows) — never read by Python AI or PHP ranking.",
+        "YEUTHICH_KHACHSAN (3 rows) — never read by Python AI or PHP ranking.",
+        "LICH_SU_GIA_THI_TRUONG_DOI_TAC (0 rows) — empty future ML partner price table."
+      ]
+    },
+    "datasets_and_ml_models_reality": {
+      "runtime_ml_inference": "ZERO (.joblib/.pkl models loaded at runtime = 0).",
+      "offline_research_artifacts": "6 .joblib regression models trained on external Kaggle EUR hotel_bookings.csv (119,390 rows): Dummy Mean (v1, v82_7), Random Forest (v1, v82_7), HistGradientBoosting (v82_7), XGBoost (v162).",
+      "vnd_readiness_gate": "xay_dung_du_lieu_gia_vnd.py + bookingone_vnd_price_quality_report.json lock readiness='CHUA_DU_DU_LIEU' (model_ready=false) because live commercial paid booking variance is below the 4 mandatory gates (200 samples / 20 hotels / 12 dates / 10 commercial paid orders). 100% of runtime and Checkout prices use live MariaDB GIA_PHONG."
+    },
+    "operator_and_hotel_admin_touchpoints": {
+      "operator_support_console": "booking_khach_san/admin/ho-tro-don/index.php — handles YEU_CAU_DAT_PHONG consultation requests and provides the deterministic PHP 2-Room Combo Finder (lines 737-850).",
+      "hotel_admin_and_super_admin": "admin/khach-san/, admin/loai-phong/, admin/dich-vu/, admin/kiem-duyet-khach-san/, admin/kiem-duyet-anh/ — manage rooms, structured beds, capacity, rolling prices/inventory, and verified services, firing boInvalidateAiCache() on save; admin/he-thong/index.php monitors Flask :5000 health and CHUA_DU_DU_LIEU SHA-256 governance."
+    }
+  },
+  "php_to_flask_5000_caller_matrix": {
+    "is_goi_y_khach_san_the_only_caller": false,
+    "forensic_conclusion": "NO — goi-y-khach-san.php is NOT the only PHP page calling Flask :5000. Exactly 6 PHP HTTP client transport functions/blocks trigger calls across 10 read/inference PHP entrypoints (8 customer-facing pages/AJAX endpoints + 1 public health probe + 1 admin monitoring page) PLUS 51 cache-invalidation call sites across 11 admin/include mutation files. Conversely, Flask route POST /api/room-availability has 0 PHP callers.",
+    "http_client_transports_in_php": [
+      {
+        "transport_id": "PHP-HTTP-01",
+        "function_or_block": "callFlaskRecommendationApi()",
+        "file_line": "booking_khach_san/includes/functions.php#L1590-L1734",
+        "target_flask_endpoint": "POST http://127.0.0.1:5000/api/recommendations",
+        "http_mechanism": "cURL primary (stream_context_create fallback) with X-BookingOne-Internal-Token",
+        "timeouts": "8s default (goi-y-khach-san.php); 15s via rankHotelsWithHybrid() (functions.php:1784); 2s via enrichSearchResultsWithFlaskAi() (functions.php:2031); connect timeout min(3, timeout)",
+        "php_page_callers": [
+          "goi-y-khach-san.php#L419,L423 (direct call on every load/submit)",
+          "index.php#L182 (via rankHotelsWithHybrid on every homepage load)",
+          "tim-kiem.php#L599 (via enrichSearchResultsWithFlaskAi on every non-empty search)",
+          "khach-san.php#L454 (via rankHotelsWithHybrid when sort='de_xuat' [default])",
+          "chi-tiet-khach-san.php#L707 (via rankHotelsWithHybrid for active hotel rooms)",
+          "chi-tiet-khach-san.php#L1482 (via rankHotelsWithHybrid for reference hotel rooms)"
+        ]
+      },
+      {
+        "transport_id": "PHP-HTTP-02",
+        "function_or_block": "brRecommendServicesForCheckout()",
+        "file_line": "booking_khach_san/includes/booking-request-functions.php#L460-L684 (HTTP call at #L594-L621)",
+        "target_flask_endpoint": "POST http://127.0.0.1:5000/api/service-recommendations",
+        "http_mechanism": "stream_context_create + @file_get_contents with X-BookingOne-Internal-Token",
+        "timeouts": "min(3.0, max(1.0, FLASK_API_TIMEOUT_SECONDS)) = 3.0s",
+        "php_page_callers": [
+          "chi-tiet-khach-san.php#L2184 (SSR when hotel has services)",
+          "dat-phong.php#L198 (SSR on Checkout preview when selectable services exist)",
+          "goi-y-khach-san.php#L535 (SSR fallback enrichment for top recommended hotels)",
+          "yeu-cau-dat-phong.php#L380 (SSR on Consultation Request form)",
+          "api/service-recommendations.php#L49 (AJAX JSON endpoint called by chi-tiet-khach-san.php#L2415 and yeu-cau-dat-phong.php#L687)"
+        ]
+      },
+      {
+        "transport_id": "PHP-HTTP-03",
+        "function_or_block": "getVndPriceModelStatus()",
+        "file_line": "booking_khach_san/includes/functions.php#L1828-L1909",
+        "target_flask_endpoint": "GET http://127.0.0.1:5000/api/price-model-status",
+        "http_mechanism": "cURL primary (stream fallback) with X-BookingOne-Internal-Token",
+        "timeouts": "Connect 2s, Total 3s",
+        "php_page_callers": [
+          "goi-y-khach-san.php#L523",
+          "admin/he-thong/index.php#L258"
+        ]
+      },
+      {
+        "transport_id": "PHP-HTTP-04",
+        "function_or_block": "boInvalidateAiCache($scope)",
+        "file_line": "booking_khach_san/includes/ai-recommendation-functions.php#L128-L212",
+        "target_flask_endpoint": "POST http://127.0.0.1:5000/api/cache/invalidate",
+        "http_mechanism": "cURL sub-second millisecond timeout (stream fallback) with X-BookingOne-Internal-Token",
+        "timeouts": "Connect 300ms (CURLOPT_CONNECTTIMEOUT_MS), Total 500ms (CURLOPT_TIMEOUT_MS)",
+        "php_page_callers": [
+          "admin/khach-san/index.php (2 sites: #L284, #L699)",
+          "admin/loai-phong/index.php (3 sites: #L172, #L217, #L273)",
+          "admin/kiem-duyet-khach-san/index.php (2 sites: #L83, #L189)",
+          "admin/kiem-duyet-anh/index.php (1 site: #L230)",
+          "includes/catalog-functions.php (1 site: #L145)",
+          "includes/hotel-management-functions.php (14 sites)",
+          "includes/hotel-moderation-functions.php (1 site: #L333)",
+          "includes/inventory-functions.php (3 sites: #L1646, #L1991, #L3737 when !$db->inTransaction())",
+          "includes/physical-room-functions.php (7 sites)",
+          "includes/price-functions.php (2 sites: #L1002, #L2029)",
+          "includes/service-functions.php (15 sites)"
+        ]
+      },
+      {
+        "transport_id": "PHP-HTTP-05",
+        "function_or_block": "health.php direct probe",
+        "file_line": "booking_khach_san/health.php#L72-L116",
+        "target_flask_endpoint": "GET http://127.0.0.1:5000/api/health (unauthenticated public tier)",
+        "http_mechanism": "cURL primary (stream fallback), no internal token",
+        "timeouts": "Connect 1s, Total 2s",
+        "php_page_callers": [
+          "health.php#L73"
+        ]
+      },
+      {
+        "transport_id": "PHP-HTTP-06",
+        "function_or_block": "admin/he-thong/index.php::$fetchLocalJson",
+        "file_line": "booking_khach_san/admin/he-thong/index.php#L180-L256",
+        "target_flask_endpoint": "GET http://127.0.0.1:5000/api/health AND GET http://127.0.0.1:5000/api/price-model-status",
+        "http_mechanism": "cURL primary (stream fallback) with X-BookingOne-Internal-Token",
+        "timeouts": "/api/health: 2s; /api/price-model-status: 3s",
+        "php_page_callers": [
+          "admin/he-thong/index.php#L255-L256"
+        ]
+      }
+    ],
+    "flask_endpoints_with_zero_php_callers": [
+      {
+        "endpoint": "POST /api/room-availability",
+        "file_line": "BookingOne_AI/src/api_goi_y.py#L1395-L1559",
+        "reason": "0 PHP callers in booking_khach_san/. PHP checks room stock directly via includes/inventory-functions.php::checkRoomAvailability() and transactional SELECT ... FOR UPDATE."
+      },
+      {
+        "endpoint": "POST /api/recommend & POST /api/internal/cache/invalidate (route aliases)",
+        "file_line": "BookingOne_AI/src/api_goi_y.py#L1252, #L1562",
+        "reason": "Alias paths; PHP uses canonical /api/recommendations and /api/cache/invalidate."
+      }
+    ]
+  },
+  "architectural_14_questions_step_by_step": [
+    {
+      "question_no": 1,
+      "question": "Where does the user interact with the recommendation and discovery system?",
+      "answer": "Users interact across 7 distinct web UI surfaces: (1) Explicit Smart Advisor form on booking_khach_san/goi-y-khach-san.php#L650-L1080 (destination/landmark, dates, adults/children, auto/manual rooms, budget + strict toggle, property type, bed types + required/preferred mode, required/preferred amenities, trip_type, service_needs, service_budget, plus 1-click counterfactual relaxation chips at #L1125-L1290); (2) Unified Search Bar & Guest/Room/Destination pickers on index.php#L310-L430, tim-kiem.php#L720-L950, and khach-san.php#L580-L790 powered by assets/js/destination-picker.js and assets/js/guest-room-picker.js ('Tự đề xuất phòng' auto mode vs manual rooms); (3) Hotel Detail room list, Smart Plan combo box, and live interactive 'Dịch vụ đi kèm tùy chọn' filter bar (trip_type dropdown #detailAiTripType, #detailAiSvcBudget input, .detail-ai-need-chip buttons, and .tvd-ai-svc-checkbox opt-in checkboxes) on chi-tiet-khach-san.php#L1539-L1570 and #L2218-L2353; (4) Checkout optional service selector on dat-phong.php#L147-L235; (5) Consultation Request live service selector on yeu-cau-dat-phong.php#L380-L460 & #L672-L744; and (6) Internal Support Operator 2-Room Combo Finder on admin/ho-tro-don/index.php#L720-L850."
+    },
+    {
+      "question_no": 2,
+      "question": "Which frontend/backend receiver accepts and parses the user's input?",
+      "answer": "Four receivers handle input depending on interaction type: (1) Full-page GET form submissions are received directly by PHP controllers goi-y-khach-san.php#L95-L380, tim-kiem.php#L25-L195, khach-san.php#L25-L175, chi-tiet-khach-san.php#L25-L90, and dat-phong.php#L18-L51, which delegate demand normalization to includes/search-demand-functions.php::parseSearchDemand() (#L17-L286), bed token normalization to includes/listing-ui-helpers.php::boNormalizeBedTypes() (#L37-L75), and coordinate/landmark resolution to includes/functions.php::resolveCustomerDestination() (#L940-L1031); (2) Live destination typing is received via GET by ajax/search-destinations.php#L12 (and ajax/geocode-cache.php#L22 for map pins); (3) Live user changes to service trip_type/budget/need-chips on Hotel Detail and Consultation pages are received via JSON POST by api/service-recommendations.php#L15-L62; (4) Flask microservice requests from PHP are received and validated by BookingOne_AI/src/api_goi_y.py::_parse_recommendation_payload() (#L580-L920) and recommend_services_api() (#L1292-L1392)."
+    },
+    {
+      "question_no": 3,
+      "question": "Where are user inputs, session state, and behavioral history stored?",
+      "answer": "Search and recommendation criteria are stateless URL GET parameters (checkin, checkout, adults, children, child_ages, room_mode, rooms, room_alloc, budget/max_price, bed_types[], bed_mode, amenities[], landmark_id/slug, trip_type, service_budget) with only destination coordinates persisted across pages in $_SESSION['customer_destination'] (includes/functions.php#L980-L1015). Browsing history is stored in $_SESSION['recently_viewed'] (max 24 hotel IDs) and MariaDB KHACHSAN_DA_XEM (chi-tiet-khach-san.php#L91-L123, currently 49 rows), while wishlists are stored in YEUTHICH_KHACHSAN (toggle-yeu-thich.php, currently 3 rows) and user profiles in NGUOIDUNG (14 rows). CRITICAL FORENSIC TRUTH: Neither $_SESSION['recently_viewed'], KHACHSAN_DA_XEM, YEUTHICH_KHACHSAN, NGUOIDUNG, nor past DATPHONG orders are ever passed to Flask :5000 or read by Python/PHP ranking engines."
+    },
+    {
+      "question_no": 4,
+      "question": "Which internal/external APIs are called, and is goi-y-khach-san.php the ONLY PHP page calling Flask :5000?",
+      "answer": "NO — goi-y-khach-san.php is NOT the only PHP page calling Flask 127.0.0.1:5000! Across booking_khach_san/, 10 read/inference PHP entrypoints call Flask :5000: (1) goi-y-khach-san.php (#L419 POST /api/recommendations, #L523 GET /api/price-model-status, #L535 POST /api/service-recommendations); (2) index.php (#L182 rankHotelsWithHybrid -> POST /api/recommendations); (3) tim-kiem.php (#L599 enrichSearchResultsWithFlaskAi -> POST /api/recommendations, 2s timeout); (4) khach-san.php (#L454 rankHotelsWithHybrid -> POST /api/recommendations when sort='de_xuat'); (5) chi-tiet-khach-san.php (#L707 & #L1482 rankHotelsWithHybrid -> POST /api/recommendations, plus #L2184 brRecommendServicesForCheckout -> POST /api/service-recommendations); (6) dat-phong.php (#L198 brRecommendServicesForCheckout -> POST /api/service-recommendations); (7) yeu-cau-dat-phong.php (#L380 brRecommendServicesForCheckout -> POST /api/service-recommendations); (8) api/service-recommendations.php (#L49 AJAX POST -> POST /api/service-recommendations); (9) health.php (#L73 GET /api/health); and (10) admin/he-thong/index.php (#L255-L258 GET /api/health & GET /api/price-model-status). Additionally, 11 admin/include files invoke boInvalidateAiCache() -> POST /api/cache/invalidate across 51 mutation sites. Conversely, Flask POST /api/room-availability has 0 PHP callers."
+    },
+    {
+      "question_no": 5,
+      "question": "Which algorithms actually execute for each flow?",
+      "answer": "Four Python algorithms and four PHP algorithms execute in runtime (with ZERO runtime ML models and ZERO Collaborative Filtering): (1) Room & Combo AI Flow (POST /api/recommendations): Python 4-State Capacity & Combinatorial Solver (bo_giai_to_hop_phong.py: Bounded Branch-and-Bound DFS for K=2..6, Greedy-DP for K=7..20, 3-pass integer guest assignment) -> ContentBasedRoomRecommender (goi_y_theo_noi_dung.py: hard constraint filter + weighted 6+M Cosine Similarity + counterfactual single-constraint relaxation) -> HybridRoomRecommender (goi_y_ket_hop.py: 0.40 Content + 0.25 Price + 0.20 Haversine + 0.15 Amenity with dynamic weight redistribution & 4-state rank primary sort); (2) Service AI Flow (POST /api/service-recommendations): ServiceRecommender (goi_y_dich_vu.py: anti-double-charge filter + #96 turnover check + rule-based 0.40 Need + 0.30 Price + 0.15 Avail + 0.15 Context); (3) Main Search/Listing PHP Flow: PHP evaluateHotelForDemand() (includes/search-demand-functions.php#L518: K=1..6 Bounded DFS maxStates=1500 + 4-state Tier A/B/C/D) + pure-PHP Haversine boGeoHaversineKm() (includes/functions.php#L2184) + Flask Hybrid tier-preserving merge; (4) Operator Support Flow: Exhaustive O(M^2) 2-room pair enumeration (admin/ho-tro-don/index.php#L807-L847)."
+    },
+    {
+      "question_no": 6,
+      "question": "Which exact SQL queries load catalog, prices, stock, beds, amenities, landmarks, and services?",
+      "answer": "In Python (BookingOne_AI/src/goi_y_theo_noi_dung.py#L940-L1520, executed as SELECT-only user bookingone_ai_ro and cached for 20s TTL / 60s SWR): (Q1) Room & Hotel core join: SELECT lp.*, ks.*, tt.Ten_Tinh_Thanh, tt.Ma_DVHC, dt.Trang_Thai_Xac_Minh, dt.Duoc_Phep_Nhan_Booking, cs.Trang_Thai_Xac_Minh_Chinh_Sach, rating subquery FROM LOAI_PHONG lp JOIN KHACHSAN ks ... WHERE lp.Trang_Thai='active' AND ks.Trang_Thai IN ('active','reference') AND COALESCE(ks.An_Danh_Muc_Chinh,0)=0; (Q2) Master amenities: SELECT Ma_Tien_Nghi, Ten_Tien_Nghi, Loai_Tien_Nghi, Icon FROM TIENNGHI WHERE Trang_Thai='active'; (Q3-Q4) Hotel & room amenities: SELECT Ma_Khach_San, Ma_Tien_Nghi FROM KHACHSAN_TIENNGHI and SELECT Ma_Loai_Phong, Ma_Tien_Nghi FROM LOAI_PHONG_TIENNGHI; (Q5) Date-range stock: SELECT Ma_Loai_Phong, Ngay_Luu_Tru, So_Phong_Con_Trong, COALESCE(Dung_Ban,0) FROM PHONG_TON WHERE Ngay_Luu_Tru >= %s AND Ngay_Luu_Tru <= %s AND COALESCE(Nguon_Cap_Nhat,'legacy_seed') <> 'legacy_seed' (includes checkout date for #96); (Q6) Active #96 Late Check-out holds on stay nights & checkout date: SELECT dpp.Ma_Loai_Phong, dp.Ngay_Tra_Phong, dp.Ma_Dat_Phong, dpp.So_Luong_Phong, explicit DATPHONG_DICHVU #96 EXISTS, suite LOAI_PHONG_DICHVU Bao_Gom_Trong_Gia_Phong=1 EXISTS FROM DATPHONG dp JOIN DATPHONG_PHONG dpp ... WHERE dp.Trang_Thai_Dat_Phong NOT IN ('da_huy','da_tra_phong'); (Q7-Q8) Nightly & fallback base VND rates: SELECT Ma_Loai_Phong, Ngay_Ap_Dung, Gia_Moi_Dem, Gia_Khuyen_Mai FROM GIA_PHONG WHERE Trang_Thai='active' AND Gia_Moi_Dem > 0 AND COALESCE(Nguon_Cap_Nhat,'legacy_seed') <> 'legacy_seed' AND LOWER(COALESCE(Nguon_Cap_Nhat,'')) NOT LIKE 'ai_%' / 'ml_%' / '%predict%' / '%forecast%'; (Q9) Structured beds: SELECT lpg.Ma_Loai_Phong, lpg.Nhom_Cau_Hinh, lpg.So_Luong_Giuong, lpg.La_Mac_Dinh, lgc.Ma_Code, lgc.Ten_Tieng_Viet, lgc.Suc_Chua_Nguoi_Lon FROM loai_phong_giuong lpg JOIN loai_giuong_chuan lgc ...; (Q10) Landmarks: SELECT * FROM dia_danh_du_lich WHERE Trang_Thai='active'; (Q11) Cover photos: SELECT Ma_Khach_San, Duong_Dan_Anh FROM ANH_KHACHSAN; (Q12) Roomless reference directory hotels: SELECT ks.* FROM KHACHSAN ks WHERE NOT EXISTS (SELECT 1 FROM LOAI_PHONG ...). Services are loaded in goi_y_dich_vu.py#L210-L370 (and PHP booking-request-functions.php#L474-L526) from KHACHSAN_DICHVU JOIN DICHVU LEFT JOIN LOAI_PHONG_DICHVU WHERE ksd.Trang_Thai='active' AND ksd.Trang_Thai_Xac_Minh='da_xac_minh' AND dv.Trang_Thai='active'."
+    },
+    {
+      "question_no": 7,
+      "question": "How does candidate generation work for single-room and multi-room requests?",
+      "answer": "Candidate generation operates in two modes controlled by room_mode ('auto' vs 'manual') in both Python (bo_giai_to_hop_phong.py::solve_hotel_room_combinations, #L1540-L2060) and PHP (includes/search-demand-functions.php::evaluateHotelForDemand, #L772-L929): (1) For K=1 (single room, or first pass of auto mode), every active room type in each candidate hotel is tested directly against 4-state capacity, bed match, and min_available >= 1; (2) When K >= 2 (explicit manual rooms=K, or auto mode when K=1 has no fit or guests exceed single-room capacity, exploring K in [min_needed_K .. min(6, min_needed_K+1)]), rooms within the same hotel are sorted by (adult_cap DESC, total_cap DESC, nightly_price ASC) and searched via Bounded Branch-and-Bound DFS (max_states=2000 in Python, 1500 in PHP) generating both homogeneous (K x Room A) and heterogeneous (q1 x Room A + q2 x Room B) combinations bounded by each room's live min_available stock; (3) For large groups K=7..20, deterministic Greedy-DP packs highest-capacity lowest-cost rooms up to available stock."
+    },
+    {
+      "question_no": 8,
+      "question": "Which hard constraints filter out candidates before soft scoring?",
+      "answer": "In ContentBasedRoomRecommender._filter_hard_constraints() (goi_y_theo_noi_dung.py#L2610-L3290) and bo_giai_to_hop_phong.py: (1) Bookability gate (in bookable mode): KHACHSAN.Trang_Thai='active', DOITAC verified & allowed to take bookings, CHINHSACH_KHACHSAN verified, LOAI_PHONG.Trang_Thai_Mo_Ban='mo_ban', valid non-AI GIA_PHONG > 0 for every stay night, and PHONG_TON covering 100% of stay nights with Dung_Ban=0 and effective stock (after subtracting active #96 late-checkout holds overlapping checkin) >= required room quantity; (2) 4-State Capacity gate: NOT_FIT candidates are strictly eliminated; in strict bookable mode ONLY VERIFIED_FIT is admitted (CONDITIONAL_FIT and UNKNOWN_CAPACITY are restricted to reference/consultation tiers); (3) Location & Spatial gate: exact canonical city/province or DVHC match when requested; Haversine distance <= radius_km when radius is active, strictly excluding hotels with Toa_Do_Uoc_Luong=1 or invalid coordinates; (4) Property Type gate: exact normalized Loai_Hinh match; (5) Strict Budget gate: when strict_budget=true, per-room-night price > budget (or combo total/night > total budget) is eliminated; (6) Required Amenities gate: candidate must contain 100% of required_amenities IDs (union of hotel + room amenities); (7) Required Bed Configuration gate (when bed_mode='required'): single room must match all requested bed tokens; multi-room combo must cover all requested tokens and every member room must match >=1 token. If 0 candidates survive, _build_zero_match_diagnostics() (#L3480-L3760) runs counterfactual single-constraint relaxations (relaxing budget, radius, bed_types, property_type, amenities, or room count one at a time) to report exact recovery counts."
+    },
+    {
+      "question_no": 9,
+      "question": "How are capacity fit states, Content-Based similarity, Hybrid scores, and Service scores calculated?",
+      "answer": "(1) 4-State Capacity Fit (bo_giai_to_hop_phong.py#L220-L640 & capacity-fit-functions.php#L206-L635): Each room slot i has (A_i, C_i, T_i), free adult slots F_i = min(A_i, T_i - C_i), shared slots S_i = A_i - F_i; exact multi-room feasibility holds iff sum(A_i)>=adults, sum(C_i)>=children, sum(T_i)>=adults+children, AND sum(C_i) - max(0, adults - sum(F_i)) >= children -> VERIFIED_FIT (rank 1) if all slots have explicit non-null So_Nguoi_Lon_Toi_Da, CONDITIONAL_FIT (rank 2) if >=1 slot has NULL adult limit but sufficient Tong_Suc_Chua_Toi_Da, UNKNOWN_CAPACITY (rank 3) if both adult & total limits are NULL, else NOT_FIT (rank 4). (2) Content-Based Score (goi_y_theo_noi_dung.py#L2380-L2590): L2 Cosine similarity between user query vector and candidate room vector across 6+M weighted features [price=1.6, capacity=1.0, area=0.5, star=0.9, rating=0.9 (0.75 neutral prior if unrated), bed=1.4 (when bed preference given) or 0.35, and M binary amenities w=1.8/sqrt(|pref|)]. (3) Hybrid Room Score (goi_y_ket_hop.py#L180-L430): S_hybrid = w_c*S_content + w_p*S_price + w_d*S_distance + w_a*S_amenity with default weights (0.40, 0.25, 0.20, 0.15); if destination coordinates are absent (S_distance=None) or price is absent on a reference hotel (S_price=None), active weights are proportionally re-normalized to sum to 1.0 (e.g. without destination: w_c=0.50, w_p=0.3125, w_a=0.1875). (4) Service Score (goi_y_dich_vu.py#L760-L980): S_svc = 0.40*S_need + 0.30*S_price + 0.15*S_avail + 0.15*S_context (or 0.55*S_need + 0.15*S_avail + 0.30*S_context when unpriced/no service_budget)."
+    },
+    {
+      "question_no": 10,
+      "question": "How are candidates ranked, diversified, and merged between Python AI and PHP Search?",
+      "answer": "In Python HybridRoomRecommender (goi_y_ket_hop.py#L455-L565), candidates are sorted lexicographically by: (1) capacity_fit_rank ASC (1=VERIFIED_FIT always beats 2=CONDITIONAL_FIT > 3=UNKNOWN_CAPACITY > 4=NOT_FIT, regardless of soft score!), (2) bookable DESC, (3) -diem_tong_hop (hybrid_score DESC), (4) -so_phong_trong (available stock DESC), (5) total_price_per_night ASC, (6) hotel_id ASC, room_type_id ASC; then select_diverse_hotel_combos(max_per_hotel=3) prevents a single large hotel from monopolizing all top_n slots while preserving up to 3 distinct combos per hotel. On PHP Search (tim-kiem.php#L599 -> includes/functions.php#L2098-L2109), enrichSearchResultsWithFlaskAi() preserves PHP's 4-state demand tiers first (Tier A instant-bookable > Tier B consultation/conditional > Tier C unknown capacity) and sorts by Flask _ai_rank ASC within each tier when sort_by === 'de_xuat'."
+    },
+    {
+      "question_no": 11,
+      "question": "How are recommendations, badges, prices, and explanations rendered in the UI?",
+      "answer": "Before rendering, PHP strips internal engineering tokens ('Hybrid', 'Cosine', 'Haversine', 'R=6371', 'Price=N/A', 'Toa_Do_Uoc_Luong', '#96', 'tồn thô', duplicate VND prices) via boFormatAiPublicReasons() (includes/ai-recommendation-functions.php#L295-L410), formatPublicHybridReason() (includes/functions.php#L1915-L1955), and boSanitizeCustomerHybridReason() (includes/listing-ui-helpers.php#L331-L364). On OTA hotel cards (includes/hotel-card.php#L115-L240), boReconcileCardHybridReason() compares the AI combo signature against PHP's displayed best_plan: if identical, it renders cleanly; if AI suggested a different valid combo, it prefixes 'Gợi ý tổ hợp linh hoạt khác:' with that combo's verified nightly & total price so the card never contradicts itself. Every room and hotel card renders its 4-state capacity badge (emerald 'Đáp ứng xác thực sức chứa', amber 'Phù hợp có điều kiện — cần xác nhận giới hạn người lớn', slate 'Chưa công bố sức chứa'), structured bed summary, and estimated-coordinate disclosure ('Vị trí ước lượng theo khu vực' when Toa_Do_Uoc_Luong=1). Optional add-on services render as unchecked checkboxes by default (0 paid services auto-checked)."
+    },
+    {
+      "question_no": 12,
+      "question": "Where and how are room prices, service prices, capacity, and room stock authoritatively verified?",
+      "answer": "Authoritative verification happens 100% in PHP directly against live MariaDB (NEVER trusting Flask AI outputs or client POST values): (1) On Checkout Preview (dat-phong.php#L81-L150), boValidateAndPriceMultiRoomItems() (includes/multiroom-booking-functions.php) re-verifies that combined room items achieve BO_CAP_VERIFIED_FIT and allow_instant_booking===true, checks live PHONG_TON across all stay nights, and recalculates nightly prices from GIA_PHONG (rejecting legacy_seed and ai_%/ml_% provenance) + 10% tax/fee, while getBookableServicesForRooms() verifies service availability and #96 turnover slots; (2) On Booking Commit (xu-ly-dat-phong.php#L204-L869), PHP re-runs boValidateAndPriceMultiRoomItems() and validateAndCalculateBookingServicesMulti(), opens an InnoDB transaction ($db->beginTransaction() at #L424), acquires sorted single-pass row locks via boLockPhongTonRowsSorted() (SELECT ... FOR UPDATE ordered by Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC, including checkout date if #96 is selected, #L427), re-verifies checkRoomAvailability(..., $forUpdate=true) (#L439) and boAssertLateCheckoutCapacityWithLock() (#L449), deducts stock via decreaseInventory() (#L462), locks coupon/loyalty rows FOR UPDATE (#L469, #L531), and persists immutable nightly price snapshots into DATPHONG_GIA_PHONG (#L787)."
+    },
+    {
+      "question_no": 13,
+      "question": "What happens in PHP when Flask :5000 is unreachable, times out, or returns HTTP 500 (Fallback Analysis)?",
+      "answer": "Every PHP->Flask call has bounded timeouts, structured outage logging (boLogAiOutageEvent -> storage_secure_config/ai_outage_events.jsonl & logAiRuntimeEvent -> ai_recommendation_runtime.log), and graceful non-fatal degradation verified directly from code without stopping live Waitress: (1) goi-y-khach-san.php (#L419, #L495-L520, #L1090-L1120): callFlaskRecommendationApi() times out after 3s connect / 8s total and returns {'ok'=>false, 'error_code'=>'flask_connection_failed'}; goi-y-khach-san.php logs the outage, renders a friendly customer maintenance banner ('Tính năng gợi ý nhanh đang tạm bảo trì. Bạn vẫn có thể tìm kiếm và đặt phòng trực tiếp với đầy đủ tiêu chí đã chọn.'), and provides a 1-click criteria-preserving fallback button to tim-kiem.php carrying all selected dates, guests, rooms, city, budget, property_type, beds, and amenities; (2) tim-kiem.php (#L599 -> functions.php#L2031-L2049): enrichSearchResultsWithFlaskAi() uses a strict 2s timeout; on failure/500, it marks _ai_source='fallback' and immediately returns the full PHP/MySQL 4-state Tier A/B/C hotel list & multi-room plans from evaluateHotelForDemand() with ZERO error banner or broken UI; (3) index.php (#L182-L188), khach-san.php (#L454-L495), and chi-tiet-khach-san.php (#L707-L741, #L1482-L1525): rankHotelsWithHybrid() (3s connect / 15s read timeout) returns {'active'=>false, 'hotels'=>$hotels}, seamlessly falling back to deterministic SQL/4-state/price ordering; (4) Service Recommendations across Detail, Checkout, Consultation, and AJAX (booking-request-functions.php#L599-L664): stream timeout is 3.0s; if Flask fails, brRecommendServicesForCheckout() automatically executes pure-PHP brRuleBasedServiceFallback() with identical 0.40/0.30/0.15/0.15 weights so service recommendations remain 100% functional; (5) Price Model Status (functions.php#L1846-L1908): 2s connect / 3s total timeout; falls back to reading local BookingOne_AI/data/bookingone_vnd_price_quality_report.json from disk; (6) Cache Invalidation (ai-recommendation-functions.php#L156-L211): 300ms connect / 500ms total timeout; swallows errors and returns false so admin/partner saves never fail."
+    },
+    {
+      "question_no": 14,
+      "question": "Which architectural flows or commonly assumed AI features are partial or NOT_IMPLEMENTED in AS-IS code?",
+      "answer": "Forensic inspection establishes 4 strict AS-IS truths that must never be overstated: (1) Runtime Machine Learning Price Prediction = NOT_IMPLEMENTED / GATED OFF (0 .joblib models loaded in Waitress; VND readiness locked at CHUA_DU_DU_LIEU; 6 EUR models are offline research only); (2) History-Based / Behavioral / Collaborative Personalization = NOT_IMPLEMENTED (KHACHSAN_DA_XEM and YEUTHICH_KHACHSAN exist for user list UI only; 0 user_id, session clickstream, or booking history signals enter room or service ranking); (3) Automatic Real-Time Recommendation on User Action = PARTIAL (implemented via live AJAX fetch('api/service-recommendations.php') ONLY for ancillary service controls on chi-tiet-khach-san.php and yeu-cau-dat-phong.php, plus lexical destination autocomplete; NOT_IMPLEMENTED for live AJAX room/combo re-ranking without submitting the search/advisor form); (4) Post-Booking Cache Push Invalidation: xu-ly-dat-phong.php relies on 20s TTL expiry rather than calling boInvalidateAiCache('catalog') post-commit, while Flask POST /api/room-availability has 0 PHP callers."
+    }
+  ],
+  "diagrams_9_required": [
+    {
+      "diagram_id": "D01_COMPONENT_AS_IS",
+      "diagram_number": 1,
+      "title": "Component Diagram (AS-IS BookingOne Architecture)",
+      "implementation_status": "ACTIVE_RUNTIME",
+      "mermaid": "flowchart TB\n    subgraph Browser[\"Customer & Admin Browser Layer\"]\n        UI_Pages[\"Customer Pages: index, tim-kiem, khach-san, goi-y-khach-san, chi-tiet, dat-phong, yeu-cau\"]\n        UI_JS[\"Client JS: destination-picker.js, guest-room-picker.js, bookingone-map.js, inline AJAX service fetch\"]\n        UI_Hist[\"Standalone Lists: khach-san-da-xem.php, yeu-thich.php\"]\n        UI_Admin[\"Operator & Admin UI: admin/ho-tro-don, admin/khach-san, admin/he-thong\"]\n    end\n\n    subgraph PHP_App[\"Apache :80 / PHP 8.2 Application Layer\"]\n        PHP_Demand[\"PHP Parallel Solver: search-demand-functions.php + capacity-fit-functions.php\"]\n        PHP_Bridge[\"AI HTTP Clients: functions.php + ai-recommendation-functions.php + booking-request-functions.php\"]\n        PHP_SvcFB[\"Conditional Fallback: brRuleBasedServiceFallback + local quality JSON\"]\n        PHP_Ajax[\"AJAX APIs: api/service-recommendations.php, ajax/search-destinations.php, ajax/geocode-cache.php\"]\n        PHP_Tx[\"Transactional Checkout: dat-phong.php + xu-ly-dat-phong.php + service-functions.php\"]\n        PHP_OpCombo[\"Operator 2-Room Combo Finder: admin/ho-tro-don/index.php\"]\n    end\n\n    subgraph Flask_AI[\"Waitress :5000 / Python Flask AI Microservice\"]\n        WSGI[\"wsgi.py + api_goi_y.py (HMAC Token Guard)\"]\n        Cache20[\"2-Tier In-Memory Cache: 20s TTL + 60s SWR + Singleflight Lock\"]\n        Py_Solver[\"4-State & Combo Solver: bo_giai_to_hop_phong.py\"]\n        Py_CB[\"Content-Based Cosine & Hard Filter: goi_y_theo_noi_dung.py\"]\n        Py_Hybrid[\"4-Criteria Hybrid Ranker: goi_y_ket_hop.py\"]\n        Py_Svc[\"Rule-Based Service Recommender: goi_y_dich_vu.py\"]\n        Py_Geo[\"Haversine Spatial Module: tinh_khoang_cach.py\"]\n    end\n\n    subgraph Data_Layer[\"MariaDB :3306 (ql_datphongkhachsan) & Offline Artifacts\"]\n        DB_Catalog[\"Catalog, Stock & Rates: KHACHSAN, LOAI_PHONG, loai_phong_giuong, dia_danh_du_lich, TIENNGHI, PHONG_TON, GIA_PHONG, DICHVU\"]\n        DB_Tx[\"Transactional & User Tables: DATPHONG, THANHTOAN, NGUOIDUNG, KHACHSAN_DA_XEM, YEUTHICH_KHACHSAN\"]\n        JSON_Gate[\"VND Quality Report JSON: CHUA_DU_DU_LIEU\"]\n        Offline_ML[\"AIR-GAPPED Offline EUR Research: hotel_bookings.csv + 6 .joblib Models (0 Loaded at Runtime)\"]\n    end\n\n    UI_Pages --> UI_JS\n    UI_JS -->|\"GET forms / AJAX POST\"| PHP_Ajax\n    UI_Pages --> PHP_Demand\n    UI_Pages --> PHP_Bridge\n    UI_Pages --> PHP_Tx\n    UI_Hist -->|\"Read/Write Only\"| DB_Tx\n    UI_Admin --> PHP_OpCombo\n    UI_Admin -->|\"boInvalidateAiCache\"| PHP_Bridge\n\n    PHP_Bridge -->|\"HTTP JSON + X-BookingOne-Internal-Token\"| WSGI\n    PHP_Bridge -.->|\"On Timeout / 5xx\"| PHP_SvcFB\n    PHP_Ajax --> PHP_Bridge\n    PHP_Demand -->|\"PDO bookingone_app (RW)\"| DB_Catalog\n    PHP_Tx -->|\"SELECT ... FOR UPDATE (bookingone_app)\"| DB_Catalog\n    PHP_Tx -->|\"Write Orders\"| DB_Tx\n    PHP_OpCombo -->|\"PDO Read\"| DB_Catalog\n\n    WSGI --> Cache20\n    WSGI --> Py_Hybrid\n    WSGI --> Py_Svc\n    WSGI -->|\"Read Metadata Only\"| JSON_Gate\n    Py_Hybrid --> Py_CB\n    Py_CB --> Py_Solver\n    Py_CB --> Py_Geo\n    Py_Hybrid --> Py_Geo\n    Cache20 -->|\"PyMySQL bookingone_ai_ro (SELECT-ONLY)\"| DB_Catalog",
+      "structured_spec": {
+        "diagram_type": "component_graph",
+        "nodes": [
+          {
+            "id": "UI_Pages",
+            "group": "Browser",
+            "label": "Customer Discovery & Checkout Pages (PHP SSR)"
+          },
+          {
+            "id": "UI_JS",
+            "group": "Browser",
+            "label": "Client JS Pickers, Leaflet Map & AJAX Service Controller"
+          },
+          {
+            "id": "UI_Hist",
+            "group": "Browser",
+            "label": "Standalone Viewed/Wishlist Pages (Non-AI)"
+          },
+          {
+            "id": "UI_Admin",
+            "group": "Browser",
+            "label": "Operator Support Console & Hotel/System Admin"
+          },
+          {
+            "id": "PHP_Demand",
+            "group": "PHP_App",
+            "label": "PHP Parallel 4-State Multi-Room Solver (search-demand + capacity-fit)"
+          },
+          {
+            "id": "PHP_Bridge",
+            "group": "PHP_App",
+            "label": "PHP->Flask HTTP Clients, Token Auth & Cache Invalidation"
+          },
+          {
+            "id": "PHP_SvcFB",
+            "group": "PHP_App",
+            "label": "PHP Rule-Based Service Fallback & Local JSON Status Fallback"
+          },
+          {
+            "id": "PHP_Ajax",
+            "group": "PHP_App",
+            "label": "AJAX Endpoints (api/service-recommendations, ajax/search-destinations, geocode-cache)"
+          },
+          {
+            "id": "PHP_Tx",
+            "group": "PHP_App",
+            "label": "Transactional Checkout & FOR UPDATE Stock/Price/#96 Verifier"
+          },
+          {
+            "id": "PHP_OpCombo",
+            "group": "PHP_App",
+            "label": "Operator O(M^2) 2-Room Combo Finder"
+          },
+          {
+            "id": "WSGI",
+            "group": "Flask_AI",
+            "label": "Waitress :5000 + Flask api_goi_y.py (HMAC Token Guard)"
+          },
+          {
+            "id": "Cache20",
+            "group": "Flask_AI",
+            "label": "2-Tier Cache (20s TTL + 60s SWR + Singleflight Lock)"
+          },
+          {
+            "id": "Py_Solver",
+            "group": "Flask_AI",
+            "label": "Python 4-State & Branch-and-Bound Combo Solver (bo_giai_to_hop_phong.py)"
+          },
+          {
+            "id": "Py_CB",
+            "group": "Flask_AI",
+            "label": "Content-Based Weighted Cosine & Hard Filter (goi_y_theo_noi_dung.py)"
+          },
+          {
+            "id": "Py_Hybrid",
+            "group": "Flask_AI",
+            "label": "4-Criteria Hybrid Room Ranker (goi_y_ket_hop.py)"
+          },
+          {
+            "id": "Py_Svc",
+            "group": "Flask_AI",
+            "label": "Rule-Based Service Recommender (goi_y_dich_vu.py)"
+          },
+          {
+            "id": "Py_Geo",
+            "group": "Flask_AI",
+            "label": "Haversine Distance Calculator (tinh_khoang_cach.py)"
+          },
+          {
+            "id": "DB_Catalog",
+            "group": "Data_Layer",
+            "label": "MariaDB Catalog, Stock, Prices, Beds, Landmarks & Services"
+          },
+          {
+            "id": "DB_Tx",
+            "group": "Data_Layer",
+            "label": "MariaDB Orders, Users & Standalone History (DATPHONG, KHACHSAN_DA_XEM, YEUTHICH)"
+          },
+          {
+            "id": "JSON_Gate",
+            "group": "Data_Layer",
+            "label": "VND Readiness Report JSON (CHUA_DU_DU_LIEU)"
+          },
+          {
+            "id": "Offline_ML",
+            "group": "Data_Layer",
+            "label": "Offline Kaggle EUR CSV + 6 .joblib Models (AIR-GAPPED: 0 Runtime Calls)"
+          }
+        ],
+        "edges": [
+          {
+            "from": "UI_Pages",
+            "to": "PHP_Demand",
+            "protocol": "In-process PHP",
+            "label": "4-state demand & multi-room evaluation"
+          },
+          {
+            "from": "UI_Pages",
+            "to": "PHP_Bridge",
+            "protocol": "In-process PHP",
+            "label": "10 PHP entrypoints invoke AI helpers"
+          },
+          {
+            "from": "UI_JS",
+            "to": "PHP_Ajax",
+            "protocol": "Browser fetch()",
+            "label": "Live service re-rank & destination autocomplete"
+          },
+          {
+            "from": "PHP_Bridge",
+            "to": "WSGI",
+            "protocol": "HTTP 127.0.0.1:5000 + X-BookingOne-Internal-Token",
+            "label": "/api/recommendations, /api/service-recommendations, /api/price-model-status, /api/cache/invalidate"
+          },
+          {
+            "from": "PHP_Bridge",
+            "to": "PHP_SvcFB",
+            "protocol": "Fallback branch",
+            "label": "Activated on timeout / HTTP 5xx"
+          },
+          {
+            "from": "Cache20",
+            "to": "DB_Catalog",
+            "protocol": "PyMySQL (bookingone_ai_ro SELECT-only)",
+            "label": "12 catalog SQL queries + service SQL"
+          },
+          {
+            "from": "PHP_Tx",
+            "to": "DB_Catalog",
+            "protocol": "PDO (bookingone_app RW)",
+            "label": "Sorted SELECT ... FOR UPDATE stock & GIA_PHONG verification"
+          },
+          {
+            "from": "PHP_Tx",
+            "to": "DB_Tx",
+            "protocol": "PDO Transaction",
+            "label": "Commit DATPHONG, DATPHONG_GIA_PHONG, DATPHONG_DICHVU"
+          },
+          {
+            "from": "UI_Hist",
+            "to": "DB_Tx",
+            "protocol": "PDO Read/Write",
+            "label": "Standalone viewed/favorites CRUD (0 AI edges)"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D02_DATA_FLOW_AS_IS",
+      "diagram_number": 2,
+      "title": "Data Flow Diagram (AS-IS End-to-End Information Flow)",
+      "implementation_status": "ACTIVE_RUNTIME",
+      "mermaid": "flowchart LR\n    Customer([\"Customer\"])\n    Admin([\"Hotel / System Admin\"])\n    Session[(\"PHP $_SESSION\ncustomer_destination\nrecently_viewed\")]\n    DB_Cat[(\"MariaDB Catalog & Inventory\nKHACHSAN, LOAI_PHONG, GIA_PHONG,\nPHONG_TON, loai_phong_giuong,\ndia_danh_du_lich, TIENNGHI, DICHVU\")]\n    DB_Hist[(\"MariaDB User & History\nKHACHSAN_DA_XEM (49)\nYEUTHICH_KHACHSAN (3)\")]\n    DB_Orders[(\"MariaDB Orders\nDATPHONG, DATPHONG_PHONG,\nDATPHONG_GIA_PHONG, DATPHONG_DICHVU\")]\n\n    P1[\"1. Input & Demand Parser\nparseSearchDemand + resolveCustomerDestination\"]\n    P2[\"2. PHP Parallel 4-State Solver\nevaluateHotelForDemand + boGeoHaversineKm\"]\n    P3[\"3. Flask AI Catalog Cache (20s/60s SWR)\nbookingone_ai_ro SELECT-only\"]\n    P4[\"4. Flask Hybrid Room & Service Engine\nCosine + Combo B&B + Hybrid + Rule Service\"]\n    P5[\"5. UI Sanitizer & Combo Reconciler\nboFormatAiPublicReasons + boReconcileCardHybridReason\"]\n    P6[\"6. Authoritative Checkout Verifier\nSELECT ... FOR UPDATE + GIA_PHONG Recalc\"]\n\n    Customer -->|\"GET criteria / AJAX service context\"| P1\n    P1 <-->|\"Read/Write dest coords\"| Session\n    P1 -->|\"Normalized demand\"| P2\n    P1 -->|\"JSON criteria + Internal Token\"| P4\n    DB_Cat -->|\"PDO SELECT\"| P2\n    DB_Cat -->|\"PyMySQL SELECT\"| P3\n    DB_Orders -->|\"#96 active holds SELECT\"| P3\n    P3 -->|\"Cached catalog & feature matrix\"| P4\n    P2 -->|\"Tier A/B/C + best_plan\"| P5\n    P4 -->|\"Ranked combos, scores, reasons, services\"| P5\n    P5 -->|\"Clean OTA cards, 4-state badges, opt-in services\"| Customer\n    Customer -->|\"POST booking + opt-in services\"| P6\n    DB_Cat -->|\"Live GIA_PHONG & PHONG_TON FOR UPDATE\"| P6\n    P6 -->|\"Atomic stock deduct & snapshot\"| DB_Orders\n    Admin -->|\"Catalog/Price/Service CRUD\"| DB_Cat\n    Admin -->|\"POST /api/cache/invalidate\"| P3\n    Customer -->|\"View hotel / click heart\"| DB_Hist\n    DB_Hist -->|\"Standalone account list ONLY (No flow to P2/P4)\"| Customer",
+      "structured_spec": {
+        "diagram_type": "data_flow_diagram",
+        "entities": [
+          "Customer",
+          "Hotel / System Admin"
+        ],
+        "data_stores": [
+          {
+            "id": "Session",
+            "name": "PHP $_SESSION (customer_destination, recently_viewed)"
+          },
+          {
+            "id": "DB_Cat",
+            "name": "MariaDB Catalog, Structured Beds, Landmarks, PHONG_TON, GIA_PHONG, DICHVU"
+          },
+          {
+            "id": "DB_Hist",
+            "name": "MariaDB KHACHSAN_DA_XEM (49) & YEUTHICH_KHACHSAN (3) — Disconnected from AI"
+          },
+          {
+            "id": "DB_Orders",
+            "name": "MariaDB Transactional Orders (DATPHONG, DATPHONG_GIA_PHONG, DATPHONG_DICHVU)"
+          }
+        ],
+        "processes": [
+          {
+            "id": "P1",
+            "name": "Input & Demand Normalization (PHP)"
+          },
+          {
+            "id": "P2",
+            "name": "PHP Parallel 4-State Multi-Room Solver & Haversine"
+          },
+          {
+            "id": "P3",
+            "name": "Python Read-Only Catalog Loader & 20s/60s SWR Cache"
+          },
+          {
+            "id": "P4",
+            "name": "Python Hybrid Room/Combo & Rule-Based Service Inference"
+          },
+          {
+            "id": "P5",
+            "name": "Jargon Sanitization & PHP/AI Combo Signature Reconciliation"
+          },
+          {
+            "id": "P6",
+            "name": "Authoritative MariaDB FOR UPDATE Checkout & Pricing"
+          }
+        ],
+        "flows": [
+          {
+            "from": "Customer",
+            "to": "P1",
+            "data": "Dates, adults, children, room_mode, budget, beds, amenities, landmark, trip_type"
+          },
+          {
+            "from": "P1",
+            "to": "P4",
+            "data": "Authenticated JSON request (ZERO user_id or history)"
+          },
+          {
+            "from": "DB_Cat",
+            "to": "P3",
+            "data": "1,263 rooms, 374 hotels, 32 amenities, 1,527 bed rows, 41 landmarks, rolling stock & VND rates"
+          },
+          {
+            "from": "P4",
+            "to": "P5",
+            "data": "4-state ranked room combos, hybrid scores, counterfactual diagnostics, ranked services"
+          },
+          {
+            "from": "P6",
+            "to": "DB_Orders",
+            "data": "Verified GIA_PHONG nightly snapshots & atomic PHONG_TON deduction"
+          },
+          {
+            "from": "DB_Hist",
+            "to": "Customer",
+            "data": "Standalone viewed/wishlist display only (0 data flow into P2 or P4)"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D03_SEQ_ROOM_RECOMMENDATION",
+      "diagram_number": 3,
+      "title": "Sequence Diagram — Room & Multi-Room Combo Recommendation (Explicit & Implicit Flows + Fallback)",
+      "implementation_status": "ACTIVE_RUNTIME",
+      "mermaid": "sequenceDiagram\n    actor User as Customer Browser\n    participant PHP as PHP Page (goi-y-khach-san.php or tim-kiem.php)\n    participant PHPSolver as PHP evaluateHotelForDemand (tim-kiem.php)\n    participant API as Flask :5000 POST /api/recommendations\n    participant Cache as 20s TTL / 60s SWR Catalog Cache\n    participant DB as MariaDB (bookingone_ai_ro SELECT)\n    participant Engine as Solver + ContentBased + HybridRanker\n\n    User->>PHP: GET search / advisor criteria (dates, adults, children, room_mode, budget, beds, amenities, landmark)\n    opt Main Search / Listing (tim-kiem.php / khach-san.php)\n        PHP->>PHPSolver: SQL pre-filter + evaluateHotelForDemand (K=1..6 DFS)\n        PHPSolver-->>PHP: Tier A/B/C hotels + PHP best_plan & verified prices\n    end\n    PHP->>API: POST /api/recommendations + X-BookingOne-Internal-Token\n    alt Flask :5000 Healthy (HTTP 200)\n        API->>API: hmac.compare_digest(token) & normalize payload\n        API->>Cache: load_bookingone_catalog_from_mysql(checkin, checkout)\n        alt Cache Cold or TTL Expired (>20s)\n            Cache->>DB: 12 SELECT queries (rooms, beds, stock, #96 holds, GIA_PHONG, amenities, landmarks)\n            DB-->>Cache: Live catalog snapshot (1,263 active rooms)\n        end\n        Cache-->>API: Catalog snapshot + pointer-cached ContentBased index\n        API->>Engine: Hard filter -> 4-State B&B Combo Solver -> Cosine Similarity -> 0.40/0.25/0.20/0.15 Hybrid Score -> Diversity (max 3/hotel)\n        alt 0 Valid Candidates\n            Engine->>Engine: _build_zero_match_diagnostics (counterfactual 1-constraint relaxations)\n        end\n        Engine-->>API: Ranked recommendations[] + diagnostics\n        API-->>PHP: HTTP 200 JSON\n        PHP->>PHP: boFormatAiPublicReasons + boReconcileCardHybridReason\n        PHP-->>User: Render 4-state badges, room/combo cards, verified VND prices & clean Vietnamese reasons\n    else Flask :5000 Timeout / Unreachable / HTTP 5xx\n        PHP->>PHP: boLogAiOutageEvent (ai_outage_events.jsonl)\n        alt On goi-y-khach-san.php\n            PHP-->>User: Friendly maintenance banner + 1-click criteria-preserving CTA to tim-kiem.php\n        else On tim-kiem.php / khach-san.php / index.php / chi-tiet-khach-san.php\n            PHP-->>User: Seamlessly render PHP 4-state Tier A/B/C MySQL results (zero error disruption)\n        end\n    end",
+      "structured_spec": {
+        "diagram_type": "sequence_diagram",
+        "participants": [
+          "User",
+          "PHP",
+          "PHPSolver",
+          "API",
+          "Cache",
+          "DB",
+          "Engine"
+        ],
+        "steps": [
+          {
+            "step": 1,
+            "from": "User",
+            "to": "PHP",
+            "action": "GET criteria (checkin, checkout, adults, children, room_mode, budget, bed_types, amenities, landmark)"
+          },
+          {
+            "step": 2,
+            "from": "PHP",
+            "to": "PHPSolver",
+            "condition": "tim-kiem.php / khach-san.php",
+            "action": "Run PHP 4-state multi-room solver & Haversine distance"
+          },
+          {
+            "step": 3,
+            "from": "PHP",
+            "to": "API",
+            "action": "POST http://127.0.0.1:5000/api/recommendations with X-BookingOne-Internal-Token (timeout 8s advisor / 2s search / 15s listing)"
+          },
+          {
+            "step": 4,
+            "from": "API",
+            "to": "Cache",
+            "action": "Fetch 20s TTL / 60s SWR singleflight catalog & pointer-cached recommender"
+          },
+          {
+            "step": 5,
+            "from": "Cache",
+            "to": "DB",
+            "condition": "Cache miss or SWR background refresh",
+            "action": "Execute 12 read-only SQL queries via bookingone_ai_ro"
+          },
+          {
+            "step": 6,
+            "from": "API",
+            "to": "Engine",
+            "action": "Eliminate hard-constraint violations -> solve K=1..20 room combos -> score 6+M Cosine + 4-criteria Hybrid -> sort by capacity_fit_rank ASC then -hybrid_score"
+          },
+          {
+            "step": 7,
+            "from": "API",
+            "to": "PHP",
+            "condition": "HTTP 200",
+            "action": "Return recommendations[] (or zero_match_diagnostics[])"
+          },
+          {
+            "step": 8,
+            "from": "PHP",
+            "to": "User",
+            "condition": "HTTP 200",
+            "action": "Sanitize technical jargon, reconcile combo signatures, render cards"
+          },
+          {
+            "step": 9,
+            "from": "PHP",
+            "to": "User",
+            "condition": "Flask timeout / 5xx fallback",
+            "action": "Log telemetry; goi-y-khach-san.php shows maintenance CTA to tim-kiem.php; tim-kiem.php/khach-san.php/index.php/chi-tiet render PHP MySQL results seamlessly"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D04_SEQ_SERVICE_RECOMMENDATION",
+      "diagram_number": 4,
+      "title": "Sequence Diagram — Ancillary Service Recommendation (SSR, Checkout Opt-In, #96 Guard & PHP Fallback)",
+      "implementation_status": "ACTIVE_RUNTIME",
+      "mermaid": "sequenceDiagram\n    actor User as Customer Browser\n    participant PHP as PHP (chi-tiet / dat-phong / yeu-cau / goi-y)\n    participant Helper as brRecommendServicesForCheckout (booking-request-functions.php)\n    participant DB_App as MariaDB (bookingone_app)\n    participant FlaskSvc as Flask :5000 POST /api/service-recommendations\n    participant PySvc as Python ServiceRecommender (goi_y_dich_vu.py)\n    participant DB_RO as MariaDB (bookingone_ai_ro)\n\n    User->>PHP: Open Hotel Detail / Checkout / Consultation (hotel_id, room_id, guests, nights, checkout_date, trip_type, service_budget)\n    PHP->>Helper: brRecommendServicesForCheckout(...)\n    Helper->>DB_App: SELECT verified KHACHSAN_DICHVU + DICHVU + LOAI_PHONG_DICHVU + hotel/room TIENNGHI\n    DB_App-->>Helper: Verified hotel services & free amenities\n    Helper->>Helper: Partition Bao_Gom_Trong_Gia_Phong=1 & linked free amenities into included[] (0 VND anti-double-charge)\n    Helper->>FlaskSvc: POST /api/service-recommendations (timeout 3.0s, X-BookingOne-Internal-Token)\n    alt Flask :5000 Healthy (HTTP 200)\n        FlaskSvc->>PySvc: recommend_for_hotel(...)\n        PySvc->>DB_RO: Load 20s-cached service catalog + check #96 Late Check-out 15:00 turnover slots on checkout_date\n        PySvc->>PySvc: Score 0.40*Need + 0.30*Price + 0.15*Avail + 0.15*Context (or 0.55/0.15/0.30)\n        PySvc-->>FlaskSvc: ranked_services[] + included_services[] + rejected_services[]\n        FlaskSvc-->>Helper: HTTP 200 JSON\n        Helper->>Helper: Intersect strictly with DB selectableById whitelist\n    else Flask :5000 Unreachable / Timeout\n        Helper->>Helper: Execute pure-PHP brRuleBasedServiceFallback() (0.40/0.30/0.15/0.15 weights)\n        Helper->>Helper: logAiRuntimeEvent('service_recommendation', 'fallback')\n    end\n    Helper-->>PHP: recommended[] (score>=0.62 when context present), others[], included[]\n    PHP-->>User: Render included 0-VND pills + UNCHECKED optional add-on checkboxes (0 auto-checked paid services!)",
+      "structured_spec": {
+        "diagram_type": "sequence_diagram",
+        "participants": [
+          "User",
+          "PHP",
+          "Helper",
+          "DB_App",
+          "FlaskSvc",
+          "PySvc",
+          "DB_RO"
+        ],
+        "steps": [
+          {
+            "step": 1,
+            "from": "User",
+            "to": "PHP",
+            "action": "View Hotel Detail, Checkout Preview, Consultation Form, or Smart Advisor"
+          },
+          {
+            "step": 2,
+            "from": "PHP",
+            "to": "Helper",
+            "action": "Invoke brRecommendServicesForCheckout()"
+          },
+          {
+            "step": 3,
+            "from": "Helper",
+            "to": "DB_App",
+            "action": "Load verified active services for hotel_id/room_id and existing hotel/room amenities"
+          },
+          {
+            "step": 4,
+            "from": "Helper",
+            "to": "Helper",
+            "action": "Exclude Bao_Gom_Trong_Gia_Phong=1 and amenity-linked services from paid pool into included[]"
+          },
+          {
+            "step": 5,
+            "from": "Helper",
+            "to": "FlaskSvc",
+            "action": "POST /api/service-recommendations (3.0s timeout)"
+          },
+          {
+            "step": 6,
+            "from": "PySvc",
+            "to": "DB_RO",
+            "condition": "Flask reachable",
+            "action": "Verify #96 Late Check-out turnover buffer and score services"
+          },
+          {
+            "step": 7,
+            "from": "Helper",
+            "to": "Helper",
+            "condition": "Flask timeout/error",
+            "action": "Run pure-PHP brRuleBasedServiceFallback()"
+          },
+          {
+            "step": 8,
+            "from": "PHP",
+            "to": "User",
+            "action": "Render service cards with 'Gợi ý cho bạn' badges and strict opt-in unchecked checkboxes"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D05_SEQ_AUTO_RECOMMENDATION_USER_ACTION",
+      "diagram_number": 5,
+      "title": "Sequence Diagram — Automatic Recommendation on User Action (Exact Reality: Active for Services & Autocomplete; NOT_IMPLEMENTED for Live AJAX Rooms)",
+      "implementation_status": "PARTIAL_SERVICES_ONLY__NOT_IMPLEMENTED_FOR_LIVE_AJAX_ROOMS",
+      "mermaid": "sequenceDiagram\n    actor User as Customer Browser\n    participant JS_Svc as Detail / Request Inline Service JS\n    participant PHP_SvcAPI as POST api/service-recommendations.php\n    participant Flask as Flask :5000\n    participant JS_Pick as destination-picker.js & guest-room-picker.js\n    participant PHP_Auto as GET ajax/search-destinations.php\n\n    Note over User,Flask: FLOW A (ACTIVE_RUNTIME): Automatic Live AJAX Service Re-Recommendation on User Action\n    User->>JS_Svc: Change trip_type dropdown, service_budget input, or click .detail-ai-need-chip (chi-tiet-khach-san.php / yeu-cau-dat-phong.php)\n    JS_Svc->>PHP_SvcAPI: fetch('api/service-recommendations.php', {method:'POST', JSON context})\n    PHP_SvcAPI->>Flask: brRecommendServicesForCheckout -> POST /api/service-recommendations\n    Flask-->>PHP_SvcAPI: HTTP 200 ranked_services[] (or PHP fallback)\n    PHP_SvcAPI-->>JS_Svc: JSON {recommended, others, all_ranked}\n    JS_Svc-->>User: Live DOM re-render of service cards & preserve checked opt-in IDs onto room CTAs\n\n    Note over User,PHP_Auto: FLOW B (ACTIVE_RUNTIME): Automatic Lexical Destination & Landmark Autocomplete\n    User->>JS_Pick: Type in destination input (200ms debounce)\n    JS_Pick->>PHP_Auto: GET ajax/search-destinations.php?q=...\n    PHP_Auto-->>JS_Pick: Ranked landmarks (41 POIs), cities & hotels JSON\n    JS_Pick-->>User: Live dropdown suggestions + populate hidden dest_lat/lng & landmark_id\n\n    Note over User,Flask: FLOW C (NOT_IMPLEMENTED): Automatic Live AJAX Room / Combo Re-Ranking Without Form Submit\n    User->>JS_Pick: Click +/- adults, children, rooms, or toggle filter checkboxes (guest-room-picker.js)\n    JS_Pick->>JS_Pick: Update local hidden inputs & client-side capacity warnings ONLY (0 HTTP calls to Flask :5000 until user submits GET form!)",
+      "structured_spec": {
+        "diagram_type": "sequence_diagram",
+        "honesty_classification": {
+          "live_ajax_service_recommendation_on_user_action": "ACTIVE_RUNTIME (chi-tiet-khach-san.php:2410-2496 & yeu-cau-dat-phong.php:680-743 -> api/service-recommendations.php)",
+          "live_ajax_destination_landmark_autocomplete": "ACTIVE_RUNTIME (assets/js/destination-picker.js:228-274 -> ajax/search-destinations.php)",
+          "live_ajax_room_or_hotel_recommendation_without_form_submit": "NOT_IMPLEMENTED (requires explicit GET form submit / full page load; main.js:252 auto-submits full page only on filterForm radio change)"
+        },
+        "participants": [
+          "User",
+          "JS_Svc",
+          "PHP_SvcAPI",
+          "Flask",
+          "JS_Pick",
+          "PHP_Auto"
+        ],
+        "steps": [
+          {
+            "step": 1,
+            "flow": "A_ACTIVE_SERVICES",
+            "from": "User",
+            "to": "JS_Svc",
+            "action": "Toggle trip_type, service_budget, or need chip on Hotel Detail / Consultation page"
+          },
+          {
+            "step": 2,
+            "flow": "A_ACTIVE_SERVICES",
+            "from": "JS_Svc",
+            "to": "PHP_SvcAPI",
+            "action": "POST JSON to api/service-recommendations.php"
+          },
+          {
+            "step": 3,
+            "flow": "A_ACTIVE_SERVICES",
+            "from": "PHP_SvcAPI",
+            "to": "Flask",
+            "action": "Call POST /api/service-recommendations (or PHP fallback) and re-render service grid live"
+          },
+          {
+            "step": 4,
+            "flow": "B_ACTIVE_AUTOCOMPLETE",
+            "from": "User",
+            "to": "PHP_Auto",
+            "action": "Debounced 200ms GET ajax/search-destinations.php for 41 landmarks, cities, hotels"
+          },
+          {
+            "step": 5,
+            "flow": "C_NOT_IMPLEMENTED_ROOMS",
+            "from": "User",
+            "to": "JS_Pick",
+            "action": "Adjust guests/rooms/amenities in form -> updates DOM state ONLY; 0 live AJAX room recommendation requests"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D06_SEQ_HISTORY_BASED_RECOMMENDATION",
+      "diagram_number": 6,
+      "title": "Sequence Diagram — History-Based Recommendation (FORENSIC VERDICT: NOT_IMPLEMENTED — Disconnected Standalone History Reality)",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "mermaid": "sequenceDiagram\n    actor User as Logged-In Customer\n    participant Detail as chi-tiet-khach-san.php\n    participant FavAPI as toggle-yeu-thich.php\n    participant DB_Hist as MariaDB (KHACHSAN_DA_XEM & YEUTHICH_KHACHSAN)\n    participant HistPages as khach-san-da-xem.php & yeu-thich.php\n    participant SearchAI as goi-y-khach-san.php / tim-kiem.php / index.php\n    participant Flask as Flask :5000 (HybridRoomRecommender & ServiceRecommender)\n\n    Note over User,HistPages: WHAT ACTUALLY EXISTS IN CODE: Standalone Bookmarking & Recently-Viewed Lists\n    User->>Detail: View hotel detail page (id=H)\n    Detail->>DB_Hist: INSERT INTO KHACHSAN_DA_XEM (Ma_Nguoi_Dung, Ma_Khach_San, Lan_Xem_Cuoi) + trim to 24 rows (#L103-L119)\n    User->>FavAPI: Click heart icon on hotel card (POST hotel_id)\n    FavAPI->>DB_Hist: INSERT / DELETE YEUTHICH_KHACHSAN\n    User->>HistPages: Open 'Đã xem gần đây' or 'Yêu thích' page\n    HistPages->>DB_Hist: SELECT chronological rows for display list\n    DB_Hist-->>HistPages: Static history / wishlist cards\n\n    Note over SearchAI,Flask: WHAT IS NOT_IMPLEMENTED: Zero History / Profile Signal in Recommendation\n    User->>SearchAI: Search or open 'Gợi ý thông minh'\n    SearchAI->>Flask: POST /api/recommendations (NO user_id, NO viewed IDs, NO favorite IDs, NO past booking IDs!)\n    Note right of Flask: NOT_IMPLEMENTED:\n0 SELECTs on KHACHSAN_DA_XEM (49 rows)\n0 SELECTs on YEUTHICH_KHACHSAN (3 rows)\n0 SELECTs on user DATPHONG history\n0 Collaborative / Session Personalization\n    Flask-->>SearchAI: Identical deterministic ranking for any user with same explicit form inputs\n    SearchAI-->>User: Non-personalized criteria-only results",
+      "structured_spec": {
+        "diagram_type": "sequence_diagram",
+        "implementation_verdict": "NOT_IMPLEMENTED",
+        "what_exists_in_reality": [
+          "chi-tiet-khach-san.php#L91-L124 writes $_SESSION['recently_viewed'] and MariaDB KHACHSAN_DA_XEM (49 rows in live DB).",
+          "toggle-yeu-thich.php writes MariaDB YEUTHICH_KHACHSAN (3 rows in live DB).",
+          "khach-san-da-xem.php and yeu-thich.php display those tables as plain chronological bookmark lists."
+        ],
+        "what_is_missing_for_history_recommendation": [
+          "Flask API schemas (/api/recommendations and /api/service-recommendations) do not accept user_id, session_id, viewed_hotel_ids, or liked_hotel_ids.",
+          "Python AI (bookingone_ai_ro queries in goi_y_theo_noi_dung.py and goi_y_dich_vu.py) and PHP search-demand-functions.py never query KHACHSAN_DA_XEM, YEUTHICH_KHACHSAN, NGUOIDUNG, or user past DATPHONG preferences.",
+          "Two users with completely different browsing/booking histories receive bit-for-bit identical rankings for the same explicit query."
+        ],
+        "participants": [
+          "User",
+          "Detail",
+          "FavAPI",
+          "DB_Hist",
+          "HistPages",
+          "SearchAI",
+          "Flask"
+        ],
+        "steps": [
+          {
+            "step": 1,
+            "from": "User",
+            "to": "Detail",
+            "action": "View hotel -> upserts KHACHSAN_DA_XEM (max 24)"
+          },
+          {
+            "step": 2,
+            "from": "User",
+            "to": "FavAPI",
+            "action": "Click heart -> toggles YEUTHICH_KHACHSAN"
+          },
+          {
+            "step": 3,
+            "from": "HistPages",
+            "to": "DB_Hist",
+            "action": "Read tables ONLY for standalone account list display"
+          },
+          {
+            "step": 4,
+            "from": "SearchAI",
+            "to": "Flask",
+            "action": "Send explicit form criteria ONLY (zero user_id / zero history; personalization = NOT_IMPLEMENTED)"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D07_DATA_PIPELINE",
+      "diagram_number": 7,
+      "title": "Data Pipeline Diagram (Live Operational Catalog Pipeline vs Offline VND Governance ETL)",
+      "implementation_status": "ACTIVE_RUNTIME",
+      "mermaid": "flowchart LR\n    subgraph Sources[\"1. Data Ingestion & Operational Sources\"]\n        S_Mig[\"Verified SQL Migrations (BC176-BC178)\n374 Hotels, 1,263 Rooms, 1,527 Bed Rows, 41 Landmarks\"]\n        S_Admin[\"Hotel Admin & Super Admin CRUD\nRates (GIA_PHONG), Stock (PHONG_TON), Services (DICHVU)\"]\n        S_Cron[\"Rolling 365-Day Calendar & Hold-Release Schedulers\ncron_extend_rolling_calendar.php, cron_release_expired_holds.php\"]\n        S_Ext[\"External Kaggle CSV (119,390 EUR rows)\nhotel_bookings.csv (Offline Research Only)\"]\n    end\n\n    subgraph MariaDB[\"2. MariaDB ql_datphongkhachsan\"]\n        DB_Tables[(\"Relational SSOT\nKHACHSAN, LOAI_PHONG, loai_phong_giuong,\ndia_danh_du_lich, TIENNGHI, PHONG_TON,\nGIA_PHONG, DICHVU, DATPHONG\")]\n        DB_Partner[(\"LICH_SU_GIA_THI_TRUONG_DOI_TAC\n(0 rows - UNUSED)\")]\n    end\n\n    subgraph Live_Loader[\"3. Live Runtime Feature & Cache Pipeline\"]\n        Inval[\"PHP boInvalidateAiCache\nPOST /api/cache/invalidate (300/500ms)\"]\n        RO_Load[\"Python PyMySQL Loader (bookingone_ai_ro)\n12 Room Queries + Service Catalog Query\n Provenance Filter: exclude legacy_seed & ai_%/ml_%\"]\n        SWR_Cache[\"20s Fresh TTL + 60s SWR + Singleflight Cache\n_CATALOG_CACHE & _SERVICE_CATALOG_CACHE\"]\n        Feat_Build[\"Feature Engineering & Profiling\nbuild_room_bed_profile + 6+M Weighted Feature Matrix\"]\n    end\n\n    subgraph Offline_VND[\"4. Offline VND Price Quality ETL\"]\n        VND_ETL[\"xay_dung_du_lieu_gia_vnd.py\nPayment Scope Classifier\"]\n        VND_Gates{\"4 Readiness Gates\n>=200 rows, >=20 hotels,\n>=12 dates, >=10 paid orders\"}\n        VND_JSON[\"bookingone_vnd_price_quality_report.json\nreadiness = CHUA_DU_DU_LIEU\"]\n    end\n\n    S_Mig --> DB_Tables\n    S_Admin --> DB_Tables\n    S_Cron --> DB_Tables\n    S_Admin -->|\"51 mutation hooks\"| Inval\n    Inval -->|\"Clear cache\"| SWR_Cache\n    DB_Tables -->|\"SELECT-only\"| RO_Load\n    RO_Load --> SWR_Cache\n    SWR_Cache --> Feat_Build\n\n    DB_Tables -->|\"Offline CLI extract\"| VND_ETL\n    DB_Partner -.->|\"0 rows\"| VND_ETL\n    VND_ETL --> VND_Gates\n    VND_Gates -->|\"Gates NOT met (0 real paid commercial orders)\"| VND_JSON",
+      "structured_spec": {
+        "diagram_type": "pipeline_graph",
+        "stages": [
+          {
+            "stage": 1,
+            "name": "Ingestion & Governance Sources",
+            "nodes": [
+              "S_Mig",
+              "S_Admin",
+              "S_Cron",
+              "S_Ext"
+            ]
+          },
+          {
+            "stage": 2,
+            "name": "Relational Single Source of Truth (MariaDB)",
+            "nodes": [
+              "DB_Tables",
+              "DB_Partner"
+            ]
+          },
+          {
+            "stage": 3,
+            "name": "Live Runtime Catalog & Feature Pipeline",
+            "nodes": [
+              "Inval",
+              "RO_Load",
+              "SWR_Cache",
+              "Feat_Build"
+            ]
+          },
+          {
+            "stage": 4,
+            "name": "Offline VND Dataset Quality & Gatekeeping Pipeline",
+            "nodes": [
+              "VND_ETL",
+              "VND_Gates",
+              "VND_JSON"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "S_Mig",
+            "to": "DB_Tables",
+            "label": "Populate 374 hotels, 1,263 rooms, 1,527 bed configs, 41 landmarks"
+          },
+          {
+            "from": "S_Admin",
+            "to": "Inval",
+            "label": "Trigger POST /api/cache/invalidate on non-transactional writes"
+          },
+          {
+            "from": "DB_Tables",
+            "to": "RO_Load",
+            "label": "12 SELECT queries via bookingone_ai_ro filtering out legacy_seed & AI/ML prices"
+          },
+          {
+            "from": "RO_Load",
+            "to": "SWR_Cache",
+            "label": "Populate 20s TTL / 60s SWR cache under singleflight lock"
+          },
+          {
+            "from": "SWR_Cache",
+            "to": "Feat_Build",
+            "label": "Build structured bed tags & 6+M weighted Cosine feature matrix"
+          },
+          {
+            "from": "DB_Tables",
+            "to": "VND_ETL",
+            "label": "Offline CLI extraction -> bookingone_vnd_price_dataset.csv (2,435 rows)"
+          },
+          {
+            "from": "VND_Gates",
+            "to": "VND_JSON",
+            "label": "Lock readiness = CHUA_DU_DU_LIEU (enforces mysql_gia_phong at runtime)"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D08_MODEL_TRAINING_EVAL_PIPELINE",
+      "diagram_number": 8,
+      "title": "Model Training & Evaluation Pipeline Diagram (Offline Research vs Runtime Air-Gap)",
+      "implementation_status": "RESEARCH_ONLY",
+      "mermaid": "flowchart TB\n    subgraph Track_EUR[\"A. Offline External Kaggle EUR Regression Research (TRAINING_ONLY / RESEARCH_ONLY)\"]\n        K_CSV[\"BookingOne_AI/data/hotel_bookings.csv\n119,390 rows (Portugal EUR ADR)\"]\n        K_Prep[\"xu_ly_du_lieu.py & pipeline_827_audit_train.py\nLeakage Removal + Clean 117,181 EUR rows\"]\n        K_Train[\"huan_luyen_mo_hinh_gia.py & benchmark_ml_bc162.py\nChronological 70/15/15 & Random 80/20 Splits\"]\n        K_Models[\"6 Serialized .joblib Models on Disk:\nDummy (v1, v82_7), RF (v1, v82_7),\nHistGB (v82_7), XGBoost (v162 Chronological R2=0.5815)\"]\n        K_Eval[\"danh_gia_mo_hinh.py & bc162_ml_benchmark.json\nRMSE, MAE, R2, MAPE & Plots\"]\n    end\n\n    subgraph Track_VND[\"B. BookingOne VND Price ML Readiness Gatekeeper\"]\n        V_Extract[\"xay_dung_du_lieu_gia_vnd.py\n2,435 MariaDB VND rate rows\"]\n        V_Check{\"4 Readiness Gates\n10+ real paid commercial orders?\"}\n        V_Block[\"LOCKED: CHUA_DU_DU_LIEU\nmodel_ready = false\n0 VND ML models trained or deployed\"]\n    end\n\n    subgraph Track_RecEval[\"C. Offline Recommender Quality & Parity Evaluation (TEST_ONLY)\"]\n        R_Suites[\"bc177_domain_rule_benchmark.json (S01..S23)\nbc178_holdout_scenarios.json (H01..H14)\n7,578 PHP==Python 4-State Parity Cases\"]\n        R_Runner[\"eval_bc178_ai_quality.py & 115 Pytest Tests\n(+ historical eval_bc162_scientific.py)\"]\n        R_Metrics[\"Reported Metrics: P@K, NDCG@K, MRR, CSR,\nZero-Result Accuracy, 5x Stability, 3-Tier Latency\"]\n    end\n\n    subgraph Runtime_Boundary[\"D. Live Production Runtime (Waitress :5000 & Apache :80)\"]\n        RT_Status[\"GET /api/price-model-status\nReads JSON metadata ONLY (os.path.isfile check)\"]\n        RT_Pricing[\"Live Room Pricing & Checkout\n100% MariaDB GIA_PHONG (0 ML predictions)\"]\n        RT_Rec[\"Live Recommender\nDeterministic 4-State B&B + Cosine + Hybrid + Rule Service\"]\n    end\n\n    K_CSV --> K_Prep --> K_Train --> K_Models --> K_Eval\n    K_Eval -.->|\"JSON metadata only (usable_for_vnd=false)\"| RT_Status\n    V_Extract --> V_Check -->|\"FAILS commercial order & variance gates\"| V_Block --> RT_Status\n    V_Block -->|\"Enforces\"| RT_Pricing\n    R_Suites --> R_Runner --> R_Metrics\n    RT_Rec -->|\"Evaluated by\"| R_Runner",
+      "structured_spec": {
+        "diagram_type": "training_and_evaluation_pipeline",
+        "offline_vs_runtime_airgap": "STRICT AIR-GAP: None of the 6 .joblib models in Track A are ever unpickled or called by Waitress :5000 or Apache :80. Track B locks VND ML at CHUA_DU_DU_LIEU so 100% of live prices come from MariaDB GIA_PHONG.",
+        "nodes": [
+          {
+            "id": "K_CSV",
+            "track": "Offline_EUR_ML",
+            "label": "Kaggle hotel_bookings.csv (119,390 EUR rows)"
+          },
+          {
+            "id": "K_Prep",
+            "track": "Offline_EUR_ML",
+            "label": "Preprocessing & Leakage Removal (xu_ly_du_lieu.py, pipeline_827)"
+          },
+          {
+            "id": "K_Train",
+            "track": "Offline_EUR_ML",
+            "label": "Model Training: Chronological 70/15/15 & 80/20 (Dummy, RF, HistGB, XGBoost)"
+          },
+          {
+            "id": "K_Models",
+            "track": "Offline_EUR_ML",
+            "label": "6 .joblib Artifacts (RESEARCH_ONLY — 0 Runtime Loads)"
+          },
+          {
+            "id": "K_Eval",
+            "track": "Offline_EUR_ML",
+            "label": "Offline Regression Metrics & Thesis Plots"
+          },
+          {
+            "id": "V_Extract",
+            "track": "VND_Gatekeeper",
+            "label": "xay_dung_du_lieu_gia_vnd.py (2,435 VND rate rows)"
+          },
+          {
+            "id": "V_Check",
+            "track": "VND_Gatekeeper",
+            "label": "4 Sufficiency Gates (200 rows, 20 hotels, 12 dates, 10 paid orders)"
+          },
+          {
+            "id": "V_Block",
+            "track": "VND_Gatekeeper",
+            "label": "CHUA_DU_DU_LIEU Gate Lock (model_ready = false)"
+          },
+          {
+            "id": "R_Suites",
+            "track": "Recommender_Eval",
+            "label": "S01..S23 Benchmark + H01..H14 Holdout + 7,578 4-State Parity"
+          },
+          {
+            "id": "R_Runner",
+            "track": "Recommender_Eval",
+            "label": "eval_bc178_ai_quality.py + 115 Pytest Tests"
+          },
+          {
+            "id": "R_Metrics",
+            "track": "Recommender_Eval",
+            "label": "P@K, NDCG@K, MRR, CSR, Stability & Latency Evidence"
+          },
+          {
+            "id": "RT_Status",
+            "track": "Live_Runtime",
+            "label": "GET /api/price-model-status (JSON disclosure only)"
+          },
+          {
+            "id": "RT_Pricing",
+            "track": "Live_Runtime",
+            "label": "Live Checkout Pricing: 100% MariaDB GIA_PHONG"
+          },
+          {
+            "id": "RT_Rec",
+            "track": "Live_Runtime",
+            "label": "Live Deterministic Solver + Cosine + Hybrid + Rule Service"
+          }
+        ],
+        "edges": [
+          {
+            "from": "K_CSV",
+            "to": "K_Prep",
+            "label": "Clean canceled/outlier EUR bookings"
+          },
+          {
+            "from": "K_Prep",
+            "to": "K_Train",
+            "label": "Train Dummy Mean, RandomForest, HistGradientBoosting, XGBoost"
+          },
+          {
+            "from": "K_Train",
+            "to": "K_Models",
+            "label": "Serialize 6 .joblib artifacts"
+          },
+          {
+            "from": "K_Models",
+            "to": "K_Eval",
+            "label": "Offline chronological test evaluation (XGBoost R2=0.5815, MAE=26.02 EUR)"
+          },
+          {
+            "from": "V_Extract",
+            "to": "V_Check",
+            "label": "Audit BookingOne VND transaction provenance"
+          },
+          {
+            "from": "V_Check",
+            "to": "V_Block",
+            "label": "0 real paid commercial orders -> lock ML off"
+          },
+          {
+            "from": "V_Block",
+            "to": "RT_Pricing",
+            "label": "Mandate mysql_gia_phong source"
+          },
+          {
+            "from": "R_Suites",
+            "to": "R_Runner",
+            "label": "Execute scenarios against RT_Rec"
+          }
+        ]
+      }
+    },
+    {
+      "diagram_id": "D09_RUNTIME_INFERENCE_PIPELINE",
+      "diagram_number": 9,
+      "title": "Runtime Inference Pipeline Diagram (Step-by-Step Request Execution & Transactional Verification Gate)",
+      "implementation_status": "ACTIVE_RUNTIME",
+      "mermaid": "flowchart TB\n    Req[\"1. Incoming HTTP Request from PHP\nPOST /api/recommendations (+ X-BookingOne-Internal-Token)\"]\n    Auth{\"2. Constant-Time HMAC Auth\nhmac.compare_digest\"}\n    Reject401[\"HTTP 401 Unauthorized\"]\n    Norm[\"3. Payload & Landmark Normalization\nDates, Guests, Auto/Manual Rooms, Bed Tokens,\n41-POI Landmark -> (dest_lat, dest_lng, default_radius)\"]\n    CacheGet[\"4. 2-Tier Cache Lookup\n20s TTL + 60s SWR Catalog + Pointer-Cached Feature Matrix\"]\n    HardFilter[\"5. Hard Constraint Elimination\nActive/Verified Contract, Stock + #96 Buffer, City/DVHC,\nProperty Type, Strict Budget, Radius (excl. Toa_Do_Uoc_Luong=1),\nRequired Amenities, Required Bed Tokens\"]\n    ComboSolve[\"6. 4-State Capacity & Multi-Room Combinatorial Solver\nK=1 Direct | K=2..6 Branch-and-Bound (max_states=2000) | K=7..20 Greedy-DP\n+ Exact 3-Pass Guest Allocation (VERIFIED_FIT / CONDITIONAL / UNKNOWN)\"]\n    HasCand{\"Any Valid\nCandidates?\"}\n    ZeroDiag[\"7a. Counterfactual Zero-Match Diagnostics\nSingle-constraint relaxation counts (budget, radius, beds, type, amenities, rooms)\"]\n    SoftScore[\"7b. Multi-Criteria Soft Scoring\n6+M Weighted Cosine Similarity (Content)\n+ Budget Value Score + Haversine Distance Score + Amenity Match\n+ Dynamic Weight Redistribution (default 0.40 / 0.25 / 0.20 / 0.15)\"]\n    RankDiv[\"8. Primary 4-State Tier Sort & Hotel Diversity\nSort: (capacity_fit_rank ASC [1..4], -hybrid_score, -stock, price ASC)\n+ select_diverse_hotel_combos (max_per_hotel = 3)\"]\n    SvcAttach[\"9. Inline Ancillary Service Recommender\nServiceRecommender (0.40/0.30/0.15/0.15 + anti-double-charge + #96 guard)\"]\n    PHP_Render[\"10. PHP Presentation & Reconciliation\nStrip technical jargon + boReconcileCardHybridReason + 4-state badges\n+ Unchecked opt-in service checkboxes\"]\n    CheckoutGate[\"11. Authoritative MariaDB Checkout Gate (dat-phong / xu-ly-dat-phong)\nRe-verify VERIFIED_FIT + Sorted SELECT ... FOR UPDATE on PHONG_TON\n+ Recalculate 100% prices from GIA_PHONG + #96 Lock\"]\n\n    Req --> Auth\n    Auth -->|\"Invalid / Missing\"| Reject401\n    Auth -->|\"Valid\"| Norm --> CacheGet --> HardFilter --> ComboSolve --> HasCand\n    HasCand -->|\"No (0 matches)\"| ZeroDiag --> PHP_Render\n    HasCand -->|\"Yes (>=1 match)\"| SoftScore --> RankDiv --> SvcAttach --> PHP_Render --> CheckoutGate",
+      "structured_spec": {
+        "diagram_type": "inference_pipeline",
+        "measured_live_latencies_ms": {
+          "warm_cache_recommendations_4a_2r_ms": 26.2,
+          "cold_or_refresh_recommendations_2a_hcm_ms": 348.44,
+          "warm_service_recommendations_ks1_ms": 17.75,
+          "unauthenticated_rejection_401_ms": 2.09
+        },
+        "stages": [
+          {
+            "step": 1,
+            "id": "Req",
+            "name": "PHP Server-to-Server Request"
+          },
+          {
+            "step": 2,
+            "id": "Auth",
+            "name": "Constant-Time HMAC Internal Token Verification"
+          },
+          {
+            "step": 3,
+            "id": "Norm",
+            "name": "Input Validation & 41-Landmark Coordinate/Radius Resolution"
+          },
+          {
+            "step": 4,
+            "id": "CacheGet",
+            "name": "20s Fresh TTL / 60s SWR Singleflight Catalog & Index Lookup"
+          },
+          {
+            "step": 5,
+            "id": "HardFilter",
+            "name": "Hard Constraint Satisfaction Filtering"
+          },
+          {
+            "step": 6,
+            "id": "ComboSolve",
+            "name": "4-State Capacity Classification & Multi-Room Combinatorial Solver (K=1..20)"
+          },
+          {
+            "step": "7a",
+            "id": "ZeroDiag",
+            "name": "Counterfactual Single-Constraint Relaxation (on 0 matches)"
+          },
+          {
+            "step": "7b",
+            "id": "SoftScore",
+            "name": "6+M Weighted Cosine Similarity + 4-Criteria Hybrid Linear Combination"
+          },
+          {
+            "step": 8,
+            "id": "RankDiv",
+            "name": "Lexicographic 4-State Primary Sort & Hotel Diversity Cap (max 3/hotel)"
+          },
+          {
+            "step": 9,
+            "id": "SvcAttach",
+            "name": "Rule-Based Service Recommender Attachment & #96 Turnover Guard"
+          },
+          {
+            "step": 10,
+            "id": "PHP_Render",
+            "name": "PHP Technical Jargon Sanitization & Combo Signature Price Reconciliation"
+          },
+          {
+            "step": 11,
+            "id": "CheckoutGate",
+            "name": "Authoritative MariaDB SELECT ... FOR UPDATE Stock, GIA_PHONG & #96 Verification"
+          }
+        ]
+      }
+    }
+  ]
+}

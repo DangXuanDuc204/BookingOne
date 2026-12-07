@@ -1,0 +1,3809 @@
+{
+  "audit_document_id": "TEST_SUITES_AND_BENCHMARKS_AUDIT_BC178A",
+  "section": "SECTION XVI — COMPLETE TEST DATA, SCENARIO & BENCHMARK FORENSIC AUDIT",
+  "generated_at": "2026-12-08T00:33:35+07:00",
+  "auditor_agent": "bc178a-a6-bench-eval",
+  "audited_baseline_head_sha": "c4923c3f2218b0a5ad9ae9c07932439c2ecf929e",
+  "audited_feature_sha": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1",
+  "strict_safety_and_read_only_compliance": {
+    "product_and_test_files_modified": 0,
+    "database_writes": 0,
+    "db_account_used": "bookingone_ai_ro (SELECT-only)",
+    "pii_or_secrets_included": false
+  },
+  "executive_forensic_verdict": {
+    "total_suites_and_domains_audited": 12,
+    "tests_directory_total_files": 43,
+    "active_pytest_files": 10,
+    "active_pytest_collected_tests": 115,
+    "legacy_non_collected_test_py_files": 9,
+    "bc176_to_bc178_label_provenance_truth": "BC176 commit `155af392e` mislabeled an AI-agent-authored 17-scenario rubric as `bc176_human_relevance_rubric.json` ('Independent human-authored OTA domain relevance rubric'). BC177 Wave 1 forensically exposed this (`IMAGE_FORENSIC_AUDIT_BC177.json:5186-5202`), patched `bc176_human_relevance_rubric.json` in commit `304df78b0` with an explicit `honest_provenance_banner` (retaining the legacy filename strictly for script compatibility), and superseded it with `bc177_domain_rule_benchmark.json` (`S01..S23`) and `bc178_holdout_scenarios.json` (`H01..H14`), both explicitly labeled `agent_authored` domain-rule specifications.",
+    "h07_post_wave3c_holdout_reclassification": "`H07` (`4A+2C/1R + TP.HCM + bunk required, bookable_only`) MUST be re-classified as `PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT` because Wave 3C (`bc178-w3c-fix-pms-ai`) ran `cProfile` directly on `H07` to engineer counterfactual probe fast-paths & request-scoped caches (`351.43ms -> 14.24ms` Waitress HTTP; `18.10ms` in BC178A). Ranking/output semantics on `H07` were 100% unchanged (`0` results, identical failed constraint & 3 relaxation suggestions). The remaining 13 scenarios (`H01..H06, H08..H14`) remain `PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT` (SHA-256 verified, untouched for tuning, though internal agent-authored rather than blind external human queries).",
+    "php_python_7578_parity_truth": "The `7,578` checks (`1,263` live rooms x `6` guest profiles) verify 100.0% deterministic cross-language equivalence (`PHP boClassifyRoomCapacityFit == Python classify_room_capacity_fit`), while only `17` canonical room assertions and `40` scenario assertions test independent expected labels. `100% parity != 100% AI recommendation accuracy` because shared spec bugs or inaccurate DB capacity columns still yield 100% parity, and capacity eligibility says nothing about intra-tier ranking utility or user satisfaction.",
+    "human_evaluation_and_personalization_truth": "Real Human Evaluation studies = `0`. User-behavior / historical / session Personalization tests = `0` (the recommender is 100% stateless query-driven)."
+  },
+  "ten_formal_categories_classification_matrix": [
+    {
+      "category_index": 1,
+      "category_name": "Unit Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-04",
+        "TS-05",
+        "TS-10",
+        "TS-11"
+      ],
+      "concrete_count_and_files": "~48 unit test items across `test_bc161..test_bc178` (`Haversine`, `4-state classify_room_capacity_fit` edge cases, `#96` turnover math, DP guest allocation, weight validation, CSV dry-run validator, UTF-8 BOM/py_compile) + legacy non-pytest CLI scripts (`test_tinh_khoang_cach.py`, `test_du_lieu_gia_vnd.py`).",
+      "scientific_rigor_assessment": "HIGH — deterministic, fast, isolated verification of algebraic invariants and boundary traps."
+    },
+    {
+      "category_index": 2,
+      "category_name": "Integration Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-02",
+        "TS-03",
+        "TS-04",
+        "TS-05",
+        "TS-06",
+        "TS-10",
+        "TS-11"
+      ],
+      "concrete_count_and_files": "~62 pytest items across `test_bc161..test_bc178` + `eval_bc177`/`eval_bc178` exercising Flask WSGI `create_app()`, `X-BookingOne-Internal-Token` auth, 16-thread singleflight cache warming/invalidation, and live read-only MariaDB `bookingone_ai_ro` queries.",
+      "scientific_rigor_assessment": "HIGH — tests real SQL schema (`1,263` rooms, `46` services, `41` landmarks) without mock-DB drift."
+    },
+    {
+      "category_index": 3,
+      "category_name": "End-to-End Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-05",
+        "TS-11"
+      ],
+      "concrete_count_and_files": "5 live Apache+PHP+Flask+MariaDB tests in `test_bc175_ai_ota_scenarios.py` (`test_ai_bc175_09..13`: `ai-goi-y.php` SSR -> `dat-phong.php` 6-step handoff + Flask outage fallback) + 4 legacy Chrome scripts (`e2e_82163_chrome.py`, `e2e_832_dashboard_chrome.py`, `e2e_86_ui_headless.py`, `e2e_94_catalog_safety.py`) + BC178 Wave 3 live Waitress `:5000` & PHP SSR checks.",
+      "scientific_rigor_assessment": "MODERATE-TO-HIGH — verifies cross-service HTTP/SSR/checkout contracts on localhost production-mirror stack."
+    },
+    {
+      "category_index": 4,
+      "category_name": "Regression Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-01",
+        "TS-02",
+        "TS-04",
+        "TS-05",
+        "TS-06",
+        "TS-08",
+        "TS-09"
+      ],
+      "concrete_count_and_files": "`115` pytest items (`test_bc161..test_bc178`) + `23`-scenario `S01..S23` regression run inside `eval_bc178_ai_quality.py`.",
+      "scientific_rigor_assessment": "HIGH — cumulative sprint-over-sprint regression locks prevent recurrence of prior defects (`#96` turnover, `NULL` capacity leaks, non-real photos, provenance mislabeling)."
+    },
+    {
+      "category_index": 5,
+      "category_name": "Parity Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-04",
+        "TS-05",
+        "TS-11"
+      ],
+      "concrete_count_and_files": "`7,578` live-room PHP-vs-Python 4-state parity checks (`eval_bc178_ai_quality.py`) + `7,614` single-room & `6` multi-room parity checks (`test_bc178_02`) + `241`-item `GIA_PHONG` stay-price parity checks + PHP/Python service pricing & `#96` parity (`test_bc161`, `test_bc163`).",
+      "scientific_rigor_assessment": "HIGH for cross-language software consistency (`PHP == Python`); ZERO validity as an independent AI ranking accuracy measure (`100% parity != 100% AI recommendation accuracy`)."
+    },
+    {
+      "category_index": 6,
+      "category_name": "Domain Rule Benchmark",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-01",
+        "TS-02",
+        "TS-03",
+        "TS-07",
+        "TS-08"
+      ],
+      "concrete_count_and_files": "`S01..S23` (`bc177_domain_rule_benchmark.json`), `H01..H14` (`bc178_holdout_scenarios.json`), historical `BC162` (`44` queries), and historical `BC82` (`18` queries).",
+      "scientific_rigor_assessment": "MODERATE — measures compliance and graded ordering against explicit agent-authored OTA domain specifications, NOT empirical human relevance."
+    },
+    {
+      "category_index": 7,
+      "category_name": "Holdout Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-03"
+      ],
+      "concrete_count_and_files": "`H01..H14` (`bc178_holdout_scenarios.json`, SHA-256 `2eef92dbeb3f90ed326ae264564c80b5640745c954f25c7721bc23730aa139c7`): `13` untouched pre-Wave-2 internal specification holdouts (`H01..H06, H08..H14`) + `1` latency-profiled holdout (`H07`: `PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT`), plus chronological future test split (`17,578` rows) in offline EUR ML (`TS-09`).",
+      "scientific_rigor_assessment": "MODERATE — genuine Wave 1 -> Wave 2 freeze (SHA-256 verified), tempered by internal catalog visibility during authoring and Wave 3C `cProfile` latency tuning on `H07`."
+    },
+    {
+      "category_index": 8,
+      "category_name": "Model Evaluation",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-09",
+        "TS-10"
+      ],
+      "concrete_count_and_files": "Offline Kaggle Portugal EUR 4-model chronological benchmark (`bc162_ml_benchmark.json`, `N_test=17,578`: Dummy, RF, HistGB, XGBoost) + BC174 split/leakage sensitivity & Vietnam VND feasibility diagnosis (`ml_scientific_feasibility_experiment.json`, locking VND ML at `CHUA_DU_DU_LIEU`).",
+      "scientific_rigor_assessment": "HIGH offline methodological honesty after `v82.7`/`BC162`/`BC174` leakage corrections; ZERO live runtime ML models deployed (`is_ml_prediction=False`)."
+    },
+    {
+      "category_index": 9,
+      "category_name": "Human Evaluation",
+      "present_in_project": false,
+      "suite_ids": [
+        "TS-12"
+      ],
+      "concrete_count_and_files": "0 (`ZERO` real human annotator relevance datasets, `ZERO` human usability/satisfaction user studies, `ZERO` production customer click/conversion evaluations; BC176's `bc176_human_relevance_rubric.json` was agent-authored and formally corrected in BC177).",
+      "scientific_rigor_assessment": "ABSENT (`0`) — primary external-validity gap of the capstone project."
+    },
+    {
+      "category_index": 10,
+      "category_name": "User Acceptance Test",
+      "present_in_project": true,
+      "suite_ids": [
+        "TS-11"
+      ],
+      "concrete_count_and_files": "Automated multi-persona AI Roleplay UAT (`W3B_5AI_ROLEPLAY_QA_BC178.json`, `W3C_FIX_PMS_AI_PROOF_BC178.json`, `test_bc175_ai_ota_scenarios.py`); `0` formal external human end-user UAT sign-off protocols recorded in repo.",
+      "scientific_rigor_assessment": "MODERATE — effective at catching functional/UI/SSR integration bugs via simulated traveler/staff personas, but does not substitute for real human end-user UAT."
+    }
+  ],
+  "exhaustive_test_suites_forensic_audit": [
+    {
+      "suite_id": "TS-01",
+      "suite_name": "BC176 Legacy 17-Scenario Rubric (`bc176_human_relevance_rubric.json` — Exposed & Corrected Provenance)",
+      "formal_categories": [
+        "Domain Rule Benchmark",
+        "Regression Test"
+      ],
+      "scenario_or_case_count": 17,
+      "forensic_label_provenance_expose": {
+        "original_misleading_filename": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+        "original_bc176_claim_in_commit_155af392e": {
+          "commit_sha": "155af392e275e9569eace36a6633c8ec8b980a36",
+          "timestamp": "2026-12-07 13:58:16 +0700",
+          "original_schema_version": "bc176_human_rubric_v1",
+          "original_authoring_protocol": "Independent human-authored OTA domain relevance rubric defined strictly from customer travel intent and verified hotel/room specifications, NOT generated from recommender score outputs.",
+          "why_it_was_scientifically_false": "Git blame and commit tree analysis prove `bc176_human_relevance_rubric.json` was created in the EXACT same AI-agent feature commit (`155af392e`) as `bo_giai_to_hop_phong.py` and `eval_bc176_ai_quality.py` with zero external human annotator roster, zero inter-annotator agreement (Cohen/Fleiss kappa), and zero annotation logs."
+        },
+        "bc177_forensic_detection_and_correction": {
+          "audit_detection_evidence": "evidence/bc177/02_image_forensic/IMAGE_FORENSIC_AUDIT_BC177.json:5186-5202 (`verdict: AUTHORED_BY_BC176_AI_AGENT_NOT_EXTERNAL_HUMAN_ANNOTATORS`)",
+          "remediation_commit_sha": "304df78b088f8cc24590105348e30dd5ba18a8d7",
+          "remediation_timestamp": "2026-12-07 17:56:21 +0700",
+          "actions_taken": [
+            "Inserted explicit `honest_provenance_banner` and `provenance_status: CORRECTED_IN_BC177_AGENT_AUTHORED_DOMAIN_RULE_BENCHMARK` at the top of `bc176_human_relevance_rubric.json` (lines 2-8), keeping the filename solely so historical `eval_bc176_ai_quality.py` imports do not break.",
+            "Created `BookingOne_AI/tests/bc177_domain_rule_benchmark.json` (`S01..S23`) and `eval_bc177_ai_quality.py` explicitly labeled `domain_rule_specification_benchmark (agent_authored)`.",
+            "Added automated regression guard `test_bc177_07_honest_benchmark_provenance_and_3_bucket_stratification` in `test_bc177_real_photo_and_catalog.py` so any removal of the honest provenance disclosure fails CI."
+          ]
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+          "BookingOne_AI/tests/eval_bc176_ai_quality.py",
+          "evidence/bc176/08_ai_eval/AI_QUALITY_EVAL_BC176.json"
+        ],
+        "q02_creator_and_provenance": "Authored by BC176 AI engineering agent (originally mislabeled as 'Independent human-authored OTA domain relevance rubric'; forensically exposed and relabeled in BC177 as agent-authored domain rule specification).",
+        "q03_creation_timestamp_and_git_commits": "Created: 2026-12-07 13:58:16 +0700 (`155af392e275e9569eace36a6633c8ec8b980a36`); Provenance banner patched: 2026-12-07 17:56:21 +0700 (`304df78b088f8cc24590105348e30dd5ba18a8d7`).",
+        "q04_input_data_source": "17 structured OTA query payloads (`S01..S17`) evaluated against live MariaDB `ql_datphongkhachsan` (15 scenarios) plus 2 in-memory `mock_bookable_catalog.py` controlled fixtures (`S15` #96 switch/sold-out, `S17` stock/price drift).",
+        "q05_real_vs_synthetic_data": "Hybrid: 15/17 scenarios run against real DB catalog rows (`KS #1..#4` bookable + regional reference hotels); 2/17 (`S15`, `S17`) use synthetic/cloned in-memory mutations for deterministic race/drift testing. All 17 query prompts and relevance grades are synthetic agent-authored domain specifications.",
+        "q06_who_defined_expected_output": "BC176 AI implementation agent defined the 0-3 relevance maps (`relevance_by_key`, `relevance_by_hotel_id`, `default_valid_grade`) during BC176 combo-solver development.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "AGENT_AUTHORED_DOMAIN_SPEC (`0` real human annotators; graded 0=Invalid, 1=Acceptable, 2=Good, 3=Ideal based on bed/capacity/budget/landmark rules).",
+        "q08_circular_or_self_testing_risk": "HIGH developmental co-authoring risk: the same BC176 commit (`155af392e`) authored both the multi-room DP combo solver (`bo_giai_to_hop_phong.py`) and the 17-scenario rubric (`bc176_human_relevance_rubric.json`). While grades encode real OTA domain rules rather than raw formula outputs, scenarios were tailored around the known 12 bookable room types of `KS #1..#4`.",
+        "q09_train_val_test_split": "N/A (deterministic rule-based recommender evaluation; no train/val/test split in BC176 — acted purely as an in-development specification suite).",
+        "q10_used_to_tune_code_or_weights": "YES — directly used during BC176 to verify and tune multi-room combo ranking, bed-type bonuses, and landmark radius filtering.",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT (superseded legacy development benchmark).",
+        "q12_live_runtime_vs_function_only": "Flask WSGI `app.test_client()` integration backed by live read-only MariaDB (`bookingone_ai_ro`) for 15 scenarios and custom in-memory catalog loaders for `S15`/`S17`.",
+        "q13_real_website_ui_vs_api_only": "API-level (`POST /api/recommendations` via Flask `test_client`), not browser DOM.",
+        "q14_checkout_and_financial_impact": "Indirectly validates `checkout_items` room-ID/quantity maps, `total_stay_vnd` budget ceilings, and `#96` late-checkout availability deduction (`S15`), without executing PHP `dat-phong.php`.",
+        "q15_real_world_representativeness": "Moderately representative of structured Vietnamese OTA filter intents (solo, couple, twin friends, 2A+2C family, 4A/1R quad, 4A/2R, 6A/3R, landmark radius), but constrained on bookable mode by the small 4-hotel (`KS #1..#4`, 12 rooms) online-bookable pool.",
+        "q16_zero_result_and_impossible_query_coverage": "Covers 1 explicit zero-result scenario (`S16`: 4A/1R requiring `connecting` bed -> 0 matches, `silent_fallback_applied=False`, counterfactual relaxation suggestions) plus `S15b` sold-out sub-check.",
+        "q17_missing_null_and_anomalous_data_coverage": "Covers `NULL` `So_Tre_Em_Toi_Da` (`S12`), estimated centroid coordinate rejection (`S14`), `#96` late-checkout stock collision (`S15`), and mid-session price/stock drift (`S17`). Did NOT yet cover 4-state `CONDITIONAL_FIT` vs `UNKNOWN_CAPACITY` separation (added in BC178).",
+        "q18_key_forensic_findings_and_limitations": "Critical forensic lesson of the project: filename `bc176_human_relevance_rubric.json` overstated agent-authored domain rules as a human rubric in BC176; BC177 transparently audited, patched, and superseded it without hiding git history."
+      }
+    },
+    {
+      "suite_id": "TS-02",
+      "suite_name": "BC177–BC178 Stratified 23-Scenario Domain Rule Benchmark (`S01..S23`, `bc177_domain_rule_benchmark.json`)",
+      "formal_categories": [
+        "Domain Rule Benchmark",
+        "Integration Test",
+        "Regression Test"
+      ],
+      "scenario_or_case_count": 23,
+      "bucket_stratification": {
+        "bucket_1_live_bookable_qa": [
+          "S01",
+          "S02",
+          "S03",
+          "S04",
+          "S05",
+          "S06",
+          "S07",
+          "S08",
+          "S09",
+          "S10",
+          "S11",
+          "S13",
+          "S16"
+        ],
+        "bucket_2_controlled_fixtures_and_guards": [
+          "S12",
+          "S14",
+          "S15",
+          "S17"
+        ],
+        "bucket_3_six_region_expanded_catalog": [
+          "S18",
+          "S19",
+          "S20",
+          "S21",
+          "S22",
+          "S23"
+        ]
+      },
+      "recomputed_bc178a_verification": {
+        "exact_match_vs_bc178_wave2_report": true,
+        "scenarios_passed": "23/23",
+        "ranked_scenarios_N": 22,
+        "zero_match_scenarios_N": 1,
+        "total_items_audited": 241,
+        "hard_constraint_violations": 0,
+        "ranking_summary_grade_ge_2": {
+          "ranked_scenarios_count": 22,
+          "mean_precision_at_3": 0.894,
+          "mean_precision_at_3_adaptive": 0.9243,
+          "mean_precision_at_5": 0.7636,
+          "mean_precision_at_5_adaptive": 0.8561,
+          "mean_ndcg_at_3": 0.9168,
+          "mean_ndcg_at_5": 0.9277,
+          "mean_mrr": 1.0
+        },
+        "ranking_if_lenient_bc178_grade_ge_1_adaptive": {
+          "mean_precision_at_3_adaptive_g1": 1.0,
+          "mean_precision_at_5_adaptive_g1": 1.0
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+          "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+          "BookingOne_AI/tests/eval_bc178_ai_quality.py (lines 1094-1213)",
+          "evidence/bc177/05_ai_eval/AI_QUALITY_EVAL_BC177.json",
+          "evidence/bc178/07_wave2_impl/W2_AI_4STATE_EVAL_BC178.json"
+        ],
+        "q02_creator_and_provenance": "Authored by BC177 AI quality agent (`bc177_domain_rule_benchmark.json`) by relabeling `S01..S17` honestly and adding 6 regional expanded-catalog scenarios `S18..S23`; maintained as a regression suite in BC178 (`bc178-w2-ai-4state`).",
+        "q03_creation_timestamp_and_git_commits": "Created: 2026-12-07 17:56:21 +0700 (`304df78b088f8cc24590105348e30dd5ba18a8d7`, git-copied from `155af392e`); Re-evaluated in BC178 (`cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1`, 2026-12-07 23:28:42 +0700).",
+        "q04_input_data_source": "23 OTA scenario specifications (`S01..S23`) across 6 target regions (TP.HCM, Bình Dương, Vũng Tàu/Hồ Tràm, Hà Nội, Đà Lạt, Đà Nẵng); 22 scenarios query live `ql_datphongkhachsan` (`1,263` rooms) and 1 (`S15`) uses a deterministic in-memory `#96` late-checkout fixture.",
+        "q05_real_vs_synthetic_data": "22/23 scenarios evaluate real MariaDB hotel/room/price/photo/landmark records; 1/23 (`S15`) uses a synthetic in-memory `#96` booking collision fixture. Queries and 0-3 relevance rubrics are synthetic agent-authored domain specifications.",
+        "q06_who_defined_expected_output": "BC176/BC177 AI agents authored the 0-3 graded relevance specification (`domain_rule_specification_benchmark (agent_authored)`).",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "AGENT_AUTHORED_DOMAIN_SPEC (`grade in {0, 1, 2, 3}`, with `Precision@K` and `MRR` strictly requiring `grade >= 2` in `eval_bc177_ai_quality.py:212,223`).",
+        "q08_circular_or_self_testing_risk": "MODERATE: honestly labeled as an internal development/regression specification benchmark. Notably NOT 100% tautological because `P@3=0.8940`, `P@5=0.7636`, and `NDCG@5=0.9277` (e.g., `S14` Đại Nam scores `NDCG@5=0.3911` and `S20` Vũng Tàu scores `NDCG@5=0.6914` where distance/rating trade-offs rank `grade=2` hotels ahead of `grade=3` hotels).",
+        "q09_train_val_test_split": "Acts as the **Development / Regression Set** (`S01..S23`) paired with BC178's pre-Wave-2 out-of-development Holdout Set (`H01..H14`).",
+        "q10_used_to_tune_code_or_weights": "YES — served as the active development & regression benchmark in BC177 and BC178.",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT (explicitly designated as the in-development regression suite).",
+        "q12_live_runtime_vs_function_only": "Flask WSGI `create_app().test_client()` against live MariaDB (`bookingone_ai_ro`) with production warm caching (`prod_app.warm_caches()`), except `S15` in-memory fixture.",
+        "q13_real_website_ui_vs_api_only": "API-level (`POST /api/recommendations` via `test_client()`), auditing API fields including image URLs and `image_forensic_class`.",
+        "q14_checkout_and_financial_impact": "Audits exact `GIA_PHONG` nightly & multi-night stay price parity (`0` mismatches across `241` returned items), `tham_khao` non-bookable exclusion from `bookable` mode (`0` leaks), and `#96` late-checkout inventory turnover (`S15`).",
+        "q15_real_world_representativeness": "Covers all 6 key geographic regions and diverse guest/bed/property-type combinations, though open-world regional reference queries (`S18..S23`) assign `default_valid_grade` / hotel-ID grades rather than human perceptual judgements.",
+        "q16_zero_result_and_impossible_query_coverage": "Includes `S16` (`4A/1R` with `connecting` bed required -> `0` results, `silent_fallback_applied=False`) and `S15` sold-out verification.",
+        "q17_missing_null_and_anomalous_data_coverage": "Audits `1,126+` historical/`505` BC178 `NULL`-adult rooms (0 crashes, 0 bookable leaks), `NULL` child capacity guard (`S12`), estimated coordinates (`S14`), non-real photo URL/class bans (`241` items, `0` non-real photos), and `3x` repeat determinism (`23/23`).",
+        "q18_key_forensic_findings_and_limitations": "Methodologically much stricter on `Precision@K` than `eval_bc178_ai_quality.py` because `eval_bc177_ai_quality.py` reports fixed-`K` `P@3=0.8940, P@5=0.7636` alongside adaptive `P@3_adapt=0.9243, P@5_adapt=0.8561` using `grade >= 2` (whereas applying BC178's lenient `grade >= 1` adaptive formula to `S01..S23` yields `1.0000`)."
+      }
+    },
+    {
+      "suite_id": "TS-03",
+      "suite_name": "BC178 Pre-Wave-2 Out-of-Development Holdout Suite (`H01..H14`, `bc178_holdout_scenarios.json`)",
+      "formal_categories": [
+        "Holdout Test",
+        "Domain Rule Benchmark",
+        "Integration Test"
+      ],
+      "scenario_or_case_count": 14,
+      "sha256_integrity_proof": {
+        "wave1_frozen_blueprint_file": "evidence/bc178/06_arch_blueprint/bc178_holdout_scenarios.json",
+        "wave2_runtime_test_file": "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+        "sha256": "2eef92dbeb3f90ed326ae264564c80b5640745c954f25c7721bc23730aa139c7",
+        "verbatim_byte_identical": true
+      },
+      "forensic_h07_post_wave3c_reclassification": {
+        "untouched_scenarios_13": [
+          "H01",
+          "H02",
+          "H03",
+          "H04",
+          "H05",
+          "H06",
+          "H08",
+          "H09",
+          "H10",
+          "H11",
+          "H12",
+          "H13",
+          "H14"
+        ],
+        "untouched_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+        "touched_scenario_1": "H07",
+        "h07_rigorous_classification": "PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT",
+        "forensic_evidence_chain": [
+          "1. Wave 1 Freeze: `bc178-w1-arch-spec` froze `H01..H14` in `evidence/bc178/06_arch_blueprint/bc178_holdout_scenarios.json` before Wave 2 implementation.",
+          "2. Wave 3A Latency Defect (`W3-PERF-01`): In `evidence/bc178/08_perf_sec_load/W3_PERF_LOAD_SEC_EXPLAIN_BC178.json:1995-2045`, `H07` (`4A+2C/1R + TP.HCM + bunk required, bookable_only`) exhibited `351.43 ms` mean Waitress HTTP latency (`p95 = 307.77 ms > 150 ms` SLO) due to redundant counterfactual relaxation probes re-scanning 1,263 rooms.",
+          "3. Wave 3C Direct Profiling on `H07`: In `evidence/bc178/08_qa_roleplay/W3C_FIX_PMS_AI_PROOF_BC178.json:124-196`, worker `bc178-w3c-fix-pms-ai` ran `cProfile` directly against `H07` and optimized `BookingOne_AI/src/goi_y_theo_noi_dung.py` (`bisect_right` price-date lookup L2036; pre-partitioned `_rooms_bookable_public`/`_rooms_reference_public` & `collect_rejections=False` fast counterfactual probe mode L2080/L2168/L3262; request-scoped shared `price_cache`/`availability_cache`/`distance_cache` L3263-3265; `_landmark_cache` L1670/L3840) and `BookingOne_AI/src/api_goi_y.py` (`if raw_items:` zero-result service-scoring short-circuit L1871-1890).",
+          "4. Semantic Invariance Verification: `H07` JSON spec was NOT modified (SHA-256 unchanged), and `H07` functional outputs remained 100% identical before vs after optimization (`recommendations = []`, `failed_constraints = [['capacity', 7]]`, `relaxation_suggestions = [['increase_rooms_2_and_clear_bed_types', 13], ['increase_rooms_2_and_clear_city', 1], ['clear_bed_types_and_clear_city', 1]]`), while `H07` warm in-process latency dropped `154.85 ms -> 7.74 ms` (`6.35 ms` in our BC178A live recomputation) and Waitress HTTP dropped `351.43 ms -> 14.24 ms` (`18.10 ms` in BC178A).",
+          "5. Director Report Reconciliation Note: `evidence/bc178/09_director_acceptance/DIRECTOR_ACCEPTANCE_AND_RECONCILIATION_BC178.json:123` logged `relaxation_ids: []` for `H06`/`H07` ONLY because its inline verification snippet read top-level `body.get('relaxation_suggestions')` instead of `body['zero_match_diagnostics']['relaxation_suggestions']`. Our BC178A live Waitress `:5000` check confirms `:5000` returns all 2 `H06` and all 3 `H07` relaxation suggestions identically to in-process.",
+          "6. Scientific Verdict: Because `H07` was directly profiled to engineer hot-path execution optimizations, `H07` is NO LONGER a blind latency holdout (`PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT`), though it remains un-tuned with respect to ranking/scoring weights."
+        ]
+      },
+      "all_14_holdout_scenarios_audit": [
+        {
+          "scenario_id": "H01",
+          "name": "4 Adults / 1 Room Strict Budget in TP.HCM (4A/1R, <=2.5M, bookable_only)",
+          "bucket": "holdout_bookable_capacity_and_budget",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 4,
+            "children": 0,
+            "rooms": 1,
+            "city": "TP. Hồ Chí Minh",
+            "budget": 2500000,
+            "strict_budget": true,
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "lp:607"
+            ],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {
+              "lp:607": 3
+            },
+            "expected_4state_assertions": {
+              "lp:607": "VERIFIED_FIT",
+              "lp:608": "VERIFIED_FIT_EXCLUDED_BY_BUDGET",
+              "lp:606": "NOT_FIT",
+              "lp:616": "CONDITIONAL_FIT_EXCLUDED_BY_BOOKABLE_ONLY",
+              "lp:618": "CONDITIONAL_FIT_EXCLUDED_BY_BOOKABLE_ONLY"
+            },
+            "forbidden_keys": [
+              "lp:1",
+              "lp:2",
+              "lp:605",
+              "lp:606",
+              "lp:3",
+              "lp:608",
+              "lp:616",
+              "lp:618"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 1,
+            "returned_keys_ordered": [
+              "lp:607"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 1
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3
+            ],
+            "ideal_grades_pool": [
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "hotel_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": null
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H02",
+          "name": "Family 2A + 2C / 1 Room Pure Capacity Fit (no bed filter, bookable_only)",
+          "bucket": "holdout_bookable_capacity_and_budget",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 2,
+            "children": 2,
+            "rooms": 1,
+            "bookable_only": true,
+            "top_n": 15
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "lp:3",
+              "lp:6",
+              "lp:607",
+              "lp:608",
+              "lp:609",
+              "lp:610"
+            ],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {
+              "lp:607": 3,
+              "lp:609": 3,
+              "lp:608": 3,
+              "lp:3": 2,
+              "lp:6": 2,
+              "lp:610": 1
+            },
+            "expected_4state_assertions": {
+              "lp:607": "VERIFIED_FIT",
+              "lp:608": "VERIFIED_FIT",
+              "lp:609": "VERIFIED_FIT",
+              "lp:610": "VERIFIED_FIT",
+              "lp:3": "VERIFIED_FIT",
+              "lp:6": "VERIFIED_FIT",
+              "lp:1": "NOT_FIT",
+              "lp:2": "NOT_FIT",
+              "lp:4": "NOT_FIT",
+              "lp:5": "NOT_FIT",
+              "lp:605": "NOT_FIT",
+              "lp:606": "NOT_FIT"
+            },
+            "forbidden_keys": [
+              "lp:1",
+              "lp:2",
+              "lp:4",
+              "lp:5",
+              "lp:605",
+              "lp:606"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 6,
+            "returned_keys_ordered": [
+              "lp:607",
+              "lp:609",
+              "lp:3",
+              "lp:6",
+              "lp:608",
+              "lp:610"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 6
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3,
+              3,
+              2,
+              2,
+              3,
+              1
+            ],
+            "ideal_grades_pool": [
+              3,
+              3,
+              3,
+              2,
+              2,
+              1
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.8333
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.6
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.5
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 0.6667,
+                "P@5": 0.6,
+                "P@10": 0.5
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 0.9739,
+              "NDCG@10": 0.9745
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 0.5,
+                "R@5": 0.8333,
+                "R@10": 1.0
+              },
+              "hotel_level": {
+                "R@3": 0.75,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": null
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H03",
+          "name": "3A + 1C / 1 Room Tong_Suc_Chua_Toi_Da Boundary Trap (rejects LP #606 A=3,C=1,T=3)",
+          "bucket": "holdout_bookable_capacity_and_budget",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 3,
+            "children": 1,
+            "rooms": 1,
+            "bookable_only": true,
+            "top_n": 15
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "lp:3",
+              "lp:6",
+              "lp:607",
+              "lp:608",
+              "lp:609",
+              "lp:610"
+            ],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {
+              "lp:3": 3,
+              "lp:6": 3,
+              "lp:607": 2,
+              "lp:609": 2,
+              "lp:608": 2,
+              "lp:610": 1
+            },
+            "expected_4state_assertions": {
+              "lp:606": "NOT_FIT",
+              "lp:3": "VERIFIED_FIT",
+              "lp:6": "VERIFIED_FIT",
+              "lp:607": "VERIFIED_FIT",
+              "lp:608": "VERIFIED_FIT",
+              "lp:609": "VERIFIED_FIT",
+              "lp:610": "VERIFIED_FIT"
+            },
+            "forbidden_keys": [
+              "lp:606",
+              "lp:1",
+              "lp:2",
+              "lp:4",
+              "lp:5",
+              "lp:605"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 6,
+            "returned_keys_ordered": [
+              "lp:607",
+              "lp:609",
+              "lp:3",
+              "lp:6",
+              "lp:608",
+              "lp:610"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 6
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              2,
+              2,
+              3,
+              3,
+              2,
+              1
+            ],
+            "ideal_grades_pool": [
+              3,
+              3,
+              2,
+              2,
+              2,
+              1
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.8333
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.6
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.5
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 0.0,
+                "P@3": 0.3333,
+                "P@5": 0.4,
+                "P@10": 0.3333
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 0.8178,
+              "NDCG@10": 0.8219
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 0.3333
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 0.5,
+                "R@5": 0.8333,
+                "R@10": 1.0
+              },
+              "hotel_level": {
+                "R@3": 0.75,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": null
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H04",
+          "name": "4A + 2C / 1 Room Tight T=6 Boundary (ONLY LP #610 qualifies; rejects #607/#608/#609)",
+          "bucket": "holdout_bookable_capacity_and_budget",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 4,
+            "children": 2,
+            "rooms": 1,
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "lp:610"
+            ],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {
+              "lp:610": 3
+            },
+            "expected_4state_assertions": {
+              "lp:610": "VERIFIED_FIT",
+              "lp:607": "NOT_FIT",
+              "lp:608": "NOT_FIT",
+              "lp:609": "NOT_FIT"
+            },
+            "forbidden_keys": [
+              "lp:607",
+              "lp:608",
+              "lp:609",
+              "lp:3",
+              "lp:6",
+              "lp:606",
+              "lp:1",
+              "lp:2",
+              "lp:4",
+              "lp:5",
+              "lp:605"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 1,
+            "returned_keys_ordered": [
+              "lp:610"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 1
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3
+            ],
+            "ideal_grades_pool": [
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "hotel_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": null
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H05",
+          "name": "6 Adults / 2 Rooms High-Density Multi-Room Combo (bookable_only)",
+          "bucket": "holdout_bookable_multiroom",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 6,
+            "children": 0,
+            "rooms": 2,
+            "bookable_only": true,
+            "top_n": 15
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "combo:ks1:lp606x2",
+              "combo:ks1:lp1+lp607",
+              "combo:ks1:lp2+lp607",
+              "combo:ks1:lp606+lp607",
+              "combo:ks1:lp607x2",
+              "combo:ks2:lp3x2",
+              "combo:ks2:lp3+lp608",
+              "combo:ks2:lp608x2",
+              "combo:ks3:lp4+lp609",
+              "combo:ks3:lp609x2",
+              "combo:ks4:lp6x2",
+              "combo:ks4:lp5+lp610",
+              "combo:ks4:lp6+lp610",
+              "combo:ks4:lp610x2"
+            ],
+            "complete_relevant_hotel_set": [
+              "ks:1",
+              "ks:2",
+              "ks:3",
+              "ks:4"
+            ],
+            "relevance_by_key": {
+              "combo:ks1:lp606x2": 3,
+              "combo:ks1:lp1+lp607": 3,
+              "combo:ks1:lp2+lp607": 3,
+              "combo:ks2:lp3x2": 3,
+              "combo:ks3:lp4+lp609": 3,
+              "combo:ks4:lp6x2": 3,
+              "combo:ks1:lp606+lp607": 2,
+              "combo:ks2:lp3+lp608": 2,
+              "combo:ks4:lp5+lp610": 2,
+              "combo:ks1:lp607x2": 1,
+              "combo:ks2:lp608x2": 1,
+              "combo:ks3:lp609x2": 1,
+              "combo:ks4:lp6+lp610": 1,
+              "combo:ks4:lp610x2": 1
+            },
+            "expected_4state_assertions": null,
+            "forbidden_keys": [
+              "combo:ks1:lp1x2",
+              "combo:ks1:lp1+lp2",
+              "combo:ks1:lp2x2",
+              "combo:ks1:lp1+lp606",
+              "combo:ks3:lp4x2",
+              "combo:ks4:lp5x2"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 11,
+            "returned_keys_ordered": [
+              "combo:ks1:lp1+lp607",
+              "combo:ks1:lp2+lp607",
+              "combo:ks1:lp606x2",
+              "combo:ks3:lp4+lp609",
+              "combo:ks2:lp3x2",
+              "combo:ks3:lp609x2",
+              "combo:ks4:lp5+lp610",
+              "combo:ks2:lp3+lp608",
+              "combo:ks4:lp6x2",
+              "combo:ks4:lp6+lp610",
+              "combo:ks2:lp608x2"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 11
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              1,
+              2,
+              2,
+              3,
+              1,
+              1
+            ],
+            "ideal_grades_pool": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              2,
+              2,
+              2,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.8
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.8
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.6
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 0.9645
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 0.2143,
+                "R@5": 0.3571,
+                "R@10": 0.7143
+              },
+              "hotel_level": {
+                "R@3": 0.25,
+                "R@5": 0.75,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": [
+                "combo:ks1:lp606+lp607",
+                "combo:ks1:lp607x2",
+                "combo:ks4:lp610x2"
+              ]
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H06",
+          "name": "Impossible Single-Room Capacity (8A / 1R, bookable_only)",
+          "bucket": "holdout_impossible_zero_result",
+          "mode": "bookable",
+          "is_closed_world": false,
+          "is_zero_match_expected": true,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 8,
+            "children": 0,
+            "rooms": 1,
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": [],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {},
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 0,
+            "returned_keys_ordered": [],
+            "returned_4state_distribution": {},
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": null,
+            "ideal_grades_pool": null,
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": null,
+            "ndcg_metrics": null,
+            "mrr_reported_vs_strict_grade3": null,
+            "closed_world_recall": null,
+            "zero_match_diagnostics": {
+              "silent_fallback_applied": false,
+              "failed_constraints": [
+                {
+                  "eliminated_count": 12,
+                  "explanation": "Không có hạng phòng nào chứa đủ 8 người lớn trong 1 phòng.",
+                  "filter": "capacity",
+                  "label": "Sức chứa phòng",
+                  "requested_value": {
+                    "adults": 8,
+                    "children": 0,
+                    "rooms": 1
+                  },
+                  "suggested_rooms": 2
+                }
+              ],
+              "in_process_relaxation_suggestions": [
+                {
+                  "adjust_params": {
+                    "rooms": 2,
+                    "rooms_mode": "exact"
+                  },
+                  "filter": "capacity",
+                  "id": "increase_rooms_2",
+                  "label": "Thử đổi sang 2 phòng (5 phương án phù hợp)",
+                  "preview_match_count": 5
+                },
+                {
+                  "adjust_params": {
+                    "bookable_only": false,
+                    "mode": "reference"
+                  },
+                  "filter": "bookable_only",
+                  "id": "include_reference_consultation",
+                  "label": "Xem 3 hạng phòng gửi yêu cầu tư vấn",
+                  "preview_match_count": 3
+                }
+              ],
+              "waitress_5000_relaxation_suggestions": [
+                {
+                  "adjust_params": {
+                    "rooms": 2,
+                    "rooms_mode": "exact"
+                  },
+                  "filter": "capacity",
+                  "id": "increase_rooms_2",
+                  "label": "Thử đổi sang 2 phòng (5 phương án phù hợp)",
+                  "preview_match_count": 5
+                },
+                {
+                  "adjust_params": {
+                    "bookable_only": false,
+                    "mode": "reference"
+                  },
+                  "filter": "bookable_only",
+                  "id": "include_reference_consultation",
+                  "label": "Xem 3 hạng phòng gửi yêu cầu tư vấn",
+                  "preview_match_count": 3
+                }
+              ],
+              "top_level_relaxation_suggestions_key_present": false
+            },
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H07",
+          "name": "Impossible Multi-Constraint Config (4A+2C/1R + HCM + Bunk required, bookable_only)",
+          "bucket": "holdout_impossible_zero_result",
+          "mode": "bookable",
+          "is_closed_world": false,
+          "is_zero_match_expected": true,
+          "forensic_holdout_classification": "PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT",
+          "input_request_params": {
+            "adults": 4,
+            "children": 2,
+            "rooms": 1,
+            "city": "TP. Hồ Chí Minh",
+            "bed_types": [
+              "bunk"
+            ],
+            "bed_mode": "required",
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": [],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {},
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 0,
+            "returned_keys_ordered": [],
+            "returned_4state_distribution": {},
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": null,
+            "ideal_grades_pool": null,
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": null,
+            "ndcg_metrics": null,
+            "mrr_reported_vs_strict_grade3": null,
+            "closed_world_recall": null,
+            "zero_match_diagnostics": {
+              "silent_fallback_applied": false,
+              "failed_constraints": [
+                {
+                  "eliminated_count": 7,
+                  "explanation": "Số lượng khách (4 người lớn, 2 trẻ em) vượt quá sức chứa tối đa của 1 phòng hiện có.",
+                  "filter": "capacity",
+                  "label": "Sức chứa phòng",
+                  "requested_value": {
+                    "adults": 4,
+                    "children": 2,
+                    "rooms": 1
+                  }
+                }
+              ],
+              "in_process_relaxation_suggestions": [
+                {
+                  "adjust_params": {
+                    "bed_mode": null,
+                    "bed_types": [],
+                    "rooms": 2,
+                    "rooms_mode": "exact"
+                  },
+                  "filter": "multi_axis_capacity_bed",
+                  "id": "increase_rooms_2_and_clear_bed_types",
+                  "label": "Đổi sang 2 phòng và bỏ lọc cấu hình giường tại TP. Hồ Chí Minh (13 phương án phù hợp)",
+                  "preview_match_count": 13
+                },
+                {
+                  "adjust_params": {
+                    "city": null,
+                    "rooms": 2,
+                    "rooms_mode": "exact"
+                  },
+                  "filter": "multi_axis_capacity_city",
+                  "id": "increase_rooms_2_and_clear_city",
+                  "label": "Đổi sang 2 phòng và mở rộng toàn quốc (1 phương án phù hợp)",
+                  "preview_match_count": 1
+                },
+                {
+                  "adjust_params": {
+                    "bed_mode": null,
+                    "bed_types": [],
+                    "city": null
+                  },
+                  "filter": "multi_axis_bed_city",
+                  "id": "clear_bed_types_and_clear_city",
+                  "label": "Bỏ lọc cấu hình giường và mở rộng toàn quốc (1 phương án phù hợp)",
+                  "preview_match_count": 1
+                }
+              ],
+              "waitress_5000_relaxation_suggestions": [
+                {
+                  "adjust_params": {
+                    "bed_mode": null,
+                    "bed_types": [],
+                    "rooms": 2,
+                    "rooms_mode": "exact"
+                  },
+                  "filter": "multi_axis_capacity_bed",
+                  "id": "increase_rooms_2_and_clear_bed_types",
+                  "label": "Đổi sang 2 phòng và bỏ lọc cấu hình giường tại TP. Hồ Chí Minh (13 phương án phù hợp)",
+                  "preview_match_count": 13
+                },
+                {
+                  "adjust_params": {
+                    "city": null,
+                    "rooms": 2,
+                    "rooms_mode": "exact"
+                  },
+                  "filter": "multi_axis_capacity_city",
+                  "id": "increase_rooms_2_and_clear_city",
+                  "label": "Đổi sang 2 phòng và mở rộng toàn quốc (1 phương án phù hợp)",
+                  "preview_match_count": 1
+                },
+                {
+                  "adjust_params": {
+                    "bed_mode": null,
+                    "bed_types": [],
+                    "city": null
+                  },
+                  "filter": "multi_axis_bed_city",
+                  "id": "clear_bed_types_and_clear_city",
+                  "label": "Bỏ lọc cấu hình giường và mở rộng toàn quốc (1 phương án phù hợp)",
+                  "preview_match_count": 1
+                }
+              ],
+              "top_level_relaxation_suggestions_key_present": false
+            },
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H08",
+          "name": "KS #355 Sunrise Central CONDITIONAL_FIT Contract (4A/1R & 4A+1C/1R)",
+          "bucket": "holdout_4state_capacity_governance",
+          "mode": "reference",
+          "is_closed_world": false,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 4,
+            "children": 0,
+            "rooms": 1,
+            "landmark_query": "gần Chợ Bến Thành",
+            "radius_km": 2.0,
+            "mode": "reference",
+            "include_conditional_fit": true,
+            "target_hotel_ids": [
+              355
+            ],
+            "top_n": 20
+          },
+          "expected_specification": {
+            "complete_relevant_set": null,
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": null,
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 2,
+            "returned_keys_ordered": [
+              "lp:616",
+              "lp:618"
+            ],
+            "returned_4state_distribution": {
+              "CONDITIONAL_FIT": 2
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3,
+              3
+            ],
+            "ideal_grades_pool": [
+              3,
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.6667,
+                "P@5": 0.4,
+                "P@10": 0.2
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.6667,
+                "P@5": 0.4,
+                "P@10": 0.2
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": null,
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H09",
+          "name": "KS #385 Becamex Hotel Thu Dau Mot UNKNOWN_CAPACITY Preservation & Non-Fit Guard",
+          "bucket": "holdout_4state_capacity_governance",
+          "mode": "reference",
+          "is_closed_world": false,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 2,
+            "children": 0,
+            "rooms": 1,
+            "landmark_query": "gần trung tâm Thủ Dầu Một",
+            "radius_km": 5.0,
+            "mode": "reference",
+            "include_unknown_capacity": true,
+            "target_hotel_ids": [
+              385
+            ],
+            "top_n": 25
+          },
+          "expected_specification": {
+            "complete_relevant_set": null,
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": null,
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 4,
+            "returned_keys_ordered": [
+              "lp:725",
+              "lp:726",
+              "lp:727",
+              "lp:728"
+            ],
+            "returned_4state_distribution": {
+              "UNKNOWN_CAPACITY": 4
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3,
+              3,
+              3,
+              3
+            ],
+            "ideal_grades_pool": [
+              3,
+              3,
+              3,
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 0.8,
+                "P@10": 0.4
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 0.8,
+                "P@10": 0.4
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": null,
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H10",
+          "name": "Hard Combo: Bunk Bed + Strict Budget <=2.5M + Near Ho Hoan Kiem <=3km (2A+2C/1R, bookable)",
+          "bucket": "holdout_hard_multi_constraint",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 2,
+            "children": 2,
+            "rooms": 1,
+            "bed_types": [
+              "bunk"
+            ],
+            "bed_mode": "required",
+            "budget": 2500000,
+            "strict_budget": true,
+            "landmark_query": "gần Hồ Hoàn Kiếm",
+            "radius_km": 3.0,
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "lp:609"
+            ],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {
+              "lp:609": 3
+            },
+            "expected_4state_assertions": null,
+            "forbidden_keys": [
+              "lp:4",
+              "lp:607",
+              "lp:608",
+              "lp:610"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 1,
+            "returned_keys_ordered": [
+              "lp:609"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 1
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3
+            ],
+            "ideal_grades_pool": [
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "hotel_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": null
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H11",
+          "name": "Hard Combo: Sofa Bed + Resort + Strict Budget <=3.5M + Near My Khe <=5km (3A+1C/1R, bookable)",
+          "bucket": "holdout_hard_multi_constraint",
+          "mode": "bookable",
+          "is_closed_world": true,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 3,
+            "children": 1,
+            "rooms": 1,
+            "property_type": "Resort",
+            "bed_types": [
+              "sofa_bed"
+            ],
+            "bed_mode": "required",
+            "budget": 3500000,
+            "strict_budget": true,
+            "landmark_query": "gần Biển Mỹ Khê",
+            "radius_km": 5.0,
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": [
+              "lp:6"
+            ],
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": {
+              "lp:6": 3
+            },
+            "expected_4state_assertions": null,
+            "forbidden_keys": [
+              "lp:610",
+              "lp:5",
+              "lp:3",
+              "lp:606"
+            ],
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 1,
+            "returned_keys_ordered": [
+              "lp:6"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 1
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3
+            ],
+            "ideal_grades_pool": [
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 0.3333,
+                "P@5": 0.2,
+                "P@10": 0.1
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": {
+              "combo_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "hotel_level": {
+                "R@3": 1.0,
+                "R@5": 1.0,
+                "R@10": 1.0
+              },
+              "omitted_diversity_capped_combos": null
+            },
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H12",
+          "name": "Unseen Landmark Ho Tay + Can Ho Purity + 4-State Separation (2A/1R, reference)",
+          "bucket": "holdout_unseen_landmark_and_type",
+          "mode": "reference",
+          "is_closed_world": false,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 2,
+            "children": 0,
+            "rooms": 1,
+            "landmark_query": "gần Hồ Tây",
+            "radius_km": 3.0,
+            "property_type": "Căn hộ",
+            "mode": "reference",
+            "include_conditional_fit": true,
+            "include_unknown_capacity": true,
+            "top_n": 15
+          },
+          "expected_specification": {
+            "complete_relevant_set": null,
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": null,
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": [
+              145,
+              448,
+              451,
+              453,
+              454,
+              456
+            ],
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 12,
+            "returned_keys_ordered": [
+              "lp:947",
+              "lp:948",
+              "lp:943",
+              "lp:945",
+              "lp:944",
+              "lp:946",
+              "lp:951",
+              "lp:953",
+              "lp:950",
+              "lp:952",
+              "lp:949",
+              "lp:954"
+            ],
+            "returned_4state_distribution": {
+              "CONDITIONAL_FIT": 7,
+              "UNKNOWN_CAPACITY": 3,
+              "VERIFIED_FIT": 2
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3,
+              3,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1,
+              1,
+              1
+            ],
+            "ideal_grades_pool": [
+              3,
+              3,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1,
+              1,
+              1
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": true,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.9
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 0.9
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 0.6667,
+                "P@5": 0.4,
+                "P@10": 0.2
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": null,
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        },
+        {
+          "scenario_id": "H13",
+          "name": "Stale Price/Stock Drift & Booking #96 Turnover Invalidation (4A+1C/2R HCM, budget<=2M)",
+          "bucket": "holdout_stale_drift_and_invalidation",
+          "mode": "bookable",
+          "is_closed_world": false,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 4,
+            "children": 1,
+            "rooms": 2,
+            "city": "TP. Hồ Chí Minh",
+            "budget": 2000000,
+            "strict_budget": true,
+            "bookable_only": true,
+            "top_n": 10
+          },
+          "expected_specification": {
+            "complete_relevant_set": null,
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": null,
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 3,
+            "returned_keys_ordered": [
+              "combo:ks1:lp2x2",
+              "combo:ks1:lp1+lp2",
+              "combo:ks1:lp1x2"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 3
+            },
+            "live_waitress_5000_exact_key_parity": "N/A (in-memory cloned catalog drift test)",
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": null,
+            "ideal_grades_pool": null,
+            "uses_dynamic_self_sorted_ideal_pool": false,
+            "precision_at_k_sensitivity": null,
+            "ndcg_metrics": null,
+            "mrr_reported_vs_strict_grade3": null,
+            "closed_world_recall": null,
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": {
+              "phase1_tight_had_lp607": true,
+              "phase1_tight_had_lp606": true,
+              "post_invalidation_sold_out_607_leak": 0,
+              "post_invalidation_overbudget_606_leak": 0,
+              "post_invalidation_ks355_leak": 0
+            }
+          }
+        },
+        {
+          "scenario_id": "H14",
+          "name": "Unseen Landmark Cau Rong (LM #36) + Child Guard + 5x Repeat Determinism/Stability",
+          "bucket": "holdout_stability_and_unseen_landmarks",
+          "mode": "reference",
+          "is_closed_world": false,
+          "is_zero_match_expected": false,
+          "forensic_holdout_classification": "PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT",
+          "input_request_params": {
+            "adults": 2,
+            "children": 1,
+            "rooms": 1,
+            "landmark_query": "gần Cầu Rồng",
+            "radius_km": 2.0,
+            "property_type": "Khách sạn",
+            "mode": "reference",
+            "include_conditional_fit": true,
+            "include_unknown_capacity": true,
+            "top_n": 20
+          },
+          "expected_specification": {
+            "complete_relevant_set": null,
+            "complete_relevant_hotel_set": null,
+            "relevance_by_key": null,
+            "expected_4state_assertions": null,
+            "forbidden_keys": null,
+            "forbidden_hotel_ids": null,
+            "design_rationale": null
+          },
+          "actual_live_runtime_output_bc178a": {
+            "checkin_checkout_evaluated": {
+              "checkin": "2026-12-23",
+              "checkout": "2026-12-25",
+              "nights": 2
+            },
+            "returned_count": 20,
+            "returned_keys_ordered": [
+              "lp:180",
+              "lp:179",
+              "lp:178",
+              "lp:226",
+              "lp:225",
+              "lp:224",
+              "lp:1175",
+              "lp:1173",
+              "lp:1172",
+              "lp:1174",
+              "lp:1170",
+              "lp:288",
+              "lp:289",
+              "lp:290",
+              "lp:291",
+              "lp:1078",
+              "lp:1079",
+              "lp:1075",
+              "lp:1076",
+              "lp:1077"
+            ],
+            "returned_4state_distribution": {
+              "VERIFIED_FIT": 20
+            },
+            "live_waitress_5000_exact_key_parity": true,
+            "csr": 1.0,
+            "stability_5x": {
+              "min_jaccard_at_10": 1.0,
+              "min_kendall_tau": 1.0
+            },
+            "grades_assigned": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "ideal_grades_pool": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "uses_dynamic_self_sorted_ideal_pool": true,
+            "precision_at_k_sensitivity": {
+              "A_reported_g1_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "B_strict_g2_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "C_classical_g1_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "D_classical_g2_fixed_k": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              },
+              "E_ideal_g3_adaptive": {
+                "P@1": 1.0,
+                "P@3": 1.0,
+                "P@5": 1.0,
+                "P@10": 1.0
+              }
+            },
+            "ndcg_metrics": {
+              "NDCG@5": 1.0,
+              "NDCG@10": 1.0
+            },
+            "mrr_reported_vs_strict_grade3": {
+              "reported_grade_ge_2_fallback_1": 1.0,
+              "strict_ideal_grade_eq_3": 1.0
+            },
+            "closed_world_recall": null,
+            "zero_match_diagnostics": null,
+            "drift_invalidation_checks": null
+          }
+        }
+      ],
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "evidence/bc178/06_arch_blueprint/bc178_holdout_scenarios.json",
+          "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+          "BookingOne_AI/tests/eval_bc178_ai_quality.py (lines 578-1091)",
+          "BookingOne_AI/tests/test_bc178_4state_and_holdout.py",
+          "evidence/bc178/07_wave2_impl/W2_AI_4STATE_EVAL_BC178.json"
+        ],
+        "q02_creator_and_provenance": "Authored by Wave 1 Architect agent (`bc178-w1-arch-spec`) prior to Wave 2 implementation (`bc178-w2-ai-4state`); explicitly labeled `pre_wave2_out_of_dev_domain_specification_holdout (agent_authored)`.",
+        "q03_creation_timestamp_and_git_commits": "Committed in BC178 feature commit `cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1` (`2026-12-07 23:28:42 +0700`); Wave 1 blueprint freeze preceded Wave 2/3 implementation inside the BC178 multi-wave pipeline (verified via matching SHA-256 `2eef92dbeb3f90ed326ae264564c80b5640745c954f25c7721bc23730aa139c7`).",
+        "q04_input_data_source": "14 holdout scenarios (`H01..H14`): 7 closed-world bookable queries (`H01..H05, H10, H11`), 2 impossible zero-match bookable queries (`H06, H07`), 4 open-world reference 4-state/unseen-landmark queries (`H08, H09, H12, H14`), and 1 cloned-catalog stock/price drift & `#96` invalidation query (`H13`).",
+        "q05_real_vs_synthetic_data": "13/14 scenarios (`H01..H12, H14`) run against 100% real live MariaDB `ql_datphongkhachsan` (`1,263` rooms, `251` public roomed hotels); 1/14 (`H13`) mutates an in-memory deep copy of the live catalog (`LP #607` sold out, `LP #606` raised to 3.9M VND) to test cache invalidation safely without writing to live MariaDB.",
+        "q06_who_defined_expected_output": "Wave 1 Architect AI agent (`bc178-w1-arch-spec`) defined `complete_relevant_set`, `relevance_by_key`, `expected_4state_assertions`, and `forbidden_keys` from SQL catalog inspection and BC178 4-state rules; EXCEPT on open-world `H12` and `H14`, where `eval_bc178_ai_quality.py:964-969,987-992` assigns grades dynamically from returned items' `capacity_fit_state`!",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "AGENT_AUTHORED_DOMAIN_SPEC for `H01..H11, H13` + ALGORITHMIC_SELF_SORTED_4STATE_TIER_PROXY on open-world `H12` and `H14` (`0` human annotators).",
+        "q08_circular_or_self_testing_risk": "LOW-TO-MODERATE on `H01..H11` (Wave 1/Wave 2 agent separation prevented weight overfitting on `H03` where `NDCG@5=0.8178` was reported honestly without tweaking weights to force `1.0`), but HIGH circularity on `H12`/`H14` `NDCG@K` because `ideal_grades = sorted(grades, reverse=True)` is constructed dynamically from the engine's own returned top-N 4-state tiers, and HIGH metric leniency on `Precision@K` because `grade >= 1` + adaptive `min(K, n)` turns `P@K` into a constraint-compliance check (`1.0`).",
+        "q09_train_val_test_split": "Acts as the **Out-of-Development Holdout Test Set (`N=14`)** separated from the `S01..S23` Dev Set (`0` identical query signatures).",
+        "q10_used_to_tune_code_or_weights": "NO for ranking weights or capacity classification rules (`H03` `NDCG@5=0.8178` and `H05` `Combo R@10=0.7143` were left un-tuned); YES for **execution-path latency optimization on `H07`** in Wave 3C (`cProfile` hot-path caching & counterfactual fast-mode).",
+        "q11_untouched_independent_holdout_status": "SPLIT CLASSIFICATION: `H01..H06, H08..H14` (13 scenarios) = `PRE_WAVE2_FROZEN_AGENT_AUTHORED_DOMAIN_HOLDOUT` (untouched internal holdout, though NOT an external blind human holdout since Wave 1 Architect inspected the live DB schema/rooms); `H07` (1 scenario) = `PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT` (touched in Wave 3C for `cProfile` latency tuning, untouched for ranking/scoring semantics).",
+        "q12_live_runtime_vs_function_only": "Executed both via Flask WSGI `prod_app.test_client()` with live MariaDB (`eval_bc178_ai_quality.py`) AND verified over live TCP HTTP `POST http://127.0.0.1:5000/api/recommend` on Waitress (`W3_PERF_LOAD_SEC_EXPLAIN_BC178.json`, `DIRECTOR_ACCEPTANCE_AND_RECONCILIATION_BC178.json`, and our BC178A `recompute_all_metrics_bc178a.py` with `13/13` live scenario exact key parity).",
+        "q13_real_website_ui_vs_api_only": "Primarily JSON API (`/api/recommend`), complemented in Wave 3B/3C by live PHP SSR curl/DOM parity checks on `ai-goi-y.php` for 4-state badges and consultation CTAs.",
+        "q14_checkout_and_financial_impact": "Directly enforces checkout safety: verifies `allow_instant_booking=True` ONLY on `VERIFIED_FIT` `mo_ban` items, `allow_instant_booking=False` on `CONDITIONAL_FIT` (`KS #355` in `H08`) and `UNKNOWN_CAPACITY` (`KS #385` in `H09`), exact `GIA_PHONG` stay total parity, and zero stale sold-out/overbudget leaks after cache invalidation (`H13`).",
+        "q15_real_world_representativeness": "Strong coverage of hard OTA edge cases (capacity traps `T=3` / `T=6`, multi-room 6A/2R, bunk/sofa bed + landmark + strict budget intersections, unseen landmarks Hồ Tây & Cầu Rồng, NULL-capacity reference hotels), but small sample size (`N=14` total, `N=11` ranked, `N=7` closed-world) and constrained to `4` online-bookable hotels (`12` `mo_ban` rooms).",
+        "q16_zero_result_and_impossible_query_coverage": "Explicitly tests 2 impossible zero-match scenarios (`H06`: `8A/1R` -> suggests `increase_rooms_2` [5 matches] & `include_reference_consultation` [3 matches]; `H07`: `4A+2C/1R + HCM + bunk` -> suggests `increase_rooms_2_and_clear_bed_types` [13 matches], `increase_rooms_2_and_clear_city` [1 match], `clear_bed_types_and_clear_city` [1 match]) with `silent_fallback_applied=False` (`ZRA = 2/2 = 1.0`).",
+        "q17_missing_null_and_anomalous_data_coverage": "Thoroughly tests `So_Nguoi_Lon_Toi_Da IS NULL` (`CONDITIONAL_FIT` `KS #355` `H08`), both adult & total capacity `NULL` (`UNKNOWN_CAPACITY` `KS #385` `H09`), `So_Tre_Em_Toi_Da IS NULL` exclusion from `VERIFIED_FIT` (`KS #201` in `H14`), stale cache drift (`H13`), and mid-loop cache invalidation stability (`H14`).",
+        "q18_key_forensic_findings_and_limitations": "Holdout SHA-256 freeze and Wave 1/2 separation are genuine engineering strengths, but Project Owner must note 3 caveats: (1) agent-authored from known DB catalog, not blind human queries; (2) `H07` was profiled in Wave 3C to optimize latency; (3) `P@K=1.0` uses adaptive `min(K,n)` and lenient `grade>=1` (drops to `P@10=0.4273` under classical fixed-`K` + `grade>=2`)."
+      }
+    },
+    {
+      "suite_id": "TS-04",
+      "suite_name": "7,578 PHP–Python 4-State Capacity Cross-Language Parity Suite (`1,263` Live Rooms × `6` Guest Combos + `7,614` Extended Pytest Matrix)",
+      "formal_categories": [
+        "Parity Test",
+        "Unit Test",
+        "Integration Test",
+        "Regression Test"
+      ],
+      "scenario_or_case_count": 7578,
+      "parity_vs_accuracy_forensic_proof": {
+        "what_7578_actually_computes": "For every live `LOAI_PHONG` row `r` (`1,263` rows) and every guest tuple `q` in `{(2,0,1), (2,1,1), (3,1,1), (4,0,1), (4,1,1), (4,2,1)}` (`6` tuples), checks `boClassifyRoomCapacityFit(r, q)['state'] (PHP CLI)` == `classify_room_capacity_fit(r, q)['capacity_fit_state'] (Python)` (`7,578 / 7,578 = 100.0%` match; extended to `(1,263 + 6 synthetic edge rooms) * 6 = 7,614` single-room + `6` multi-room checks in `test_bc178_02`).",
+        "does_it_validate_independent_ground_truth": "NO for `7,561` of the `7,578` pairs! Independent hand-specified expected states exist ONLY for `17` canonical single-room checks (`eval_bc178_ai_quality.py:482-501`) and `40` scenario-level room checks (`W2_AI_4STATE_EVAL_BC178.json:255`). The remaining `7,561` checks strictly test cross-language algebraic equivalence (`PHP == Python`), NOT whether the database capacity numbers match real hotel physical room policies or whether the ranking order is optimal.",
+        "four_reasons_why_100pct_parity_is_not_100pct_ai_accuracy": [
+          "1. Shared Specification Bug Blindness: Both `capacity-fit-functions.php` and `bo_giai_to_hop_phong.py` were authored from the same Wave 1 specification (`BC178_WAVE2_ENGINEERING_BLUEPRINT.json`). Any domain logic flaw replicated in both files still yields 100.0% PHP==Python parity.",
+          "2. Garbage-In Parity on Underlying DB Columns: Parity takes `LOAI_PHONG` columns (`So_Nguoi_Lon_Toi_Da`, `So_Tre_Em_Toi_Da`, `Tong_Suc_Chua_Toi_Da`) as given truth; if a hotel's scraped/seeded capacity column in MariaDB were wrong, PHP and Python would agree 100% on the wrong state.",
+          "3. Capacity Filter != Ranking Quality: Capacity classification only partitions rooms into 4 eligibility tiers (`VERIFIED_FIT`, `CONDITIONAL_FIT`, `UNKNOWN_CAPACITY`, `NOT_FIT`). Within `VERIFIED_FIT` (up to `757` rooms on `2A0C_1R`), parity says ZERO about whether the top-5 recommended rooms match user budget, distance, bed preference, or utility.",
+          "4. Zero User Satisfaction Signal: Cross-language parity is a software engineering consistency invariant (preventing PHP SSR badge/checkout mismatches against Flask AI JSON), NOT an AI predictive or human relevance metric."
+        ],
+        "recomputed_bc178a_verification": {
+          "total_loai_phong": 1263,
+          "intrinsic_pools": {
+            "explicit_adult_limit_gt_0": 758,
+            "conditional_fit_pool_adult_null_total_gt_0": 247,
+            "unknown_capacity_pool_both_null": 258,
+            "partition_checksum": "758 + 247 + 258 = 1263",
+            "partition_complete": true
+          },
+          "per_query_4state_distribution": {
+            "2A0C_1R": {
+              "VERIFIED_FIT": 757,
+              "CONDITIONAL_FIT": 246,
+              "UNKNOWN_CAPACITY": 258,
+              "NOT_FIT": 2
+            },
+            "2A1C_1R": {
+              "VERIFIED_FIT": 571,
+              "CONDITIONAL_FIT": 145,
+              "UNKNOWN_CAPACITY": 258,
+              "NOT_FIT": 289
+            },
+            "3A1C_1R": {
+              "VERIFIED_FIT": 133,
+              "CONDITIONAL_FIT": 51,
+              "UNKNOWN_CAPACITY": 258,
+              "NOT_FIT": 821
+            },
+            "4A0C_1R": {
+              "VERIFIED_FIT": 102,
+              "CONDITIONAL_FIT": 51,
+              "UNKNOWN_CAPACITY": 258,
+              "NOT_FIT": 852
+            },
+            "4A1C_1R": {
+              "VERIFIED_FIT": 77,
+              "CONDITIONAL_FIT": 18,
+              "UNKNOWN_CAPACITY": 258,
+              "NOT_FIT": 910
+            },
+            "4A2C_1R": {
+              "VERIFIED_FIT": 71,
+              "CONDITIONAL_FIT": 8,
+              "UNKNOWN_CAPACITY": 258,
+              "NOT_FIT": 926
+            }
+          },
+          "canonical_ground_truth_assertions": {
+            "passed": 17,
+            "total": 17,
+            "accuracy": 1.0
+          },
+          "php_python_algebraic_parity": {
+            "live_rooms_checked": 1263,
+            "guest_profiles": 6,
+            "total_pair_checks": 7578,
+            "mismatches": 0,
+            "parity_pct": 100.0,
+            "ground_truth_validated_pairs": 17,
+            "unvalidated_algebraic_only_pairs": 7561
+          }
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/tests/eval_bc178_ai_quality.py (lines 439-575)",
+          "BookingOne_AI/tests/test_bc178_4state_and_holdout.py (lines 210-318)",
+          "booking_khach_san/includes/capacity-fit-functions.php",
+          "BookingOne_AI/src/bo_giai_to_hop_phong.py"
+        ],
+        "q02_creator_and_provenance": "Authored by BC178 Wave 2 AI engineer (`bc178-w2-ai-4state`) to prove 8-layer PHP/Python 4-state capacity unification.",
+        "q03_creation_timestamp_and_git_commits": "Created: 2026-12-07 23:28:42 +0700 (`cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1`).",
+        "q04_input_data_source": "All `1,263` live `LOAI_PHONG` rows from MariaDB `ql_datphongkhachsan` (`758` explicit adult > 0, `247` adult NULL & total > 0, `258` both NULL) crossed with `6` deterministic guest profiles, plus `6` synthetic edge-case room dicts in `test_bc178_02`.",
+        "q05_real_vs_synthetic_data": "1,263 rooms (7,578 checks) use real DB catalog capacity columns; 6 extra rooms (36 checks in `test_bc178_02`) are synthetic boundary dicts (`zero_adult_cap`, `adult_gt_total_trap`, etc.).",
+        "q06_who_defined_expected_output": "For `7,561` pairs, no external expected output exists — PHP output is compared against Python output (`PHP == Python`). For `17` canonical checks (`LP #606..#610, #613..#618, #725..#728`), expected states were authored by BC178 Wave 1/2 agents.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "CROSS_LANGUAGE_SELF_CONSISTENCY (`7,578` pairs) + AGENT_AUTHORED_DOMAIN_SPEC (`17` canonical assertions).",
+        "q08_circular_or_self_testing_risk": "HIGH if misinterpreted as AI accuracy (pure self-consistency between two co-authored implementations of the same 4-state specification); ZERO issue when properly framed as a cross-language contract parity test.",
+        "q09_train_val_test_split": "N/A (exhaustive full-catalog deterministic verification across `100%` of `1,263` rooms).",
+        "q10_used_to_tune_code_or_weights": "Used as a strict pass/fail implementation gate (`0` mismatches allowed) while coding `capacity-fit-functions.php` and `bo_giai_to_hop_phong.py`.",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT (exhaustive catalog contract verification).",
+        "q12_live_runtime_vs_function_only": "Live MariaDB read (`bookingone_ai_ro`) + live PHP CLI subprocess (`php.exe -r`) + in-process Python function execution.",
+        "q13_real_website_ui_vs_api_only": "Function/CLI bridge level (`capacity-fit-functions.php` is the shared PHP include called by `search.php`, `chi-tiet-khach-san.php`, `ai-goi-y.php`, and `dat-phong.php`).",
+        "q14_checkout_and_financial_impact": "CRITICAL checkout guard: ensures PHP `dat-phong.php` and Python `/api/recommend` never disagree on whether a room is `VERIFIED_FIT` (bookable) vs `CONDITIONAL_FIT` / `UNKNOWN_CAPACITY` / `NOT_FIT` (blocked from instant online checkout).",
+        "q15_real_world_representativeness": "Covers 100% of current live `LOAI_PHONG` capacity metadata shapes across all 251 roomed hotels and 6 realistic guest party sizes (2A to 4A+2C).",
+        "q16_zero_result_and_impossible_query_coverage": "Explicitly verifies `NOT_FIT` rejection counts rising from `2/1,263` rooms on `2A0C_1R` up to `926/1,263` rooms on `4A2C_1R`.",
+        "q17_missing_null_and_anomalous_data_coverage": "Specifically designed around missing/partial SQL metadata: `247` rooms with `So_Nguoi_Lon_Toi_Da IS NULL, Tong > 0`, `258` rooms with both `NULL`, rooms with `So_Tre_Em_Toi_Da IS NULL`, and inconsistent `Tong_Suc_Chua_Toi_Da < So_Nguoi_Lon_Toi_Da + So_Tre_Em_Toi_Da` (`LP #606`).",
+        "q18_key_forensic_findings_and_limitations": "Proves 100% deterministic PHP/Python capacity badge & gate consistency (`7,578/7,578`), which is essential for transactional integrity, but must NEVER be cited as '100% AI recommendation accuracy'."
+      }
+    },
+    {
+      "suite_id": "TS-05",
+      "suite_name": "115 Pytest Automated AI Test Suite (`10` Active `test_bc*.py` Files) & Census of `26` Non-Collected Files in `BookingOne_AI/tests/`",
+      "formal_categories": [
+        "Unit Test",
+        "Integration Test",
+        "End-to-End Test",
+        "Regression Test",
+        "Parity Test"
+      ],
+      "scenario_or_case_count": 115,
+      "pytest_census_summary": {
+        "total_files_in_tests_directory": 43,
+        "active_pytest_files_count": 10,
+        "total_def_test_functions": 98,
+        "total_collected_pytest_items": 115,
+        "parametrized_expansion_explanation": "98 `def test_*` functions expand to 115 collected pytest items because `test_bc176_06` expands to 7 landmark items (+6), `test_bc177_02` expands to 6 regional items (+5), and `test_bc177_05` expands to 7 landmark items (+6): 98 + 6 + 5 + 6 = 115.",
+        "non_collected_legacy_test_py_files_count": 9,
+        "non_collected_legacy_test_py_items": 0,
+        "active_files_breakdown": [
+          {
+            "file": "BookingOne_AI/tests/test_bc161_ai_suite.py",
+            "created_commit": "8b9cff69a8bed8e8089fa8b559941c99ccb16d14 (2026-12-05 15:44:56 +0700)",
+            "latest_commit": "155af392e275e9569eace36a6633c8ec8b980a36 (2026-12-07 13:58:16 +0700)",
+            "def_test_function_count": 15,
+            "collected_pytest_items": 15,
+            "execution_scope": "Mixed Unit + Flask test_client Integration + Live MariaDB (bookingone_ai_ro)",
+            "what_it_tests": "Route uniqueness (/api/service-recommendations), /api/health SELECT DATABASE(), 503 fail-safe error masking, HTTP 400/404/405/422 handlers, Hybrid weight validation & dynamic reweighting without coords/price, Haversine geodesic math, deposit-policy & hidden-demo exclusion, honest rating scale guard, service PHP parity & anti-double-charge, VND flat-540 anti-inflation & CHUA_DU_DU_LIEU status, Kaggle EUR artifact integrity.",
+            "test_node_ids": [
+              "test_no_duplicate_service_recommendations_route",
+              "test_live_health_returns_runtime_select_database",
+              "test_health_and_endpoints_return_503_without_leaking_secrets_on_db_error",
+              "test_api_error_handlers_400_404_405_422",
+              "test_hybrid_default_weights_and_validation",
+              "test_hybrid_dynamic_reweighting_without_coords_and_reference_without_price",
+              "test_haversine_straight_line_accuracy",
+              "test_bookability_parity_excludes_unverified_deposit_policy_and_hidden_demo",
+              "test_live_mysql_bookability_parity_future_vs_past_and_reference",
+              "test_review_scale_mismatch_handled_honestly_without_fabrication",
+              "test_service_recommendations_endpoint_php_parity_and_anti_double_charge",
+              "test_live_mysql_service_recommender_scoping",
+              "test_vnd_price_dataset_demo_detection_and_anti_540_flat_inflation",
+              "test_price_model_status_endpoint_honest",
+              "test_kaggle_eur_models_and_metrics_intact"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc162_ai_suite.py",
+            "created_commit": "8b9cff69a8bed8e8089fa8b559941c99ccb16d14 (2026-12-05 15:44:56 +0700)",
+            "latest_commit": "155af392e275e9569eace36a6633c8ec8b980a36 (2026-12-07 13:58:16 +0700)",
+            "def_test_function_count": 8,
+            "collected_pytest_items": 8,
+            "execution_scope": "Mixed Unit + Artifact Integrity + Live MariaDB (bookingone_ai_ro)",
+            "what_it_tests": "Asia/Ho_Chi_Minh (+07:00) timezone alignment across Python/MySQL/Flask, py_compile syntax check across src/*.py, leap-year/midnight-rollover/multi-night pricing, 365-day flat-schedule anti-inflation guard, service provenance & demo blocking, honest rating Thang_Diem handling, BC162 ML benchmark reproducibility & 44-query recommendation eval artifact completeness.",
+            "test_node_ids": [
+              "test_bc162_timezone_alignment_python_mysql_and_flask_health",
+              "test_bc162_all_src_python_files_compile_cleanly",
+              "test_bc162_edge_dates_leap_year_midnight_rollover_and_multi_night_rates",
+              "test_bc162_anti_inflation_guard_handles_365_day_flat_schedule",
+              "test_bc162_service_provenance_and_demo_blocking",
+              "test_bc162_honest_rating_scale_with_thang_diem",
+              "test_bc162_ml_benchmark_artifact_fair_and_reproducible",
+              "test_bc162_recommendation_eval_artifact_zero_violations_and_complete"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc163_ai_suite.py",
+            "created_commit": "8b9cff69a8bed8e8089fa8b559941c99ccb16d14 (2026-12-05 15:44:56 +0700)",
+            "latest_commit": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1 (2026-12-07 23:28:42 +0700)",
+            "def_test_function_count": 9,
+            "collected_pytest_items": 9,
+            "execution_scope": "Mixed Unit + Flask Integration + Live MariaDB",
+            "what_it_tests": "Zero hidden demo hotels & strict bookable/reference separation, PHP checkout parity (max nights=30, zero physical rooms), late-checkout service #96 turnover guard across all branches & Hybrid forwarding, service unit pricing (per_room_night/per_person/per_booking), XGBoost reproducibility & EUR-only non-overstatement, VND readiness parity with financial tables, synthetic vs verified booking classification.",
+            "test_node_ids": [
+              "test_bc163_11_1_zero_hidden_demo_hotels_and_strict_reference_separation",
+              "test_bc163_11_1_php_checkout_parity_max_nights_and_zero_physical_rooms",
+              "test_bc163_11_2_late_checkout_96_turnover_guard_all_branches",
+              "test_bc163_11_2_hybrid_recommendations_forwards_checkout_turnover_guard",
+              "test_bc163_11_2_service_unit_pricing_and_anti_double_charge",
+              "test_bc163_11_3_xgboost_reproducibility_and_overstatement_truth",
+              "test_bc163_11_4_vnd_price_readiness_aligned_with_finance",
+              "test_bc163_11_4_synthetic_production_verified_booking_classification",
+              "test_bc163_11_5_rec_eval_44q_and_py_compile_all_src_and_tests"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc164_ai_suite.py",
+            "created_commit": "8b9cff69a8bed8e8089fa8b559941c99ccb16d14 (2026-12-05 15:44:56 +0700)",
+            "latest_commit": "155af392e275e9569eace36a6633c8ec8b980a36 (2026-12-07 13:58:16 +0700)",
+            "def_test_function_count": 7,
+            "collected_pytest_items": 7,
+            "execution_scope": "Mixed Unit + Flask Integration + Live MariaDB",
+            "what_it_tests": "ML benchmark JSON/CSV exact non-zero extraction, #96 aggregate multi-booking turnover deduction without double-counting, live MySQL booking #427 Luxury Suite #96 inspection, post-stay review eligibility confirming public hotels are unrated (zero fake reviews), VND ML terminology consistency, zero UTF-8 BOM across Python files.",
+            "test_node_ids": [
+              "test_bc164_ml_benchmark_json_csv_exact_non_zero_extraction",
+              "test_bc164_96_aggregate_turnover_unit_logic_and_no_double_counting",
+              "test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude",
+              "test_bc164_96_live_mysql_counts_active_suite_booking_427",
+              "test_bc164_post_stay_review_eligibility_all_public_hotels_unrated",
+              "test_bc164_vnd_ml_terminology_consistency",
+              "test_bc164_py_compile_and_zero_bom_all_ai_python_files"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc165_ai_suite.py",
+            "created_commit": "c5f9c1deb7644829e77e2b80e423861cc8e0c9e9 (2026-12-05 17:32:41 +0700)",
+            "latest_commit": "155af392e275e9569eace36a6633c8ec8b980a36 (2026-12-07 13:58:16 +0700)",
+            "def_test_function_count": 17,
+            "collected_pytest_items": 17,
+            "execution_scope": "Mixed Unit + Flask Integration + Live MariaDB (evolved across BC165, BC168, BC171, BC172)",
+            "what_it_tests": "Universal inventory clamping (maintenance/stop-sell), bidirectional #96 turnover blocking (unit, API & live LP #3 on 2026-12-17), proxy circularity & IC-1..IC-5 non-circular Pareto invariants, 0.75 neutral rating prior on unrated public hotels, 46 clean services, read-only ML reproduction, OBS-02 research-vs-runtime separation & DB-outage fallback, BC171 non-ML descriptive statistical_reference_vnd, T-AI-01 radius_km filter messaging, BC172 PyMySQL driver (zero CLI password leak), HTTP 400 on past checkin, over_budget flag on soft budget, service included-in-room-rate exclusion.",
+            "test_node_ids": [
+              "test_bc165_universal_inventory_invariant_clamps_maintenance_and_stopsell",
+              "test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and_api",
+              "test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17",
+              "test_bc165_proxy_circularity_and_non_circular_tradeoff_invariants",
+              "test_bc165_rating_neutralization_075_on_all_public_hotels_ks1_4",
+              "test_bc165_catalog_clean_46_services_zero_removed_demos_zero_hidden_hotels",
+              "test_bc165_ml_benchmark_readonly_reproduction_and_vnd_chua_du_du_lieu",
+              "test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_runtime",
+              "test_bc171_statistical_reference_vnd_is_honest_descriptive_non_ml",
+              "test_bc168_obs02_price_model_status_db_unavailable_safe_fallback",
+              "test_t_ai_01_radius_km_empty_result_updates_status_and_message",
+              "test_t_ai_01_radius_km_generous_and_subset_accurate_counts_and_message",
+              "test_bc172_pymysql_installed_and_zero_cli_password_argv_leak",
+              "test_bc172_past_checkin_rejected_http_400_on_recommendations",
+              "test_bc172_over_budget_flag_on_soft_budget_recommendations",
+              "test_bc172_service_recommendations_excludes_included_in_room_rate_and_respects_budget",
+              "test_bc165_py_compile_and_zero_bom_all_ai_python_files"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc173_ai_hardening.py",
+            "created_commit": "1a5febc84715dcab6168a8058f71ea941d1315d9 (2026-12-06 16:32:33 +0700)",
+            "latest_commit": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1 (2026-12-07 23:28:42 +0700)",
+            "def_test_function_count": 8,
+            "collected_pytest_items": 8,
+            "execution_scope": "Security/Concurrency Unit + Flask Integration + Multi-Thread Singleflight + Live MariaDB",
+            "what_it_tests": "Internal API token resolution from config/secrets.local.php, HTTP 401/503 fail-closed enforcement on all data & cache routes without X-BookingOne-Internal-Token, /api/cache/invalidate contract, live freshness default on /api/room-availability, 16-thread concurrent cold-cache singleflight coalescing (1 DB load instead of 16), estimated centroid coords (Toa_Do_Uoc_Luong=1) returning null distance and excluded from radius filter.",
+            "test_node_ids": [
+              "test_bc173_internal_token_loads_from_config_secrets",
+              "test_bc173_unauthorized_401_across_all_data_and_invalidation_routes",
+              "test_bc173_cache_invalidate_endpoint_and_fail_closed_behavior",
+              "test_bc173_room_availability_defaults_to_live_freshness_mode",
+              "test_bc173_cold_cache_singleflight_coalesces_16_concurrent_requests",
+              "test_bc173_estimated_coordinates_never_emit_0km_or_pass_radius_filter",
+              "test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_coords",
+              "test_bc173_wsgi_and_all_python_files_clean_zero_bom"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
+            "created_commit": "27b2356e5323df9d2f7de647bd8ae6d80771564c (2026-12-07 00:08:12 +0700)",
+            "latest_commit": "304df78b088f8cc24590105348e30dd5ba18a8d7 (2026-12-07 17:56:21 +0700)",
+            "def_test_function_count": 13,
+            "collected_pytest_items": 13,
+            "execution_scope": "Flask API Integration + Live Apache/PHP SSR Integration + Controlled Outage Fallback",
+            "what_it_tests": "Property type hard filter (Khách sạn vs Resort vs Homestay/Villa zero-match), strict budget below market floor & mid-tier cutoff, family multi-room capacity & relaxation suggestions, bookable-only sold-out/unpriced honesty, pre-ranking verified radius filter, multi-constraint zero-match counterfactuals, zero technical jargon leak in API & PHP SSR HTML, core CTA/ambiguous guest UI checks, explicit opt-in services (0 pre-checked), 6-step checkout handoff (dat-phong.php), customer-safe PHP fallback when Flask :5000 is unreachable.",
+            "test_node_ids": [
+              "test_ai_bc175_01_property_type_hard_filter_hotel_and_resort",
+              "test_ai_bc175_02_homestay_and_villa_zero_match_and_zero_hidden_demo_leak",
+              "test_ai_bc175_03_strict_budget_below_market_floor_zero_silent_leaks",
+              "test_ai_bc175_04_strict_budget_mid_tier_cutoff_enforcement",
+              "test_ai_bc175_05_family_children_multi_room_capacity_and_room_count_relaxation",
+              "test_ai_bc175_06_bookable_only_honesty_sold_out_and_no_verified_price",
+              "test_ai_bc175_07_pre_ranking_verified_radius_and_estimated_coord_exclusion",
+              "test_ai_bc175_08_multi_constraint_zero_match_and_required_amenities_relaxation",
+              "test_ai_bc175_09_zero_technical_jargon_leak_api_and_php_ssr",
+              "test_ai_bc175_10_always_visible_core_inputs_cta_and_ambiguous_guests",
+              "test_ai_bc175_11_explicit_opt_in_services_zero_prechecked",
+              "test_ai_bc175_12_six_step_checkout_handoff_and_criteria_edit",
+              "test_ai_bc175_13_flask_outage_customer_safe_fallback_and_full_criteria_preservation"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
+            "created_commit": "155af392e275e9569eace36a6633c8ec8b980a36 (2026-12-07 13:58:16 +0700)",
+            "latest_commit": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1 (2026-12-07 23:28:42 +0700)",
+            "def_test_function_count": 8,
+            "collected_pytest_items": 14,
+            "execution_scope": "Solver DP Unit + Flask Integration + Live MariaDB (test_bc176_06 parametrized x7 landmarks)",
+            "what_it_tests": "Live catalog load of room_beds/landmarks/flexible_groups, NULL So_Tre_Em_Toi_Da treated as 0 (never infinite) + Tong_Suc_Chua_Toi_Da enforcement, VND market CSV dry-run validator, 4A/1R vs 4A/2R mixed-room combos & auto rooms_mode, bed_mode required vs preferred, 7-query 6-region landmark resolution & Haversine label honesty, #96 late-checkout combo switching under stock/budget drift, exact guest allocation DP solver up to large groups.",
+            "test_node_ids": [
+              "test_bc176_01_live_catalog_loads_beds_landmarks_and_flexible_groups",
+              "test_bc176_02_null_max_children_never_treated_as_infinite_and_total_cap_enforced",
+              "test_bc176_03_vnd_price_builder_null_safe_market_table_and_csv_validator",
+              "test_bc176_04_4a_1r_vs_4a_2r_mixed_combos_and_auto_mode",
+              "test_bc176_05_bed_mode_required_vs_preferred_and_zero_match_honesty",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[Kh\\xe1ch s\\u1ea1n g\\u1ea7n \\u0110\\u1ea1i Nam-khu-du-lich-dai-nam-B\\xecnh D\\u01b0\\u01a1ng]",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[gan dai nam-khu-du-lich-dai-nam-B\\xecnh D\\u01b0\\u01a1ng]",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[g\\u1ea7n Ch\\u1ee3 B\\u1ebfn Th\\xe0nh-cho-ben-thanh-TP. H\\u1ed3 Ch\\xed Minh]",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[g\\u1ea7n B\\xe3i Sau V\\u0169ng T\\xe0u-bai-sau-thuy-van-V\\u0169ng T\\xe0u]",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[g\\u1ea7n Bi\\u1ec3n M\\u1ef9 Kh\\xea-bien-my-khe-\\u0110\\xe0 N\\u1eb5ng]",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[g\\u1ea7n ch\\u1ee3 \\u0110\\xe0 L\\u1ea1t-cho-da-lat-\\u0110\\xe0 L\\u1ea1t]",
+              "test_bc176_06_six_region_landmarks_resolution_and_haversine_honesty[g\\u1ea7n H\\u1ed3 Ho\\xe0n Ki\\u1ebfm-ho-hoan-kiem-H\\xe0 N\\u1ed9i]",
+              "test_bc176_07_late_checkout_96_combo_switch_budget_and_stock_drift",
+              "test_bc176_08_exact_guest_allocation_invariants_and_large_group_dp"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+            "created_commit": "304df78b088f8cc24590105348e30dd5ba18a8d7 (2026-12-07 17:56:21 +0700)",
+            "latest_commit": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1 (2026-12-07 23:28:42 +0700)",
+            "def_test_function_count": 7,
+            "collected_pytest_items": 18,
+            "execution_scope": "Catalog Governance + Flask Integration + Live MariaDB (test_bc177_02 x6 regions, test_bc177_05 x7 landmarks)",
+            "what_it_tests": "NULL So_Nguoi_Lon_Toi_Da rooms never crash and never leak into bookable mode, 0 reference/tham_khao leaks into bookable across all 6 regions, 0 drawn/AI/CGI/SVG image URLs or forbidden forensic classes in AI responses, remaining estimated-coordinate hotels return null distance, 7-query 6-region expanded catalog landmark resolution, VND ML CHUA_DU_DU_LIEU + W2-AI-01 CSV file dry-run, honest benchmark provenance banner on bc176_human_relevance_rubric.json & 3-bucket stratification on bc177_domain_rule_benchmark.json.",
+            "test_node_ids": [
+              "test_bc177_01_null_adult_capacity_1126_rooms_never_crash_and_never_leak_bookable",
+              "test_bc177_02_zero_reference_or_tham_khao_rooms_leak_into_bookable_across_6_regions[TP. H\\u1ed3 Ch\\xed Minh-expected_bookable_hotels0]",
+              "test_bc177_02_zero_reference_or_tham_khao_rooms_leak_into_bookable_across_6_regions[H\\xe0 N\\u1ed9i-expected_bookable_hotels1]",
+              "test_bc177_02_zero_reference_or_tham_khao_rooms_leak_into_bookable_across_6_regions[\\u0110\\xe0 N\\u1eb5ng-expected_bookable_hotels2]",
+              "test_bc177_02_zero_reference_or_tham_khao_rooms_leak_into_bookable_across_6_regions[B\\xecnh D\\u01b0\\u01a1ng-expected_bookable_hotels3]",
+              "test_bc177_02_zero_reference_or_tham_khao_rooms_leak_into_bookable_across_6_regions[V\\u0169ng T\\xe0u-expected_bookable_hotels4]",
+              "test_bc177_02_zero_reference_or_tham_khao_rooms_leak_into_bookable_across_6_regions[\\u0110\\xe0 L\\u1ea1t-expected_bookable_hotels5]",
+              "test_bc177_03_zero_drawn_or_ai_or_cgi_image_paths_in_ai_responses",
+              "test_bc177_04_eleven_remaining_estimated_coords_honesty",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[g\\u1ea7n Ch\\u1ee3 B\\u1ebfn Th\\xe0nh-cho-ben-thanh-TP. H\\u1ed3 Ch\\xed Minh-3.0-12]",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[Kh\\xe1ch s\\u1ea1n g\\u1ea7n \\u0110\\u1ea1i Nam-khu-du-lich-dai-nam-B\\xecnh D\\u01b0\\u01a1ng-10.0-12]",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[g\\u1ea7n trung t\\xe2m Th\\u1ee7 D\\u1ea7u M\\u1ed9t-trung-tam-thu-dau-mot-nga-sau-thu-dau-mot-B\\xecnh D\\u01b0\\u01a1ng-10.0-12]",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[g\\u1ea7n B\\xe3i Sau V\\u0169ng T\\xe0u-bai-sau-thuy-van-V\\u0169ng T\\xe0u-5.0-5]",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[g\\u1ea7n H\\u1ed3 Ho\\xe0n Ki\\u1ebfm-ho-hoan-kiem-H\\xe0 N\\u1ed9i-3.0-12]",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[g\\u1ea7n ch\\u1ee3 \\u0110\\xe0 L\\u1ea1t-cho-da-lat-\\u0110\\xe0 L\\u1ea1t-5.0-15]",
+              "test_bc177_05_six_region_landmark_resolution_and_expanded_catalog[g\\u1ea7n Bi\\u1ec3n M\\u1ef9 Kh\\xea-bien-my-khe-\\u0110\\xe0 N\\u1eb5ng-10.0-15]",
+              "test_bc177_06_vnd_ml_chua_du_du_lieu_and_w2_ai_01_csv_file_dry_run",
+              "test_bc177_07_honest_benchmark_provenance_and_3_bucket_stratification"
+            ]
+          },
+          {
+            "file": "BookingOne_AI/tests/test_bc178_4state_and_holdout.py",
+            "created_commit": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1 (2026-12-07 23:28:42 +0700)",
+            "latest_commit": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1 (2026-12-07 23:28:42 +0700)",
+            "def_test_function_count": 6,
+            "collected_pytest_items": 6,
+            "execution_scope": "4-State Unit + PHP CLI Subprocess Cross-Parity (7,614 single + 6 combo checks) + Flask Integration + Live MariaDB",
+            "what_it_tests": "4-state capacity constants & boundary traps (LP #606 T=3, KS #355 CONDITIONAL_FIT, KS #385 UNKNOWN_CAPACITY, NULL child guard), live 1,263-room 4-state partition (758+247+258) & (1,263+6)x6=7,614 PHP-vs-Python exact parity checks, API 4-state badges/flags & monotonic tier ordering (1->2->3), cache warm/invalidate controls & H13 cloned-catalog drift invalidation, 3-target VND ML readiness (62/12/0) & Holdout SHA-256 verbatim integrity, zero-result H06 & H07 counterfactual relaxation diagnostics.",
+            "test_node_ids": [
+              "test_bc178_01_four_state_constants_and_edge_cases",
+              "test_bc178_02_live_1263_room_census_and_php_python_exact_parity",
+              "test_bc178_03_api_four_state_fields_strict_bookable_and_tier_ordering",
+              "test_bc178_04_cache_controls_and_h13_drift_invalidation",
+              "test_bc178_05_ml_vnd_three_targets_honesty_and_holdout_verbatim",
+              "test_bc178_06_zero_result_holdout_h06_and_h07_counterfactuals"
+            ]
+          }
+        ],
+        "non_collected_files_inventory": {
+          "legacy_standalone_python_test_scripts_0_pytest_items": [
+            {
+              "file": "BookingOne_AI/tests/test_api_dich_vu.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); requires live HTTP server."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_api_goi_y.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); hits legacy routes."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_du_lieu_gia_vnd.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); superseded by test_bc161/176/177/178."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_goi_y_dich_vu.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); superseded by test_bc161/163/165."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_goi_y_ket_hop.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); superseded by test_bc161/163."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_goi_y_theo_noi_dung.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); superseded by test_bc161..178."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_random_forest_gia.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def run_all_tests()`, 0 `def test_*` functions) testing leaky random-split EUR RandomForest."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_report828_destination.py",
+              "reason_0_pytest": "Standalone HTTP runner (`if __name__ == '__main__'`, 0 `def test_*` functions) generating outputs/report_82_8_cases.json (12 cases)."
+            },
+            {
+              "file": "BookingOne_AI/tests/test_tinh_khoang_cach.py",
+              "reason_0_pytest": "Legacy BC82 standalone CLI script (`def main()`, 0 `def test_*` functions); Haversine math now tested in test_bc161."
+            }
+          ],
+          "evaluation_runners_and_fixtures_7_files": [
+            "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+            "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+            "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+            "BookingOne_AI/tests/eval_bc176_ai_quality.py",
+            "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+            "BookingOne_AI/tests/eval_bc178_ai_quality.py",
+            "BookingOne_AI/tests/mock_bookable_catalog.py"
+          ],
+          "legacy_php_chrome_e2e_and_capture_scripts_17_files": {
+            "php_test_and_fixture_scripts_9": [
+              "BookingOne_AI/tests/apply_832_migration.php",
+              "BookingOne_AI/tests/audit_832_data.php",
+              "BookingOne_AI/tests/backup_832_database.php",
+              "BookingOne_AI/tests/cleanup_821631_e2e.php",
+              "BookingOne_AI/tests/debug_rank.php",
+              "BookingOne_AI/tests/e2e_service_fixture.php",
+              "BookingOne_AI/tests/prepare_821631_e2e.php",
+              "BookingOne_AI/tests/test_832_dashboard.php",
+              "BookingOne_AI/tests/verify_821631_e2e.php"
+            ],
+            "browser_headless_e2e_scripts_4": [
+              "BookingOne_AI/tests/e2e_82163_chrome.py",
+              "BookingOne_AI/tests/e2e_832_dashboard_chrome.py",
+              "BookingOne_AI/tests/e2e_86_ui_headless.py",
+              "BookingOne_AI/tests/e2e_94_catalog_safety.py"
+            ],
+            "historical_report_capture_scripts_4": [
+              "BookingOne_AI/tests/capture_82152_rooms.py",
+              "BookingOne_AI/tests/capture_82162_service.py",
+              "BookingOne_AI/tests/capture_report_8211.py",
+              "BookingOne_AI/tests/capture_report_827.py"
+            ]
+          }
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/tests/test_bc161_ai_suite.py",
+          "BookingOne_AI/tests/test_bc162_ai_suite.py",
+          "BookingOne_AI/tests/test_bc163_ai_suite.py",
+          "BookingOne_AI/tests/test_bc164_ai_suite.py",
+          "BookingOne_AI/tests/test_bc165_ai_suite.py",
+          "BookingOne_AI/tests/test_bc173_ai_hardening.py",
+          "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
+          "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
+          "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+          "BookingOne_AI/tests/test_bc178_4state_and_holdout.py"
+        ],
+        "q02_creator_and_provenance": "Incrementally authored by AI engineering agents across sprints BC161, BC162, BC163, BC164, BC165, BC168, BC171, BC172, BC173, BC175, BC176, BC177, and BC178.",
+        "q03_creation_timestamp_and_git_commits": "Earliest git baseline: `8b9cff69a8bed8e8089fa8b559941c99ccb16d14` (2026-12-05 15:44:56 +0700); Latest addition (`test_bc178_4state_and_holdout.py`): `cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1` (2026-12-07 23:28:42 +0700).",
+        "q04_input_data_source": "Combination of in-memory unit fixtures (`mock_bookable_catalog.py`, synthetic edge rooms, temporary CSVs), live MariaDB `ql_datphongkhachsan` (`bookingone_ai_ro`), serialized ML artifacts (`models/v82_7`, `models/v162`), PHP CLI (`capacity-fit-functions.php`), and live Apache HTTP SSR endpoints (`test_bc175`).",
+        "q05_real_vs_synthetic_data": "Mixed: ~45% pure synthetic unit/edge-case fixtures (testing race conditions, DB errors, auth failures, DP capacity traps, stock drift) and ~55% live MariaDB + live Apache/PHP integration assertions.",
+        "q06_who_defined_expected_output": "Engineering agents authored deterministic assertions from business invariants, security contracts (`X-BookingOne-Internal-Token`), database integrity rules, and PHP/Python parity requirements.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "AGENT_AUTHORED_DOMAIN_SPEC & DETERMINISTIC_CONTRACT_INVARIANT (`0` human annotators).",
+        "q08_circular_or_self_testing_risk": "LOW for contract/security/invariant tests (HTTP 401/503 fail-closed, 16-thread singleflight, `#96` turnover math, UTF-8 BOM checks, PHP==Python parity are objective software invariants); MODERATE where tests assert static artifact JSON keys.",
+        "q09_train_val_test_split": "N/A (automated software verification & regression test suite).",
+        "q10_used_to_tune_code_or_weights": "YES — serves as the continuous regression gate executed before every sprint acceptance (`115 passed`).",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT (automated regression & invariant test suite, though `test_bc178_05` verifies the SHA-256 hash of `bc178_holdout_scenarios.json`).",
+        "q12_live_runtime_vs_function_only": "Spans all 4 execution layers: (1) pure Python function unit tests, (2) Flask `test_client()` in-process WSGI + 16-thread concurrency, (3) PHP CLI subprocess parity, and (4) live MariaDB `bookingone_ai_ro` + live Apache localhost HTTP requests (`test_bc175_09..13`).",
+        "q13_real_website_ui_vs_api_only": "102/115 items test Python functions/Flask JSON APIs; ~5 items in `test_bc175_ai_ota_scenarios.py` (`test_ai_bc175_09, 10, 11, 12, 13`) directly test real PHP website SSR HTML (`ai-goi-y.php`, `dat-phong.php`, outage fallback). Separate non-pytest Chrome scripts (`e2e_82163_chrome.py`, etc.) exist from BC82-BC94.",
+        "q14_checkout_and_financial_impact": "Directly tests 6-step checkout handoff (`test_ai_bc175_12`), opt-in service selection with 0 pre-checked add-ons (`test_ai_bc175_11`), anti-double-charging of services included in room rate (`test_bc172`), `#96` bidirectional room availability blocking (`test_bc163/164/165/176`), and `allow_instant_booking` 4-state gating (`test_bc178_03`).",
+        "q15_real_world_representativeness": "Strong operational & defensive engineering coverage for a university/OTA capstone (auth, concurrency, DB outage, Flask outage, timezone, NULL capacity traps, photo provenance), but does NOT test real multi-user load at scale or user behavioral personalization.",
+        "q16_zero_result_and_impossible_query_coverage": "Extensive zero-result & error tests: Homestay/Villa zero-match (`test_ai_bc175_02`), below-floor strict budget (`test_ai_bc175_03`), multi-constraint zero-match (`test_ai_bc175_08`), radius empty result (`test_t_ai_01`), past check-in HTTP 400 (`test_bc172`), and `H06`/`H07` counterfactuals (`test_bc178_06`).",
+        "q17_missing_null_and_anomalous_data_coverage": "Extensive anomalous/missing data guards: `NULL` adult capacity (`test_bc177_01`, `test_bc178_01..03`), `NULL` child capacity (`test_bc176_02`), estimated centroid coordinates (`test_bc173_06..07`, `test_bc177_04`), unrated hotels (`test_bc164/165`), DB down 503 (`test_bc161`, `test_bc168_obs02`), Flask down PHP fallback (`test_ai_bc175_13`), malformed partner CSV (`test_bc176_03`, `test_bc177_06`).",
+        "q18_key_forensic_findings_and_limitations": "Forensic disclosure: `BookingOne_AI/tests/` contains 43 files total, of which 10 `test_bc*.py` files supply all 115 pytest tests, while 9 legacy BC82 `test_*.py` files contain `0` `def test_*` functions and are silently skipped by pytest."
+      }
+    },
+    {
+      "suite_id": "TS-06",
+      "suite_name": "Historical BC82.8 Destination & Guest-Structure HTTP Suite (`test_report828_destination.py` / `report_82_8_cases.json`)",
+      "formal_categories": [
+        "Integration Test",
+        "Regression Test"
+      ],
+      "scenario_or_case_count": 12,
+      "recomputed_bc178a_verification": {
+        "total_cases": 12,
+        "http_200_ok_cases": 10,
+        "http_422_guest_guard_cases": 2,
+        "case_names": [
+          "family_danang",
+          "couple_dalat",
+          "business_hcm",
+          "resort_phuquoc",
+          "ascii_danang",
+          "ascii_hanoi",
+          "unknown_city",
+          "capacity",
+          "required_missing",
+          "family_known",
+          "total_only",
+          "valid_no_distance"
+        ]
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/tests/test_report828_destination.py",
+          "BookingOne_AI/outputs/report_82_8_cases.json"
+        ],
+        "q02_creator_and_provenance": "Authored in BC82.8 sprint (`test_report828_destination.py`) to verify city destination filtering and ambiguous guest-count rejection.",
+        "q03_creation_timestamp_and_git_commits": "Baseline commit `8b9cff69a8bed8e8089fa8b559941c99ccb16d14` (`2026-12-05 15:44:56 +0700`).",
+        "q04_input_data_source": "12 hardcoded HTTP query cases (`family_danang`, `couple_dalat`, `business_hcm`, etc.) sent to `http://127.0.0.1:5000/api/recommendations`.",
+        "q05_real_vs_synthetic_data": "Synthetic query prompts evaluated against the historical BC82 MySQL catalog snapshot.",
+        "q06_who_defined_expected_output": "BC82.8 developer/agent defined expected HTTP status (`422 needs_guest_structure` when `total_guests=4` without `adults`/`children` split; `200 ok` with matching city otherwise).",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "AGENT_AUTHORED_DOMAIN_SPEC (functional API contract check; no graded IR labels).",
+        "q08_circular_or_self_testing_risk": "LOW (functional filter & input-validation check rather than ranking quality claim).",
+        "q09_train_val_test_split": "N/A.",
+        "q10_used_to_tune_code_or_weights": "YES — used to verify BC82.8 destination normalization and guest-structure guard.",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT.",
+        "q12_live_runtime_vs_function_only": "Live HTTP requests against local Flask server (`127.0.0.1:5000`), not collected by `pytest` (`0` `def test_*` functions; would also require `X-BookingOne-Internal-Token` header added in BC173 if re-run directly).",
+        "q13_real_website_ui_vs_api_only": "API-only (`/api/recommendations`).",
+        "q14_checkout_and_financial_impact": "Prevents ambiguous guest totals (`4 guests` without adult/child breakdown) from bypassing adult/child capacity rules before checkout.",
+        "q15_real_world_representativeness": "Covers 12 basic Vietnamese city & travel-persona queries from an earlier catalog era.",
+        "q16_zero_result_and_impossible_query_coverage": "Includes `1` HTTP 422 validation rejection (`family_danang` ambiguous guest count) and `1` unknown/empty destination case.",
+        "q17_missing_null_and_anomalous_data_coverage": "Tests missing `adults`/`children` split (`guest_structure_known=false`).",
+        "q18_key_forensic_findings_and_limitations": "Historical artifact preserved in `outputs/report_82_8_cases.json`; superseded in automated CI by `test_bc175`..`test_bc178`."
+      }
+    },
+    {
+      "suite_id": "TS-07",
+      "suite_name": "Historical BC82 18-Scenario Simulated Recommendation Benchmark (`danh_gia_he_tu_van.py` / `recommendation_evaluation_metrics.json`)",
+      "formal_categories": [
+        "Domain Rule Benchmark"
+      ],
+      "scenario_or_case_count": 18,
+      "recomputed_bc178a_verification": {
+        "note": "Đánh giá mô phỏng dựa trên quy tắc nghiệp vụ (chưa có dữ liệu phản hồi người dùng thực tế).",
+        "track_a": {
+          "track": "Track A - Live MySQL (7 KS mẫu Vi_Do=NULL, Kinh_Do=NULL; đánh giá mô phỏng)",
+          "summary_metrics": {
+            "Popularity-Based": {
+              "Precision@5": 0.4867,
+              "Recall@5": 0.6339,
+              "NDCG@5": 0.5817,
+              "HitRate@5": 0.9,
+              "Coverage@5": 0.7778,
+              "ConstraintViolationRate": 0.0,
+              "EvaluatedQueries": 10
+            },
+            "Content-Based": {
+              "Precision@5": 0.6867,
+              "Recall@5": 0.9556,
+              "NDCG@5": 0.9244,
+              "HitRate@5": 1.0,
+              "Coverage@5": 1.0,
+              "ConstraintViolationRate": 0.0,
+              "EvaluatedQueries": 10
+            },
+            "Hybrid": {
+              "Precision@5": 0.6867,
+              "Recall@5": 0.9556,
+              "NDCG@5": 0.9244,
+              "HitRate@5": 1.0,
+              "Coverage@5": 1.0,
+              "ConstraintViolationRate": 0.0,
+              "EvaluatedQueries": 10
+            }
+          },
+          "per_scenario": [
+            {
+              "id": "A01",
+              "name": "Ngân sách thấp 650k, Wifi + Bữa sáng",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  1,
+                  7,
+                  8,
+                  2,
+                  3
+                ],
+                "Hybrid": [
+                  1,
+                  7,
+                  8,
+                  2,
+                  3
+                ]
+              }
+            },
+            {
+              "id": "A02",
+              "name": "Ngân sách trung bình 1.1M, Wifi + Bãi đỗ xe",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1,
+                2,
+                7,
+                8
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  2,
+                  8,
+                  7,
+                  1,
+                  4
+                ],
+                "Hybrid": [
+                  2,
+                  8,
+                  7,
+                  1,
+                  4
+                ]
+              }
+            },
+            {
+              "id": "A03",
+              "name": "Ngân sách trung bình 1.3M, Nhà hàng + Điều hòa",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1,
+                2,
+                4,
+                7,
+                8
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  4,
+                  2,
+                  8,
+                  7,
+                  1
+                ],
+                "Hybrid": [
+                  4,
+                  2,
+                  8,
+                  7,
+                  1
+                ]
+              }
+            },
+            {
+              "id": "A04",
+              "name": "Ngân sách cao 2.5M, Hồ bơi + Spa + Gần biển",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                5,
+                9
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  4
+                ],
+                "Hybrid": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "id": "A05",
+              "name": "Bắt buộc Hồ bơi + Spa, ngân sách 2.2M",
+              "num_candidates": 3,
+              "relevant_room_ids": [
+                5,
+                9
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6
+                ],
+                "Content-Based": [
+                  9,
+                  5,
+                  6
+                ],
+                "Hybrid": [
+                  9,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "id": "A06",
+              "name": "3 người lớn / 1 phòng, ngân sách 3.5M",
+              "num_candidates": 2,
+              "relevant_room_ids": [
+                3,
+                6
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  6,
+                  3
+                ],
+                "Content-Based": [
+                  3,
+                  6
+                ],
+                "Hybrid": [
+                  3,
+                  6
+                ]
+              }
+            },
+            {
+              "id": "A07",
+              "name": "2 đêm liên tiếp (20->22/05), ngân sách 1.1M",
+              "num_candidates": 2,
+              "relevant_room_ids": [
+                1,
+                2
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  1,
+                  2
+                ],
+                "Content-Based": [
+                  2,
+                  1
+                ],
+                "Hybrid": [
+                  2,
+                  1
+                ]
+              }
+            },
+            {
+              "id": "A08",
+              "name": "Người dùng mới (Cold-start, không ngân sách, không tiện nghi)",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  8,
+                  2,
+                  4,
+                  7,
+                  1
+                ],
+                "Hybrid": [
+                  1,
+                  5,
+                  7,
+                  8,
+                  2
+                ]
+              }
+            },
+            {
+              "id": "A09",
+              "name": "Ngân sách thấp 850k, 1 người lớn, Gym mong muốn",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1,
+                7,
+                8
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  8,
+                  7,
+                  1,
+                  2,
+                  4
+                ],
+                "Hybrid": [
+                  8,
+                  7,
+                  1,
+                  2,
+                  4
+                ]
+              }
+            },
+            {
+              "id": "A10",
+              "name": "Ngân sách 1.7M, 2 phòng (4 người lớn)",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                5
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  5,
+                  9,
+                  4,
+                  2,
+                  8
+                ],
+                "Hybrid": [
+                  5,
+                  9,
+                  4,
+                  2,
+                  8
+                ]
+              }
+            }
+          ]
+        },
+        "track_b": {
+          "track": "Track B - Location-Aware (Tọa độ xác minh trong bộ nhớ tại 7 thành phố; đánh giá mô phỏng)",
+          "summary_metrics": {
+            "Popularity-Based": {
+              "Precision@5": 0.1375,
+              "Recall@5": 0.5,
+              "NDCG@5": 0.3311,
+              "HitRate@5": 0.5,
+              "Coverage@5": 0.5556,
+              "ConstraintViolationRate": 0.0,
+              "EvaluatedQueries": 8
+            },
+            "Content-Based": {
+              "Precision@5": 0.2625,
+              "Recall@5": 1.0,
+              "NDCG@5": 0.8607,
+              "HitRate@5": 1.0,
+              "Coverage@5": 1.0,
+              "ConstraintViolationRate": 0.0,
+              "EvaluatedQueries": 8
+            },
+            "Hybrid": {
+              "Precision@5": 0.2625,
+              "Recall@5": 1.0,
+              "NDCG@5": 1.0,
+              "HitRate@5": 1.0,
+              "Coverage@5": 1.0,
+              "ConstraintViolationRate": 0.0,
+              "EvaluatedQueries": 8
+            }
+          },
+          "per_scenario": [
+            {
+              "id": "B01",
+              "name": "Điểm đến Chợ Bến Thành (TP.HCM), 1.8M",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1,
+                2
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  4,
+                  2,
+                  8,
+                  7,
+                  1
+                ],
+                "Hybrid": [
+                  2,
+                  1,
+                  3,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "id": "B02",
+              "name": "Điểm đến Chợ Bến Thành (TP.HCM), ngân sách thấp 650k",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                1
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  1,
+                  7,
+                  8,
+                  2,
+                  3
+                ],
+                "Hybrid": [
+                  1,
+                  7,
+                  2,
+                  8,
+                  3
+                ]
+              }
+            },
+            {
+              "id": "B03",
+              "name": "Điểm đến Cầu Rồng (Đà Nẵng), 2.5M, Hồ bơi + Spa",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                5
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  4
+                ],
+                "Hybrid": [
+                  5,
+                  9,
+                  6,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "id": "B04",
+              "name": "Điểm đến Hồ Hoàn Kiếm (Hà Nội), 1.5M",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                4
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  4,
+                  2,
+                  8,
+                  7,
+                  1
+                ],
+                "Hybrid": [
+                  4,
+                  2,
+                  8,
+                  7,
+                  1
+                ]
+              }
+            },
+            {
+              "id": "B05",
+              "name": "Điểm đến Quảng trường Lâm Viên (Đà Lạt), 900k",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                7
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  8,
+                  7,
+                  1,
+                  2,
+                  4
+                ],
+                "Hybrid": [
+                  7,
+                  8,
+                  1,
+                  2,
+                  4
+                ]
+              }
+            },
+            {
+              "id": "B06",
+              "name": "Điểm đến Tháp Trầm Hương (Nha Trang), 1.0M",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                8
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  8,
+                  7,
+                  2,
+                  1,
+                  4
+                ],
+                "Hybrid": [
+                  8,
+                  7,
+                  1,
+                  2,
+                  4
+                ]
+              }
+            },
+            {
+              "id": "B07",
+              "name": "Điểm đến Dương Đông (Phú Quốc), 2.2M, Gần biển + Spa",
+              "num_candidates": 9,
+              "relevant_room_ids": [
+                9
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  7
+                ],
+                "Content-Based": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  4
+                ],
+                "Hybrid": [
+                  9,
+                  5,
+                  6,
+                  3,
+                  2
+                ]
+              }
+            },
+            {
+              "id": "B08",
+              "name": "Điểm đến TP.HCM Q.1, 3 khách/1 phòng, 2.5M",
+              "num_candidates": 2,
+              "relevant_room_ids": [
+                3
+              ],
+              "top_ids": {
+                "Popularity-Based": [
+                  6,
+                  3
+                ],
+                "Content-Based": [
+                  3,
+                  6
+                ],
+                "Hybrid": [
+                  3,
+                  6
+                ]
+              }
+            }
+          ]
+        },
+        "plots": {
+          "track_a": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\plots\\recommendation_comparison_track_a.png",
+          "track_b": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\plots\\recommendation_comparison_track_b.png"
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/src/danh_gia_he_tu_van.py",
+          "BookingOne_AI/outputs/recommendation_evaluation_metrics.json"
+        ],
+        "q02_creator_and_provenance": "Authored in BC82 sprint (`danh_gia_he_tu_van.py`) comparing `Popularity-Based`, `Content-Based`, and `Hybrid` across Track A (`10` queries) and Track B (`8` queries).",
+        "q03_creation_timestamp_and_git_commits": "Baseline commit `8b9cff69a8bed8e8089fa8b559941c99ccb16d14` (`2026-12-05 15:44:56 +0700`).",
+        "q04_input_data_source": "Track A: 10 queries on early 7-hotel sample DB (`9` room types, `Vi_Do=NULL`); Track B: 8 location queries on an in-memory copy with hardcoded coordinates for `KS #1..#7` (`danh_gia_he_tu_van.py:49-65`).",
+        "q05_real_vs_synthetic_data": "Early 9-room DB seed + synthetic in-memory coordinate injection on Track B + rule-simulated relevance labels (`_compute_simulated_relevance`, lines 110-175).",
+        "q06_who_defined_expected_output": "Algorithmic Python function `_compute_simulated_relevance()` automatically labeled rooms relevant if `gia <= budget`, `matched_amenities >= 50%`, and `distance_km <= 15 km`.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "ALGORITHMIC_RULE_PROXY (explicitly disclosed in file docstring lines 15-17 as simulated business-rule labels due to zero user click logs).",
+        "q08_circular_or_self_testing_risk": "HIGH CIRCULARITY RISK: `_compute_simulated_relevance` uses the exact same 3 feature axes (budget adherence, preferred amenity overlap, Haversine distance <= 5/15 km) that `HybridRoomRecommender` optimizes, making `Hybrid NDCG@5 = 1.0000` on Track B largely circular against its own scoring axes (and on Track A, `Content-Based` and `Hybrid` tied identically at `NDCG@5 = 0.9244` because coordinates were `NULL`).",
+        "q09_train_val_test_split": "N/A.",
+        "q10_used_to_tune_code_or_weights": "YES — used in BC82 to justify Hybrid over Popularity-Based sorting.",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT.",
+        "q12_live_runtime_vs_function_only": "In-process Python class calls (`ContentBasedRoomRecommender`, `HybridRoomRecommender`) backed by MySQL load.",
+        "q13_real_website_ui_vs_api_only": "Python class level only (neither Website UI nor HTTP API).",
+        "q14_checkout_and_financial_impact": "None (early ranking simulation only).",
+        "q15_real_world_representativeness": "Very low catalog scale (`7` sample hotels, `9` room types); historical stepping-stone only.",
+        "q16_zero_result_and_impossible_query_coverage": "0 zero-result queries (`num_candidates` was `2..9` on all 18 scenarios).",
+        "q17_missing_null_and_anomalous_data_coverage": "Tested `Vi_Do=NULL, Kinh_Do=NULL` fallback on Track A (`10` queries) and cold-start no-budget/no-amenity query `A08`.",
+        "q18_key_forensic_findings_and_limitations": "Historically honest about being a rule-based simulation, but scientifically weak due to `9`-room tiny catalog and proxy circularity — later superseded by BC162 (`44` queries + `IC-1..IC-5`), BC177 (`S01..S23`), and BC178 (`H01..H14`)."
+      }
+    },
+    {
+      "suite_id": "TS-08",
+      "suite_name": "Historical BC162 44-Query Scientific Recommendation Benchmark, Ablation & Non-Circular Pareto Audit (`eval_bc162_scientific.py` / `bc162_recommendation_eval.json`)",
+      "formal_categories": [
+        "Domain Rule Benchmark",
+        "Regression Test"
+      ],
+      "scenario_or_case_count": 44,
+      "recomputed_bc178a_verification": {
+        "total_queries_evaluated": 44,
+        "overall_bookability_violation_count": 0,
+        "track1_denominator_audit": {
+          "total_queries": 20,
+          "non_empty_queries": 16,
+          "empty_result_queries": 4,
+          "lt_k_queries": 5,
+          "ge_k_queries": 11,
+          "queries_with_nonempty_proxy_relevant": 16,
+          "unique_eligible_room_types_in_track": 6,
+          "k_eval": 5
+        },
+        "track2_denominator_audit": {
+          "total_queries": 24,
+          "non_empty_queries": 21,
+          "empty_result_queries": 3,
+          "lt_k_queries": 0,
+          "ge_k_queries": 21,
+          "queries_with_nonempty_proxy_relevant": 21,
+          "unique_eligible_room_types_in_track": 269,
+          "k_eval": 5
+        },
+        "track1_hybrid_metrics": {
+          "proxy_precision_at_5_exact_denom": 0.4604,
+          "proxy_precision_at_5_fixed_k": 0.3375,
+          "proxy_precision_at_3_exact_denom": 0.5729,
+          "proxy_recall_at_5": 0.9896,
+          "proxy_ndcg_at_5": 0.988,
+          "proxy_ndcg_at_3": 0.9789,
+          "proxy_hit_rate_at_5": 1.0,
+          "objective_budget_fit_at_5": 0.6978,
+          "objective_mean_distance_km_at_5": 351.346,
+          "objective_amenity_recall_at_5": 0.8567,
+          "objective_composite_utility_at_5": 0.7789,
+          "catalog_coverage_track_pool": 1.0,
+          "bookability_violation_count": 0,
+          "bookability_violation_rate": 0.0,
+          "empty_edge_cases_passed": "4/4",
+          "evaluated_proxy_queries": 16,
+          "total_items_returned": 65,
+          "latency_ms": {
+            "p50": 3.032,
+            "p95": 4.778,
+            "mean": 3.038,
+            "max": 5.865
+          },
+          "top1_agreement_with_hybrid": 1.0,
+          "jaccard_at_5_with_hybrid": 1.0
+        },
+        "track2_hybrid_metrics": {
+          "proxy_precision_at_5_exact_denom": 0.981,
+          "proxy_precision_at_5_fixed_k": 0.981,
+          "proxy_precision_at_3_exact_denom": 1.0,
+          "proxy_recall_at_5": 0.3767,
+          "proxy_ndcg_at_5": 0.9957,
+          "proxy_ndcg_at_3": 1.0,
+          "proxy_hit_rate_at_5": 1.0,
+          "objective_budget_fit_at_5": null,
+          "objective_mean_distance_km_at_5": 1.692,
+          "objective_amenity_recall_at_5": 0.905,
+          "objective_composite_utility_at_5": 0.8282,
+          "catalog_coverage_track_pool": 0.2937,
+          "bookability_violation_count": 0,
+          "bookability_violation_rate": 0.0,
+          "empty_edge_cases_passed": "2/2",
+          "evaluated_proxy_queries": 21,
+          "total_items_returned": 105,
+          "latency_ms": {
+            "p50": 4.735,
+            "p95": 5.861,
+            "mean": 4.65,
+            "max": 6.514
+          },
+          "top1_agreement_with_hybrid": 1.0,
+          "jaccard_at_5_with_hybrid": 1.0
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/src/eval_bc162_scientific.py",
+          "BookingOne_AI/outputs/bc162_recommendation_eval.json",
+          "BookingOne_AI/tests/test_bc165_ai_suite.py (`test_bc165_proxy_circularity_and_non_circular_tradeoff_invariants`)"
+        ],
+        "q02_creator_and_provenance": "Authored in BC162 (`eval_bc162_scientific.py`) and audited for circularity in BC165 (`test_bc165_ai_suite.py`).",
+        "q03_creation_timestamp_and_git_commits": "Baseline commit `8b9cff69a8bed8e8089fa8b559941c99ccb16d14` (`2026-12-05 15:44:56 +0700`); BC165 circularity audit added `2026-12-05 17:32:41 +0700` (`c5f9c1deb7644829e77e2b80e423861cc8e0c9e9`).",
+        "q04_input_data_source": "44 queries on live MariaDB `ql_datphongkhachsan` (at BC162 snapshot: `4` bookable hotels / `6` public bookable rooms in Track 1 [`20` queries], and `125` reference hotels / `421` rooms in Track 2 [`24` queries]).",
+        "q05_real_vs_synthetic_data": "100% real MariaDB catalog rows (zero fake reviews, zero injected coords); synthetic structured OTA evaluation queries (`BK01..BK20`, `RF01..RF24`) and deterministic operational-fit proxy formulas.",
+        "q06_who_defined_expected_output": "Algorithmic function `_proxy_operational_fit` (`eval_bc162_scientific.py:205-301`) + raw non-circular physical observables (`IC-1` violation rate, `IC-2` mean VND price / budget hit, `IC-3` mean Haversine km, `IC-4` requested amenity recall, `IC-5` multi-objective Pareto non-dominance).",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "ALGORITHMIC_RULE_PROXY (`ProxyPrecision@5`, `ProxyNDCG@5`, `CompositeUtility@5`) explicitly paired with OBJECTIVE_PHYSICAL_OBSERVABLES (`IC-1..IC-5`).",
+        "q08_circular_or_self_testing_risk": "MODERATE-TO-HIGH on `ProxyNDCG@5` and `CompositeUtility@5` (explicitly acknowledged in `eval_bc162_scientific.py:20-24` and `test_bc165_proxy_circularity_and_non_circular_tradeoff_invariants` because `CompositeUtility@5` averages the same 4 normalized sub-objectives as Hybrid, though equal-weighted 25/25/25/25 vs Hybrid 40/25/20/15); LOW circularity on `IC-1..IC-4` single-axis observables where `Price-Sort` beats `Hybrid` on raw price and `Distance-Sort` beats `Hybrid` on raw km (`1.591 km` vs `1.692 km`), proving non-tautological trade-offs.",
+        "q09_train_val_test_split": "N/A (comparing 4 baselines + 5 ablations + 7 weight presets across 44 queries).",
+        "q10_used_to_tune_code_or_weights": "Used for ablation & weight-sensitivity validation of the fixed `0.40/0.25/0.20/0.15` Hybrid heuristic weights (weights were NOT grid-searched to maximize a single score, as `W_Equal_25_25_25_25` and `W_Perturb_35_30_20_15` yielded near-identical `CompositeUtility@5`).",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT.",
+        "q12_live_runtime_vs_function_only": "In-process Python `ContentBasedRoomRecommender` / `HybridRoomRecommender` calls against live MySQL data (pre-BC176 single-room architecture prior to multi-room DP solver).",
+        "q13_real_website_ui_vs_api_only": "Python engine level only.",
+        "q14_checkout_and_financial_impact": "Audited bookability hard constraints (`0` hidden demo leaks, `0` unverified deposit leaks, `0` past-date bookable leaks across all 44 queries × 16 configs).",
+        "q15_real_world_representativeness": "Scientifically transparent multi-baseline & ablation study with explicit `<K` denominator accounting (`proxy_precision_at_5_exact_denom = 0.4604` vs `proxy_precision_at_5_fixed_k = 0.3375` on Track 1!), though pre-BC178 (evaluated `427` public rooms before catalog expansion to `1,263` rooms and multi-room combo solver).",
+        "q16_zero_result_and_impossible_query_coverage": "Includes `6` explicit empty-result edge queries (`BK15_EMPTY_CAP` 8A/1R, `BK16_EMPTY_CITY` Nha Trang bookable, `BK17_EMPTY_AMEN` helipad, `BK18_EMPTY_PAST` today-3d, `RF23_EMPTY_CITY`, `RF24_EMPTY_CAP` 12A/1R) — `100%` passed (`4/4` Track 1, `2/2` Track 2).",
+        "q17_missing_null_and_anomalous_data_coverage": "Includes cold-start queries without budget/amenities/coords (`BK05`, `RF09`, `RF21`), unrated hotel `0.75` prior ablation (`Hybrid-Drop-Rating`), and long-horizon `+180d`/`+300d` calendar checks.",
+        "q18_key_forensic_findings_and_limitations": "Best methodological baseline/ablation study in the repo's history because it reported BOTH `<K` adaptive and fixed-`K` Precision@5 and proved multi-objective trade-offs (`Price-Sort` vs `Distance-Sort` vs `Hybrid`), while openly disclaiming human click ground truth."
+      }
+    },
+    {
+      "suite_id": "TS-09",
+      "suite_name": "Kaggle EUR Offline ML Price Prediction Benchmark Suite (Legacy Leaky Random Split vs `v82.7` / `BC162` Chronological 70/15/15 4-Model Benchmark)",
+      "formal_categories": [
+        "Model Evaluation",
+        "Regression Test"
+      ],
+      "scenario_or_case_count": 117181,
+      "recomputed_bc178a_verification": {
+        "cleaned_rows": 117181,
+        "split_sizes": {
+          "train": 82026,
+          "validation": 17577,
+          "test": 17578
+        },
+        "raw_exact_duplicate_rows_in_kaggle_csv": 31994,
+        "shared_boundary_dates": {
+          "train_range": [
+            "2015-07-01",
+            "2017-02-12"
+          ],
+          "val_range": [
+            "2017-02-12",
+            "2017-05-22"
+          ],
+          "test_range": [
+            "2017-05-22",
+            "2017-08-31"
+          ],
+          "shared_boundary_date_train_val": true,
+          "shared_boundary_date_val_test": true
+        },
+        "legacy_leaky_random_split_rf_r2": 0.8139384316833036,
+        "recomputed_chronological_4models_exact_match": {
+          "dummy_mean": {
+            "exact_match_vs_bc162": true,
+            "recomputed_test_metrics": {
+              "mae_eur": 51.4849,
+              "mse_eur_sq": 4856.6634,
+              "rmse_eur": 69.6898,
+              "r2": -0.7834,
+              "median_ae_eur": 34.8017,
+              "mape_all_rows_pct": 34.03,
+              "mape_y_ge_10_eur_pct": 31.94
+            }
+          },
+          "random_forest": {
+            "exact_match_vs_bc162": true,
+            "recomputed_test_metrics": {
+              "mae_eur": 26.9498,
+              "mse_eur_sq": 1224.097,
+              "rmse_eur": 34.9871,
+              "r2": 0.5505,
+              "median_ae_eur": 22.5723,
+              "mape_all_rows_pct": 22.34,
+              "mape_y_ge_10_eur_pct": 19.62
+            }
+          },
+          "hist_gradient_boosting": {
+            "exact_match_vs_bc162": true,
+            "recomputed_test_metrics": {
+              "mae_eur": 26.4039,
+              "mse_eur_sq": 1168.1568,
+              "rmse_eur": 34.1783,
+              "r2": 0.571,
+              "median_ae_eur": 21.7913,
+              "mape_all_rows_pct": 21.02,
+              "mape_y_ge_10_eur_pct": 19.05
+            }
+          },
+          "xgboost": {
+            "exact_match_vs_bc162": true,
+            "recomputed_test_metrics": {
+              "mae_eur": 26.0158,
+              "mse_eur_sq": 1139.554,
+              "rmse_eur": 33.7573,
+              "r2": 0.5815,
+              "median_ae_eur": 21.4551,
+              "mape_all_rows_pct": 20.45,
+              "mape_y_ge_10_eur_pct": 18.7
+            }
+          }
+        },
+        "bc174_strict_date_disjoint_xgboost_test": {
+          "mae_eur": 26.1902,
+          "rmse_eur": 33.9092,
+          "r2": 0.5767,
+          "median_ae_eur": 21.6497,
+          "mape_percent": 20.56
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/data/hotel_bookings.csv",
+          "BookingOne_AI/src/huan_luyen_mo_hinh_gia.py (legacy random split)",
+          "BookingOne_AI/src/danh_gia_mo_hinh.py (legacy evaluator)",
+          "BookingOne_AI/models/bookingone_price_metrics.json (legacy random split R2=0.8139)",
+          "BookingOne_AI/src/pipeline_827_audit_train.py (v82.7 chronological)",
+          "BookingOne_AI/outputs/report_82_7/training_metrics_v82_7.json",
+          "BookingOne_AI/src/benchmark_ml_bc162.py (BC162 4-model chronological benchmark)",
+          "BookingOne_AI/outputs/bc162_ml_benchmark.json"
+        ],
+        "q02_creator_and_provenance": "Legacy script `huan_luyen_mo_hinh_gia.py` authored in early capstone phase; audited and replaced with leakage-free chronological pipelines in `v82.7` (`pipeline_827_audit_train.py`) and `BC162` (`benchmark_ml_bc162.py`).",
+        "q03_creation_timestamp_and_git_commits": "Baseline commit `8b9cff69a8bed8e8089fa8b559941c99ccb16d14` (`2026-12-05 15:44:56 +0700`); sensitivity re-audit in BC174 `a55cc6a2c3ec37ec36c6edc03503f455135ad0ba` (`2026-12-06 19:38:40 +0700`).",
+        "q04_input_data_source": "Public academic dataset: Kaggle Hotel Booking Demand (Antonio, de Almeida & Nunes, 2019 — 2 Portuguese hotels [1 City Hotel, 1 Resort Hotel], July 2015–August 2017, `119,390` raw rows -> `117,181` cleaned rows, target `adr` in EUR).",
+        "q05_real_vs_synthetic_data": "100% real historical hotel booking records from Portugal (2015–2017, EUR), but **100% EXTERNAL / FOREIGN-DOMAIN** relative to BookingOne's Vietnamese VND OTA catalog (`0` overlap with `ql_datphongkhachsan`).",
+        "q06_who_defined_expected_output": "Historical recorded Average Daily Rate (`adr` in EUR) in `hotel_bookings.csv`.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "HISTORICAL_EXTERNAL_DATASET_TARGET (real observed EUR `adr` continuous regression target).",
+        "q08_circular_or_self_testing_risk": "ZERO target circularity in `BC162` (6 post-outcome columns `reservation_status`, `reservation_status_date`, `is_canceled`, `assigned_room_type`, `booking_changes`, `days_in_waiting_list` are strictly excluded, and `ColumnTransformer` is fit on `train` only). HOWEVER, our forensic audit notes two minor residual split nuances in `BC162` that `BC174` quantified: (a) raw Kaggle CSV contains `31,994` exact full-row duplicates (`36,669` feature+target duplicates in cleaned rows), and (b) index slicing `70%/15%/15%` shares boundary arrival dates `2017-02-12` (train/val) and `2017-05-22` (val/test). Enforcing strict non-overlapping date boundaries in BC174 shifts XGBoost Test `R²` only slightly from `0.5815 -> 0.5767` (`MAE 26.0158 -> 26.1902 EUR`). By contrast, legacy `huan_luyen_mo_hinh_gia.py` used a random 80/20 split across contemporary bookings, inflating `RandomForest R²` from `0.5505` to `0.8139` (`MAE = 13.95 EUR`) via temporal/group leakage!",
+        "q09_train_val_test_split": "BC162 / v82.7: Chronological `70% / 15% / 15%` split (`train = 82,026` [2015-07-01..2017-02-12], `validation = 17,577` [2017-02-12..2017-05-22], `test = 17,578` [2017-05-22..2017-08-31], `seed = 827`). Legacy: Leaky random `80% / 20%` split (`train = 69,894`, `test = 17,474`, `seed = 42` after `drop_duplicates`).",
+        "q10_used_to_tune_code_or_weights": "Hyperparameters (`XGBoost n_estimators=180, max_depth=8, lr=0.06`, `RF n_estimators=80, max_depth=18`) were fixed offline for research benchmarking; **0 EUR ML models are called anywhere in live BookingOne runtime**.",
+        "q11_untouched_independent_holdout_status": "Chronological future-time holdout (`17,578` Summer 2017 bookings unseen during 2015–early-2017 training), independently re-verified 100% identically from saved `.joblib` pipelines in `recompute_all_metrics_bc178a.py`.",
+        "q12_live_runtime_vs_function_only": "Offline batch script & frozen `.joblib` model evaluation ONLY (strictly disconnected from Flask runtime recommendation & PHP checkout pricing).",
+        "q13_real_website_ui_vs_api_only": "Neither Website UI nor live checkout API (`/api/price-model-status` exposes research snapshot metadata solely for transparency with `is_ml_prediction=False`).",
+        "q14_checkout_and_financial_impact": "ZERO checkout impact (`checkout_price_source = 'mysql_gia_phong'`; EUR->VND FX multiplication is strictly banned across the codebase).",
+        "q15_real_world_representativeness": "Valid offline ML benchmark for academic thesis experimentation on hotel ADR regression, but **NOT representative of Vietnamese VND hotel pricing** (2 Portuguese hotels in EUR vs multi-province Vietnam hotels in VND).",
+        "q16_zero_result_and_impossible_query_coverage": "Filters out invalid `adr <= 0`, `adr >= 1000`, `0` guests, or `0`-night rows (`2,209` anomalous rows removed from `119,390` -> `117,181`).",
+        "q17_missing_null_and_anomalous_data_coverage": "Handles `children=NaN` (`fillna(0)`), missing `country` (`fillna('Unknown')`), and unseen categorical levels (`OneHotEncoder(handle_unknown='ignore')` + `SimpleImputer`).",
+        "q18_key_forensic_findings_and_limitations": "Demonstrates strong scientific self-correction: legacy random-split `R²=0.8139` was honestly exposed as temporal leakage and corrected to chronological `R²=0.5815` (XGBoost) / `0.5505` (RF), and strictly quarantined from VND production claims."
+      }
+    },
+    {
+      "suite_id": "TS-10",
+      "suite_name": "BC174–BC178 Vietnam VND Price Readiness & Flat-Calendar Leakage Diagnostic Suite (`ml_scientific_feasibility_experiment.json` & `xay_dung_du_lieu_gia_vnd.py`)",
+      "formal_categories": [
+        "Model Evaluation",
+        "Unit Test",
+        "Integration Test"
+      ],
+      "scenario_or_case_count": 3,
+      "recomputed_bc178a_verification": {
+        "live_vnd_3_targets_bc178a": {
+          "waitress_http_status": 200,
+          "waitress_response_ms": 84.7,
+          "status": "CHUA_DU_DU_LIEU",
+          "readiness": "CHUA_DU_DU_LIEU",
+          "is_ml_prediction": false,
+          "model_ready": false,
+          "checkout_price_source": "mysql_gia_phong",
+          "three_price_targets": {
+            "target_1_listed_market_price": {
+              "count": 62,
+              "description": "Giá niêm yết/tham khảo tĩnh công bố trên website chính thức (không phải giao dịch thực tế).",
+              "distinct_hotels": 13,
+              "max_vnd": 10000000.0,
+              "min_vnd": 650000.0,
+              "source": "LOAI_PHONG.Gia_Tham_Khao_VND",
+              "transactional": false
+            },
+            "target_2_nightly_operational_rate": {
+              "count": 12,
+              "description": "Lịch giá mở bán vận hành theo đêm (lịch giá phẳng, 0 ngày biến động mùa vụ).",
+              "distinct_effective_prices": 12,
+              "source": "GIA_PHONG (public operational mo_ban rooms)",
+              "total_calendar_rows": 4404,
+              "transactional": false
+            },
+            "target_3_paid_transaction_price": {
+              "consented_partner_market_rows": 0,
+              "count": 0,
+              "description": "Giá giao dịch thực tế đã thanh toán thương mại xác minh.",
+              "source": "DATPHONG_PHONG + THANHTOAN (commercial verified) + LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+              "transactional": true
+            }
+          },
+          "dataset_builder_row_count": 4636,
+          "dataset_builder_readiness": "CHUA_DU_DU_LIEU"
+        },
+        "bc174_flat_calendar_leakage_trap": {
+          "description": "Demonstrates why naive random 80/20 split on 2,208 flat-cloned public GIA_PHONG rows produces fraudulent R2=1.0000 / MAE=0 VND.",
+          "raw_cloned_rows": 2208,
+          "dedup_unique_regimes": 6,
+          "inflation_ratio": 368.0,
+          "naive_random_split_rf_metrics": {
+            "mae_vnd": 0.0,
+            "rmse_vnd": 0.0,
+            "r2": 1.0,
+            "median_ae_vnd": 0.0,
+            "mape_percent": 0.0
+          },
+          "scientific_warning": "This 0.0 VND MAE / 1.0000 R2 is 100% pure row-duplication leakage across 368 identical flat calendar dates and MUST NEVER be reported as ML model performance."
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "evidence/bc174/04_ml_map_catalog/ml_scientific_feasibility_experiment.json",
+          "evidence/bc174/04_ml_map_catalog/BC174_ML_MAP_CATALOG_AUDIT.json",
+          "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
+          "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+          "BookingOne_AI/tests/test_bc178_4state_and_holdout.py (`test_bc178_05`)"
+        ],
+        "q02_creator_and_provenance": "Authored by BC174 ML forensic auditor (`WR-AI-010`) and extended to 3-target live readiness accounting + `W2-AI-01` consented partner CSV dry-run validator in BC176–BC178.",
+        "q03_creation_timestamp_and_git_commits": "BC174 experiment committed `2026-12-06 19:38:40 +0700` (`a55cc6a2c3ec37ec36c6edc03503f455135ad0ba`); BC178 3-target gate committed `2026-12-07 23:28:42 +0700` (`cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1`).",
+        "q04_input_data_source": "Live MariaDB `LOAI_PHONG.Gia_Tham_Khao_VND` (Target 1: `62` public listed rack rates), `GIA_PHONG` (Target 2: `12` public `mo_ban` rooms cloned across `4,404` flat calendar rows + `130` hidden `An_Danh_Muc_Chinh=1` demo rows), and `DATPHONG_PHONG + THANHTOAN + LICH_SU_GIA_THI_TRUONG_DOI_TAC` (Target 3: `0` verified commercial paid rows).",
+        "q05_real_vs_synthetic_data": "Audits real vs synthetic data directly: proves `95.35%` (`41/43`) of multi-room hidden `[Demo]` hotels follow a synthetic `1.00x / 1.35x / 1.85x` deterministic formula (`0.90x` promo), and `12` public `mo_ban` rooms have flat `367x`-cloned calendar schedules with `0` seasonal variance.",
+        "q06_who_defined_expected_output": "Scientific readiness gate rules (`MIN_UNIQUE_PUBLIC_PRICE_REGIMES`, `MIN_VERIFIED_PAID_TRANSACTIONS`) + diagnostic GroupKFold / deduplicated CV experiments.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "FORENSIC_DATA_QUALITY_AND_LEAKAGE_DIAGNOSTIC.",
+        "q08_circular_or_self_testing_risk": "EXPOSES AND BLOCKS CIRCULAR/LEAKAGE FRAUD: explicitly proves that running a naive 80/20 random split on flat-cloned public `GIA_PHONG` rows yields fraudulent `R² = 1.0000, MAE = 0.0 VND` (`368x` row-duplication leakage), whereas honest Hotel-Grouped CV on the deduplicated regimes collapses (`R² < 0`, `MAE ~ 502k–519k VND`).",
+        "q09_train_val_test_split": "Tested 3 diagnostic regimes in BC174: (2A) Honest Hotel-Grouped CV on 6 unique public rooms (`R² = -1.62`), (2B) 5-Fold Hotel-Grouped CV on 130 hidden synthetic demo rows (`R² = 0.7289`, recovering the synthetic `1.00/1.35/1.85` generator — rejected for production!), and (2C) Naive random 80/20 split on 2,208 flat-cloned rows (`R² = 1.0000` leakage trap — banned!).",
+        "q10_used_to_tune_code_or_weights": "Used to enforce the hard safety lock `status = CHUA_DU_DU_LIEU`, `is_ml_prediction = False`, `model_ready = False`.",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT (scientific feasibility & anti-fabrication gate).",
+        "q12_live_runtime_vs_function_only": "Live MariaDB read-only query + `/api/price-model-status` endpoint verification (`HTTP 200` on live Waitress `:5000` verified in BC178A).",
+        "q13_real_website_ui_vs_api_only": "API (`/api/price-model-status`) & Admin/Thesis disclosure layer.",
+        "q14_checkout_and_financial_impact": "Protects checkout from uncalibrated ML price hallucinations by locking `checkout_price_source = 'mysql_gia_phong'`.",
+        "q15_real_world_representativeness": "100% honest representation of the project's actual Vietnamese commercial data bottleneck (`0` real paid OTA transactions).",
+        "q16_zero_result_and_impossible_query_coverage": "Tests empty `LICH_SU_GIA_THI_TRUONG_DOI_TAC` (`0` rows) and rejects malformed/unconsented partner CSV rows in dry-run mode.",
+        "q17_missing_null_and_anomalous_data_coverage": "Detects synthetic `[Demo]` multipliers, flat-calendar duplication, and missing consent IDs (`Ma_Ho_So_Dong_Y`).",
+        "q18_key_forensic_findings_and_limitations": "Exemplary academic integrity: proves mathematically why training a VND price model on current DB data would be scientifically invalid and enforces `CHUA_DU_DU_LIEU` at runtime."
+      }
+    },
+    {
+      "suite_id": "TS-11",
+      "suite_name": "Functional Sub-Domain Suites: Service Recommender, Multi-Room DP Solver, Search/6-Step Checkout & Outage Fallback",
+      "formal_categories": [
+        "Unit Test",
+        "Integration Test",
+        "End-to-End Test",
+        "Parity Test",
+        "User Acceptance Test"
+      ],
+      "scenario_or_case_count": 39,
+      "sub_domain_mapping": {
+        "service_recommendation_tests": {
+          "active_pytest_tests": [
+            "test_bc161_ai_suite.py::test_no_duplicate_service_recommendations_route",
+            "test_bc161_ai_suite.py::test_service_recommendations_endpoint_php_parity_and_anti_double_charge",
+            "test_bc161_ai_suite.py::test_live_mysql_service_recommender_scoping",
+            "test_bc162_ai_suite.py::test_bc162_service_provenance_and_demo_blocking",
+            "test_bc163_ai_suite.py::test_bc163_11_2_service_unit_pricing_and_anti_double_charge",
+            "test_bc165_ai_suite.py::test_bc165_catalog_clean_46_services_zero_removed_demos_zero_hidden_hotels",
+            "test_bc165_ai_suite.py::test_bc172_service_recommendations_excludes_included_in_room_rate_and_respects_budget",
+            "test_bc175_ai_ota_scenarios.py::test_ai_bc175_11_explicit_opt_in_services_zero_prechecked"
+          ],
+          "legacy_non_pytest_scripts": [
+            "test_goi_y_dich_vu.py",
+            "test_api_dich_vu.py",
+            "e2e_82163_chrome.py",
+            "e2e_service_fixture.php"
+          ],
+          "coverage_verdict": "8 active pytest tests + 4 legacy scripts verify hotel-scoped service filtering (`KHACHSAN_DICHVU`), trip-purpose matching, anti-double-charge exclusion of services already included in room rate (including `#96` on Suites), unit pricing (`per_room_night`, `per_person`, `per_booking`), and zero pre-checked add-ons at checkout. NOTE: There is NO multi-query IR ranking benchmark (`NDCG@K`/`MRR` rubric) dedicated to service ranking quality alone."
+        },
+        "multi_room_combo_solver_tests": {
+          "active_pytest_tests": [
+            "test_bc175_ai_ota_scenarios.py::test_ai_bc175_05_family_children_multi_room_capacity_and_room_count_relaxation",
+            "test_bc176_combo_bed_landmark.py::test_bc176_04_4a_1r_vs_4a_2r_mixed_combos_and_auto_mode",
+            "test_bc176_combo_bed_landmark.py::test_bc176_07_late_checkout_96_combo_switch_budget_and_stock_drift",
+            "test_bc176_combo_bed_landmark.py::test_bc176_08_exact_guest_allocation_invariants_and_large_group_dp",
+            "test_bc178_4state_and_holdout.py::test_bc178_02_live_1263_room_census_and_php_python_exact_parity (6 multi-room 4-state combo checks)",
+            "test_bc178_4state_and_holdout.py::test_bc178_04_cache_controls_and_h13_drift_invalidation"
+          ],
+          "benchmark_scenarios": [
+            "S06 (4A/2R)",
+            "S07 (4A/2R Twin)",
+            "S08 (6A/3R & 4A+2C/2R)",
+            "S10 (4A/2R <=900k)",
+            "S15 (#96 2-room switch)",
+            "H05 (6A/2R 14 combos)",
+            "H13 (4A+1C/2R drift)"
+          ],
+          "coverage_verdict": "Thoroughly tested across homogeneous (`lp3x2`), heterogeneous (`lp1+lp607`), auto room-count DP (`1..8` rooms), per-hotel diversity cap (`max_per_hotel=3`), `#96` inventory deduction, and worst-tier 4-state combo propagation."
+        },
+        "search_checkout_and_agent_roleplay_uat_tests": {
+          "active_pytest_tests": [
+            "test_bc163_ai_suite.py::test_bc163_11_1_php_checkout_parity_max_nights_and_zero_physical_rooms",
+            "test_bc175_ai_ota_scenarios.py::test_ai_bc175_09_zero_technical_jargon_leak_api_and_php_ssr",
+            "test_bc175_ai_ota_scenarios.py::test_ai_bc175_10_always_visible_core_inputs_cta_and_ambiguous_guests",
+            "test_bc175_ai_ota_scenarios.py::test_ai_bc175_12_six_step_checkout_handoff_and_criteria_edit",
+            "test_bc175_ai_ota_scenarios.py::test_ai_bc175_13_flask_outage_customer_safe_fallback_and_full_criteria_preservation"
+          ],
+          "wave3_qa_evidence": [
+            "evidence/bc178/08_qa_roleplay/W3B_5AI_ROLEPLAY_QA_BC178.json",
+            "evidence/bc178/08_qa_roleplay/W3C_FIX_PMS_AI_PROOF_BC178.json"
+          ],
+          "coverage_verdict": "Verifies end-to-end `ai-goi-y.php` -> `dat-phong.php` 6-step checkout handoff, `search.php` / `chi-tiet-khach-san.php` 4-state badge parity, consultation routing (`lien-he.php?loai=tu_van_dat_phong`) for non-bookable states, and graceful PHP fallback when Flask `:5000` is down. Note: Multi-persona '5-AI Roleplay UAT' in BC175–BC178 was executed by AI QA agents inspecting live browser/DOM/HTTP flows, NOT external human end-users."
+        }
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": [
+          "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
+          "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
+          "BookingOne_AI/tests/e2e_82163_chrome.py",
+          "evidence/bc178/08_qa_roleplay/W3C_FIX_PMS_AI_PROOF_BC178.json"
+        ],
+        "q02_creator_and_provenance": "Authored by BC161–BC178 engineering and QA roleplay agents.",
+        "q03_creation_timestamp_and_git_commits": "2026-12-05 through 2026-12-07 (`8b9cff69a` .. `cd520ea6a`).",
+        "q04_input_data_source": "Live MariaDB + live Apache/PHP (`http://localhost/BookingOne/`) + live Waitress (`http://127.0.0.1:5000`) + simulated outage port tests.",
+        "q05_real_vs_synthetic_data": "Real local production-mirror stack (`ql_datphongkhachsan` + PHP SSR + Flask AI) driven by synthetic automated customer personas.",
+        "q06_who_defined_expected_output": "Engineering & QA agents defined expected HTTP/DOM/checkout invariants.",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "AGENT_AUTHORED_DOMAIN_SPEC & E2E_CONTRACT_ASSERTIONS.",
+        "q08_circular_or_self_testing_risk": "LOW (functional E2E & financial parity checks verify objective system behavior across PHP, MySQL, and Python).",
+        "q09_train_val_test_split": "N/A.",
+        "q10_used_to_tune_code_or_weights": "YES — uncovered and verified fixes for real cross-layer bugs (e.g., BC175 jargon leaks, BC178 Wave 3C `H07` latency & PMS handoff issues).",
+        "q11_untouched_independent_holdout_status": "NOT_A_HOLDOUT.",
+        "q12_live_runtime_vs_function_only": "Full live runtime stack (Apache PHP + Waitress Flask + MariaDB).",
+        "q13_real_website_ui_vs_api_only": "BOTH Real Website UI (`ai-goi-y.php`, `search.php`, `chi-tiet-khach-san.php`, `dat-phong.php` SSR HTML & headless Chrome) AND internal JSON API.",
+        "q14_checkout_and_financial_impact": "DIRECTLY validates 6-step `dat-phong.php` checkout item quantities, VND totals, zero pre-checked add-on services, and blocking of non-verified rooms from instant checkout.",
+        "q15_real_world_representativeness": "High functional fidelity to actual customer booking journeys on the local web application, excluding real human usability perception.",
+        "q16_zero_result_and_impossible_query_coverage": "Covers Flask `:5000` total service outage fallback (`test_ai_bc175_13`) and zero-match relaxation links in `ai-goi-y.php`.",
+        "q17_missing_null_and_anomalous_data_coverage": "Covers ambiguous guest counts, missing prices, `NULL` capacities, and network timeout fallback.",
+        "q18_key_forensic_findings_and_limitations": "Strong cross-stack integration & E2E verification, with the honest distinction that '5-AI Roleplay QA' is automated agent UAT rather than human subject testing."
+      }
+    },
+    {
+      "suite_id": "TS-12",
+      "suite_name": "Audit of Missing Evaluation Domains: Personalization / User-Behavior Tests (`0`) & Real Human Evaluation Studies (`0`)",
+      "formal_categories": [
+        "Human Evaluation"
+      ],
+      "scenario_or_case_count": 0,
+      "zero_count_forensic_verification": {
+        "personalization_and_user_behavior_tests_count": 0,
+        "human_user_evaluation_studies_count": 0,
+        "codebase_grep_proof": "Exhaustive search across `BookingOne_AI/src/*.py` and `BookingOne_AI/tests/**` confirmed `0` queries or features reading `KHACHSAN_DA_XEM`, `YEUTHICH_KHACHSAN`, historical `DATPHONG` per-user preferences, session clickstreams, or collaborative filtering embeddings. Every recommendation request is stateless with respect to `Ma_Nguoi_Dung` (`user_id` is not an input to `ContentBasedRoomRecommender` or `HybridRoomRecommender`). Likewise, `0` IRB/user-study questionnaires, SUS usability scores, A/B click-through logs, or human annotator relevance sheets exist anywhere in the repository.",
+        "why_this_matters_scientifically": "BookingOne's AI subsystem is an **explicit-criteria constraint-satisfaction, multi-room DP solver, and content-based heuristic ranker**, NOT a personalized behavioral recommender and NOT validated by human subject experiments."
+      },
+      "eighteen_mandatory_questions": {
+        "q01_file_paths": "NONE (`0` files exist for user-behavior personalization tests or real human evaluation studies).",
+        "q02_creator_and_provenance": "N/A (`0` tests / `0` studies conducted).",
+        "q03_creation_timestamp_and_git_commits": "N/A.",
+        "q04_input_data_source": "N/A — MariaDB tables `YEUTHICH_KHACHSAN` / `KHACHSAN_DA_XEM` (PHP UI wishlist/recently-viewed) are NEVER ingested by `BookingOne_AI`.",
+        "q05_real_vs_synthetic_data": "N/A.",
+        "q06_who_defined_expected_output": "N/A (`0` human subjects or annotators participated).",
+        "q07_label_nature_human_vs_agent_vs_algorithmic": "ABSENT (`0` human labels; `0` behavioral click/conversion labels).",
+        "q08_circular_or_self_testing_risk": "N/A.",
+        "q09_train_val_test_split": "N/A.",
+        "q10_used_to_tune_code_or_weights": "N/A.",
+        "q11_untouched_independent_holdout_status": "N/A.",
+        "q12_live_runtime_vs_function_only": "N/A.",
+        "q13_real_website_ui_vs_api_only": "N/A.",
+        "q14_checkout_and_financial_impact": "N/A.",
+        "q15_real_world_representativeness": "CRITICAL SCIENTIFIC LIMITATION: Without human user studies or historical behavioral logs, two different users submitting identical explicit form filters (`TP.HCM, 2A/1R, <=1.5M`) always receive the exact same ranked list (`100%` deterministic, `0%` individual personalization), and reported `NDCG@5`/`P@K` cannot prove human perceptual satisfaction or conversion lift.",
+        "q16_zero_result_and_impossible_query_coverage": "N/A.",
+        "q17_missing_null_and_anomalous_data_coverage": "N/A.",
+        "q18_key_forensic_findings_and_limitations": "Must be stated with 100% candor in thesis defense & executive review: Personalization tests = `0` (system is stateless query-driven, not personalized) and Human Evaluation studies = `0` (all evaluations are rule/specification benchmarks or offline Portuguese EUR data)."
+      }
+    }
+  ]
+}
