@@ -428,6 +428,8 @@ function boFetchStructuredBedsForRoomTypes(PDO $db, array $roomTypeIds): array
         $groupLabels    = [];
         $primaryZones   = '';
         $primaryBedSum  = 0;
+        $maxBedsAny     = 0;
+        $hasTwinGroup   = false;
         $bedCodes       = [];
 
         foreach ($nhomMap as $nhom => $items) {
@@ -443,13 +445,21 @@ function boFetchStructuredBedsForRoomTypes(PDO $db, array $roomTypeIds): array
             $zoneParts = [];
             $distinctZones = [];
             $totalBeds = 0;
+            $singleQtyInGroup = 0;
 
             foreach ($items as $it) {
-                $totalBeds += (int)$it['so_luong'];
-                if ($it['code'] !== '') {
-                    $bedCodes[$it['code']] = $it['code'];
+                $qty = (int)$it['so_luong'];
+                $totalBeds += $qty;
+                $normCode = strtolower(trim((string)($it['code'] ?? '')));
+                if ($normCode !== '') {
+                    $bedCodes[$normCode] = $normCode;
+                    if ($normCode === 'single') {
+                        $singleQtyInGroup += $qty;
+                    } elseif ($normCode === 'twin') {
+                        $hasTwinGroup = true;
+                    }
                 }
-                $aggKey = $it['code'] !== '' ? $it['code'] : $it['ten_tieng_viet'];
+                $aggKey = $normCode !== '' ? $normCode : $it['ten_tieng_viet'];
                 if (!isset($aggByCode[$aggKey])) {
                     $aggByCode[$aggKey] = [
                         'qty'   => 0,
@@ -457,12 +467,19 @@ function boFetchStructuredBedsForRoomTypes(PDO $db, array $roomTypeIds): array
                         'rank'  => $it['rank'],
                     ];
                 }
-                $aggByCode[$aggKey]['qty'] += (int)$it['so_luong'];
+                $aggByCode[$aggKey]['qty'] += $qty;
 
                 if ($it['vi_tri_phong_ngu'] !== '') {
                     $distinctZones[$it['vi_tri_phong_ngu']] = true;
                     $zoneParts[] = $it['vi_tri_phong_ngu'] . ': ' . $it['so_luong'] . ' ' . $it['ten_tieng_viet'];
                 }
+            }
+
+            if ($singleQtyInGroup >= 2) {
+                $hasTwinGroup = true;
+            }
+            if ($totalBeds > $maxBedsAny) {
+                $maxBedsAny = $totalBeds;
             }
 
             uasort($aggByCode, static fn(array $a, array $b): int => $a['rank'] <=> $b['rank']);
@@ -488,13 +505,27 @@ function boFetchStructuredBedsForRoomTypes(PDO $db, array $roomTypeIds): array
             }
         }
 
+        if ($hasTwinGroup) {
+            $bedCodes['twin'] = 'twin';
+        }
+        $normalizedBedCodes = array_values($bedCodes);
+        $hasDoubleLike = !empty(array_intersect(['double', 'queen', 'king'], $normalizedBedCodes));
+        $primaryBedCodes = array_values(array_intersect(
+            ['single', 'double', 'queen', 'king', 'twin', 'bunk'],
+            $normalizedBedCodes
+        ));
+
         $result[$rid] = [
             'groups'             => $groupsOut,
             'is_flexible'        => (count($groupsOut) >= 2),
             'summary_vi'         => implode(' hoặc ', $groupLabels),
             'zones_vi'           => $primaryZones,
             'total_beds_primary' => $primaryBedSum,
-            'bed_codes'          => array_values($bedCodes),
+            'max_beds_any_group' => $maxBedsAny,
+            'bed_codes'          => $normalizedBedCodes,
+            'primary_bed_codes'  => $primaryBedCodes,
+            'has_double_like'    => $hasDoubleLike,
+            'has_twin_group'     => $hasTwinGroup,
         ];
     }
 

@@ -2544,7 +2544,10 @@ include 'includes/navbar.php';
                         });
                     }
 
-                    async function refreshDetailAiServices(overrideRoomIds, overrideRoomsCount) {
+                    let boSvcReqSeq = 0;
+
+                    async function refreshDetailAiServices(overrideRoomIds, overrideRoomsCount, overrideRoomQtyMap) {
+                        const reqSeq = ++boSvcReqSeq;
                         var checkedSet = new Set(Array.from(grid.querySelectorAll('.tvd-ai-svc-checkbox:checked')).map(function(cb){ return String(cb.value); }));
                         var needs = Array.from(sec.querySelectorAll('.detail-ai-need-chip.is-active')).map(function(b){ return b.getAttribute('data-need'); });
                         var budgetNum = bdgEl && bdgEl.value.trim() !== '' ? parseFloat(bdgEl.value.trim()) : null;
@@ -2555,6 +2558,15 @@ include 'includes/navbar.php';
                         var activeRoomsCnt = (typeof overrideRoomsCount === 'number' && overrideRoomsCount > 0)
                             ? overrideRoomsCount
                             : parseInt(sec.getAttribute('data-rooms') || '1', 10);
+                        var roomQtyPayload = {};
+                        if (overrideRoomQtyMap && typeof overrideRoomQtyMap === 'object') {
+                            Object.keys(overrideRoomQtyMap).forEach(function(k){
+                                var qv = parseInt(overrideRoomQtyMap[k], 10);
+                                if (parseInt(k, 10) > 0 && qv > 0) roomQtyPayload[String(parseInt(k, 10))] = qv;
+                            });
+                        } else if (activeRoomIds.length === 1 && primaryRoomId) {
+                            roomQtyPayload[String(primaryRoomId)] = Math.max(1, activeRoomsCnt);
+                        }
                         try {
                             var resp = await fetch('<?= BASE_URL ?>api/service-recommendations.php', {
                                 method: 'POST',
@@ -2563,6 +2575,7 @@ include 'includes/navbar.php';
                                     hotel_id: parseInt(sec.getAttribute('data-hotel-id') || '0', 10),
                                     room_type_id: primaryRoomId,
                                     room_type_ids: activeRoomIds,
+                                    room_type_quantities: roomQtyPayload,
                                     adults: parseInt(sec.getAttribute('data-adults') || '2', 10),
                                     children: parseInt(sec.getAttribute('data-children') || '0', 10),
                                     nights: parseInt(sec.getAttribute('data-nights') || '1', 10),
@@ -2576,6 +2589,7 @@ include 'includes/navbar.php';
                                 })
                             });
                             var data = await resp.json();
+                            if (reqSeq !== boSvcReqSeq) return;
                             if (!data || !data.success) return;
                             if (srcBadge) {
                                 var ctxLbl = (data.inferred_context && data.inferred_context.label_vi) ? ('Gợi ý phù hợp · ' + escHtml(data.inferred_context.label_vi)) : 'Gợi ý phù hợp cho kỳ nghỉ';
@@ -2618,8 +2632,7 @@ include 'includes/navbar.php';
                             list.forEach(function(sv, idx){
                                 var sidStr = String(sv.service_id);
                                 var isChk = checkedSet.has(sidStr);
-                                var scoreNum = parseFloat(sv.score || 0) || 0;
-                                var isTop = recIdSet.has(sidStr) || (idx < 2 && scoreNum >= 0.60);
+                                var isTop = recIdSet.has(sidStr);
                                 var badges = '';
                                 if (isTop) badges += '<span class="tvd-service-badge" style="background:#0064D2;color:#fff">Gợi ý phù hợp</span>';
                                 badges += sv.is_free
@@ -2652,7 +2665,8 @@ include 'includes/navbar.php';
                             sec.setAttribute('data-room-ids', rids.join(','));
                             sec.setAttribute('data-room-id', String(rids[0]));
                         }
-                        refreshDetailAiServices(rids.length ? rids : null, totR);
+                        var qtyMap = (detail.roomQuantities && typeof detail.roomQuantities === 'object') ? detail.roomQuantities : null;
+                        refreshDetailAiServices(rids.length ? rids : null, totR, qtyMap);
                     });
 
                     document.querySelectorAll('.tvd-rcard__cta[data-base]').forEach(function(ctaLink){
@@ -2724,8 +2738,14 @@ include 'includes/navbar.php';
                         <span style="font-size:12px;color:#475569;font-weight:600">Lựa chọn thay thế cùng phong cách &amp; tiện nghi</span>
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
-                        <?php foreach ($similarHotelsList as $simH):
-                            $simId   = (int)$simH['Ma_Khach_San'];
+                        <?php
+                        $renderedSimIds = [];
+                        foreach ($similarHotelsList as $simH):
+                            $simId   = (int)($simH['Ma_Khach_San'] ?? 0);
+                            if ($simId <= 0 || $simId === (int)$id || isset($renderedSimIds[$simId])) {
+                                continue;
+                            }
+                            $renderedSimIds[$simId] = true;
                             $simHref = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array_merge(['id' => $simId], $simBaseParams));
                             $simImg  = imageUrlKhachSan($simH['Anh_Chinh'] ?? null, (string)($simH['Loai_Hinh'] ?? 'Khách sạn'), (string)($simH['Ten_Khach_San'] ?? ''));
                             $simPrice = (isset($simH['Gia_Tu']) && (float)$simH['Gia_Tu'] > 0 && ($simH['Trang_Thai'] ?? '') === 'active')

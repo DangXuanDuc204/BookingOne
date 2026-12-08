@@ -459,8 +459,34 @@ if (!function_exists('boEvaluateComboBedMatch')) {
             $coveredTokens['large_group'] = true;
         }
 
-        $reqCount = count($requestedBedTypes);
-        $covRatio = $reqCount > 0 ? (count($coveredTokens) / $reqCount) : 1.0;
+        // [BC180 WP2 AUD-180-05] Phân tách PRIMARY_BED_ALTERNATIVES (ngữ nghĩa OR khi chọn nhiều loại giường chính)
+        // với STRUCTURAL_MODIFIERS (ngữ nghĩa AND) — đồng bộ 100% với Python bo_giai_to_hop_phong.py
+        $primaryBedAlternatives = ['single', 'double', 'queen', 'king', 'twin', 'bunk'];
+        $nonGroupTokens = array_values(array_filter($requestedBedTypes, static fn($t) => $t !== 'large_group'));
+        $primaryReq     = array_values(array_intersect($nonGroupTokens, $primaryBedAlternatives));
+        $modifierReq    = array_values(array_diff($nonGroupTokens, $primaryBedAlternatives));
+        $hasLargeGroup  = in_array('large_group', $requestedBedTypes, true);
+
+        $effectiveReqSlots = (!empty($primaryReq) ? 1 : 0) + count($modifierReq) + ($hasLargeGroup ? 1 : 0);
+        $satisfiedSlots = 0;
+        if (!empty($primaryReq)) {
+            foreach ($primaryReq as $pTok) {
+                if (isset($coveredTokens[$pTok])) {
+                    $satisfiedSlots++;
+                    break;
+                }
+            }
+        }
+        foreach ($modifierReq as $mTok) {
+            if (isset($coveredTokens[$mTok])) {
+                $satisfiedSlots++;
+            }
+        }
+        if ($hasLargeGroup && isset($coveredTokens['large_group'])) {
+            $satisfiedSlots++;
+        }
+
+        $covRatio = $effectiveReqSlots > 0 ? ($satisfiedSlots / $effectiveReqSlots) : 1.0;
         $roomRatio = $totalRooms > 0 ? ($roomsMatchingAny / $totalRooms) : 0.0;
         $scoreRatio = round(0.65 * $covRatio + 0.35 * $roomRatio, 4);
 
@@ -469,21 +495,28 @@ if (!function_exists('boEvaluateComboBedMatch')) {
         }
 
         // Hard constraint (bed_mode === 'required'):
-        // - 1 phòng: phòng đó phải khớp TẤT CẢ các token giường yêu cầu
-        // - >=2 phòng: MỌI token yêu cầu phải được phủ bởi >=1 phòng trong tổ hợp,
-        //   VÀ mọi phòng trong tổ hợp phải khớp >=1 token (nếu yêu cầu không chỉ gồm 'large_group')
-        if (count($coveredTokens) < $reqCount) {
+        // - large_group (nếu yêu cầu): tổng sức chứa tổ hợp >= 6 hoặc có phòng >= 5
+        // - 1 phòng (K==1): khớp ÍT NHẤT 1 loại giường chính trong primaryReq (OR) VÀ khớp TẤT CẢ modifierReq (AND)
+        // - >=2 phòng (K>=2): phủ được primaryReq (OR nếu nhiều lựa chọn) & TẤT CẢ modifierReq (AND),
+        //   và mọi phòng trong tổ hợp phải khớp >= 1 token trong nonGroupTokens
+        if ($hasLargeGroup && !isset($coveredTokens['large_group'])) {
             return ['ok' => false, 'ratio' => $scoreRatio];
         }
-        $nonGroupTokens = array_values(array_filter($requestedBedTypes, static fn($t) => $t !== 'large_group'));
         if ($totalRooms === 1) {
             $singleTags = is_array($items[0]['room']['bed_tags'] ?? null) ? $items[0]['room']['bed_tags'] : [];
-            foreach ($nonGroupTokens as $tok) {
-                if (!in_array($tok, $singleTags, true)) {
+            if (!empty($primaryReq) && empty(array_intersect($primaryReq, $singleTags))) {
+                return ['ok' => false, 'ratio' => $scoreRatio];
+            }
+            foreach ($modifierReq as $mTok) {
+                if (!in_array($mTok, $singleTags, true)) {
                     return ['ok' => false, 'ratio' => $scoreRatio];
                 }
             }
             return ['ok' => true, 'ratio' => 1.0];
+        }
+
+        if ($satisfiedSlots < $effectiveReqSlots) {
+            return ['ok' => false, 'ratio' => $scoreRatio];
         }
 
         if (!empty($nonGroupTokens)) {
@@ -1582,6 +1615,10 @@ if (!function_exists('filterHotelsByRadius')) {
         }
         $out = [];
         foreach ($hotels as $h) {
+            // [BC180 WP8-G2] Tuyệt đối không đưa khách sạn có tọa độ ước lượng (Toa_Do_Uoc_Luong === 1) vào kết quả lọc bán kính
+            if ((int)($h['Toa_Do_Uoc_Luong'] ?? 0) === 1) {
+                continue;
+            }
             if (($h['Trang_Thai_Khoang_Cach'] ?? '') !== 'valid' || !isset($h['Khoang_Cach_Km']) || $h['Khoang_Cach_Km'] === null) {
                 continue;
             }

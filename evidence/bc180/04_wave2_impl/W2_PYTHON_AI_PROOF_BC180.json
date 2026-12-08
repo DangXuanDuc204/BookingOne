@@ -1,0 +1,349 @@
+{
+  "artifact_id": "W2_PYTHON_AI_PROOF_BC180",
+  "schema_version": "BC180_W2_PYTHON_AI_v1.0",
+  "batch": "BC180",
+  "wave": "Wave 2",
+  "worker": "bc180-w2-python-ai",
+  "generated_at": "2026-12-08T19:30:39.825639+07:00",
+  "strict_ownership_and_guardrails": {
+    "touched_only_bookingone_ai_and_evidence": true,
+    "booking_khach_san_untouched": true,
+    "database_untouched": true,
+    "docs_untouched": true,
+    "fe01_fe24_blind_eval_never_peeked": true,
+    "waitress_not_restarted_by_worker": true,
+    "pre_existing_16_joblibs_bit_identical": true,
+    "vnd_price_model_absent": true,
+    "price_model_status_locked": "CHUA_DU_DU_LIEU",
+    "customer_allowlist_only": [
+      "COMP-02",
+      "COMP-03"
+    ],
+    "quarantined_artifacts_loaded": 0,
+    "long_term_user_history_personalization_active": false
+  },
+  "wp_implementations": {
+    "wp2_aud_180_05": {
+      "sale_status_gate_in_reference_mode": "Rejected Trang_Thai_Mo_Ban in (cho_xac_minh, tam_dung) in _reference_active_rooms, _reference_verified_cap_rooms, ref_rooms_by_hotel, and filter loop -> closes NH03 (LP#580) & NH11 (LP#273) 2/2 FPs (verified ref 2A rooms: 616 -> 533, -83 cho_xac_minh; Nha Trang: 36 -> 20 tham_khao).",
+      "primary_bed_alternatives_or_semantics": "Partitioned PRIMARY_BED_ALTERNATIVES={single,double,queen,king,twin,bunk} (OR on K==1 & per-room OR on K>=2) vs structural modifiers (AND) in bo_giai_to_hop_phong.py & pre-solver filter in goi_y_theo_noi_dung.py -> fixes NH17 (LP#2 returned!)."
+    },
+    "wp3_aud_180_06": {
+      "dual_pass_4way_comp03": "Added UTF-8 + accent-stripped ASCII + English matching, expanded 63-province/landmark shell mask (incl. Cam Ranh, Mui Ne, Landmark 81), and 4-way intent classification: indifferent (0.0 neutral), explicit_avoid (-0.04 penalty + suppress positive), soft_positive (bounded tie-breaker), explicit_hard_request_hints (confirmation chips ONLY, auto_applied_to_sql=False).",
+      "experiential_intent_extractor": "extract_experiential_intent_tokens() returns has_substantive_experiential_intent=(len(tokens)>=2); NH18 pure filter-echo -> False (regime_a_structured_bypass, 0 ML noise), NH11 -> True.",
+      "adaptive_hybrid_and_9_ablation_modes": "Supported all 9 ablation modes (sql_filter, content_based, hybrid_bc178a, hybrid_bc179, hybrid_fixed, hybrid_plus_comp02, hybrid_plus_comp03, hybrid_plus_both, adaptive_hybrid [NEW DEFAULT]). Adaptive tie-band: |delta_base|<=0.025, |delta_price|<=0.05, max_sem>=0.30, spread>=0.020, total positive cap <= +0.020.",
+      "similar_hotels_preserved": "COMP-02 lambda*=0.25 + 38-D amenities + verified local guard intact (0 self-hotel duplicates)."
+    },
+    "wp7_aud_180_07": {
+      "unified_service_contract": "Mapped P1..P7 slugs explicitly in infer_situational_trip_context(), matched PHP solo short-stay (1A, 1-2N -> cong_tac), normalized underscore service_needs (hoi_hop, dua_don, tour_sinh_thai, giat_ui, mien_phi), fixed service_budget==0 (free 1.0 > NULL 0.25 > paid 0.0; NHS06 #79 beats #78), wired room_type_quantities/cart_qty_by_lp in /api/service-recommendations, preserved <=0.15 prior cap, default_selected=False & deterministic price-first tie-breaking."
+    },
+    "wp8_g3": {
+      "estimated_coord_guard": "Added loai_tru_toa_do_uoc_luong: bool = True to tinh_khoang_cach_danh_sach_khach_san() and default exclude_estimated=True in phan_loai_va_tinh_khoang_cach_khach_san() with ma_loi=estimated_coordinates_excluded covering all 13 Toa_Do_Uoc_Luong=1 hotels (incl. #257 & #265)."
+    },
+    "wp1_aud_180_10": {
+      "new_research_rf_artifact": {
+        "rel_path": "models/bc178b/price/eur_adr_random_forest_bc178b.joblib",
+        "size_bytes": 19258295,
+        "sha256": "4e3a195b1a35b83ca2df5c28e9fbcf91c1c886916de5db4de976ac6d3d659f3a",
+        "hyperparameters": {
+          "n_estimators": 100,
+          "max_depth": 16,
+          "min_samples_leaf": 3,
+          "random_state": 178
+        },
+        "train_rows": 51372,
+        "val_mae_eur": 17.073,
+        "val_r2": 0.6263,
+        "test_mae_eur": 24.5004,
+        "test_rmse_eur": 31.7988,
+        "test_r2": 0.6254
+      },
+      "isolated_research_endpoint": "POST /api/research/eur-price-predict (127.0.0.1/::1 + internal token ONLY, exact 16x np.float32 + arrival_month_cat M01..M12, serves both RF & XGBoost, additive & scale-adaptive relative 80%/90% conformal intervals, 0 EUR->VND FX, mandatory disclaimer).",
+      "live_sample_prediction": {
+        "success": true,
+        "scope_isolation_stamp": "LOCALHOST_ACADEMIC_RESEARCH_DEMO_ONLY__PORTUGAL_EUR_2015_2017__NEVER_FOR_VIETNAM_VND",
+        "currency": "EUR",
+        "usable_for_vietnam_vnd": false,
+        "affects_vietnam_ranking_or_checkout": false,
+        "domain_disclaimer_vi": "Mô hình học máy dự đoán ADR (EUR/đêm) huấn luyện trên bộ dữ liệu Hotel Booking Demand (Bồ Đào Nha, 2015–2017, N=73.388). Chỉ dùng cho thực nghiệm học thuật cục bộ trên Localhost; tuyệt đối không quy đổi sang VNĐ và không can thiệp vào bảng giá GIA_PHONG hay xếp hạng khách sạn Việt Nam.",
+        "dataset_scope": {
+          "dataset": "Hotel Booking Demand (Portugal, Antonio et al., 2019)",
+          "clean_rows": 73388,
+          "train_rows": 51372,
+          "val_rows": 11010,
+          "test_rows": 11006,
+          "period": "2015-07-01..2017-08-31",
+          "conformal_calibration_split": "chronological_val_N11010"
+        },
+        "artifacts_loaded_isolated_research_only": {
+          "xgboost_champion_bc178b": {
+            "rel_path": "models/bc178b/price/eur_adr_champion_bc178b.joblib",
+            "sha256": "24a7c90de1f46abe1d45dde168ca294a6b1f8eff5811cf627af84da52b8b1fb8"
+          },
+          "random_forest_chrono_bc178b": {
+            "rel_path": "models/bc178b/price/eur_adr_random_forest_bc178b.joblib",
+            "sha256": "4e3a195b1a35b83ca2df5c28e9fbcf91c1c886916de5db4de976ac6d3d659f3a"
+          }
+        },
+        "feature_dtype_verification": {
+          "numeric_float32_count": 16,
+          "numeric_total_count": 16,
+          "categorical_total_count": 10
+        },
+        "input_echo": {
+          "checkin_date": "2017-07-15",
+          "total_nights": 3,
+          "stays_in_weekend_nights": 1,
+          "stays_in_week_nights": 2,
+          "adults": 2,
+          "children": 0,
+          "babies": 0,
+          "hotel_type": "Resort Hotel",
+          "reserved_room_type": "A",
+          "meal": "BB",
+          "arrival_month_cat": "M07",
+          "requested_arrival_year": 2017,
+          "effective_model_arrival_year": 2017,
+          "out_of_period_year_clamped": false,
+          "out_of_period_warning": false,
+          "declared_trip_type": "couple_leisure",
+          "model_inferred_trip_persona": "couple_leisure",
+          "imputed_defaults_source": "portugal_bookings_clean_bc178b.csv (split=='train', N=51,372)",
+          "imputed_defaults_applied": {
+            "country": "PRT",
+            "market_segment": "Online TA",
+            "distribution_channel": "TA/TO",
+            "customer_type": "Transient",
+            "deposit_type": "No Deposit",
+            "lead_time": 40,
+            "is_repeated_guest": 0,
+            "previous_cancellations": 0,
+            "previous_bookings_not_canceled": 0
+          }
+        },
+        "predictions": {
+          "xgboost_champion_bc178b": {
+            "predicted_adr_eur": 152.72,
+            "estimated_total_stay_eur": 458.16,
+            "total_stay_eur": 458.16,
+            "conformal_80pct_additive_eur": [
+              126.4,
+              179.04
+            ],
+            "conformal_90pct_additive_eur": [
+              116.19,
+              189.25
+            ],
+            "conformal_80pct_relative_eur": [
+              105.88,
+              199.56
+            ],
+            "conformal_90pct_relative_eur": [
+              91.13,
+              214.31
+            ],
+            "conformal_quantiles_val_n11010": {
+              "additive_q80_eur": 26.3246,
+              "additive_q90_eur": 36.5303,
+              "relative_r80_pct": 30.67,
+              "relative_r90_pct": 40.33
+            },
+            "offline_benchmarks": {
+              "val_mae_eur": 16.4395,
+              "val_r2": 0.6638,
+              "test_mae_eur": 23.5093,
+              "test_rmse_eur": 29.9931,
+              "test_r2": 0.6667,
+              "test_coverage_relative_80_90": [
+                0.8005,
+                0.9204
+              ],
+              "test_coverage_additive_80_90": [
+                0.6239,
+                0.794
+              ]
+            }
+          },
+          "random_forest_chrono_bc178b": {
+            "predicted_adr_eur": 170.1,
+            "estimated_total_stay_eur": 510.3,
+            "total_stay_eur": 510.3,
+            "conformal_80pct_additive_eur": [
+              142.3,
+              197.9
+            ],
+            "conformal_90pct_additive_eur": [
+              131.12,
+              209.08
+            ],
+            "conformal_80pct_relative_eur": [
+              116.38,
+              223.82
+            ],
+            "conformal_90pct_relative_eur": [
+              95.0,
+              245.2
+            ],
+            "conformal_quantiles_val_n11010": {
+              "additive_q80_eur": 27.8028,
+              "additive_q90_eur": 38.981,
+              "relative_r80_pct": 31.58,
+              "relative_r90_pct": 44.15
+            },
+            "offline_benchmarks": {
+              "val_mae_eur": 17.073,
+              "val_r2": 0.6263,
+              "test_mae_eur": 24.5004,
+              "test_rmse_eur": 31.7988,
+              "test_r2": 0.6254,
+              "test_coverage_relative_80_90": [
+                0.8001,
+                0.9317
+              ],
+              "test_coverage_additive_80_90": [
+                0.648,
+                0.8033
+              ]
+            }
+          }
+        },
+        "model_comparison_summary": {
+          "delta_xgb_minus_rf_adr_eur": -17.38,
+          "recommended_uncertainty_interval": "conformal_80pct_relative_eur / conformal_90pct_relative_eur (scale-adaptive relative split-conformal achieves ~80.0% / ~92-93% empirical coverage on blind Summer 2017 test despite +47% seasonal ADR shift)."
+        }
+      }
+    }
+  },
+  "pytest_verification": {
+    "test_bc180_final_closure": "5 passed in 7.66s (100% PASS)",
+    "full_suite_ignore_bc178b": "128 passed in 72.23s (100% PASS, 0 failures; updated 2 legacy reference-count assertions in test_bc163_ai_suite.py [616->533] & test_bc175_ai_ota_scenarios.py [>=30->=20] reflecting exact -83 cho_xac_minh removal)",
+    "bc178b_suite_non_freeze": "21 passed, 6 deselected in 8.15s (100% PASS)"
+  },
+  "pre_existing_16_joblibs_verified": [
+    {
+      "rel_path": "models/baseline_model.joblib",
+      "sha256": "ad1fc4fd594ba811ccdb5492c7e80ebc4004e7536c4c2b096f8398838a8ea3b5",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/nlp_context/context_ancillary_demand_xgb_bc178b.joblib",
+      "sha256": "38c5d93a35eb5d443e81b70b4772fdab357baf27c1e217b341b5290c9a723c5f",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/nlp_context/hamos_vi_nmf_topics_bc178b.joblib",
+      "sha256": "eae9e271cc085717c226f3517d73769d1eee50f6be25940ab375f23155265e41",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/nlp_context/tripadvisor_rating_5star_bc178b.joblib",
+      "sha256": "aab43dcaeae1a4f706788a783986536bdd6cf5e02f0ff0a65f2326af4c7477ca",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/nlp_context/tripadvisor_sentiment_3class_bc178b.joblib",
+      "sha256": "7c009ff4e8683c9eb02dd7f2cfd1a86df0aa9385250a09a8e70a4cc0bc13bf10",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/price/eur_adr_champion_bc178b.joblib",
+      "sha256": "24a7c90de1f46abe1d45dde168ca294a6b1f8eff5811cf627af84da52b8b1fb8",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/price/eur_adr_dummy_baseline_bc178b.joblib",
+      "sha256": "97b811c58d0dccf32826687859c26382b29ec283a58982f262ea38aa73df1dd0",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/price/vnd_diagnostic_groupkfold_bc178b.joblib",
+      "sha256": "2e6c6cd5a0965296914a3169f09441fe7de0f688c362a7d8e327138d54b52f39",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/recommenders/cf_item_knn_svd_uci_quarantine_bc178b.joblib",
+      "sha256": "d7227542a6381eb0264e20d2014eceb42428f3d397d08f91aca4b2724ffb3af9",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/recommenders/tfidf_lsa64_hospitality_bc178b.joblib",
+      "sha256": "6eb5c2254b2bd5fb9e466cfd242a47094d5657820b430f3784df63cad30400fb",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bc178b/recommenders/xgbranker_s01_s23_research_bc178b.joblib",
+      "sha256": "50fb40d55d803c0d7a7133ed4d1f6562c4ff7e2d1fc34d4cb9d79d98e946f36b",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/bookingone_price_model.joblib",
+      "sha256": "c62bd701046a7bb4f07c0d1b04f0410944a4cf2ba0a3ab7fa1e0c7967118f7de",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/v162/adr_xgboost_bc162.joblib",
+      "sha256": "a44ab1ff3daf2e996450e35086c56b610bbfd48455506fb3d8eddffff836f1d6",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/v82_7/adr_baseline_mean_v82_7.joblib",
+      "sha256": "f4fece75361eecb0af42099d06f30d18ddad5f44f84cb918908c195afd1b4479",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/v82_7/adr_hist_gradient_boosting_v82_7.joblib",
+      "sha256": "23919c303432e43a217466c0c82c324696750c3cefb4efdc9bd4ebeb0b25b231",
+      "bit_identical": true
+    },
+    {
+      "rel_path": "models/v82_7/adr_random_forest_v82_7.joblib",
+      "sha256": "d3c0652fc8970245c3f8c0f2898438b6cf3abfd405aad5c68f757ace58dc5527",
+      "bit_identical": true
+    }
+  ],
+  "modified_and_created_files": {
+    "BookingOne_AI/src/goi_y_theo_noi_dung.py": {
+      "size_bytes": 256734,
+      "sha256": "2c315d49b90888f190dcb4a4ed3331c05465189e1c976f72db60876ddb476fac"
+    },
+    "BookingOne_AI/src/bo_giai_to_hop_phong.py": {
+      "size_bytes": 132771,
+      "sha256": "974703cc7c92cdeeaf3f85b4383875bf75cc2e9ecc264f9438fdc50974226c92"
+    },
+    "BookingOne_AI/src/hamos_runtime_bc179.py": {
+      "size_bytes": 83342,
+      "sha256": "c0f4b89f487704b7f1f9b652dcb51fa56a8e1724a6def3ddd5e17d93d45db24c"
+    },
+    "BookingOne_AI/src/goi_y_ket_hop.py": {
+      "size_bytes": 57402,
+      "sha256": "9f23cb65d912f792130d544d1b7d55aeb4e44de7ebf8f84f0878bef197158b54"
+    },
+    "BookingOne_AI/src/goi_y_dich_vu.py": {
+      "size_bytes": 82246,
+      "sha256": "be96a2e7ee9c5ae5ca22975d9a2379950b7ea6c5059586f0cf6a63210694860e"
+    },
+    "BookingOne_AI/src/tinh_khoang_cach.py": {
+      "size_bytes": 30177,
+      "sha256": "55d067d470e2df2db227621d9fcb964235152e00deba4c181667ccc9f50bc4bb"
+    },
+    "BookingOne_AI/src/research_eur_price_api_bc180.py": {
+      "size_bytes": 21087,
+      "sha256": "a4579de55e3420e43cf7ba71b50a28c959d28002874f0995159f7c11c76e6d74"
+    },
+    "BookingOne_AI/src/api_goi_y.py": {
+      "size_bytes": 130436,
+      "sha256": "e839320fcef230e1555964a845448effac39f1f44ba6be8b87bb4d8d7acd70d0"
+    },
+    "BookingOne_AI/tests/test_bc180_final_closure.py": {
+      "size_bytes": 23282,
+      "sha256": "fa2dd5b2f8ef44149cd2b8c5db68ef08102306aa117786c2dd13301eb4e2d09c"
+    },
+    "BookingOne_AI/tests/test_bc163_ai_suite.py": {
+      "size_bytes": 28583,
+      "sha256": "49fb66624668550eaa53fc72402474ef54b22dc6bfc4b822d09852c54bd2a48b"
+    },
+    "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py": {
+      "size_bytes": 34788,
+      "sha256": "6285a3d51be0d7bcb8f788618a9c4507fe1a6a42347130e15df2ac0a8b1e6fde"
+    }
+  }
+}

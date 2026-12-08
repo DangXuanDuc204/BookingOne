@@ -431,7 +431,7 @@ def phan_loai_va_tinh_khoang_cach_khach_san(
     danh_sach_khach_san: Iterable[Dict[str, Any]],
     ban_kinh_toi_da_km: Optional[float] = None,
     so_chu_so_thap_phan: Optional[int] = 4,
-    exclude_estimated: bool = False,
+    exclude_estimated: bool = True,
 ) -> Dict[str, Any]:
     """
     Tính khoảng cách từ điểm đến của khách hàng tới danh sách khách sạn,
@@ -519,10 +519,15 @@ def phan_loai_va_tinh_khoang_cach_khach_san(
             })
             continue
 
-        if exclude_estimated and int(item.get("Toa_Do_Uoc_Luong") or item.get("toa_do_uoc_luong") or 0) == 1:
+        is_est_coord = bool(
+            int(item.get("Toa_Do_Uoc_Luong") or item.get("toa_do_uoc_luong") or 0) == 1
+            or bool(item.get("is_estimated_coordinates"))
+        )
+        if exclude_estimated and is_est_coord:
             skipped_copy = dict(item)
             skipped_copy["khoang_cach_km"] = None
             skipped_copy["ma_loi_toa_do"] = "estimated_coordinates_excluded"
+            skipped_copy["ma_loi"] = "estimated_coordinates_excluded"
             skipped_copy["ly_do_bo_qua"] = "Khách sạn chỉ có vị trí ước lượng theo khu vực, không dùng cho lọc bán kính chính xác."
             skipped_hotels.append(skipped_copy)
             continue
@@ -599,12 +604,14 @@ def tinh_khoang_cach_danh_sach_khach_san(
     ban_kinh_toi_da_km: Optional[float] = None,
     so_chu_so_thap_phan: Optional[int] = 4,
     raise_on_invalid_destination: bool = True,
+    loai_tru_toa_do_uoc_luong: bool = True,
 ) -> List[Dict[str, Any]]:
     """
     Hàm tiện ích trả về danh sách các khách sạn có tọa độ hợp lệ kèm trường
     'khoang_cach_km', đã được sắp xếp tăng dần theo khoảng cách từ điểm đến.
 
-    Các khách sạn có tọa độ NULL hoặc không hợp lệ tự động bị loại khỏi danh sách kết quả.
+    Các khách sạn có tọa độ NULL, không hợp lệ hoặc tọa độ ước lượng (`Toa_Do_Uoc_Luong=1`
+    khi `loai_tru_toa_do_uoc_luong=True`) tự động bị loại khỏi danh sách kết quả.
 
     Args:
         vi_do_diem_den: Vĩ độ điểm đến của khách hàng [-90, 90].
@@ -613,6 +620,8 @@ def tinh_khoang_cach_danh_sach_khach_san(
         ban_kinh_toi_da_km: Bán kính lọc tối đa (km), mặc định None (không giới hạn).
         so_chu_so_thap_phan: Số chữ số thập phân làm tròn khoảng cách km.
         raise_on_invalid_destination: Ném ValueError nếu tọa độ điểm đến của khách hàng không hợp lệ.
+        loai_tru_toa_do_uoc_luong: Mặc định True (BC180 WP8-G3) — loại trừ các bản ghi có
+            `Toa_Do_Uoc_Luong=1` / `toa_do_uoc_luong=1` / `is_estimated_coordinates=True`.
 
     Returns:
         List[Dict[str, Any]]: Danh sách khách sạn hợp lệ đã sắp xếp tăng dần theo 'khoang_cach_km'.
@@ -623,6 +632,7 @@ def tinh_khoang_cach_danh_sach_khach_san(
         danh_sach_khach_san=danh_sach_khach_san,
         ban_kinh_toi_da_km=ban_kinh_toi_da_km,
         so_chu_so_thap_phan=so_chu_so_thap_phan,
+        exclude_estimated=bool(loai_tru_toa_do_uoc_luong),
     )
     if not result["hop_le"]:
         if raise_on_invalid_destination:

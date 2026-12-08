@@ -74,8 +74,15 @@ $pricePresets = [
         </div>
         <label for="filterBudgetIncTax" style="display:flex;align-items:flex-start;gap:7px;margin-top:9px;font-size:12px;color:#334155;cursor:pointer;line-height:1.4">
             <input type="checkbox" id="filterBudgetIncTax" name="budget_includes_tax" value="1" <?= $curBudgetIncTax ? 'checked' : '' ?> style="margin-top:2px;accent-color:#0064D2">
-            <span><strong>Tính gồm thuế VAT &amp; phí dịch vụ</strong> theo biểu phí đối tác</span>
+            <span><strong>Tính đã gồm thuế &amp; phí bắt buộc</strong> theo biểu phí đối tác</span>
         </label>
+        <div style="margin-top:5px;font-size:11px;color:#64748B;line-height:1.4">
+            <?php if ($curBudgetIncTax): ?>
+                Đang so khớp ngân sách theo tổng <strong>đã gồm thuế &amp; phí bắt buộc</strong>.
+            <?php else: ?>
+                Mặc định so khớp theo giá phòng <strong>chưa gồm thuế/phí</strong>; tổng thanh toán cuối tại bước đặt phòng luôn hiển thị đầy đủ <strong>đã gồm thuế &amp; phí bắt buộc</strong>.
+            <?php endif; ?>
+        </div>
     </div>
 </details>
 

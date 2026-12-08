@@ -1,0 +1,277 @@
+{
+  "report_id": "QA_03_OPERATOR_BC180",
+  "auditor": "bc180-qa3-operator (Independent Acceptance AI #3)",
+  "scope": "AUD-180-08 Required-Bed & Multi-Room Parity (Operator, Customer, Python :5000, Checkout) + admin/yeu-cau-dat-phong TripContext & Service Advisory",
+  "executed_at": "2026-12-08T19:54:23+07:00",
+  "read_only_verified": true,
+  "db_counts_unchanged": true,
+  "db_snapshot": {
+    "before": {
+      "YEU_CAU_DAT_PHONG": 4,
+      "LICH_SU_YEU_CAU_DAT_PHONG": 5,
+      "YEU_CAU_DAT_PHONG_DICHVU": 1
+    },
+    "after": {
+      "YEU_CAU_DAT_PHONG": 4,
+      "LICH_SU_YEU_CAU_DAT_PHONG": 5,
+      "YEU_CAU_DAT_PHONG_DICHVU": 1
+    }
+  },
+  "verdict": "PASS",
+  "verdict_summary": "PASS (APPROVE) — 8/8 checks PASS after independent defect catch & verified retest. In Pass 1 (19:52), QA_03 caught a real cross-stack parity defect on Case 2 (KS#2, 4A, bed='double', mode='required'): PHP honestly returned 0 plans (Tier D) while Python :5000 returned 3 King-bed plans due to BookingOne_AI/src/bo_giai_to_hop_phong.py:907 folding king/queen into 'double'. After coordinator fixed L907-910 ('double' strictly matches 'double'; 'double_like' kept separate) and restarted Waitress :5000 (task-22839), Pass 2 independent live retest (19:54) confirmed 6/6 PHP=Python=Checkout parity with 0 regressions and 0 DB modifications.",
+  "audit_history": {
+    "pass_1_initial": {
+      "timestamp": "2026-12-08T19:52:00+07:00",
+      "verdict": "FAIL",
+      "defect_caught": "BookingOne_AI/src/bo_giai_to_hop_phong.py:907-908 folded king/queen into 'double', causing C2 KS#2 (4A, double, required) on live :5000 to return 3 King plans (LP#608, LP#3) instead of 0 plans (Tier D)."
+    },
+    "pass_2_retest_after_fix": {
+      "timestamp": "2026-12-08T19:54:23+07:00",
+      "verdict": "PASS",
+      "fix_verified": "BookingOne_AI/src/bo_giai_to_hop_phong.py:907-910 now emits 'double' ONLY when counts_by_code.get('double', 0) >= 1 and preserves 'double_like' separately; Waitress :5000 restarted and live C1-C6 retested 6/6 PASS."
+    }
+  },
+  "checks": {
+    "check_1_operator_bed_constraint_fix": {
+      "status": "PASS",
+      "file": "booking_khach_san/admin/ho-tro-don/index.php",
+      "verified_lines": {
+        "L719_L720": "Parses combo_bed_mode strictly into ['required', 'preferred'] (default 'preferred').",
+        "L754": "$comboSolverBedTypes populated from selected bed code.",
+        "L812_L842": "Single-room and 2-room operator options enforce comboBedMode === 'required'.",
+        "L873_L889": "Calls brSuggestMultiRoomCombosForHotel($db, $comboHotelId, $comboAdults, $comboChildren, $comboCheckin, $comboCheckout, 'auto', null, $comboSolverBedTypes, $comboBedMode). Zero hardcoded ([], 'preferred') calls remain.",
+        "L1782_L1785": "Operator UI exposes select#opsComboBedMode (preferred | required).",
+        "L1844": "Clean Vietnamese badge: 'Tối ưu tổ hợp đa phòng (bảo đảm người lớn đi kèm trẻ em)'. Zero raw 'K_min' or 'K_max' tokens anywhere in file.",
+        "L1870_L1875": "Explicit Tier-D required-bed warning (#opsUnifiedBedRequiredWarning) when required bed returns 0 plans."
+      },
+      "raw_k_min_k_max_count": 0,
+      "hardcoded_empty_preferred_count": 0
+    },
+    "check_2_coupled_structured_bed_fix_php_and_python": {
+      "status": "PASS",
+      "files": [
+        "booking_khach_san/includes/multiroom-booking-functions.php (boFetchStructuredBedsForRoomTypes L354-420)",
+        "booking_khach_san/includes/functions.php (boBuildRoomBedTags L3113-3190)",
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py (_extract_group_tags L900-922)"
+      ],
+      "live_room_metadata_verified": {
+        "KS1_LP1_Superior_Twin": {
+          "bed_codes": ["single", "twin"],
+          "has_twin_group": true,
+          "bed_tags": ["twin", "single", "multi_bed"]
+        },
+        "KS1_LP2_Deluxe_Double": {
+          "bed_codes": ["double", "single", "twin"],
+          "has_twin_group": true,
+          "bed_tags": ["double", "twin", "single", "multi_bed"]
+        },
+        "KS2_LP3_Luxury_Suite": {
+          "bed_codes": ["king", "sofa_bed"],
+          "has_twin_group": false,
+          "bed_tags": ["king", "sofa_bed", "multi_bed", "family", "extra_bed"]
+        },
+        "KS2_LP608_Executive_Family_Suite": {
+          "bed_codes": ["king", "single", "twin"],
+          "has_twin_group": true,
+          "bed_tags": ["twin", "king", "single", "multi_bed", "family", "extra_bed", "large_group"]
+        }
+      },
+      "note": "Both PHP boBuildRoomBedTags() and Python _extract_group_tags() strictly separate 'double' from 'king'/'queen' while preserving OR semantics for multi-token filters."
+    },
+    "check_3_live_parity_matrix": {
+      "dates": {
+        "checkin": "2026-12-20",
+        "checkout": "2026-12-21",
+        "nights": 1
+      },
+      "python_health": {
+        "url": "http://127.0.0.1:5000/api/health",
+        "status": "healthy",
+        "service": "BookingOne Hybrid Recommendation API"
+      },
+      "cases": [
+        {
+          "case_id": "C1",
+          "query": "KS#1 (4A, bed='king', mode='required')",
+          "expected": "0 plans (honest Tier D, no non-king fallback)",
+          "php_cli": {
+            "ok": false,
+            "tier": "D",
+            "plans_count": 0,
+            "best_plan": null
+          },
+          "python_5000": {
+            "http_code": 200,
+            "count": 0,
+            "message": "Hiện chưa có phương án phòng nào đáp ứng bắt buộc tiêu chí giường (Giường King)."
+          },
+          "status": "PASS"
+        },
+        {
+          "case_id": "C2",
+          "query": "KS#2 (4A, bed='double', mode='required')",
+          "expected": "0 plans (honest Tier D, no King fallback)",
+          "php_cli": {
+            "ok": false,
+            "tier": "D",
+            "plans_count": 0,
+            "best_plan": null
+          },
+          "python_5000_pass_1_before_fix": {
+            "http_code": 200,
+            "count": 3,
+            "note": "Caught bug at bo_giai_to_hop_phong.py:907 returning LP#608 and LP#3 (King rooms)."
+          },
+          "python_5000_pass_2_retest": {
+            "http_code": 200,
+            "count": 0,
+            "message": "Hiện chưa có phương án phòng nào đáp ứng bắt buộc tiêu chí giường (Giường đôi).",
+            "first": null
+          },
+          "status": "PASS"
+        },
+        {
+          "case_id": "C3",
+          "query": "KS#1 (2A, bed='double', mode='required')",
+          "expected": "LP#2 Deluxe Double found in BOTH PHP & Python",
+          "php_cli": {
+            "ok": true,
+            "tier": "A",
+            "plans_count": 4,
+            "best_plan": {
+              "label": "1 × Phòng Deluxe Double",
+              "counts_by_id": { "2": 1 },
+              "total_price": 1050000,
+              "payable_total_price": 1155000
+            }
+          },
+          "python_5000": {
+            "http_code": 200,
+            "count": 3,
+            "first": {
+              "room_type_id": 2,
+              "room_type_name": "Phòng Deluxe Double",
+              "rooms_count": 1,
+              "estimated_total_vnd": 1050000,
+              "bed_tags": ["double", "double_like", "multi_bed", "single", "twin"]
+            }
+          },
+          "status": "PASS"
+        },
+        {
+          "case_id": "C4",
+          "query": "KS#1 (1A, beds=['double','king'], mode='required')",
+          "expected": "LP#2 found in BOTH PHP & Python (OR semantics parity)",
+          "php_cli": {
+            "ok": true,
+            "tier": "A",
+            "plans_count": 3,
+            "best_plan": {
+              "label": "1 × Phòng Deluxe Double",
+              "counts_by_id": { "2": 1 },
+              "total_price": 1050000,
+              "payable_total_price": 1155000
+            }
+          },
+          "python_5000": {
+            "http_code": 200,
+            "count": 3,
+            "first": {
+              "room_type_id": 2,
+              "room_type_name": "Phòng Deluxe Double",
+              "rooms_count": 1,
+              "estimated_total_vnd": 1050000,
+              "bed_tags": ["double", "double_like", "multi_bed", "single", "twin"]
+            }
+          },
+          "status": "PASS"
+        },
+        {
+          "case_id": "C5",
+          "query": "KS#1 (8A, auto)",
+          "expected": "4 × Superior Twin (1,716,120 VND), K*=4 parity",
+          "php_cli": {
+            "ok": true,
+            "tier": "A",
+            "best_plan": {
+              "label": "4 × Phòng Superior Twin",
+              "total_rooms": 4,
+              "counts_by_id": { "1": 4 },
+              "total_price": 1716120,
+              "payable_total_price": 1887732
+            }
+          },
+          "python_5000": {
+            "http_code": 200,
+            "count": 3,
+            "first": {
+              "room_type_id": 1,
+              "room_type_name": "4 × Phòng Superior Twin",
+              "rooms_count": 4,
+              "estimated_total_vnd": 1716120,
+              "bed_tags": ["large_group", "multi_bed", "single", "twin"]
+            }
+          },
+          "status": "PASS"
+        },
+        {
+          "case_id": "C6",
+          "query": "KS#1 (1A+2C, 2R)",
+          "expected": "REJECTED in PHP, Python, and Checkout (0 unsupervised rooms)",
+          "php_cli_solver": {
+            "call": "brSuggestMultiRoomCombosForHotel($db, 1, 1, 2, '2026-12-20', '2026-12-21', 'manual', 2, [], 'preferred')",
+            "ok": false,
+            "tier": "D",
+            "capacity_fit_state": "NOT_FIT",
+            "plans_count": 0
+          },
+          "python_5000": {
+            "http_code": 200,
+            "count": 0,
+            "message": "Số lượng khách (1 người lớn, 2 trẻ em) vượt quá sức chứa tối đa của 2 phòng hiện có."
+          },
+          "php_checkout": {
+            "call": "boValidateAndPriceMultiRoomItems($db, 1, [1 => 2], '2026-12-20', '2026-12-21', 1, 2)",
+            "ok": false,
+            "capacity_ok": false,
+            "capacity_fit_state": "NOT_FIT",
+            "reason": "excess_rooms_exceed_adults",
+            "message": "Mỗi phòng lưu trú cần có ít nhất 1 người lớn đi kèm: không thể đặt 2 phòng cho 1 người lớn. Vui lòng giảm số phòng xuống tối đa 1 phòng."
+          },
+          "php_aggregate_occupancy": {
+            "ok": false,
+            "capacity_fit_state": "NOT_FIT",
+            "reason": "excess_rooms_exceed_adults"
+          },
+          "status": "PASS"
+        }
+      ]
+    },
+    "check_4_yeu_cau_dat_phong_advisory": {
+      "status": "PASS",
+      "file": "booking_khach_san/admin/yeu-cau-dat-phong/index.php",
+      "verified_lines": "L626-647",
+      "jargon_token_count": 0,
+      "read_only_advisory_verified": true,
+      "live_sample_output": [
+        {
+          "req_id": 65,
+          "hotel_id": 298,
+          "trip_context_label_vi": "Kỳ nghỉ tiêu chuẩn",
+          "best_combo_label": "1 × Le Petit Room",
+          "recommended_services": []
+        },
+        {
+          "req_id": 64,
+          "hotel_id": 143,
+          "trip_context_label_vi": "Lưu trú ngắn ngày trong tuần",
+          "best_combo_label": "1 × Deluxe Room",
+          "recommended_services": [
+            "Xe Limousine đưa đón - Caravelle Saigon",
+            "Tư vấn hội họp & sự kiện - Caravelle Saigon"
+          ]
+        }
+      ]
+    }
+  }
+}

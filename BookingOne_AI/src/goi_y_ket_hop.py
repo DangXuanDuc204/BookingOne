@@ -36,6 +36,7 @@ from src.goi_y_theo_noi_dung import (
 )
 from src.hamos_runtime_bc179 import (
     HAMOS_ATTRIBUTION,
+    extract_experiential_intent_tokens,
     get_hamos_runtime_manager,
 )
 from src.tinh_khoang_cach import HaversineDistanceCalculator, kiem_tra_toa_do
@@ -53,13 +54,29 @@ COMP03_POS_TIEBREAKER_CAP: float = 0.025
 COMP03_POS_TIEBREAKER_STRICT_CAP: float = 0.010
 COMP03_NEGATED_PENALTY: float = 0.040
 
+# BC180 WP3 Adaptive Hybrid Guardrails (AUD-180-06)
+ADAPTIVE_ML_POSITIVE_TOTAL_CAP: float = 0.020
+ADAPTIVE_COMP02_CAP: float = 0.020
+ADAPTIVE_COMP03_POS_CAP: float = 0.015
+ADAPTIVE_BASE_BAND_EPS: float = 0.025
+ADAPTIVE_PRICE_BAND_EPS: float = 0.050
+ADAPTIVE_COMP02_MIN_SEM: float = 0.30
+ADAPTIVE_COMP02_MIN_SPREAD: float = 0.020
+
 VALID_ABLATION_MODES: Tuple[str, ...] = (
+    "sql_filter",
+    "content_based",
     "legacy_as_is",
+    "hybrid_bc178a",
+    "hybrid_bc179",
+    "context_aware_hybrid",
     "hybrid_fixed",
+    "hybrid_bc180_fixed",
     "hybrid_plus_comp02",
     "hybrid_plus_comp03",
     "hybrid_plus_comp02_comp03",
-    "context_aware_hybrid",
+    "hybrid_plus_both",
+    "adaptive_hybrid",
 )
 
 # COMP-01: Audited simplex weight profiles W(trip_type) (every profile sums strictly to 1.000000)
@@ -113,6 +130,25 @@ _TRIP_TYPE_ALIASES: Dict[str, str] = {
     "dai ngay": "luu_tru_dai_ngay",
     "long stay": "luu_tru_dai_ngay",
     "long_stay": "luu_tru_dai_ngay",
+    # Canonical P1..P7 BC178/BC180 persona slugs
+    "p1 gia dinh": "gia_dinh",
+    "p1_gia_dinh": "gia_dinh",
+    "p2 cong tac": "cong_tac",
+    "p2_cong_tac": "cong_tac",
+    "p3 cap doi": "cap_doi",
+    "p3_cap_doi": "cap_doi",
+    "p4 di theo nhom": "nhom_ban",
+    "p4_di_theo_nhom": "nhom_ban",
+    "p4 nhom ban": "nhom_ban",
+    "p4_nhom_ban": "nhom_ban",
+    "p5 uu tien tiet kiem": "tiet_kiem",
+    "p5_uu_tien_tiet_kiem": "tiet_kiem",
+    "p5 tiet kiem": "tiet_kiem",
+    "p5_tiet_kiem": "tiet_kiem",
+    "p6 nghi duong": "nghi_duong",
+    "p6_nghi_duong": "nghi_duong",
+    "p7 luu tru dai ngay": "luu_tru_dai_ngay",
+    "p7_luu_tru_dai_ngay": "luu_tru_dai_ngay",
 }
 
 # Soft implicit amenity preferences by trip_type (exact live MariaDB TIENNGHI IDs 1..32; never hard filters!)
@@ -146,13 +182,13 @@ def resolve_trip_type_profile(trip_type: Optional[str]) -> str:
 
 
 def normalize_ablation_mode(ablation_mode: Optional[str]) -> str:
-    """Chuẩn hóa chế độ thực thi/đối chứng 6 nhánh của BC179 (mặc định `context_aware_hybrid`)."""
+    """Chuẩn hóa chế độ thực thi/đối chứng 9 nhánh BC180 (mặc định `adaptive_hybrid`)."""
     if not ablation_mode or not str(ablation_mode).strip():
-        return "context_aware_hybrid"
+        return "adaptive_hybrid"
     cleaned = str(ablation_mode).strip().lower().replace("-", "_")
     if cleaned in VALID_ABLATION_MODES:
         return cleaned
-    return "context_aware_hybrid"
+    return "adaptive_hybrid"
 
 
 def validate_and_normalize_weights(trong_so: Optional[Dict[str, Any]] = None) -> Tuple[bool, Dict[str, float], str]:
@@ -360,18 +396,36 @@ class HybridRoomRecommender:
         budget_includes_tax: bool = False,
         soft_preferences: Optional[Iterable[Any]] = None,
         free_text_intent: Optional[str] = None,
-        ablation_mode: str = "context_aware_hybrid",
+        ablation_mode: str = "adaptive_hybrid",
     ) -> Dict[str, Any]:
         """
         Gợi ý Top-N phương án phòng / tổ hợp phòng theo điểm tổng hợp Hybrid giảm dần,
         tích hợp Thuật toán tối ưu tổ hợp phòng `K_min..K_max`, ngân sách đa phạm vi + thuế/phí,
-        trọng số thích ứng `W(trip_type)` và tín hiệu ngữ nghĩa mềm `COMP-02` / `COMP-03`.
+        trọng số thích ứng `W(trip_type)` và tín hiệu ngữ nghĩa mềm `COMP-02` / `COMP-03` (Adaptive Hybrid BC180).
         """
         eff_ablation = normalize_ablation_mode(ablation_mode)
-        is_legacy_mode = (eff_ablation == "legacy_as_is")
-        use_comp02 = eff_ablation in ("hybrid_plus_comp02", "hybrid_plus_comp02_comp03", "context_aware_hybrid")
-        use_comp03 = eff_ablation in ("hybrid_plus_comp03", "hybrid_plus_comp02_comp03", "context_aware_hybrid")
-        profile_key = resolve_trip_type_profile(trip_type) if eff_ablation == "context_aware_hybrid" else "default"
+        is_sql_only_mode = (eff_ablation == "sql_filter")
+        is_content_only_mode = (eff_ablation == "content_based")
+        is_legacy_mode = eff_ablation in ("legacy_as_is", "hybrid_bc178a")
+        is_adaptive_mode = (eff_ablation == "adaptive_hybrid")
+        use_trip_profile = eff_ablation in ("adaptive_hybrid", "context_aware_hybrid", "hybrid_bc179")
+        use_comp02 = eff_ablation in (
+            "hybrid_plus_comp02",
+            "hybrid_plus_comp02_comp03",
+            "hybrid_plus_both",
+            "context_aware_hybrid",
+            "hybrid_bc179",
+            "adaptive_hybrid",
+        )
+        use_comp03 = eff_ablation in (
+            "hybrid_plus_comp03",
+            "hybrid_plus_comp02_comp03",
+            "hybrid_plus_both",
+            "context_aware_hybrid",
+            "hybrid_bc179",
+            "adaptive_hybrid",
+        )
+        profile_key = resolve_trip_type_profile(trip_type) if use_trip_profile else "default"
 
         if trong_so is not None:
             w_ok, base_weights, w_err = validate_and_normalize_weights(trong_so)
@@ -413,33 +467,54 @@ class HybridRoomRecommender:
         comp03_invoked = False
         comp03_pos_ids: Set[int] = set()
         comp03_sup_ids: Set[int] = set()
+        comp03_indifferent_ids: Set[int] = set()
         comp03_avoid_ids: Set[int] = set()
+        comp03_hard_req_hints: List[int] = []
+        comp03_hard_req_chips: List[Dict[str, Any]] = []
         comp03_pos_labels: List[str] = []
         comp03_neg_labels: List[str] = []
         comp02_query_text = combined_intent_text
+        exp_info = extract_experiential_intent_tokens(combined_intent_text) if combined_intent_text else {
+            "tokens": [],
+            "token_count": 0,
+            "has_substantive_experiential_intent": False,
+        }
+        has_substantive_exp = bool(exp_info.get("has_substantive_experiential_intent", False))
 
         if use_comp03 and combined_intent_text:
             c3_res = hamos_mgr.parse_vietnamese_soft_intent(combined_intent_text)
             comp03_invoked = bool(
                 c3_res.get("invoked")
-                and (c3_res.get("nmf_used") or c3_res.get("positive_tiennghi_ids") or c3_res.get("suppressed_tiennghi_ids"))
+                and (
+                    c3_res.get("nmf_used")
+                    or c3_res.get("positive_tiennghi_ids")
+                    or c3_res.get("suppressed_tiennghi_ids")
+                    or c3_res.get("avoid_tiennghi_ids")
+                )
             )
             valid_am_set = set(self.content_recommender.amenities_by_id.keys())
             comp03_pos_ids = {int(a) for a in c3_res.get("positive_tiennghi_ids", []) if int(a) in valid_am_set}
             comp03_sup_ids = {int(a) for a in c3_res.get("suppressed_tiennghi_ids", []) if int(a) in valid_am_set}
-            comp03_avoid_ids = {int(a) for a in c3_res.get("annoyance_avoid_ids", []) if int(a) in valid_am_set}
+            comp03_indifferent_ids = {int(a) for a in c3_res.get("indifferent_tiennghi_ids", []) if int(a) in valid_am_set}
+            comp03_avoid_ids = {int(a) for a in c3_res.get("avoid_tiennghi_ids", []) if int(a) in valid_am_set}
+            comp03_hard_req_hints = [int(a) for a in c3_res.get("explicit_hard_request_hints", []) if int(a) in valid_am_set]
+            comp03_hard_req_chips = list(c3_res.get("hard_requirement_confirmation_chips") or [])
             comp03_pos_labels = list(c3_res.get("positive_aspects_vi") or [])
             comp03_neg_labels = list(c3_res.get("negated_aspects_vi") or [])
             pos_q = str(c3_res.get("positive_text") or "").strip()
             comp02_query_text = pos_q
+            if "has_substantive_experiential_intent" in c3_res:
+                has_substantive_exp = bool(c3_res["has_substantive_experiential_intent"])
 
-        # [BC179 W3B] Tiện nghi ưu tiên mềm (S_amenity) CHỈ phản ánh đúng lựa chọn tường minh của người dùng
-        # (preferred_amenities + soft_preferences), trừ đi các tiện nghi bị phủ định bởi COMP-03 (0% Negated-FPR).
-        # TUYỆT ĐỐI KHÔNG chèn tiện nghi dương tính suy luận NMF của COMP-03 vào tien_nghi_mong_muon / tien_nghi_bat_buoc!
+        # [BC179 W3B + BC180 WP3] 4-Way Intent Separation:
+        # 1) indifferent_amenity_ids -> 0.0 neutral (excluded from positive boost ONLY, NEVER penalized!)
+        # 2) explicit_avoid_amenity_ids -> -0.04 soft penalty + excluded from positive boost!
+        # 3) soft_positive_tiennghi_ids -> bounded tie-breaker ONLY (gated by adaptive_hybrid)
+        # 4) explicit_hard_request_hints -> surfaced as confirmation chips ONLY (NEVER mutates SQL filters!)
         explicit_soft_tokens = _merge_amenity_token_lists(tien_nghi_mong_muon, soft_preferences)
         explicit_des_ids, _ = self.content_recommender._resolve_amenity_tokens(explicit_soft_tokens)
         comp03_pos_eff_ids: Set[int] = comp03_pos_ids - comp03_sup_ids
-        comp03_negated_ids: Set[int] = comp03_sup_ids | comp03_avoid_ids
+        comp03_negated_ids: Set[int] = set(comp03_avoid_ids)
 
         effective_des_ids = explicit_des_ids - comp03_sup_ids
         effective_soft_names = [
@@ -504,22 +579,36 @@ class HybridRoomRecommender:
             "multi_room_combos_evaluated": 0,
         }
 
+        adaptive_regime = (
+            "regime_b_experiential_tiebreaker"
+            if (is_adaptive_mode and (has_substantive_exp or bool(comp03_avoid_ids)))
+            else ("regime_a_structured_bypass" if is_adaptive_mode else eff_ablation)
+        )
         runtime_models_used: Dict[str, Any] = {
             "ablation_mode": eff_ablation,
+            "adaptive_regime": adaptive_regime,
+            "has_substantive_experiential_intent": has_substantive_exp,
+            "experiential_token_count": int(exp_info.get("token_count") or 0),
+            "experiential_tokens": list(exp_info.get("tokens") or []),
             "trip_type_requested": str(trip_type).strip() if (trip_type and str(trip_type).strip()) else None,
             "trip_type_profile": profile_key,
             "comp02_enabled": use_comp02,
             "comp02_invoked": False,
-            "comp02_bonus_cap": COMP02_QUERY_SOFT_WEIGHT_CAP,
+            "comp02_bonus_cap": ADAPTIVE_COMP02_CAP if is_adaptive_mode else COMP02_QUERY_SOFT_WEIGHT_CAP,
             "comp03_enabled": use_comp03,
             "comp03_invoked": comp03_invoked,
             "comp03_positive_aspects": comp03_pos_labels,
             "comp03_positive_amenity_ids": sorted(comp03_pos_eff_ids),
             "comp03_negated_aspects": comp03_neg_labels,
             "comp03_suppressed_amenity_ids": sorted(comp03_sup_ids),
-            "comp03_pos_tiebreaker_cap": COMP03_POS_TIEBREAKER_CAP,
+            "comp03_indifferent_amenity_ids": sorted(comp03_indifferent_ids),
+            "comp03_explicit_avoid_amenity_ids": sorted(comp03_avoid_ids),
+            "comp03_explicit_hard_request_hints": comp03_hard_req_hints,
+            "comp03_hard_request_confirmation_chips": comp03_hard_req_chips,
+            "comp03_pos_tiebreaker_cap": ADAPTIVE_COMP03_POS_CAP if is_adaptive_mode else COMP03_POS_TIEBREAKER_CAP,
             "comp03_pos_tiebreaker_strict_cap": COMP03_POS_TIEBREAKER_STRICT_CAP,
             "comp03_negated_penalty": COMP03_NEGATED_PENALTY,
+            "adaptive_combined_ml_positive_cap": ADAPTIVE_ML_POSITIVE_TOTAL_CAP if is_adaptive_mode else None,
             "attribution": HAMOS_ATTRIBUTION,
         }
 
@@ -555,10 +644,12 @@ class HybridRoomRecommender:
                 "zero_match_diagnostics": diag_zero,
             }
 
-        # Tính tín hiệu ngữ nghĩa mềm COMP-02 (<= 0.08) khi có văn bản mô tả dương tính
+        # Tính tín hiệu ngữ nghĩa mềm COMP-02 khi có văn bản mô tả dương tính
+        # (trong adaptive_hybrid chỉ kích hoạt khi có ý định trải nghiệm thực sự >= 2 token)
         comp02_room_scores: Dict[int, float] = {}
         comp02_active_weight = 0.0
-        if use_comp02 and comp02_query_text:
+        comp02_should_run = use_comp02 and bool(comp02_query_text) and ((not is_adaptive_mode) or has_substantive_exp)
+        if comp02_should_run:
             cand_lp_ids: Set[int] = set()
             for c_it in cb_items:
                 c_lp = _to_int_or_none(c_it.get("ma_loai_phong"))
@@ -575,7 +666,7 @@ class HybridRoomRecommender:
             )
             max_c2 = max(comp02_room_scores.values(), default=0.0)
             if c2_used and max_c2 > 0.02:
-                comp02_active_weight = COMP02_QUERY_SOFT_WEIGHT_CAP
+                comp02_active_weight = ADAPTIVE_COMP02_CAP if is_adaptive_mode else COMP02_QUERY_SOFT_WEIGHT_CAP
                 runtime_models_used["comp02_invoked"] = True
 
         budget_val = _to_float_or_none(ngan_sach) if ngan_sach is not None and str(ngan_sach).strip() != "" else None
@@ -720,12 +811,16 @@ class HybridRoomRecommender:
                 else:
                     dist_note = "Khách sạn tham khảo — chỉ gửi yêu cầu tư vấn/xác nhận, chưa có giá cố định hoặc tọa độ điểm đến (đã phân bổ lại trọng số cho Content/Amenity)"
 
-            base_hybrid_score = sum(eff_weights[k] * scores_avail[k] for k in scores_avail)
+            if is_sql_only_mode:
+                base_hybrid_score = 1.0
+            elif is_content_only_mode:
+                base_hybrid_score = content_score
+            else:
+                base_hybrid_score = sum(eff_weights[k] * scores_avail[k] for k in scores_avail)
 
-            # [BC179 W3B] Bounded secondary tie-breakers:
-            # - COMP-02 query-to-room semantic bonus strictly capped at <= +0.025 (additive, never degrades base score)
-            # - COMP-03 positive NMF tie-breaker strictly capped at <= +0.025 (<= +0.010 under strict_budget or multi-room combo)
-            # - COMP-03 negation suppression ALWAYS active: excluded from positive boost + -0.040 soft penalty if candidate emphasizes negated aspect
+            # [BC179 W3B + BC180 WP3] Bounded secondary tie-breakers:
+            # - COMP-02 / COMP-03 positive tie-breakers (in adaptive_hybrid, deferred to post-band pass below!)
+            # - COMP-03 explicit avoidance ALWAYS active (-0.040); indifferent ALWAYS neutral (0.000)
             comp02_sem_val: Optional[float] = None
             comp02_bonus: float = 0.0
             if comp02_active_weight > 0.0:
@@ -739,12 +834,14 @@ class HybridRoomRecommender:
                     comp02_sem_val = round(float(comp02_room_scores.get(lp_id, 0.0)), 4)
                 else:
                     comp02_sem_val = 0.0
-                comp02_bonus = round(
-                    min(COMP02_QUERY_SOFT_WEIGHT_CAP, comp02_active_weight * max(0.0, min(1.0, comp02_sem_val))),
-                    6,
-                )
+                if not is_adaptive_mode:
+                    comp02_bonus = round(
+                        min(COMP02_QUERY_SOFT_WEIGHT_CAP, comp02_active_weight * max(0.0, min(1.0, comp02_sem_val))),
+                        6,
+                    )
 
             comp03_pos_bonus: float = 0.0
+            comp03_pos_raw: float = 0.0
             comp03_neg_penalty: float = 0.0
             if use_comp03 and combined_intent_text:
                 if comp03_pos_eff_ids:
@@ -759,9 +856,11 @@ class HybridRoomRecommender:
                         c3_pos_cap = (
                             COMP03_POS_TIEBREAKER_STRICT_CAP
                             if is_strict_or_multi
-                            else COMP03_POS_TIEBREAKER_CAP
+                            else (ADAPTIVE_COMP03_POS_CAP if is_adaptive_mode else COMP03_POS_TIEBREAKER_CAP)
                         )
-                        comp03_pos_bonus = round(min(c3_pos_cap, c3_pos_cap * pos_ratio), 6)
+                        comp03_pos_raw = round(min(c3_pos_cap, c3_pos_cap * pos_ratio), 6)
+                        if not is_adaptive_mode:
+                            comp03_pos_bonus = comp03_pos_raw
                 if comp03_negated_ids and (room_am_ids & comp03_negated_ids):
                     comp03_neg_penalty = COMP03_NEGATED_PENALTY
 
@@ -786,7 +885,7 @@ class HybridRoomRecommender:
             )
 
             public_reasons: List[str] = list(it.get("public_reasons") or [])
-            if use_comp03 and comp03_pos_eff_ids and (room_am_ids & comp03_pos_eff_ids):
+            if use_comp03 and comp03_pos_eff_ids and (room_am_ids & comp03_pos_eff_ids) and ((not is_adaptive_mode) or has_substantive_exp):
                 matched_pos_names = [
                     self.content_recommender.amenities_by_id[aid]
                     for aid in sorted(room_am_ids & comp03_pos_eff_ids)
@@ -812,6 +911,8 @@ class HybridRoomRecommender:
             for internal_k in ("_vi_do", "_kinh_do", "_toa_do_uoc_luong", "_muc_do_chinh_xac_toa_do"):
                 enriched.pop(internal_k, None)
             enriched.update({
+                "_adaptive_base_score": base_hybrid_score,
+                "_adaptive_comp03_pos_raw": comp03_pos_raw,
                 "diem_tong_hop": final_score,
                 "diem_thanh_phan": {
                     "content_score": content_score,
@@ -836,6 +937,77 @@ class HybridRoomRecommender:
                 "giai_thich_ky_thuat": giai_thich_ky_thuat,
             })
             hybrid_items.append(enriched)
+
+        # [BC180 WP3 Adaptive Hybrid Tie-Band Pass]
+        # Apply bounded COMP-02 / COMP-03 positive tie-breaker (total <= +0.020) ONLY when:
+        # 1) has_substantive_experiential_intent == True
+        # 2) Candidate sits within equal hard/price tie-band (|Δbase| <= 0.025, |Δprice| <= 0.05)
+        # 3) For COMP-02: max_sem >= 0.30 AND spread >= 0.020 across the band
+        if is_adaptive_mode and hybrid_items:
+            if has_substantive_exp:
+                tier_groups: Dict[Tuple[int, bool], List[Dict[str, Any]]] = {}
+                for item in hybrid_items:
+                    tk = (int(item.get("capacity_fit_rank") or 1), bool(item.get("co_the_dat_ngay")))
+                    tier_groups.setdefault(tk, []).append(item)
+
+                for _tk, grp in tier_groups.items():
+                    anchor_item = max(grp, key=lambda x: float(x["_adaptive_base_score"]))
+                    anchor_base = float(anchor_item["_adaptive_base_score"])
+                    anchor_price = anchor_item["diem_thanh_phan"].get("price_score")
+
+                    in_band: List[Dict[str, Any]] = []
+                    for item in grp:
+                        b_val = float(item["_adaptive_base_score"])
+                        p_val = item["diem_thanh_phan"].get("price_score")
+                        base_ok = (anchor_base - b_val) <= ADAPTIVE_BASE_BAND_EPS + 1e-9
+                        price_ok = (
+                            p_val is None
+                            or anchor_price is None
+                            or (float(anchor_price) - float(p_val)) <= ADAPTIVE_PRICE_BAND_EPS + 1e-9
+                        )
+                        if base_ok and price_ok:
+                            in_band.append(item)
+
+                    band_sems = [
+                        float(x["diem_thanh_phan"]["semantic_score_comp02"])
+                        for x in in_band
+                        if x["diem_thanh_phan"].get("semantic_score_comp02") is not None
+                    ]
+                    max_sem = max(band_sems) if band_sems else 0.0
+                    min_sem = min(band_sems) if band_sems else 0.0
+                    sem_spread = max_sem - min_sem
+                    comp02_band_ok = (
+                        comp02_active_weight > 0.0
+                        and len(band_sems) >= 1
+                        and max_sem >= ADAPTIVE_COMP02_MIN_SEM
+                        and sem_spread >= ADAPTIVE_COMP02_MIN_SPREAD
+                    )
+                    if not comp02_band_ok:
+                        runtime_models_used["comp02_invoked"] = False
+
+                    for item in in_band:
+                        dtp = item["diem_thanh_phan"]
+                        b_val = float(item["_adaptive_base_score"])
+                        c2_b = 0.0
+                        if comp02_band_ok and dtp.get("semantic_score_comp02") is not None:
+                            s_val = max(0.0, min(1.0, float(dtp["semantic_score_comp02"])))
+                            c2_b = round(min(ADAPTIVE_COMP02_CAP, ADAPTIVE_COMP02_CAP * s_val), 6)
+                        c3_b = float(item["_adaptive_comp03_pos_raw"])
+                        total_pos = c2_b + c3_b
+                        if total_pos > ADAPTIVE_ML_POSITIVE_TOTAL_CAP:
+                            scale = ADAPTIVE_ML_POSITIVE_TOTAL_CAP / total_pos
+                            c2_b = round(c2_b * scale, 6)
+                            c3_b = round(c3_b * scale, 6)
+                        dtp["comp02_bonus"] = c2_b
+                        dtp["comp03_pos_bonus"] = c3_b
+                        neg_p = float(dtp["comp03_neg_penalty"])
+                        item["diem_tong_hop"] = round(min(1.0, max(0.0, b_val + c2_b + c3_b - neg_p)), 4)
+            else:
+                runtime_models_used["comp02_invoked"] = False
+
+        for item in hybrid_items:
+            item.pop("_adaptive_base_score", None)
+            item.pop("_adaptive_comp03_pos_raw", None)
 
         def _hybrid_sort_key(x: Dict[str, Any]) -> Tuple[Any, ...]:
             stay_tie = (
@@ -936,7 +1108,7 @@ def goi_y_phong_ket_hop(
     budget_includes_tax: bool = False,
     soft_preferences: Optional[Iterable[Any]] = None,
     free_text_intent: Optional[str] = None,
-    ablation_mode: str = "context_aware_hybrid",
+    ablation_mode: str = "adaptive_hybrid",
 ) -> Dict[str, Any]:
     """Hàm tiện ích gọi nhanh HybridRoomRecommender."""
     recommender = HybridRoomRecommender(catalog_data=catalog_data)

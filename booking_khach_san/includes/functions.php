@@ -1431,9 +1431,18 @@ function attachAndSortHotelsByDistance(
     // Trường hợp khách hàng CHƯA chọn điểm đến hoặc tọa độ điểm đến sai
     if (!$hasValidDest) {
         foreach ($hotels as &$h) {
+            $h['Khoang_Cach_Km']            = null;
+            $h['Khoang_Cach_Duong_Thang_Km']= null;
+            $h['Khoang_Cach_Duong_Bo_Km']   = null;
+            $h['Thoi_Gian_Di_Chuyen_Phut']  = null;
+            $h['Thu_Hang_Khoang_Cach']      = null;
+            if ((int)($h['Toa_Do_Uoc_Luong'] ?? 0) === 1) {
+                $h['Trang_Thai_Khoang_Cach'] = 'estimated_centroid';
+                $h['Nhan_Khoang_Cach']       = 'Vị trí ước lượng theo khu vực';
+                $h['Ghi_Chu_Khoang_Cach']    = 'Tọa độ ước lượng theo khu vực — không dùng để tính khoảng cách chính xác.';
+                continue;
+            }
             $coordCheck = validateHotelCoordinates($h['Vi_Do'] ?? null, $h['Kinh_Do'] ?? null);
-            $h['Khoang_Cach_Km']       = null;
-            $h['Thu_Hang_Khoang_Cach'] = null;
             if ($coordCheck['is_null'] || !$coordCheck['valid']) {
                 $h['Trang_Thai_Khoang_Cach'] = 'missing_hotel_coordinates';
                 $h['Nhan_Khoang_Cach']       = 'Chưa có thông tin khoảng cách';
@@ -1448,15 +1457,44 @@ function attachAndSortHotelsByDistance(
         return $hotels;
     }
 
-    // Chuẩn bị danh sách rút gọn gửi sang module Python tinh_khoang_cach.py
-    $minimalHotels = [];
+    // [BC180 WP8-G1] Bảo vệ tập trung: loại trừ toàn bộ khách sạn có Toa_Do_Uoc_Luong === 1
+    // TRƯỚC khi gửi sang Python Haversine hoặc Google Routes / sắp xếp gần nhất
+    $minimalHotels    = [];
+    $estimatedIndices = [];
     foreach ($hotels as $idx => $h) {
+        if ((int)($h['Toa_Do_Uoc_Luong'] ?? 0) === 1) {
+            $estimatedIndices[$idx] = true;
+            continue;
+        }
         $minimalHotels[] = [
             '_row_idx'     => $idx,
             'Ma_Khach_San' => (int)($h['Ma_Khach_San'] ?? ($idx + 1)),
             'Vi_Do'        => $h['Vi_Do'] ?? null,
             'Kinh_Do'      => $h['Kinh_Do'] ?? null,
         ];
+    }
+
+    if (empty($minimalHotels)) {
+        foreach ($hotels as $idx => &$h) {
+            $h['Khoang_Cach_Km']            = null;
+            $h['Khoang_Cach_Duong_Bo_Km']   = null;
+            $h['Khoang_Cach_Duong_Thang_Km']= null;
+            $h['Thoi_Gian_Di_Chuyen_Phut']  = null;
+            $h['Loai_Khoang_Cach']          = null;
+            $h['Nhan_Loai_Khoang_Cach']     = null;
+            $h['Thu_Hang_Khoang_Cach']      = null;
+            if (isset($estimatedIndices[$idx])) {
+                $h['Trang_Thai_Khoang_Cach'] = 'estimated_centroid';
+                $h['Nhan_Khoang_Cach']       = 'Vị trí ước lượng theo khu vực';
+                $h['Ghi_Chu_Khoang_Cach']    = 'Tọa độ ước lượng theo khu vực — không dùng để lọc bán kính hoặc sắp xếp khoảng cách.';
+            } else {
+                $h['Trang_Thai_Khoang_Cach'] = 'missing_hotel_coordinates';
+                $h['Nhan_Khoang_Cach']       = 'Chưa có thông tin khoảng cách';
+                $h['Ghi_Chu_Khoang_Cach']    = 'Khách sạn chưa có tọa độ xác thực';
+            }
+        }
+        unset($h);
+        return $hotels;
     }
 
     $pyResult = callPythonHaversineModule([
@@ -1468,12 +1506,20 @@ function attachAndSortHotelsByDistance(
     ]);
 
     if (empty($pyResult['hop_le'])) {
-        foreach ($hotels as &$h) {
-            $h['Khoang_Cach_Km']         = null;
-            $h['Thu_Hang_Khoang_Cach']   = null;
-            $h['Trang_Thai_Khoang_Cach'] = 'calculation_error';
-            $h['Nhan_Khoang_Cach']       = 'Chưa có thông tin khoảng cách';
-            $h['Ghi_Chu_Khoang_Cach']    = $pyResult['thong_bao'] ?? 'Không thể tính khoảng cách.';
+        foreach ($hotels as $idx => &$h) {
+            $h['Khoang_Cach_Km']            = null;
+            $h['Khoang_Cach_Duong_Bo_Km']   = null;
+            $h['Khoang_Cach_Duong_Thang_Km']= null;
+            $h['Thu_Hang_Khoang_Cach']      = null;
+            if (isset($estimatedIndices[$idx])) {
+                $h['Trang_Thai_Khoang_Cach'] = 'estimated_centroid';
+                $h['Nhan_Khoang_Cach']       = 'Vị trí ước lượng theo khu vực';
+                $h['Ghi_Chu_Khoang_Cach']    = 'Tọa độ ước lượng theo khu vực — không dùng để lọc bán kính hoặc sắp xếp khoảng cách.';
+            } else {
+                $h['Trang_Thai_Khoang_Cach'] = 'calculation_error';
+                $h['Nhan_Khoang_Cach']       = 'Chưa có thông tin khoảng cách';
+                $h['Ghi_Chu_Khoang_Cach']    = $pyResult['thong_bao'] ?? 'Không thể tính khoảng cách.';
+            }
         }
         unset($h);
         return $hotels;
@@ -1483,6 +1529,9 @@ function attachAndSortHotelsByDistance(
     $validByRowIdx = [];
     foreach (($pyResult['danh_sach_hop_le'] ?? []) as $vItem) {
         $rIdx = (int)$vItem['_row_idx'];
+        if (isset($estimatedIndices[$rIdx])) {
+            continue;
+        }
         $validByRowIdx[$rIdx] = $vItem;
     }
 
@@ -1496,7 +1545,18 @@ function attachAndSortHotelsByDistance(
     $roadByRowIdx = $routingRes['distances'] ?? [];
 
     foreach ($hotels as $idx => &$h) {
-        if (isset($validByRowIdx[$idx])) {
+        if (isset($estimatedIndices[$idx]) || (int)($h['Toa_Do_Uoc_Luong'] ?? 0) === 1) {
+            $h['Khoang_Cach_Km']            = null;
+            $h['Khoang_Cach_Duong_Bo_Km']   = null;
+            $h['Khoang_Cach_Duong_Thang_Km']= null;
+            $h['Thoi_Gian_Di_Chuyen_Phut']  = null;
+            $h['Loai_Khoang_Cach']          = null;
+            $h['Nhan_Loai_Khoang_Cach']     = null;
+            $h['Thu_Hang_Khoang_Cach']      = null;
+            $h['Trang_Thai_Khoang_Cach']    = 'estimated_centroid';
+            $h['Nhan_Khoang_Cach']          = 'Vị trí ước lượng theo khu vực';
+            $h['Ghi_Chu_Khoang_Cach']       = 'Tọa độ ước lượng theo khu vực — không dùng để lọc bán kính hoặc sắp xếp khoảng cách.';
+        } elseif (isset($validByRowIdx[$idx])) {
             $vItem  = $validByRowIdx[$idx];
             $distKm = (float)$vItem['khoang_cach_km'];
             $road   = $roadByRowIdx[$idx] ?? null;
@@ -1545,12 +1605,14 @@ function attachAndSortHotelsByDistance(
 
     // Nếu người dùng chọn sắp xếp "Gần điểm đến nhất (khoang_cach)",
     // sắp xếp theo đúng khoảng cách cuối cùng tăng dần (đường bộ nếu có, ngược lại đường thẳng),
-    // các khách sạn thiếu tọa độ (Khoang_Cach_Km === null) xếp phía sau.
+    // các khách sạn thiếu tọa độ hoặc tọa độ ước lượng (Toa_Do_Uoc_Luong === 1) xếp phía sau.
     if ($sortByDistanceAsc) {
         $withCoords = [];
         $withoutCoords = [];
         foreach ($hotels as $h) {
-            if (($h['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && $h['Khoang_Cach_Km'] !== null) {
+            if (($h['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'
+                && $h['Khoang_Cach_Km'] !== null
+                && (int)($h['Toa_Do_Uoc_Luong'] ?? 0) !== 1) {
                 $withCoords[] = $h;
             } else {
                 $withoutCoords[] = $h;
@@ -2304,14 +2366,17 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
         }
         $dbMap = $enrichHotelsById($ids);
         $out = [];
+        $seenSimIds = [];
         foreach ($aiItems as $it) {
             $cid = (int)($it['Ma_Khach_San'] ?? $it['hotel_id'] ?? 0);
-            if ($cid <= 0 || $cid === $hotelId || !isset($dbMap[$cid])) {
+            if ($cid <= 0 || $cid === $hotelId || isset($seenSimIds[$cid]) || !isset($dbMap[$cid])) {
                 continue;
             }
+            $seenSimIds[$cid] = true;
             $row = $dbMap[$cid];
             $rawReason = trim((string)($it['reason_vi'] ?? ''));
             $cleanReason = function_exists('boSanitizeAiPublicClause') ? boSanitizeAiPublicClause($rawReason) : $rawReason;
+            $cleanReason = trim((string)preg_replace('/\b(COMP-0[1-3]|LSA|SVD|NMF|TF-IDF|Cosine|Hybrid|XGBoost|Random\s*Forest)\b/iu', '', $cleanReason));
             if ($cleanReason === '') {
                 $cleanReason = 'Phong cách lưu trú & tiện nghi tương đồng';
             }
@@ -2331,7 +2396,8 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
     // 2. Fallback PHP sạch từ MariaDB (cùng loại hình + tiện nghi tương đồng + khoảng cách gần)
     try {
         $stBase = $db->prepare("
-            SELECT Ma_Khach_San, Ma_Tinh_Thanh, Loai_Hinh, So_Sao, Vi_Do, Kinh_Do
+            SELECT Ma_Khach_San, Ma_Tinh_Thanh, Loai_Hinh, So_Sao, Vi_Do, Kinh_Do,
+                   COALESCE(Toa_Do_Uoc_Luong, 0) AS Toa_Do_Uoc_Luong
             FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1
         ");
         $stBase->execute([':hid' => $hotelId]);
@@ -2345,7 +2411,8 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
         $baseAm = array_flip(array_map('intval', $stAmBase->fetchAll(PDO::FETCH_COLUMN)));
 
         $stCand = $db->prepare("
-            SELECT k.Ma_Khach_San, k.Ma_Tinh_Thanh, k.Loai_Hinh, k.So_Sao, k.Trang_Thai, k.Vi_Do, k.Kinh_Do
+            SELECT k.Ma_Khach_San, k.Ma_Tinh_Thanh, k.Loai_Hinh, k.So_Sao, k.Trang_Thai, k.Vi_Do, k.Kinh_Do,
+                   COALESCE(k.Toa_Do_Uoc_Luong, 0) AS Toa_Do_Uoc_Luong
             FROM KHACHSAN k
             WHERE k.Ma_Khach_San <> :hid
               AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
@@ -2363,7 +2430,8 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
             $amByHotel[(int)$ar['Ma_Khach_San']][(int)$ar['Ma_Tien_Nghi']] = true;
         }
 
-        $hasBaseCoords = is_numeric($baseH['Vi_Do'] ?? null) && is_numeric($baseH['Kinh_Do'] ?? null)
+        $hasBaseCoords = (int)($baseH['Toa_Do_Uoc_Luong'] ?? 0) !== 1
+            && is_numeric($baseH['Vi_Do'] ?? null) && is_numeric($baseH['Kinh_Do'] ?? null)
             && ((float)$baseH['Vi_Do'] != 0.0 || (float)$baseH['Kinh_Do'] != 0.0);
         $baseLat  = $hasBaseCoords ? (float)$baseH['Vi_Do'] : 0.0;
         $baseLng  = $hasBaseCoords ? (float)$baseH['Kinh_Do'] : 0.0;
@@ -2387,7 +2455,8 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
                 : 0.5;
 
             $distKm = null;
-            if ($hasBaseCoords && is_numeric($c['Vi_Do'] ?? null) && is_numeric($c['Kinh_Do'] ?? null)
+            if ($hasBaseCoords && (int)($c['Toa_Do_Uoc_Luong'] ?? 0) !== 1
+                && is_numeric($c['Vi_Do'] ?? null) && is_numeric($c['Kinh_Do'] ?? null)
                 && ((float)$c['Vi_Do'] != 0.0 || (float)$c['Kinh_Do'] != 0.0)) {
                 $distKm = boGeoHaversineKm($baseLat, $baseLng, (float)$c['Vi_Do'], (float)$c['Kinh_Do']);
             }
@@ -3055,16 +3124,35 @@ if (!function_exists('boBuildRoomBedTags')) {
         $nameAsc    = normalizeSearchAscii((string)($roomRow['Ten_Loai_Phong'] ?? ''));
 
         if ($bedCfg !== null && !empty($bedCfg['bed_codes'])) {
-            $codes = $bedCfg['bed_codes'];
-            if (!empty($bedCfg['has_double_like'])) $tags['double'] = true;
-            if (!empty($bedCfg['has_twin_group']))  $tags['twin'] = true;
+            $codes = array_map(static fn($c): string => strtolower(trim((string)$c)), (array)$bedCfg['bed_codes']);
+            // [BC180 WP4 AUD-180-08] Ánh xạ chính xác từng mã giường chuẩn (KHÔNG gộp mù king/queen thành double
+            // để lọc required='double' trên KS#2 chỉ có King không trả về giường không khớp; nhu cầu "double hoặc king" dùng OR semantics!)
+            $hasTwinGroup = !empty($bedCfg['has_twin_group'])
+                || in_array('twin', $codes, true);
+            if (!$hasTwinGroup && !empty($bedCfg['groups']) && is_array($bedCfg['groups'])) {
+                foreach ($bedCfg['groups'] as $_bg) {
+                    $singleCnt = 0;
+                    foreach ((array)($_bg['items'] ?? []) as $_bi) {
+                        if (strtolower(trim((string)($_bi['code'] ?? ''))) === 'single') {
+                            $singleCnt += (int)($_bi['so_luong'] ?? 0);
+                        }
+                    }
+                    if ($singleCnt >= 2) {
+                        $hasTwinGroup = true;
+                        break;
+                    }
+                }
+            }
+            if (in_array('double', $codes, true))   $tags['double'] = true;
+            if ($hasTwinGroup)                      $tags['twin'] = true;
             if (in_array('king', $codes, true))     $tags['king'] = true;
             if (in_array('queen', $codes, true))    $tags['queen'] = true;
             if (in_array('single', $codes, true))   $tags['single'] = true;
             if (in_array('bunk', $codes, true))     $tags['bunk'] = true;
             if (in_array('sofa_bed', $codes, true)) $tags['sofa_bed'] = true;
             if (in_array('extra_bed', $codes, true)) $tags['extra_bed'] = true;
-            if ((int)($bedCfg['max_beds_any_group'] ?? 0) >= 2) {
+            $maxBedsInCfg = (int)($bedCfg['max_beds_any_group'] ?? $bedCfg['total_beds_primary'] ?? 0);
+            if ($maxBedsInCfg >= 2) {
                 $tags['multi_bed'] = true;
             }
         } else {

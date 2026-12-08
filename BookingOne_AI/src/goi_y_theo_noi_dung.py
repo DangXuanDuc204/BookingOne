@@ -67,6 +67,7 @@ from src.bo_giai_to_hop_phong import (
     CAPACITY_UNKNOWN_CAPACITY,
     CAPACITY_VERIFIED_FIT,
     HAVERSINE_DISTANCE_LABEL_VI,
+    PRIMARY_BED_ALTERNATIVES,
     SOLVER_NAME_VI,
     _strict_budget_limit_total_stay,
     build_checkout_query_string,
@@ -1690,6 +1691,9 @@ class ContentBasedRoomRecommender:
                     if rm.get("So_Luong_Phong") is None or (rm["_slp_int"] is not None and rm["_slp_int"] > 0):
                         self._bookable_active_rooms.append(rm)
             elif rm["_ks_status_norm"] == "reference":
+                lp_sale_ref = rm.get("_trang_thai_mo_ban")
+                if lp_sale_ref in ("cho_xac_minh", "tam_dung"):
+                    continue
                 self._reference_active_rooms.append(rm)
                 if (rm.get("_capacity_info") or {}).get("valid"):
                     self._reference_verified_cap_rooms.append(rm)
@@ -1704,6 +1708,8 @@ class ContentBasedRoomRecommender:
             if _normalize_text(rm.get("KS_Trang_Thai") or "") != "reference":
                 continue
             if _normalize_text(rm.get("LP_Trang_Thai") or "") != "active":
+                continue
+            if rm.get("_trang_thai_mo_ban") in ("cho_xac_minh", "tam_dung"):
                 continue
             ref_rooms_by_hotel.setdefault(rm["_ma_khach_san"], []).append(rm)
 
@@ -2324,6 +2330,13 @@ class ContentBasedRoomRecommender:
                         "ly_do_loai": f"Loại phòng chỉ mang tính tham khảo / chưa mở bán trực tuyến ({lp_sale_status})",
                     })
                     continue
+                if (not bookable_flag) and lp_sale_status in ("cho_xac_minh", "tam_dung"):
+                    rejected.append({
+                        "ma_loai_phong": lp_id,
+                        "filter_key": "sale_status",
+                        "ly_do_loai": f"Loại phòng đang chờ xác minh hoặc tạm dừng, không hiển thị công khai ({lp_sale_status})",
+                    })
+                    continue
                 if bookable_flag and not r.get("_deposit_policy_verified", True):
                     rejected.append({
                         "ma_loai_phong": lp_id,
@@ -2786,18 +2799,28 @@ class ContentBasedRoomRecommender:
                             "late_checkout_holding_booking_ids": ev_req["late_checkout_holding_booking_ids"],
                         })
 
-            # [BC178 W3-PERF-01] Rút gọn trước phòng theo nhãn giường bắt buộc (bảo toàn 100% tập nghiệm tổ hợp)
+            # [BC178 W3-PERF-01 + BC180 WP2] Rút gọn trước phòng theo nhãn giường bắt buộc (PRIMARY_BED_ALTERNATIVES = OR, structural = AND)
             h_rooms_for_solver = h_rooms
             if req_room_bed_set:
-                h_rooms_for_solver = [
-                    hr for hr in h_rooms
-                    if hr["_bed_tags_set"] & req_room_bed_set
-                ]
+                req_primary_beds = req_room_bed_set & PRIMARY_BED_ALTERNATIVES
+                req_struct_beds = req_room_bed_set - PRIMARY_BED_ALTERNATIVES
+                if req_primary_beds:
+                    h_rooms_for_solver = [
+                        hr for hr in h_rooms
+                        if hr["_bed_tags_set"] & req_primary_beds
+                    ]
+                else:
+                    h_rooms_for_solver = [
+                        hr for hr in h_rooms
+                        if hr["_bed_tags_set"] & req_struct_beds
+                    ]
                 if h_rooms_for_solver:
                     union_bed_tags: Set[str] = set()
                     for hr in h_rooms_for_solver:
                         union_bed_tags.update(hr["_bed_tags_set"])
-                    if not req_room_bed_set.issubset(union_bed_tags):
+                    if req_primary_beds and not (union_bed_tags & req_primary_beds):
+                        h_rooms_for_solver = []
+                    elif req_struct_beds and not req_struct_beds.issubset(union_bed_tags):
                         h_rooms_for_solver = []
 
             h_tax_pct = float(h_rooms[0].get("_total_tax_fee_pct") or 0.0) if h_rooms else 0.0
@@ -3155,14 +3178,17 @@ class ContentBasedRoomRecommender:
         nights_cnt: int = 1,
         budget_scope: str = "per_room_night",
         budget_includes_tax: bool = False,
-        ablation_mode: str = "context_aware_hybrid",
+        ablation_mode: str = "adaptive_hybrid",
     ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Xây dựng vector đặc trưng cho nhu cầu khách hàng (`user_vector`) và ma trận đặc trưng
         cho các phương án phòng / tổ hợp phòng ứng viên (`room_matrix`), tích hợp đặc trưng giường (AI-05)
-        và sửa lỗi đạo hàm ngân sách `FINDING-P3` / `DEF-178A-02` trong chế độ BC179.
+        và sửa lỗi đạo hàm ngân sách `FINDING-P3` / `DEF-178A-02` trong chế độ BC179/BC180.
         """
-        is_legacy = (_normalize_text(ablation_mode) == "legacy_as_is" or ablation_mode == "legacy_as_is")
+        is_legacy = (
+            _normalize_text(ablation_mode) in ("legacy_as_is", "hybrid_bc178a")
+            or ablation_mode in ("legacy_as_is", "hybrid_bc178a")
+        )
         prices = [p for p in (_to_float_or_none(c.get("_gia")) for c in candidates) if p is not None]
         unit_eval_prices: List[float] = []
         if not is_legacy:
@@ -4107,7 +4133,7 @@ class ContentBasedRoomRecommender:
         target_hotel_ids: Optional[Sequence[Any]] = None,
         budget_includes_tax: bool = False,
         skip_diversity_pruning: bool = False,
-        ablation_mode: str = "context_aware_hybrid",
+        ablation_mode: str = "adaptive_hybrid",
     ) -> Dict[str, Any]:
         """
         Gợi ý danh sách phòng / tổ hợp phòng phù hợp nhất bằng Content-Based Filtering (Cosine Similarity)

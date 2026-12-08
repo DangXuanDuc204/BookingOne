@@ -1,0 +1,595 @@
+{
+    "artifact_id": "W2_PHP_WEB_UX_PROOF_BC180",
+    "schema_version": "BC180_WAVE2_PHP_WEB_UX_v1.0",
+    "batch": "BC180",
+    "wave": "Wave 2 — PHP Backend, Operator Bed Fix, Unified Service Contract, Hardened TripContext, Implicit UX & Isolated Localhost Research Demo",
+    "worker_id": "bc180-w2-php-web-ux",
+    "generated_at": "2026-12-08T19:23:27+07:00",
+    "lint_check": {
+        "total_non_vendor_php_files": 190,
+        "failed_count": 0,
+        "pass_rate": 1
+    },
+    "wp2_wp4_operator_and_bed_tests": [
+        {
+            "test": "KS1_4A_req_king_zero_nonmatching_plans",
+            "passed": true,
+            "detail": {
+                "ok": false,
+                "tier": "D",
+                "plans_count": 0
+            }
+        },
+        {
+            "test": "KS2_4A_req_double_zero_nonmatching_plans",
+            "passed": true,
+            "detail": {
+                "ok": false,
+                "tier": "D",
+                "plans_count": 0
+            }
+        },
+        {
+            "test": "KS1_2A_req_double_finds_LP2_deluxe_double",
+            "passed": true,
+            "detail": {
+                "ok": true,
+                "tier": "A",
+                "plans_count": 4,
+                "matched_lp_ids": [
+                    2,
+                    606,
+                    607
+                ],
+                "best_label": "1 × Phòng Deluxe Double"
+            }
+        },
+        {
+            "test": "NH17_K1_primary_bed_OR_double_or_king_finds_LP2",
+            "passed": true,
+            "detail": {
+                "ok": true,
+                "plans_count": 3,
+                "matched_lp_ids": [
+                    2,
+                    606,
+                    607
+                ]
+            }
+        },
+        {
+            "test": "boFetchStructuredBedsForRoomTypes_and_boBuildRoomBedTags_emit_double_and_twin",
+            "passed": true,
+            "detail": {
+                "lp1_meta_flags": {
+                    "has_double_like": false,
+                    "has_twin_group": true,
+                    "tags": [
+                        "twin",
+                        "single",
+                        "multi_bed"
+                    ]
+                },
+                "lp2_meta_flags": {
+                    "has_double_like": true,
+                    "has_twin_group": true,
+                    "tags": [
+                        "double",
+                        "twin",
+                        "single",
+                        "multi_bed"
+                    ]
+                }
+            }
+        },
+        {
+            "test": "operator_ui_clean_copy_and_bed_mode_control",
+            "passed": true,
+            "detail": {
+                "has_clean_vietnamese_copy": true,
+                "has_combo_bed_mode_select": true,
+                "raw_K_min_K_max_rendered": false
+            }
+        }
+    ],
+    "wp7_nhs01_nhs14_service_parity": {
+        "scenarios_count": 14,
+        "php_fallback_ndcg_at_2": 0.9082,
+        "php_fallback_p_at_2_good": 0.9286,
+        "baseline_bc179_php_ndcg2": 0.6848,
+        "baseline_bc179_py_ndcg2": 0.7544,
+        "delta_vs_bc179_php": 0.2234,
+        "default_selected_violations": 0,
+        "prior_cap_015_violations": 0,
+        "double_charge_violations": 0,
+        "assertions": [
+            {
+                "test": "nhs01_nhs14_php_fallback_ndcg2_exceeds_bc179_python_07544",
+                "passed": true,
+                "detail": {
+                    "ndcg_at_2": 0.9082,
+                    "p_at_2_good": 0.9286
+                }
+            },
+            {
+                "test": "nhs06_zero_budget_free_79_beats_null_78",
+                "passed": true,
+                "detail": {
+                    "nhs06_top2": [
+                        79,
+                        78
+                    ]
+                }
+            },
+            {
+                "test": "nhs04_solo_short_stay_infers_cong_tac",
+                "passed": true,
+                "detail": {
+                    "nhs04_top2": [
+                        74,
+                        73
+                    ]
+                }
+            },
+            {
+                "test": "no_060_rank2_truncation_on_nhs01_nhs08_nhs09",
+                "passed": true,
+                "detail": {
+                    "nhs01": [
+                        70,
+                        71
+                    ],
+                    "nhs08": [
+                        86,
+                        87
+                    ],
+                    "nhs09": [
+                        91,
+                        92
+                    ]
+                }
+            },
+            {
+                "test": "zero_default_selected_prior_cap_double_charge_violations",
+                "passed": true,
+                "detail": {
+                    "default_selected_violations": 0,
+                    "prior_cap_violations": 0,
+                    "double_charge_violations": 0
+                }
+            },
+            {
+                "test": "multiroom_partial_cart_inclusion_preserved",
+                "passed": true,
+                "detail": {
+                    "partial_item": {
+                        "service_id": 96,
+                        "service_name": "Trả phòng muộn",
+                        "service_category": "tien_ich",
+                        "description": "Trả phòng muộn đến 15:00",
+                        "unit": "lần",
+                        "price_vnd": 500000,
+                        "is_free": false,
+                        "included_in_room_rate": false,
+                        "partial_cart_inclusion": true,
+                        "included_rooms_count": 1,
+                        "payable_rooms_count": 1,
+                        "default_selected": false,
+                        "over_service_budget": false,
+                        "prior_contribution": 0,
+                        "price_label": "500.000 đ/lần",
+                        "score": 0.5929,
+                        "reason": "Chỉ tính phí cho 1 phòng chưa bao gồm trong tổ hợp"
+                    }
+                }
+            }
+        ],
+        "per_scenario": [
+            {
+                "id": "NHS01",
+                "hotel_id": 143,
+                "top2_ids": [
+                    70,
+                    71
+                ],
+                "top2_scores": [
+                    0.8908,
+                    0.8908
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS02",
+                "hotel_id": 149,
+                "top2_ids": [
+                    76,
+                    77
+                ],
+                "top2_scores": [
+                    0.756,
+                    0.6609
+                ],
+                "ndcg_at_2": 0.8581,
+                "p_at_2_good": 0.5,
+                "included_ids": []
+            },
+            {
+                "id": "NHS03",
+                "hotel_id": 155,
+                "top2_ids": [
+                    89,
+                    90
+                ],
+                "top2_scores": [
+                    0.9008,
+                    0.8708
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS04",
+                "hotel_id": 168,
+                "top2_ids": [
+                    74,
+                    73
+                ],
+                "top2_scores": [
+                    0.8908,
+                    0.7038
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS05",
+                "hotel_id": 195,
+                "top2_ids": [
+                    83,
+                    82
+                ],
+                "top2_scores": [
+                    0.7374,
+                    0.6701
+                ],
+                "ndcg_at_2": 0.7789,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS06",
+                "hotel_id": 202,
+                "top2_ids": [
+                    79,
+                    78
+                ],
+                "top2_scores": [
+                    0.8334,
+                    0.4271
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 0.5,
+                "included_ids": []
+            },
+            {
+                "id": "NHS07",
+                "hotel_id": 204,
+                "top2_ids": [
+                    80,
+                    81
+                ],
+                "top2_scores": [
+                    0.9645,
+                    0.6183
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS08",
+                "hotel_id": 206,
+                "top2_ids": [
+                    86,
+                    87
+                ],
+                "top2_scores": [
+                    0.8274,
+                    0.6859
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS09",
+                "hotel_id": 211,
+                "top2_ids": [
+                    91,
+                    92
+                ],
+                "top2_scores": [
+                    0.8908,
+                    0.4896
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS10",
+                "hotel_id": 239,
+                "top2_ids": [
+                    64,
+                    62
+                ],
+                "top2_scores": [
+                    0.909,
+                    0.6859
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS11",
+                "hotel_id": 262,
+                "top2_ids": [
+                    67,
+                    66
+                ],
+                "top2_scores": [
+                    0.9137,
+                    0.7402
+                ],
+                "ndcg_at_2": 0.7789,
+                "p_at_2_good": 1,
+                "included_ids": []
+            },
+            {
+                "id": "NHS12",
+                "hotel_id": 4,
+                "top2_ids": [
+                    95,
+                    93
+                ],
+                "top2_scores": [
+                    0.8287,
+                    0.7186
+                ],
+                "ndcg_at_2": 0.6496,
+                "p_at_2_good": 1,
+                "included_ids": [
+                    96,
+                    97
+                ]
+            },
+            {
+                "id": "NHS13",
+                "hotel_id": 1,
+                "top2_ids": [
+                    95,
+                    94
+                ],
+                "top2_scores": [
+                    0.9154,
+                    0.7884
+                ],
+                "ndcg_at_2": 1,
+                "p_at_2_good": 1,
+                "included_ids": [
+                    97
+                ]
+            },
+            {
+                "id": "NHS14",
+                "hotel_id": 2,
+                "top2_ids": [
+                    95,
+                    93
+                ],
+                "top2_scores": [
+                    0.8287,
+                    0.7156
+                ],
+                "ndcg_at_2": 0.6496,
+                "p_at_2_good": 1,
+                "included_ids": [
+                    97
+                ]
+            }
+        ]
+    },
+    "wp8_estimated_coord_guard_tests": {
+        "estimated_hotels_count": 13,
+        "estimated_hotel_ids": [
+            237,
+            244,
+            246,
+            249,
+            256,
+            257,
+            259,
+            265,
+            266,
+            268,
+            270,
+            272,
+            276
+        ],
+        "assertions": [
+            {
+                "test": "all_13_estimated_coords_present_and_includes_257_265",
+                "passed": true,
+                "detail": {
+                    "ids": [
+                        237,
+                        244,
+                        246,
+                        249,
+                        256,
+                        257,
+                        259,
+                        265,
+                        266,
+                        268,
+                        270,
+                        272,
+                        276
+                    ]
+                }
+            },
+            {
+                "test": "attachAndSortHotelsByDistance_blocks_all_13_and_sorts_verified_first",
+                "passed": true,
+                "detail": {
+                    "marked_estimated_centroid": 13,
+                    "non_null_km_leaks": [],
+                    "first_sorted_ids": [
+                        2,
+                        1
+                    ]
+                }
+            },
+            {
+                "test": "filterHotelsByRadius_excludes_all_13_even_under_forged_valid_status",
+                "passed": true,
+                "detail": {
+                    "est_in_radius_attached": [],
+                    "est_in_radius_forged": 0
+                }
+            },
+            {
+                "test": "calculateSingleHotelDistance_guards_257_and_265",
+                "passed": true,
+                "detail": {
+                    "h257": {
+                        "status": "estimated_centroid",
+                        "km": null
+                    },
+                    "h265": {
+                        "status": "estimated_centroid",
+                        "km": null
+                    }
+                }
+            }
+        ]
+    },
+    "wp5_trip_context_and_ux_tests": {
+        "assertions": [
+            {
+                "test": "explicit_new_url_cleanly_overrides_stale_session",
+                "passed": true,
+                "detail": {
+                    "ctx2": {
+                        "checkin": "",
+                        "checkout": "",
+                        "adults": 2,
+                        "children": 0,
+                        "rooms": null,
+                        "room_mode": "auto",
+                        "bed_types": [],
+                        "budget_min": null,
+                        "budget_max": null,
+                        "budget_scope": "per_night_total",
+                        "budget_includes_tax": false,
+                        "trip_type": "",
+                        "required_amenities": [],
+                        "soft_preferences": [],
+                        "free_text_intent": "",
+                        "location_query": "Hà Nội",
+                        "landmark_id": 0,
+                        "selected_hotel_id": 0,
+                        "selected_room_ids": [],
+                        "selected_service_ids": [],
+                        "updated_at": 1796732607,
+                        "expires_at": 1796739807,
+                        "ttl_seconds": 7200,
+                        "has_active_context": true
+                    }
+                }
+            },
+            {
+                "test": "tab_ctx_isolates_concurrent_browser_tabs",
+                "passed": true,
+                "detail": {
+                    "tabA": {
+                        "loc": "Phú Quốc",
+                        "trip": "cap_doi"
+                    },
+                    "tabB": {
+                        "loc": "Sapa",
+                        "trip": "nhom_ban"
+                    }
+                }
+            },
+            {
+                "test": "new_trip_and_logout_reset_clears_session",
+                "passed": true,
+                "detail": []
+            },
+            {
+                "test": "summary_bar_collapsible_details_zero_inline_js",
+                "passed": true,
+                "detail": []
+            },
+            {
+                "test": "chi_tiet_khach_san_monotonic_ajax_sequence_guard",
+                "passed": true,
+                "detail": []
+            }
+        ]
+    },
+    "wp1_localhost_demo_isolation": {
+        "demo_file": "booking_khach_san/nghien-cuu-du-doan-gia.php",
+        "link_leaks": [],
+        "assertions": [
+            {
+                "test": "demo_page_localhost_403_guard_and_banner_and_rf_xgb",
+                "passed": true,
+                "detail": []
+            },
+            {
+                "test": "demo_page_zero_links_in_customer_flow",
+                "passed": true,
+                "detail": {
+                    "leaks": []
+                }
+            }
+        ]
+    },
+    "csp_and_guardrail_scans": {
+        "files_scanned": [
+            "includes/multiroom-booking-functions.php",
+            "includes/functions.php",
+            "includes/search-demand-functions.php",
+            "includes/booking-request-functions.php",
+            "includes/trip-context-functions.php",
+            "includes/filter-price-box.php",
+            "includes/auth.php",
+            "api/service-recommendations.php",
+            "admin/ho-tro-don/index.php",
+            "chi-tiet-khach-san.php",
+            "tim-kiem.php",
+            "khach-san.php",
+            "dat-phong.php",
+            "dang-xuat.php",
+            "nghien-cuu-du-doan-gia.php"
+        ],
+        "inline_on_attr_violations": [],
+        "assertions": [
+            {
+                "test": "zero_inline_on_csp_violations_across_modified_files",
+                "passed": true,
+                "detail": {
+                    "violations": []
+                }
+            }
+        ]
+    },
+    "all_assertions_passed": true
+}

@@ -1,0 +1,165 @@
+{
+  "artifact_id": "QA_04_ADMIN_SECURITY_OPS_BC180",
+  "batch": "BC180",
+  "reviewer_role": "Independent Acceptance AI #4 (QA_04_ADMIN_SECURITY_OPS)",
+  "agent_id": "bc180-qa4-sec-ops",
+  "verified_at": "2026-12-08T19:52:00+07:00",
+  "overall_verdict": "PASS",
+  "strict_read_only_attestation": true,
+  "only_file_written": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc180\\06_five_ai_acceptance\\QA_04_ADMIN_SECURITY_OPS_BC180.json",
+  "checks": {
+    "1_security_privacy_pdpl_csp": {
+      "status": "PASS",
+      "zero_pii_in_trip_context_and_ai_payloads": {
+        "pass": true,
+        "files_inspected": [
+          "booking_khach_san/includes/trip-context-functions.php",
+          "booking_khach_san/includes/ai-recommendation-functions.php"
+        ],
+        "pii_hits": 0
+      },
+      "zero_covert_clickstream_collectors": {
+        "pass": true,
+        "hits": 0
+      },
+      "long_term_user_history_personalization_off": {
+        "pass": true,
+        "live_health_long_term_user_history_personalization_active": false,
+        "weight_pct": 0
+      },
+      "zero_inline_on_csp_violations_in_bc180_php_edits": {
+        "pass": true,
+        "violations_count": 0
+      },
+      "zero_secrets_or_tokens_leaked_in_evidence_bc180": {
+        "pass": true,
+        "files_scanned": 23,
+        "secret_hits": 0
+      },
+      "admin_ho_tro_don_csrf_and_rbac_intact": {
+        "pass": true,
+        "live_unauth_http_status": 302,
+        "live_unauth_redirect_location": "http://127.0.0.1/BookingOne/dang-nhap.php",
+        "rbac_guard": "requireOperatorOrAdmin() + explicit ['admin', 'super_admin'] / ['operator', 'admin', 'super_admin'] role checks",
+        "csrf_guard": "generateCsrfToken() + verifyCsrfToken($_POST['csrf_token'])"
+      },
+      "nghien_cuu_du_doan_gia_localhost_only_and_isolated": {
+        "pass": true,
+        "file": "booking_khach_san/nghien-cuu-du-doan-gia.php",
+        "enforces_127_0_0_1_and_ipv6_loopback": true,
+        "non_localhost_http_status": 403,
+        "guards": ["REMOTE_ADDR in ['127.0.0.1', '::1']", "X-Forwarded-For first hop check", "Host allowlist localhost/127.0.0.1/[::1]"],
+        "customer_page_links_count": 0
+      }
+    },
+    "2_ml_allowlist_quarantine_vnd_lock": {
+      "status": "PASS",
+      "live_api_health": {
+        "pass": true,
+        "http_status": 200,
+        "authenticated": true,
+        "allowlisted_artifacts_only": ["COMP-02", "COMP-03"],
+        "quarantined_artifacts_loaded": 0,
+        "retrained_at_runtime": false,
+        "comp02_loaded_and_sha256_verified": true,
+        "comp02_invocations": 807,
+        "comp03_loaded_and_sha256_verified": true,
+        "comp03_invocations": 879
+      },
+      "live_api_price_model_status": {
+        "pass": true,
+        "http_status": 200,
+        "status": "CHUA_DU_DU_LIEU",
+        "model_ready": false,
+        "is_ml_prediction": false,
+        "checkout_price_source": "mysql_gia_phong",
+        "finance_alignment_verified": true,
+        "legacy_eur_usable_for_vnd": false
+      },
+      "vnd_model_joblib_absent": {
+        "pass": true,
+        "path": "BookingOne_AI/models/bookingone_price_model_vnd.joblib",
+        "exists": false
+      },
+      "preexisting_16_joblib_sha256_unchanged": {
+        "pass": true,
+        "baseline_manifest": "evidence/bc180/01_baseline_backup_aud01_02/WAVE1_BASELINE_BACKUP_AND_AUD01_02_MANIFEST.json",
+        "total_joblib_files_present": 17,
+        "preexisting_expected": 16,
+        "preexisting_matched": 16,
+        "preexisting_mismatched": 0
+      },
+      "eur_rf_model_isolated_and_auth_protected": {
+        "pass": true,
+        "artifact": "BookingOne_AI/models/bc178b/price/eur_adr_random_forest_bc178b.joblib",
+        "sha256": "4e3a195b1a35b83ca2df5c28e9fbcf91c1c886916de5db4de976ac6d3d659f3a",
+        "production_code_references": [
+          "BookingOne_AI/src/hamos_runtime_bc179.py (QUARANTINED_RUNTIME_ARTIFACT_FILENAMES blocklist)",
+          "BookingOne_AI/src/research_eur_price_api_bc180.py (/api/research/eur-price-predict only)"
+        ],
+        "unauth_post_eur_price_predict_http_status": 401,
+        "unauth_error_code": "unauthorized_internal_api"
+      }
+    },
+    "3_fallback_protected_data_and_full_regression": {
+      "status": "PASS",
+      "php_graceful_fallback_when_ai_unreachable": {
+        "pass": true,
+        "simulated_unreachable_url": "http://127.0.0.1:59999",
+        "brRecommendServicesForCheckout": {
+          "fail_open_clean": true,
+          "elapsed_ms": 2039.9,
+          "source": "php_rule_based_fallback",
+          "algorithm": "rule_based_service_scoring",
+          "recommended_count": 2,
+          "all_ranked_count": 4
+        },
+        "boFetchSimilarHotelsFromAiOrFallback": {
+          "fail_open_clean": true,
+          "elapsed_ms": 819.4,
+          "source": "php_similar_fallback",
+          "model_used": "php_structured_geo_fallback",
+          "hotels_count": 4
+        }
+      },
+      "frozen_directories_zero_diff": {
+        "pass": true,
+        "docs_thesis_final_diff_count": 0,
+        "docs_thesis_final_state": "PAUSED",
+        "database_diff_count": 0
+      },
+      "protected_mysql_data_intact": {
+        "pass": true,
+        "database_name": "ql_datphongkhachsan",
+        "NGUOIDUNG": 14,
+        "DANHGIA": 120,
+        "KHACHSAN": 374,
+        "LOAI_PHONG": 1263,
+        "DATPHONG_total": 140,
+        "DATPHONG_Ma_Dat_Phong_le_768": 140,
+        "DATPHONG_Ma_Dat_Phong_gt_768": 0,
+        "DATPHONG_id_range": "1..717",
+        "DATPHONG_le_768_sum_tong_tien_vnd": 713046690.0,
+        "matches_wave1_baseline": true
+      },
+      "waitress_memory_rss": {
+        "pass": true,
+        "pid": 16272,
+        "command": "python.exe D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\wsgi.py",
+        "rss_mb": 316.84,
+        "limit_mb": 450.0
+      },
+      "full_pytest_regression": {
+        "pass": true,
+        "main_suite_cmd": "python -m pytest tests/ --ignore=tests/bc178b -q",
+        "main_suite_result": "128 passed in 74.05s",
+        "main_suite_exit_code": 0,
+        "bc178b_suite_cmd": "python -m pytest tests/bc178b/ -k \"not freeze and not sha256 and not protected_baseline\" -q",
+        "bc178b_suite_result": "21 passed, 6 deselected in 7.84s",
+        "bc178b_suite_exit_code": 0
+      }
+    }
+  },
+  "blocking_defects": [],
+  "acceptance_recommendation": "APPROVE"
+}

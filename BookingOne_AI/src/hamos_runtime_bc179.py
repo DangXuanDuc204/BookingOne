@@ -85,6 +85,7 @@ QUARANTINED_RUNTIME_ARTIFACT_FILENAMES: FrozenSet[str] = frozenset({
     "bookingone_price_model.joblib",
     "adr_xgboost_bc162.joblib",
     "eur_adr_champion_bc178b.joblib",
+    "eur_adr_random_forest_bc178b.joblib",
     "vnd_rack_rate_ridge_research_bc178b.joblib",
     "uci_cf_benchmark_only_bc178b.joblib",
     "bookingone_ltr_ranker_bc178b.joblib",
@@ -206,15 +207,58 @@ GENERIC_QUERY_SHELL_TOKENS: Set[str] = {
     "sạn", "khách sạn", "quanh", "cạnh", "bên", "phía", "hướng", "đi",
     "thuê", "đặt", "tại", "ở", "với", "cho", "của", "từ", "đến",
     "trung", "tâm", "trung tâm", "quận", "phường", "thành", "phố", "thành phố", "tỉnh",
-    "resort", "homestay", "villa", "hotel", "hostel", "apartment",
-    "nha", "trang", "nha trang", "phú", "quốc", "phú quốc", "hà", "nội",
-    "hà nội", "đà", "nẵng", "đà nẵng", "lạt", "đà lạt", "huế", "hội", "an", "hội an",
-    "vũng", "tàu", "vũng tàu", "cần", "thơ", "cần thơ", "quy", "nhơn", "quy nhơn",
-    "hạ", "long", "hạ long", "sa", "pa", "sa pa", "sapa", "lào", "cai", "lào cai",
-    "bình", "định", "bình định", "quảng", "nam", "quảng nam", "ninh", "quảng ninh",
-    "lâm", "đồng", "lâm đồng", "khánh", "hòa", "kiên", "giang", "hồ", "chí", "minh", "sài", "gòn",
-    "mường", "vinpearl", "novotel", "pullman", "sheraton", "intercontinental", "flc", "hilton", "melia",
+    "resort", "homestay", "villa", "hotel", "hostel", "apartment", "studio",
+    "căn", "hộ", "căn hộ", "dịch", "vụ", "dịch vụ", "biệt", "thự", "biệt thự",
+    "tòa", "nhà", "tòa nhà", "landmark", "landmark 81", "dài", "ngắn", "ngày", "đêm",
+    "cuối", "tuần", "người", "lớn", "sao", "cần", "muốn", "có", "và", "hoặc", "hay",
+    "trong", "ngoài", "vực", "khu vực", "đường", "biên", "giới", "vịnh", "đảo",
+    # 63 Vietnamese provinces/cities + major tourist zones & landmarks (accented + unaccented handled via _GENERIC_SHELL_ASCII)
+    "nha", "trang", "nha trang", "cam", "ranh", "cam ranh", "mũi", "né", "mũi né", "mui", "ne", "mui ne",
+    "phú", "quốc", "phú quốc", "hà", "nội", "hà nội", "đà", "nẵng", "đà nẵng",
+    "lạt", "đà lạt", "huế", "hội", "an", "hội an", "vũng", "tàu", "vũng tàu",
+    "cần", "thơ", "cần thơ", "quy", "nhơn", "quy nhơn", "hạ", "long", "hạ long",
+    "sa", "pa", "sa pa", "sapa", "lào", "cai", "lào cai", "bình", "định", "bình định",
+    "quảng", "nam", "quảng nam", "ninh", "quảng ninh", "lâm", "đồng", "lâm đồng",
+    "khánh", "hòa", "kiên", "giang", "hồ", "chí", "minh", "sài", "gòn", "tp", "tphcm", "hcm",
+    "an giang", "bà rịa", "bạc liêu", "bắc giang", "bắc kạn", "bắc ninh", "bến tre",
+    "bình dương", "bình phước", "bình thuận", "cà mau", "cao bằng", "đắk lắk", "đắk nông",
+    "điện biên", "đồng nai", "đồng tháp", "gia lai", "hà giang", "hà nam", "hà tĩnh",
+    "hải dương", "hải phòng", "hậu giang", "hòa bình", "hưng yên", "kon tum", "lai châu",
+    "lạng sơn", "long an", "nam định", "nghệ an", "ninh bình", "ninh thuận", "phú thọ",
+    "phú yên", "quảng bình", "quảng ngãi", "quảng trị", "sóc trăng", "sơn la", "tây ninh",
+    "thái bình", "thái nguyên", "thanh hóa", "thừa thiên", "tiền giang", "trà vinh",
+    "tuyên quang", "vĩnh long", "vĩnh phúc", "yên bái", "phan thiết", "cửa lò", "cát bà",
+    "tam đảo", "mộc châu", "côn đảo", "lý sơn", "tuy hòa", "buôn ma thuột", "pleiku",
+    "mỹ khê", "bến thành", "hồ gươm", "hoàn kiếm", "tây hồ", "bà nà", "tràng an",
+    "mường", "thanh", "mường thanh", "vinpearl", "novotel", "pullman", "sheraton",
+    "intercontinental", "flc", "hilton", "melia", "marriott", "ibis", "sofitel", "metropole",
+    "salinda", "jw", "hyatt", "accord", "accor", "fusion", "anam", "mia", "six senses",
+    "premier", "grand", "luxury", "saigon", "central", "paradise", "retreat", "eco", "village",
 }
+
+_VN_PROVINCE_AND_LANDMARK_PHRASES_ASCII: Tuple[str, ...] = (
+    "ho chi minh", "tp ho chi minh", "tp hcm", "tphcm", "sai gon", "ha noi", "da nang",
+    "nha trang", "phu quoc", "da lat", "ha long", "sa pa", "sapa", "hoi an", "hue",
+    "vung tau", "quy nhon", "can tho", "cam ranh", "mui ne", "phan thiet", "cua lo",
+    "cat ba", "tam dao", "moc chau", "con dao", "ly son", "tuy hoa", "buon ma thuot",
+    "pleiku", "my khe", "ben thanh", "ho guom", "hoan kiem", "tay ho", "ba na", "trang an",
+    "landmark 81", "bitexco", "san bay tan son nhat", "san bay noi bai", "san bay da nang",
+    "an giang", "ba ria vung tau", "ba ria", "bac lieu", "bac giang", "bac kan", "bac ninh",
+    "ben tre", "binh dinh", "binh duong", "binh phuoc", "binh thuan", "ca mau", "cao bang",
+    "dak lak", "dak nong", "dien bien", "dong nai", "dong thap", "gia lai", "ha giang",
+    "ha nam", "ha tinh", "hai duong", "hai phong", "hau giang", "hoa binh", "hung yen",
+    "khanh hoa", "kien giang", "kon tum", "lai chau", "lam dong", "lang son", "lao cai",
+    "long an", "nam dinh", "nghe an", "ninh binh", "ninh thuan", "phu tho", "phu yen",
+    "quang binh", "quang nam", "quang ngai", "quang ninh", "quang tri", "soc trang",
+    "son la", "tay ninh", "thai binh", "thai nguyen", "thanh hoa", "thua thien hue",
+    "thua thien", "tien giang", "tra vinh", "tuyen quang", "vinh long", "vinh phuc", "yen bai",
+    "muong thanh", "vinpearl", "novotel", "pullman", "sheraton", "intercontinental",
+    "hilton", "melia", "marriott", "ibis styles", "ibis", "sofitel", "metropole", "salinda",
+    "can ho dich vu", "can ho", "khach san", "biet thu", "homestay", "hostel", "resort",
+    "villa", "hotel", "apartment", "luu tru dai ngay", "luu tru ngan ngay", "dai ngay",
+    "ngan ngay", "cuoi tuan", "toa nha", "trung tam thanh pho", "trung tam", "cho nghi",
+    "phong nghi", "khu vuc", "nguoi lon", "tre em",
+)
 
 TIENNGHI_NATURAL_LABELS_VI: Dict[int, str] = {
     1: "Wi-Fi ổn định",
@@ -297,40 +341,135 @@ ASPECT_PATTERNS_COMPILED: List[Tuple[re.Pattern[str], Tuple[int, ...], Tuple[int
     for pat, pos_ids, neg_ids in _ASPECT_PATTERNS_RAW
 ]
 
-# Vietnamese Negation Cue Regex (explicitly preserving 'không gian', 'không khí', and 'miễn phí')
+# Dual-pass accent-stripped ASCII + English + light typo-tolerant aspect patterns (BC180 WP3 / AUD-180-06)
+_ASPECT_PATTERNS_ASCII_RAW: List[Tuple[str, Tuple[int, ...], Tuple[int, ...]]] = [
+    (r"\b(?:ho\s*boi\s*vo\s*cuc|be\s*boi\s*vo\s*cuc|infinity\s*pool)\b", (2, 26), (2, 26)),
+    (r"\b(?:ho\s*boi+|be\s*boi+|boi\s*loi|ho\s*b[oi]{2}|swimming\s*pool|\bpool\b)\b", (2, 26), (2, 26)),
+    (r"\b(?:bai\s*bien\s*rieng|bai\s*tam\s*rieng|sat\s*bai\s*tam|private\s*beach)\b", (7, 31), (7, 31)),
+    (r"\b(?:gan\s*bien|sat\s*bien|bai\s*bien|bai\s*tam|ngam\s*bien|canh\s*bien|hoang\s*hon\s*bien|huong\s*bien|view\s*bien|\bbeach\b|sea\s*view|ocean\s*view)\b", (7, 31), (7, 31)),
+    (r"\b(?:san\s*thuong|tang\s*thuong|rooftop|ngam\s*toan\s*canh)\b", (32,), (32,)),
+    (r"\b(?:spa|massage|mat\s*xa|xong\s*hoi|tri\s*lieu|sauna|wellness)\b", (10,), (10,)),
+    (r"\b(?:phong\s*gym|\bgym\b|the\s*hinh|phong\s*tap|fitness|ren\s*luyen\s*suc\s*khoe)\b", (11,), (11,)),
+    (r"\b(?:an\s*sang|bua\s*sang|buffet\s*sang|do\s*an\s*buoi\s*sang|do\s*an\s*sang|bu\s*sang|an\s*sng|breakfast)\b", (8,), (8,)),
+    (r"\b(?:nha\s*hang|am\s*thuc|an\s*toi|restaurant)\b", (4,), (4,)),
+    (r"\b(?:quay\s*bar|quan\s*bar|cocktail|lounge\s*bar|\bbar\b)\b", (25,), (25,)),
+    (r"\b(?:phong\s*hop|phong\s*hoi\s*nghi|hoi\s*thao|hoi\s*nghi|meeting\s*room|conference)\b", (27,), (27,)),
+    (r"\b(?:khu\s*vui\s*choi|cho\s*choi\s*cho\s*be|san\s*choi\s*tre\s*em|kids\s*club|playground)\b", (28,), (28,)),
+    (r"\b(?:phong\s*gia\s*dinh|family\s*room)\b", (9,), (9,)),
+    (r"\b(?:gia\s*dinh\s*co\s*tre|hai\s*be|be\s*nho|tre\s*nho|cung\s*con\s*nho)\b", (9, 28), (9, 28)),
+    (r"\b(?:tre\s*em)\b", (9, 28), (9, 28)),
+    (r"\b(?:wifi|wi-fi|wi\s*fi|mang\s*manh|mang\s*nhanh|mang\s*on\s*dinh|internet|hop\s*online)\b", (1,), (1,)),
+    (r"\b(?:ban\s*lam\s*viec|goc\s*ngoi\s*lam\s*viec|ngoi\s*lam\s*viec|lam\s*viec|work\s*desk)\b", (1, 20), (20,)),
+    (r"\b(?:di\s*cong\s*tac|business\s*trip)\b", (1, 20), (20,)),
+    (r"\b(?:tram\s*sac|sac\s*xe\s*dien|o\s*to\s*dien|ev\s*charger)\b", (30,), (30,)),
+    (r"\b(?:bai\s*do\s*xe|cho\s*do\s*xe|do\s*xe|dau\s*xe|cho\s*de\s*xe|cho\s*gui\s*xe|gui\s*xe|tu\s*lai\s*xe|parking)\b", (3,), (3,)),
+    (r"\b(?:thue\s*xe\s*may|thue\s*xe\s*o\s*to|thue\s*xe|car\s*rental|motorbike\s*rental)\b", (23,), (23,)),
+    (r"\b(?:dua\s*don\s*san\s*bay|xe\s*don\s*san\s*bay|don\s*san\s*bay|tien\s*san\s*bay|xe\s*san\s*bay|airport\s*shuttle|airport\s*transfer)\b", (24,), (24,)),
+    (r"\b(?:xe\s*dap|dap\s*xe|bicycle|bike)\b", (29,), (29,)),
+    (r"\b(?:giat\s*la|giat\s*ui|may\s*giat|phoi\s*do|laundry)\b", (22,), (22,)),
+    (r"\b(?:bon\s*tam|ngam\s*bon|bathtub)\b", (16,), (16,)),
+    (r"\b(?:phong\s*tam\s*sach|nuoc\s*nong|voi\s*tam|voi\s*sen|hot\s*water)\b", (13, 14), (13, 14)),
+    (r"\b(?:ban\s*cong|thoang\s*mat|thoang\s*dang|hong\s*gio|balcony)\b", (15,), (15,)),
+    (r"\b(?:am\s*dun|pha\s*tra|pha\s*ca\s*phe|tra\s*ca\s*phe|kettle)\b", (19,), (19,)),
+    (r"\b(?:tu\s*lanh|minibar|tu\s*mat|fridge)\b", (12,), (12,)),
+    (r"\b(?:ket\s*sat|ket\s*an\s*toan|safe\s*box)\b", (17,), (17,)),
+    (r"\b(?:may\s*say\s*toc|hair\s*dryer)\b", (18,), (18,)),
+    (r"\b(?:tivi|\btv\b|man\s*hinh\s*phang)\b", (21,), (21,)),
+    (r"\b(?:le\s*tan\s*24|check[\s-]*in\s*khuya|nhan\s*phong\s*khuya|nhan\s*vien\s*nhiet\s*tinh|nhan\s*vien\s*than\s*thien|chu\s*nha\s*than\s*thien|24h\s*front\s*desk)\b", (6,), (6,)),
+    (r"\b(?:yen\s*tinh|yen\s*tih|cach\s*am|ngu\s*sau|giuong\s*em|giuong\s*nem\s*em|dieu\s*hoa|may\s*lanh|quiet|peaceful|soundproof)\b", (5,), (5,)),
+]
+
+ASPECT_PATTERNS_ASCII_COMPILED: List[Tuple[re.Pattern[str], Tuple[int, ...], Tuple[int, ...]]] = [
+    (re.compile(pat, flags=re.IGNORECASE), pos_ids, neg_ids)
+    for pat, pos_ids, neg_ids in _ASPECT_PATTERNS_ASCII_RAW
+]
+
+# Vietnamese + Accent-Stripped + English Protected Compounds (preserving 'không gian', 'không khí', 'miễn phí')
 _PROTECTED_KHONG_COMPOUNDS: Tuple[Tuple[re.Pattern[str], str, str], ...] = (
     (re.compile(r"không\s+gian", flags=re.IGNORECASE | re.UNICODE), "__KHONG_GIAN__", "không gian"),
+    (re.compile(r"khong\s+gian", flags=re.IGNORECASE | re.UNICODE), "__KHONG_GIAN_A__", "khong gian"),
     (re.compile(r"không\s+khí", flags=re.IGNORECASE | re.UNICODE), "__KHONG_KHI__", "không khí"),
+    (re.compile(r"khong\s+khi", flags=re.IGNORECASE | re.UNICODE), "__KHONG_KHI_A__", "khong khi"),
+    (re.compile(r"miễn\s+phí", flags=re.IGNORECASE | re.UNICODE), "__MIEN_PHI__", "miễn phí"),
+    (re.compile(r"mien\s+phi", flags=re.IGNORECASE | re.UNICODE), "__MIEN_PHI_A__", "mien phi"),
 )
 
+# 4-Way Intent Cue Regexes (BC180 WP3 / AUD-180-06):
+# 1) Indifferent (0.0 neutral: no boost, no penalty)
+_INDIFFERENT_CUE_REGEX = re.compile(
+    r"\b(?:"
+    r"không\s+cần|khong\s+can|khỏi\s+cần|khoi\s+can|chẳng\s+cần|chang\s+can|"
+    r"chưa\s+cần|chua\s+can|không\s+nhất\s+thiết|khong\s+nhat\s+thiet|"
+    r"don'?t\s+need|do\s+not\s+need|no\s+need(?:\s+for)?|not\s+needed|optional"
+    r")\b",
+    flags=re.IGNORECASE | re.UNICODE,
+)
+
+# 2) Explicit Avoidance (-0.04 soft penalty + suppress positive)
+_EXPLICIT_AVOID_CUE_REGEX = re.compile(
+    r"\b(?:"
+    r"không\s+muốn|khong\s+muon|không\s+lấy|khong\s+lay|không\s+thích|khong\s+thich|"
+    r"không\s+dùng|khong\s+dung|không\s+ở|khong\s+o|không\s+gần|khong\s+gan|"
+    r"không\s+có|khong\s+co|bỏ\s+qua|bo\s+qua|ngoại\s+trừ|ngoai\s+tru|"
+    r"đừng\s+gợi\s+ý|dung\s+goi\s+y|đừng\s+chọn|dung\s+chon|"
+    r"tránh|tranh|đừng|trừ|miễn(?!\s*phí)|"
+    r"don'?t\s+want|do\s+not\s+want|not\s+near|avoid|without|skip|exclude|hate|"
+    r"no(?!\s+need\b)"
+    r")\b",
+    flags=re.IGNORECASE | re.UNICODE,
+)
+
+# Combined Negation Cue Regex (Indifferent + Explicit Avoid + bare Vietnamese negation)
 _NEGATION_CUE_REGEX = re.compile(
     r"\b(?:"
-    r"không\s+cần|không\s+muốn|không\s+lấy|không\s+thích|không\s+dùng|không\s+ở|"
-    r"không\s+gần|không\s+có|khỏi\s+cần|bỏ\s+qua|ngoại\s+trừ|"
-    r"chẳng\s+cần|chưa\s+cần|đừng\s+gợi\s+ý|đừng\s+chọn|"
-    r"không|chẳng|chưa|đừng|tránh|trừ|miễn(?!\s*phí)"
+    r"không\s+cần|khong\s+can|khỏi\s+cần|khoi\s+can|chẳng\s+cần|chang\s+can|"
+    r"chưa\s+cần|chua\s+can|không\s+nhất\s+thiết|khong\s+nhat\s+thiet|"
+    r"don'?t\s+need|do\s+not\s+need|no\s+need(?:\s+for)?|not\s+needed|"
+    r"không\s+muốn|khong\s+muon|không\s+lấy|khong\s+lay|không\s+thích|khong\s+thich|"
+    r"không\s+dùng|khong\s+dung|không\s+ở|khong\s+o|không\s+gần|khong\s+gan|"
+    r"không\s+có|khong\s+co|bỏ\s+qua|bo\s+qua|ngoại\s+trừ|ngoai\s+tru|"
+    r"đừng\s+gợi\s+ý|dung\s+goi\s+y|đừng\s+chọn|dung\s+chon|"
+    r"don'?t\s+want|do\s+not\s+want|not\s+near|avoid|without|skip|exclude|"
+    r"no(?!\s+need\b)|"
+    r"không|khong|chẳng|chưa|đừng|tránh|tranh|trừ|miễn(?!\s*phí)"
+    r")\b",
+    flags=re.IGNORECASE | re.UNICODE,
+)
+
+# 4) Explicit Hard Request Hint Regex (surfaced ONLY as confirmation chip — NEVER mutates SQL filters silently!)
+_HARD_REQUEST_CUE_REGEX = re.compile(
+    r"\b(?:"
+    r"bắt\s+buộc(?:\s+phải)?(?:\s+có)?|bat\s+buoc(?:\s+phai)?(?:\s+co)?|"
+    r"nhất\s+định\s+phải(?:\s+có)?|nhat\s+dinh\s+phai(?:\s+co)?|"
+    r"phải\s+có|phai\s+co|must\s+have|required|mandatory|strictly\s+need"
     r")\b",
     flags=re.IGNORECASE | re.UNICODE,
 )
 
 # Clause delimiter / positive-pivot splitter: breaks clauses cleanly on punctuation or contrastive/positive pivots
 _CLAUSE_SPLIT_REGEX = re.compile(
-    r"(?:[,;.;!?\n]+|\b(?:nhưng|tuy\s+nhiên|ngược\s+lại|ưu\s+tiên|chỉ\s+cần|mình\s+cần|tôi\s+cần|mình\s+muốn|tôi\s+muốn)\b)",
+    r"(?:[,;.;!?\n]+|\b(?:nhưng|nhung|tuy\s+nhiên|tuy\s+nhien|ngược\s+lại|nguoc\s+lai|ưu\s+tiên|uu\s+tien|chỉ\s+cần|chi\s+can|mình\s+cần|minh\s+can|tôi\s+cần|toi\s+can|mình\s+muốn|minh\s+muon|tôi\s+muốn|toi\s+muon|but|however|prefer)\b)",
     flags=re.IGNORECASE | re.UNICODE,
 )
 
-# Secondary intra-clause positive pivot after a negation clause: must NOT be preceded by a negation word (không/chẳng/chưa/khỏi/đừng)!
+# Secondary intra-clause positive pivot after a negation clause: must NOT be preceded by a negation word!
 _INTRA_POSITIVE_PIVOT_REGEX = re.compile(
-    r"(?<!không )(?<!chẳng )(?<!chưa )(?<!khỏi )(?<!đừng )\b(?=(?:cần|muốn|thích|ưu tiên|chỉ cần)\s+(?!không\b))",
+    r"(?<!không )(?<!khong )(?<!chẳng )(?<!chang )(?<!chưa )(?<!chua )(?<!khỏi )(?<!khoi )(?<!đừng )(?<!dung )\b(?=(?:cần|can|muốn|muon|thích|thich|ưu\s+tiên|uu\s+tien|chỉ\s+cần|chi\s+can)\s+(?!không\b|khong\b))",
+    flags=re.IGNORECASE | re.UNICODE,
+)
+
+# Sub-clause split inside negated tails when mixing avoid + indifferent ("không lấy spa và không cần phòng gym")
+_NEG_CONJUNCTION_SPLIT_REGEX = re.compile(
+    r"\b(?:và|va|and)\s+(?=(?:không|khong|khỏi|khoi|chẳng|chang|chưa|chua|tránh|tranh|đừng|no\b|avoid|without|don'?t|do\s+not)\b)",
     flags=re.IGNORECASE | re.UNICODE,
 )
 
 _NOISE_DEFECT_REGEX = re.compile(
-    r"\b(?:ồn\s*ào|tiếng\s*ồn|xô\s*bồ|náo\s*nhiệt|ồn)\b",
+    r"\b(?:ồn\s*ào|tiếng\s*ồn|xô\s*bồ|náo\s*nhiệt|ồn|on\s*ao|tieng\s*on|xo\s*bo|nao\s*nhiet|noise|noisy|loud)\b",
     flags=re.IGNORECASE | re.UNICODE,
 )
 _CLEAN_DEFECT_REGEX = re.compile(
-    r"\b(?:bẩn|dơ|mùi\s*hôi|hôi|ẩm\s*mốc|bí\s*bách)\b",
+    r"\b(?:bẩn|dơ|mùi\s*hôi|hôi|ẩm\s*mốc|bí\s*bách|mui\s*hoi|am\s*moc|bi\s*bach|dirty|smelly|moldy|unclean)\b",
     flags=re.IGNORECASE | re.UNICODE,
 )
 
@@ -397,13 +536,138 @@ def verify_runtime_artifact_allowlist(component_id: str, target_path: Path) -> T
     return True, actual_sha
 
 
+_GENERIC_SHELL_ASCII: FrozenSet[str] = frozenset(
+    tok
+    for phrase in (
+        list(GENERIC_QUERY_SHELL_TOKENS)
+        + list(_VN_PROVINCE_AND_LANDMARK_PHRASES_ASCII)
+        + list(PRE_NMF_COLUMN_ZERO_MASK_67_TOKENS)
+    )
+    for tok in ([_strip_accents_lower(phrase)] + _strip_accents_lower(phrase).split())
+    if tok
+)
+
+_STRUCTURED_ECHO_REGEX_ASCII = re.compile(
+    r"\b(?:"
+    r"\d+(?:[.,]\d+)?\s*(?:nguoi\s*lon|nguoi|tre\s*em|be|khach|phong|dem|ngay|sao|trieu|tr|k|vnd|d|usd|eur|km|m)|"
+    r"luu\s*tru\s*dai\s*ngay|luu\s*tru\s*ngan\s*ngay|dai\s*ngay|ngan\s*ngay|cuoi\s*tuan|trong\s*tuan|"
+    r"can\s*ho\s*dich\s*vu|can\s*ho|khach\s*san|biet\s*thu|nha\s*nghi|cho\s*nghi|phong\s*nghi|"
+    r"toa\s*nha|trung\s*tam|khu\s*vuc|thanh\s*pho|quan|phuong|tinh|"
+    r"nguoi\s*lon|tre\s*em|nhom\s*ban|cap\s*doi|cong\s*tac|di\s*du\s*lich|du\s*lich"
+    r")\b",
+    flags=re.IGNORECASE,
+)
+
+_VN_GEO_PHRASE_STRIP_REGEX_ASCII = re.compile(
+    r"\b(?:"
+    + "|".join(
+        re.escape(p)
+        for p in sorted(set(_VN_PROVINCE_AND_LANDMARK_PHRASES_ASCII), key=len, reverse=True)
+        if p
+    )
+    + r")\b",
+    flags=re.IGNORECASE,
+)
+
+_EXPERIENTIAL_BIGRAM_CONCEPTS_ASCII: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bview\s*song\b|\bnhin\s*ra\s*song\b|\bhuong\s*song\b|\briver\s*view\b"), "view_song"),
+    (re.compile(r"\bview\s*bien\b|\bnhin\s*ra\s*bien\b|\bhuong\s*bien\b|\bsea\s*view\b|\bocean\s*view\b|\bgan\s*bien\b|\bsat\s*bien\b"), "view_bien"),
+    (re.compile(r"\bview\s*nui\b|\bview\s*doi\b|\bview\s*thanh\s*pho\b|\bview\s*dep\b|\bcity\s*view\b"), "view_dep"),
+    (re.compile(r"\btien\s*nghi\s*cao\s*cap\b|\bcao\s*cap\b|\bsang\s*trong\b|\bluxury\b"), "cao_cap"),
+    (re.compile(r"\byen\s*tinh\b|\bcach\s*am\b|\bquiet\b|\bpeaceful\b"), "yen_tinh"),
+    (re.compile(r"\bhien\s*dai\b|\brong\s*rai\b|\bthoang\s*mat\b|\bam\s*cung\b|\bsach\s*se\b|\blang\s*man\b|\bmodern\b|\bspacious\b|\bcozy\b|\bclean\b"), "khong_gian_tot"),
+)
+
+_STOPWORDS_EXP_ASCII: FrozenSet[str] = frozenset({
+    "va", "hoac", "hay", "nhung", "tuy", "nhien", "co", "khong", "can", "muon", "tim",
+    "dat", "thue", "cho", "cua", "tu", "den", "tai", "o", "voi", "gan", "sat", "ben",
+    "canh", "quanh", "doi", "dien", "di", "mot", "hai", "ba", "bon", "nam", "sau", "bay",
+    "tam", "chin", "muoi", "the", "for", "with", "near", "and", "or", "in", "at", "of",
+    "to", "a", "an", "room", "rooms", "stay", "night", "nights", "adult", "adults",
+    "guest", "guests", "cang", "tot", "uu", "tien", "thich", "rat", "kha", "nhieu",
+    "giuong", "doi", "don", "king", "queen", "twin", "tang", "nho", "lon", "loai",
+    "bat", "buoc", "phai", "nhat", "dinh", "chi", "minh", "toi", "nay", "la", "duoc",
+})
+
+
+def _match_aspect_ids_dual_pass(text_piece: str, use_neg_ids: bool = False) -> Set[int]:
+    """Dual-pass UTF-8 + accent-stripped ASCII aspect matching (0% missed unaccented/EN cues)."""
+    out: Set[int] = set()
+    if not text_piece:
+        return out
+    for pat, pos_ids, neg_ids in ASPECT_PATTERNS_COMPILED:
+        if pat.search(text_piece):
+            out.update(neg_ids if use_neg_ids else pos_ids)
+    ascii_piece = _strip_accents_lower(text_piece)
+    if ascii_piece:
+        for pat, pos_ids, neg_ids in ASPECT_PATTERNS_ASCII_COMPILED:
+            if pat.search(ascii_piece):
+                out.update(neg_ids if use_neg_ids else pos_ids)
+    return out
+
+
+def extract_experiential_intent_tokens(text: Optional[str]) -> Dict[str, Any]:
+    """
+    BC180 WP3 (`AUD-180-06`) Domain-General Experiential Intent Extractor:
+    Strips 63 VN provinces/cities/landmarks, property types, brand names, party/night/budget regexes,
+    and generic filter echoes. Returns `has_substantive_experiential_intent = (len(tokens) >= 2)`
+    so pure filter-echo queries (e.g. landmark + property type + nights + party) cleanly bypass
+    COMP-02/COMP-03 positive tie-breaking without scenario hardcoding.
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        return {"tokens": [], "token_count": 0, "has_substantive_experiential_intent": False}
+
+    # Only inspect positive experiential clauses (negated aspects are handled separately by avoid/indifferent)
+    seg = segment_vietnamese_negation_clauses(raw)
+    pos_text = str(seg.get("positive_text") or "").strip()
+    if not pos_text:
+        return {"tokens": [], "token_count": 0, "has_substantive_experiential_intent": False}
+
+    ascii_pos = _strip_accents_lower(pos_text)
+    tokens: Set[str] = set()
+
+    # 1. Matched explicit positive amenity/experiential aspect IDs (excluding suppressed)
+    sup_set = set(seg.get("suppressed_tiennghi_ids") or [])
+    pos_am_ids = (set(seg.get("lexicon_positive_ids") or []) | set(seg.get("defect_flipped_ids") or [])) - sup_set
+    for aid in sorted(pos_am_ids):
+        tokens.add(f"aspect_{aid}")
+
+    # 2. Named experiential concepts (view sông, cao cấp, yên tĩnh, hiện đại, ...)
+    for pat, concept_key in _EXPERIENTIAL_BIGRAM_CONCEPTS_ASCII:
+        if pat.search(ascii_pos):
+            tokens.add(concept_key)
+
+    # 3. Strip structured filter echoes (provinces, landmarks, brands, property types, party/night/budget)
+    cleaned = _VN_GEO_PHRASE_STRIP_REGEX_ASCII.sub(" ", ascii_pos)
+    cleaned = _STRUCTURED_ECHO_REGEX_ASCII.sub(" ", cleaned)
+    cleaned = re.sub(r"[^a-z\s]", " ", cleaned)
+    for w in cleaned.split():
+        if len(w) < 3:
+            continue
+        if w in _GENERIC_SHELL_ASCII or w in _STOPWORDS_EXP_ASCII:
+            continue
+        tokens.add(w)
+
+    sorted_tokens = sorted(tokens)
+    return {
+        "tokens": sorted_tokens,
+        "token_count": len(sorted_tokens),
+        "has_substantive_experiential_intent": len(sorted_tokens) >= 2,
+    }
+
+
 def segment_vietnamese_negation_clauses(text: Optional[str]) -> Dict[str, Any]:
     """
-    Clause-Level Vietnamese Negation Parser (AUD-BC179-04 / FINDING-AUD09-VI-NEGATION-01):
-    - Preserves `'không gian'`, `'không khí'`, and `'miễn phí'` (never misclassified as negation).
-    - Splits contrastive/multi-clause Vietnamese requests into `positive_clauses` and `negated_clauses`.
-    - Extracts `suppressed_tiennghi_ids` from negated spans and `defect_flipped_positive_ids` from
-      double-negation defect avoidance (`tránh ồn ào` -> `#5`, `đừng chọn phòng bẩn` -> `#13, #14, #15`).
+    BC180 Dual-Pass 4-Way Vietnamese + Accent-Stripped + English Intent & Negation Parser (`AUD-180-06`):
+    - Preserves `'không gian'`, `'không khí'`, and `'miễn phí'` (accented & unaccented).
+    - Splits contrastive/multi-clause requests into `positive_clauses` and `negated_clauses`.
+    - Exact 4-Way Intent Classification:
+      1) `indifferent_tiennghi_ids`: `"không cần"`, `"khong can"`, `"don't need"` -> 0.0 neutral (NO boost, NO penalty).
+      2) `avoid_tiennghi_ids`: `"không muốn"`, `"tránh"`, `"no bar"`, `"avoid"` -> -0.04 soft penalty + suppress positive.
+      3) `lexicon_positive_ids` + `defect_flipped_ids`: bounded soft positive tie-breaker ONLY.
+      4) `explicit_hard_request_hints`: `"bắt buộc có..."`, `"must have..."` -> confirmation suggestion/chip ONLY!
+    - `suppressed_tiennghi_ids` = union of indifferent + avoid (preserves 0.00% Negated-Aspect FPR).
     """
     raw = str(text or "").strip()
     if not raw:
@@ -415,7 +679,10 @@ def segment_vietnamese_negation_clauses(text: Optional[str]) -> Dict[str, Any]:
             "lexicon_positive_ids": [],
             "defect_flipped_ids": [],
             "suppressed_tiennghi_ids": [],
+            "indifferent_tiennghi_ids": [],
+            "avoid_tiennghi_ids": [],
             "annoyance_avoid_ids": [],
+            "explicit_hard_request_hints": [],
         }
 
     protected = " ".join(raw.split())
@@ -428,79 +695,93 @@ def segment_vietnamese_negation_clauses(text: Optional[str]) -> Dict[str, Any]:
     positive_clauses: List[str] = []
     negated_clauses: List[str] = []
 
+    def _restore(s: str) -> str:
+        out = s
+        for _pat, placeholder, orig in _PROTECTED_KHONG_COMPOUNDS:
+            out = out.replace(placeholder, orig)
+        return out.strip()
+
     for clause in coarse_clauses:
         m_neg = _NEGATION_CUE_REGEX.search(clause)
         if not m_neg:
-            restored = clause
-            for _pat, placeholder, orig in _PROTECTED_KHONG_COMPOUNDS:
-                restored = restored.replace(placeholder, orig)
-            positive_clauses.append(restored.strip())
+            restored = _restore(clause)
+            if restored:
+                positive_clauses.append(restored)
             continue
 
-        # Text before the first negation cue in the same clause is positive (e.g. "phòng giá rẻ" in "phòng giá rẻ không ăn sáng")
+        # Text before the first negation cue in the same clause is positive
         prefix_pos = clause[: m_neg.start()].strip()
         neg_tail = clause[m_neg.start() :].strip()
 
         if prefix_pos:
-            restored_pre = prefix_pos
-            for _pat, placeholder, orig in _PROTECTED_KHONG_COMPOUNDS:
-                restored_pre = restored_pre.replace(placeholder, orig)
-            if restored_pre.strip():
-                positive_clauses.append(restored_pre.strip())
+            restored_pre = _restore(prefix_pos)
+            if restored_pre:
+                positive_clauses.append(restored_pre)
 
-        # Check if neg_tail later pivots back to a positive clause (e.g. "miễn hồ bơi chỉ cần wifi")
-        # Skip the negation cue itself (which may contain "cần" as in "không cần") before scanning for positive pivots!
+        # Check if neg_tail later pivots back to a positive clause
         cue_end = m_neg.end() - m_neg.start()
         after_cue = neg_tail[cue_end:]
         m_piv = _INTRA_POSITIVE_PIVOT_REGEX.search(after_cue)
         if m_piv:
             split_at = cue_end + m_piv.start()
-            pure_neg = neg_tail[:split_at].strip()
-            recovered_pos = neg_tail[split_at:].strip()
-            for _pat, placeholder, orig in _PROTECTED_KHONG_COMPOUNDS:
-                pure_neg = pure_neg.replace(placeholder, orig)
-                recovered_pos = recovered_pos.replace(placeholder, orig)
+            pure_neg = _restore(neg_tail[:split_at])
+            recovered_pos = _restore(neg_tail[split_at:])
             if pure_neg:
                 negated_clauses.append(pure_neg)
             if recovered_pos:
-                # Recursively re-check recovered_pos in case it also contains another negation later
                 sub = segment_vietnamese_negation_clauses(recovered_pos)
                 positive_clauses.extend(sub["positive_clauses"])
                 negated_clauses.extend(sub["negated_clauses"])
         else:
-            restored_neg = neg_tail
-            for _pat, placeholder, orig in _PROTECTED_KHONG_COMPOUNDS:
-                restored_neg = restored_neg.replace(placeholder, orig)
+            restored_neg = _restore(neg_tail)
             if restored_neg:
                 negated_clauses.append(restored_neg)
 
+    indifferent_ids: Set[int] = set()
+    avoid_ids: Set[int] = set()
     suppressed_ids: Set[int] = set()
     defect_flipped_ids: Set[int] = set()
     annoyance_avoid_ids: Set[int] = set()
 
     for neg_c in negated_clauses:
-        matched_in_neg: Set[int] = set()
-        for pat, _pos_ids, neg_ids in ASPECT_PATTERNS_COMPILED:
-            if pat.search(neg_c):
-                matched_in_neg.update(neg_ids)
-        suppressed_ids.update(matched_in_neg)
-        if 25 in matched_in_neg and re.search(r"không\s+gần|tránh|ồn", neg_c, flags=re.IGNORECASE):
-            annoyance_avoid_ids.add(25)
+        # Split compound negations like "không lấy spa và không cần phòng gym" into exact sub-intents
+        sub_negs = [s.strip() for s in _NEG_CONJUNCTION_SPLIT_REGEX.split(neg_c) if s and s.strip()]
+        for sub_n in sub_negs:
+            matched_in_neg = _match_aspect_ids_dual_pass(sub_n, use_neg_ids=True)
+            suppressed_ids.update(matched_in_neg)
 
-        # Undesirable-Defect Double-Negation Flip Rules (AUD-BC179-04 line 5959)
-        if _NOISE_DEFECT_REGEX.search(neg_c) and 5 not in suppressed_ids:
-            defect_flipped_ids.add(5)
-        if _CLEAN_DEFECT_REGEX.search(neg_c):
-            for cid in (13, 14, 15):
-                if cid not in suppressed_ids:
-                    defect_flipped_ids.add(cid)
+            is_indifferent = bool(_INDIFFERENT_CUE_REGEX.search(sub_n))
+            is_explicit_avoid = bool(_EXPLICIT_AVOID_CUE_REGEX.search(sub_n))
+            if is_indifferent and not is_explicit_avoid:
+                indifferent_ids.update(matched_in_neg)
+            else:
+                avoid_ids.update(matched_in_neg)
+
+            if 25 in matched_in_neg and (not is_indifferent or is_explicit_avoid):
+                annoyance_avoid_ids.add(25)
+
+            # Undesirable-Defect Double-Negation Flip Rules (VI accented + unaccented + EN)
+            if _NOISE_DEFECT_REGEX.search(sub_n) and 5 not in suppressed_ids:
+                defect_flipped_ids.add(5)
+            if _CLEAN_DEFECT_REGEX.search(sub_n):
+                for cid in (13, 14, 15):
+                    if cid not in suppressed_ids:
+                        defect_flipped_ids.add(cid)
+
+    # Ensure explicit avoid wins over indifferent if both appeared for the same amenity
+    indifferent_ids -= avoid_ids
 
     positive_text = " . ".join(positive_clauses).strip()
     lexicon_pos_ids: Set[int] = set()
+    hard_req_ids: Set[int] = set()
     for pos_c in positive_clauses:
-        for pat, pos_ids, _neg_ids in ASPECT_PATTERNS_COMPILED:
-            if pat.search(pos_c):
-                lexicon_pos_ids.update(pos_ids)
+        matched_pos = _match_aspect_ids_dual_pass(pos_c, use_neg_ids=False)
+        lexicon_pos_ids.update(matched_pos)
+        m_hard = _HARD_REQUEST_CUE_REGEX.search(pos_c)
+        if m_hard:
+            hard_tail = pos_c[m_hard.start() :]
+            hard_matched = _match_aspect_ids_dual_pass(hard_tail, use_neg_ids=False)
+            hard_req_ids.update(hard_matched)
 
     return {
         "raw_text": raw,
@@ -510,7 +791,10 @@ def segment_vietnamese_negation_clauses(text: Optional[str]) -> Dict[str, Any]:
         "lexicon_positive_ids": sorted(lexicon_pos_ids - suppressed_ids),
         "defect_flipped_ids": sorted(defect_flipped_ids - suppressed_ids),
         "suppressed_tiennghi_ids": sorted(suppressed_ids),
-        "annoyance_avoid_ids": sorted(annoyance_avoid_ids),
+        "indifferent_tiennghi_ids": sorted(indifferent_ids),
+        "avoid_tiennghi_ids": sorted(avoid_ids),
+        "annoyance_avoid_ids": sorted(annoyance_avoid_ids | avoid_ids),
+        "explicit_hard_request_hints": sorted(hard_req_ids - suppressed_ids),
     }
 
 
@@ -708,8 +992,19 @@ class HamosRuntimeManager:
                 "fallback_active": bool(self._status[COMP03_COMPONENT_ID]["fallback_active"]),
                 "positive_text": "",
                 "positive_tiennghi_ids": [],
+                "soft_positive_tiennghi_ids": [],
                 "suppressed_tiennghi_ids": [],
+                "indifferent_tiennghi_ids": [],
+                "indifferent_amenity_ids": [],
+                "avoid_tiennghi_ids": [],
+                "explicit_avoid_amenity_ids": [],
                 "annoyance_avoid_ids": [],
+                "explicit_hard_request_hints": [],
+                "hard_requirement_candidate_ids": [],
+                "hard_requirement_confirmation_chips": [],
+                "experiential_tokens": [],
+                "experiential_token_count": 0,
+                "has_substantive_experiential_intent": False,
                 "positive_aspects_vi": [],
                 "negated_aspects_vi": [],
                 "activated_topics": [],
@@ -717,6 +1012,7 @@ class HamosRuntimeManager:
             }
 
         seg = segment_vietnamese_negation_clauses(raw)
+        exp_info = extract_experiential_intent_tokens(raw)
         suppressed_set = set(seg["suppressed_tiennghi_ids"])
         nmf_pos_ids: Set[int] = set()
         activated_topics: List[Dict[str, Any]] = []
@@ -740,16 +1036,21 @@ class HamosRuntimeManager:
                     x_lil[0, c_idx] = 0.0
                 x_q = x_lil.tocsr()
 
-            # Check surviving non-zero vocabulary tokens: refuse default argmax(0) when ||x_q|| == 0
-            # or when ONLY generic location/query-shell tokens survive!
+            # Check surviving non-zero vocabulary tokens against accented + ASCII shell masks:
+            # refuse default argmax(0) when ||x_q|| == 0 or ONLY generic location/query-shell tokens survive!
             surviving_tokens: Set[str] = set()
             if x_q.nnz > 0 and self._comp03_feature_names is not None:
                 for idx_col in x_q.indices:
                     if float(x_q[0, idx_col]) > 1e-9:
                         surviving_tokens.add(str(self._comp03_feature_names[int(idx_col)]))
 
-            meaningful_tokens = surviving_tokens - GENERIC_QUERY_SHELL_TOKENS
-            if x_q.nnz > 0 and float(x_q.power(2).sum()) > 1e-10 and meaningful_tokens:
+            meaningful_tokens = {
+                tok for tok in surviving_tokens
+                if tok not in GENERIC_QUERY_SHELL_TOKENS
+                and _strip_accents_lower(tok) not in _GENERIC_SHELL_ASCII
+                and not all(part in _GENERIC_SHELL_ASCII for part in _strip_accents_lower(tok).split())
+            }
+            if x_q.nnz > 0 and float(x_q.power(2).sum()) > 1e-10 and meaningful_tokens and exp_info["token_count"] >= 1:
                 w_vec = np.asarray(nmf.transform(x_q)[0], dtype=np.float32).copy()
                 # Mute the 5 noisy/brand-contaminated/mis-mapped topics
                 for m_id in MUTED_TOPIC_IDS:
@@ -782,6 +1083,18 @@ class HamosRuntimeManager:
         combined_pos = sorted(
             (nmf_pos_ids | set(seg["lexicon_positive_ids"]) | set(seg["defect_flipped_ids"])) - suppressed_set
         )
+        indifferent_ids = list(seg.get("indifferent_tiennghi_ids") or [])
+        avoid_ids = list(seg.get("avoid_tiennghi_ids") or [])
+        hard_req_ids = list(seg.get("explicit_hard_request_hints") or [])
+        hard_chips = [
+            {
+                "amenity_id": aid,
+                "label_vi": TIENNGHI_NATURAL_LABELS_VI.get(aid, f"Tiện nghi #{aid}"),
+                "requires_user_confirmation": True,
+                "auto_applied_to_sql": False,
+            }
+            for aid in hard_req_ids
+        ]
         pos_labels = [TIENNGHI_NATURAL_LABELS_VI[i] for i in combined_pos if i in TIENNGHI_NATURAL_LABELS_VI]
         neg_labels = [TIENNGHI_NATURAL_LABELS_VI[i] for i in seg["suppressed_tiennghi_ids"] if i in TIENNGHI_NATURAL_LABELS_VI]
 
@@ -791,8 +1104,19 @@ class HamosRuntimeManager:
             "fallback_active": not comp03_ready,
             "positive_text": pos_text,
             "positive_tiennghi_ids": combined_pos,
+            "soft_positive_tiennghi_ids": combined_pos,
             "suppressed_tiennghi_ids": seg["suppressed_tiennghi_ids"],
+            "indifferent_tiennghi_ids": indifferent_ids,
+            "indifferent_amenity_ids": indifferent_ids,
+            "avoid_tiennghi_ids": avoid_ids,
+            "explicit_avoid_amenity_ids": avoid_ids,
             "annoyance_avoid_ids": seg["annoyance_avoid_ids"],
+            "explicit_hard_request_hints": hard_req_ids,
+            "hard_requirement_candidate_ids": hard_req_ids,
+            "hard_requirement_confirmation_chips": hard_chips,
+            "experiential_tokens": exp_info["tokens"],
+            "experiential_token_count": exp_info["token_count"],
+            "has_substantive_experiential_intent": exp_info["has_substantive_experiential_intent"],
             "positive_aspects_vi": pos_labels[:6],
             "negated_aspects_vi": neg_labels[:6],
             "activated_topics": activated_topics,

@@ -377,7 +377,8 @@ def test_ai_bc175_06_bookable_only_honesty_sold_out_and_no_verified_price():
     ref_opt = next((o for o in diag_nt["relaxation_suggestions"] if o["id"] == "include_reference_consultation"), None)
     assert ref_opt is not None
     assert "Nha Trang" in ref_opt["label"]
-    assert int(ref_opt["preview_match_count"]) >= 30
+    # BC180 WP2 (`AUD-180-05`): Nha Trang has 20 verified `tham_khao` 2A rooms (16 unverified `cho_xac_minh` rooms excluded)
+    assert int(ref_opt["preview_match_count"]) >= 20
 
     # Part B (Sold-out + No-verified-price fixture): strictly rejected before ranking
     cat = copy.deepcopy(build_test_bookable_catalog())

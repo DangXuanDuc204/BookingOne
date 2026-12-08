@@ -716,6 +716,8 @@ $comboHotelId                 = max(0, (int)($_GET['combo_hotel_id'] ?? 0));
 $comboAdults                  = max(1, min(16, (int)($_GET['combo_adults'] ?? 4)));
 $comboChildren                = max(0, min(12, (int)($_GET['combo_children'] ?? 0)));
 $comboBedTypeId               = max(0, (int)($_GET['combo_bed_type'] ?? 0));
+$comboBedModeRaw              = strtolower(trim((string)($_GET['combo_bed_mode'] ?? 'preferred')));
+$comboBedMode                 = in_array($comboBedModeRaw, ['required', 'preferred'], true) ? $comboBedModeRaw : 'preferred';
 $comboCheckin                 = trim((string)($_GET['combo_checkin'] ?? ''));
 $comboCheckout                = trim((string)($_GET['combo_checkout'] ?? ''));
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $comboCheckin)) {
@@ -741,12 +743,15 @@ $comboNullCapRooms            = 0;
 $comboTotalActiveRooms        = 0;
 $comboAllNullCapacity         = false;
 $comboSelectedBedLabel        = '';
+$comboSelectedBedCode         = '';
 foreach ($comboBedTypes as $_cbt) {
     if ((int)$_cbt['Ma_Loai_Giuong'] === $comboBedTypeId) {
         $comboSelectedBedLabel = (string)$_cbt['Ten_Tieng_Viet'];
+        $comboSelectedBedCode  = strtolower(trim((string)($_cbt['Ma_Code'] ?? '')));
         break;
     }
 }
+$comboSolverBedTypes = ($comboBedTypeId > 0 && $comboSelectedBedCode !== '') ? [$comboSelectedBedCode] : [];
 if ($comboHotelId > 0) {
     try {
         // Strictly select raw nullable capacity fields (ZERO blind COALESCE adult/child fabrication!)
@@ -804,10 +809,13 @@ if ($comboHotelId > 0) {
                 $comboNullCapRooms++;
                 $comboUnknownRooms[] = $cr;
             } else {
-                $knownCapRooms[] = $cr;
-                if ($fit['state'] === BO_CAP_VERIFIED_FIT) {
+                $bedOkSingle = !($comboBedTypeId > 0 && $comboBedMode === 'required' && !$hasPreferredBed);
+                if ($bedOkSingle) {
+                    $knownCapRooms[] = $cr;
+                }
+                if ($bedOkSingle && $fit['state'] === BO_CAP_VERIFIED_FIT) {
                     $comboVerifiedSingleOpts[] = $cr;
-                } elseif ($fit['state'] === BO_CAP_CONDITIONAL_FIT) {
+                } elseif ($bedOkSingle && $fit['state'] === BO_CAP_CONDITIONAL_FIT) {
                     $comboConditionalSingleOpts[] = $cr;
                 } else {
                     $comboNotFitSingleCount++;
@@ -831,6 +839,9 @@ if ($comboHotelId > 0) {
                 }
                 $comboBadge    = boFormatRoomCapacityBadgeVi($comboFit, true);
                 $bedMatchScore = ($rA['_matches_bed'] ? 1 : 0) + ($rB['_matches_bed'] ? 1 : 0);
+                if ($comboBedTypeId > 0 && $comboBedMode === 'required' && $bedMatchScore < 2) {
+                    continue;
+                }
                 $sumTot        = (int)($comboFit['effective_total'] ?? $comboFit['max_total'] ?? $needTotal);
                 $entry = [
                     'room_a'    => $rA,
@@ -859,7 +870,7 @@ if ($comboHotelId > 0) {
         $comboVerifiedMultiOpts    = array_slice($comboVerifiedMultiOpts, 0, 6);
         $comboConditionalMultiOpts = array_slice($comboConditionalMultiOpts, 0, 6);
 
-        // [BC179 BS-08 FIX] Nạp thêm phương án K_min..K_max (gồm K >= 3, tồn phòng PHONG_TON & giá GIA_PHONG thực tế theo ngày) + gợi ý dịch vụ tình huống
+        // [BC180 WP4 AUD-180-08] Truyền đầy đủ bộ lọc giường ($comboSolverBedTypes) & chế độ ($comboBedMode: required|preferred) vào bộ giải tổ hợp đa phòng
         if (!function_exists('brSuggestMultiRoomCombosForHotel') && is_file(__DIR__ . '/../../includes/booking-request-functions.php')) {
             require_once __DIR__ . '/../../includes/booking-request-functions.php';
         }
@@ -873,15 +884,21 @@ if ($comboHotelId > 0) {
                 $comboCheckout,
                 'auto',
                 null,
-                [],
-                'preferred'
+                $comboSolverBedTypes,
+                $comboBedMode
             );
         }
         if (function_exists('brRecommendServicesForCheckout')) {
             $comboNights = max(1, (int)round((strtotime($comboCheckout) - strtotime($comboCheckin)) / 86400));
             $comboBestRoomIds = [];
+            $comboBestRoomQtyMap = [];
             if (is_array($comboUnifiedSolverRes['best_plan']['counts_by_id'] ?? null)) {
-                $comboBestRoomIds = array_map('intval', array_keys($comboUnifiedSolverRes['best_plan']['counts_by_id']));
+                foreach ($comboUnifiedSolverRes['best_plan']['counts_by_id'] as $cbRid => $cbQty) {
+                    if ((int)$cbRid > 0 && (int)$cbQty > 0) {
+                        $comboBestRoomIds[] = (int)$cbRid;
+                        $comboBestRoomQtyMap[(int)$cbRid] = (int)$cbQty;
+                    }
+                }
             }
             $comboServiceAdvisory = brRecommendServicesForCheckout(
                 $db,
@@ -897,7 +914,8 @@ if ($comboHotelId > 0) {
                 $comboCheckout,
                 max(1, (int)($comboUnifiedSolverRes['best_plan']['total_rooms'] ?? 1)),
                 $comboBestRoomIds,
-                $comboCheckin
+                $comboCheckin,
+                $comboBestRoomQtyMap
             );
         }
     } catch (Throwable $e) {
@@ -1750,7 +1768,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <input id="opsComboChildren" type="number" name="combo_children" min="0" max="12" value="<?= $comboChildren ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label" for="opsComboBedType">Ưu tiên loại giường</label>
+                <label class="ha-label" for="opsComboBedType">Loại giường</label>
                 <select id="opsComboBedType" name="combo_bed_type" class="ha-select">
                     <option value="0">Bất kỳ loại giường nào</option>
                     <?php foreach ($comboBedTypes as $cbt): ?>
@@ -1758,6 +1776,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <?= e((string)$cbt['Ten_Tieng_Viet']) ?> (<?= (int)$cbt['Suc_Chua_Mac_Dinh'] ?> khách)
                     </option>
                     <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="ha-label" for="opsComboBedMode">Chế độ lọc giường</label>
+                <select id="opsComboBedMode" name="combo_bed_mode" class="ha-select">
+                    <option value="preferred" <?= $comboBedMode === 'preferred' ? 'selected' : '' ?>>Ưu tiên loại giường này</option>
+                    <option value="required" <?= $comboBedMode === 'required' ? 'selected' : '' ?>>Bắt buộc đúng loại giường</option>
                 </select>
             </div>
             <div>
@@ -1809,14 +1834,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
         <?php endif; ?>
 
-        <!-- [BC179 BS-08 FIX] Bộ giải đa phòng K_min..K_max theo ngày & tồn kho thực tế + Gợi ý dịch vụ tình huống cho Vận hành -->
+        <!-- [BC180 WP4 AUD-180-08] Tư vấn tổ hợp đa phòng theo ngày & tồn kho thực tế (đã lọc giường chính xác) -->
         <?php if (is_array($comboUnifiedSolverRes) && !empty($comboUnifiedSolverRes['plans'])): ?>
         <div id="opsUnifiedKMaxAdvisory" style="margin-top:10px;border:1.5px solid #93c5fd;border-radius:12px;padding:12px;background:#eff6ff">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
                 <div style="font-size:13px;font-weight:800;color:#1e3a8a">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Tư vấn tổ hợp đa phòng theo ngày (<?= e(date('d/m/Y', strtotime($comboCheckin))) ?> → <?= e(date('d/m/Y', strtotime($comboCheckout))) ?> · Ngữ cảnh: <?= e((string)($comboTripContextInferred['label_vi'] ?? 'Tiêu chuẩn')) ?>)
                 </div>
-                <span class="ha-badge" style="background:#1d4ed8;color:#fff;font-size:10.5px">Mọi phòng ≥ 1 người lớn · K_min..K_max</span>
+                <span class="ha-badge" style="background:#1d4ed8;color:#fff;font-size:10.5px">Tối ưu tổ hợp đa phòng (bảo đảm người lớn đi kèm trẻ em)</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
                 <?php foreach (array_slice((array)$comboUnifiedSolverRes['plans'], 0, 4) as $uPlan): ?>
@@ -1841,6 +1866,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?php endforeach; ?>
             </div>
             <?php endif; ?>
+        </div>
+        <?php elseif ($comboBedTypeId > 0 && $comboBedMode === 'required' && is_array($comboUnifiedSolverRes) && empty($comboUnifiedSolverRes['plans'])): ?>
+        <div id="opsUnifiedBedRequiredWarning" style="margin-top:10px;padding:10px 13px;border-radius:10px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;font-size:12.4px;font-weight:600;display:flex;align-items:flex-start;gap:8px">
+            <i class="fa-solid fa-triangle-exclamation" style="margin-top:2px;color:#d97706;flex-shrink:0" aria-hidden="true"></i>
+            <span>Không có tổ hợp phòng đáp ứng <strong>bắt buộc</strong> loại giường <strong><?= e($comboSelectedBedLabel !== '' ? $comboSelectedBedLabel : 'đã chọn') ?></strong> trong khoảng ngày đã chọn (<?= e(date('d/m/Y', strtotime($comboCheckin))) ?> → <?= e(date('d/m/Y', strtotime($comboCheckout))) ?>). Vui lòng đổi sang chế độ <em>Ưu tiên loại giường này</em> hoặc tư vấn khách sạn khác.</span>
         </div>
         <?php endif; ?>
 

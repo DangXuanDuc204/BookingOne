@@ -1327,9 +1327,26 @@ def create_app(
                 return jsonify({"success": False, "error_code": "invalid_room_type_id", "message": "room_type_id phải là số nguyên dương."}), 400
 
         raw_room_ids = payload.get("room_type_ids")
+        raw_room_qty_map = payload.get("room_type_quantities")
+        if raw_room_qty_map is None:
+            raw_room_qty_map = payload.get("cart_qty_by_lp")
         parsed_room_ids: Optional[Any] = None
+        parsed_cart_qty_by_lp: Optional[Dict[int, int]] = None
         cart_rooms_sum = 0
-        if raw_room_ids is not None and raw_room_ids != "":
+        if raw_room_qty_map is not None and raw_room_qty_map != "":
+            if not isinstance(raw_room_qty_map, dict):
+                return jsonify({"success": False, "error_code": "invalid_room_type_quantities", "message": "room_type_quantities phải là JSON object {room_type_id: qty}."}), 400
+            clean_qty_map: Dict[int, int] = {}
+            for rk, rv in raw_room_qty_map.items():
+                rid_k = _to_int_or_none(rk)
+                qty_v = _to_int_or_none(rv)
+                if rid_k is None or rid_k <= 0 or qty_v is None or qty_v <= 0:
+                    return jsonify({"success": False, "error_code": "invalid_room_type_quantities", "message": "room_type_quantities phải gồm mã phòng và số lượng nguyên dương."}), 400
+                clean_qty_map[rid_k] = clean_qty_map.get(rid_k, 0) + qty_v
+            parsed_cart_qty_by_lp = clean_qty_map
+            parsed_room_ids = clean_qty_map
+            cart_rooms_sum = sum(clean_qty_map.values())
+        elif raw_room_ids is not None and raw_room_ids != "":
             if isinstance(raw_room_ids, dict):
                 clean_map: Dict[int, int] = {}
                 for rk, rv in raw_room_ids.items():
@@ -1465,6 +1482,7 @@ def create_app(
                 exclude_booking_id=exclude_booking_id,
                 ma_loai_phong_list=parsed_room_ids,
                 ngay_nhan=checkin_date_svc,
+                cart_qty_by_lp=parsed_cart_qty_by_lp,
             )
         except DatabaseConnectionError:
             return jsonify({
@@ -2456,6 +2474,71 @@ def create_app(
                 "error_code": "model_status_error",
                 "message": "Không thể đọc trạng thái mô hình dự đoán giá VNĐ.",
             }), 503
+
+    @app.post("/api/research/eur-price-predict")
+    def research_eur_price_predict():
+        """
+        BC180 WP1 (AUD-180-10) — Isolated Localhost Academic Research EUR Price Prediction API.
+        Strictly localhost-only (127.0.0.1 / ::1) + internal auth token.
+        Serves BOTH BC178B Chronological Random Forest and Chronological XGBoost on Portugal EUR (2015-2017).
+        NEVER affects Vietnam customer ranking, GIA_PHONG, Checkout, or COMP-02/COMP-03 allowlist.
+        """
+        from src.research_eur_price_api_bc180 import (
+            get_isolated_eur_research_engine,
+            is_strictly_localhost_request,
+        )
+
+        is_local, local_err = is_strictly_localhost_request(request.remote_addr, dict(request.headers))
+        if not is_local:
+            return jsonify({
+                "success": False,
+                "error_code": "localhost_only_research_endpoint",
+                "message": f"Endpoint nghiên cứu học thuật chỉ cho phép truy cập từ Localhost (127.0.0.1 / ::1): {local_err}",
+            }), 403
+
+        auth_err = _require_internal_auth("/api/research/eur-price-predict")
+        if auth_err is not None:
+            return auth_err
+
+        try:
+            payload = request.get_json(force=False, silent=False)
+        except BadRequest:
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_json",
+                "message": "Body phải là JSON hợp lệ.",
+            }), 400
+        if not isinstance(payload, dict):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_payload",
+                "message": "Body phải là JSON object.",
+            }), 400
+
+        try:
+            engine = get_isolated_eur_research_engine()
+            resp_data = engine.predict(payload)
+            return jsonify(resp_data), 200
+        except ValueError as val_exc:
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_research_input",
+                "message": str(val_exc),
+            }), 400
+        except FileNotFoundError as fnf_exc:
+            logger.error("Research EUR model missing: %s", type(fnf_exc).__name__)
+            return jsonify({
+                "success": False,
+                "error_code": "research_model_missing",
+                "message": "Thiếu tệp mô hình nghiên cứu EUR cục bộ.",
+            }), 503
+        except Exception as exc:
+            logger.error("Research EUR price prediction error: %s", type(exc).__name__)
+            return jsonify({
+                "success": False,
+                "error_code": "research_inference_error",
+                "message": "Lỗi thực thi mô hình dự đoán giá nghiên cứu EUR.",
+            }), 500
 
     return app
 

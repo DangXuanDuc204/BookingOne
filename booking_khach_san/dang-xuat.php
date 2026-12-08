@@ -11,6 +11,9 @@ $csrfError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token = (string)($_POST['csrf_token'] ?? '');
     if (verifyCsrfToken($token)) {
+        if (function_exists('boResetTripContext')) {
+            boResetTripContext();
+        }
         unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked']);
         logoutUser();
         header('Location: ' . BASE_URL . 'index.php');

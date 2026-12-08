@@ -432,7 +432,69 @@ function brFormatShortServiceReason(string $rawReason): string
     return implode(' · ', array_slice($clean, 0, 2));
 }
 
-/** Rule-Based fallback bằng PHP khi Flask API offline (chỉ dùng dịch vụ đã xác minh của đúng hotel_id, loại trừ Bao_Gom_Trong_Gia_Phong=1, hỗ trợ suy luận tình huống & default_selected=false). */
+/**
+ * [BC180 WP7 AUD-180-07] Tính điểm phụ trợ tình huống bị chặn chặt `<= 0.15` (đồng bộ 100% với Python `_compute_bounded_situational_prior`).
+ *
+ * @return array{0: float, 1: ?string}
+ */
+function brComputeBoundedSituationalPrior(
+    string $personaId,
+    string $tenNorm,
+    string $moTaNorm,
+    string $loaiDv,
+    bool $isBreakfast,
+    bool $isParking,
+    bool $isLateCheckout
+): array {
+    $txt        = $tenNorm . ' ' . $moTaNorm;
+    $isLaundry  = (strpos($txt, 'giat') !== false) || (strpos($txt, 'laundry') !== false);
+    $isAirport  = (strpos($txt, 'san bay') !== false) || (strpos($txt, 'airport') !== false) || (strpos($txt, 'dua don') !== false);
+    $isMeeting  = (strpos($txt, 'hoi nghi') !== false) || (strpos($txt, 'phong hop') !== false) || (strpos($txt, 'hoi hop') !== false) || (strpos($txt, 'meeting') !== false);
+    $isSpa      = (strpos($txt, 'spa') !== false) || (strpos($txt, 'massage') !== false) || (strpos($txt, 'tam bun') !== false) || (strpos($txt, 'onsen') !== false) || ($loaiDv === 'thu_gian');
+    $isTour     = (strpos($txt, 'tour') !== false) || (strpos($txt, 'tham quan') !== false) || (strpos($txt, 'sinh thai') !== false) || (strpos($txt, 'di san') !== false);
+    $isDining   = $isBreakfast || ($loaiDv === 'an_uong') || (strpos($txt, 'buffet') !== false) || (strpos($txt, 'am thuc') !== false) || (strpos($txt, 'nha hang') !== false);
+
+    $boost = 0.0;
+    $chip  = null;
+    if ($personaId === 'P1_FAMILY_KIDS') {
+        if ($isDining)       { $boost = 0.13; $chip = 'Tiện lợi cho gia đình có trẻ nhỏ'; }
+        elseif ($isAirport)  { $boost = 0.11; $chip = 'Thuận tiện di chuyển cùng trẻ nhỏ'; }
+        elseif ($isTour)     { $boost = 0.09; $chip = 'Trải nghiệm phù hợp cho cả gia đình'; }
+    } elseif ($personaId === 'P2_LONG_STAY') {
+        if ($isLaundry)      { $boost = 0.15; $chip = 'Thiết thực cho kỳ lưu trú nhiều đêm'; }
+        elseif ($isDining)   { $boost = 0.10; $chip = 'Tiện lợi dùng bữa cho kỳ ở dài ngày'; }
+        elseif ($isAirport)  { $boost = 0.08; $chip = 'Thuận tiện di chuyển nhiều hành lý'; }
+        elseif ($isSpa)      { $boost = 0.07; $chip = 'Thư giãn phục hồi trong kỳ lưu trú dài'; }
+    } elseif ($personaId === 'P3_WEEKDAY_SHORT') {
+        if ($isAirport)      { $boost = 0.13; $chip = 'Tiết kiệm thời gian di chuyển sân bay'; }
+        elseif ($isMeeting)  { $boost = 0.13; $chip = 'Hỗ trợ làm việc và tiếp khách tại chỗ'; }
+        elseif ($isLaundry)  { $boost = 0.11; $chip = 'Tiện chuẩn bị trang phục gọn gàng trong ngày'; }
+        elseif ($isParking)  { $boost = 0.10; $chip = 'Thuận tiện đỗ xe cho lịch trình ngắn ngày'; }
+        elseif ($isLateCheckout) { $boost = 0.08; $chip = 'Linh hoạt giờ trả phòng buổi chiều'; }
+    } elseif ($personaId === 'P4_GROUP_MULTIROOM') {
+        if ($isAirport)      { $boost = 0.14; $chip = 'Thuận tiện đưa đón chung cho cả đoàn'; }
+        elseif ($isTour)     { $boost = 0.12; $chip = 'Hoạt động tham quan phù hợp đi theo nhóm'; }
+        elseif ($isDining)   { $boost = 0.11; $chip = 'Tiện dùng bữa tập trung cho đoàn nhiều phòng'; }
+        elseif ($isParking)  { $boost = 0.09; $chip = 'Thuận tiện gửi xe cho đoàn khách'; }
+    } else {
+        // P5_LEISURE_COUPLE
+        if ($isSpa)          { $boost = 0.14; $chip = 'Trải nghiệm thư giãn nổi bật tại điểm đến'; }
+        elseif ($isDining)   { $boost = 0.11; $chip = 'Trải nghiệm ẩm thực thuận tiện tại chỗ nghỉ'; }
+        elseif ($isTour)     { $boost = 0.09; $chip = 'Gợi ý khám phá trải nghiệm bản địa'; }
+        elseif ($isLateCheckout) { $boost = 0.08; $chip = 'Thong thả nghỉ ngơi thêm trước giờ khởi hành'; }
+    }
+
+    return [min(0.15, max(0.0, round($boost, 4))), $chip];
+}
+
+/**
+ * [BC180 WP7 AUD-180-07] Rule-Based fallback bằng PHP đồng bộ 100% hợp đồng Python `goi_y_dich_vu.py`:
+ * - Chuẩn hóa persona `P1..P7` & solo short-stay (`1A, 1–2N -> cong_tac`)
+ * - Chuẩn hóa token `service_needs` có gạch dưới (`hoi_hop`, `dua_don`, `tour_sinh_thai`, `giat_ui`, `mien_phi`)
+ * - Bữa sáng / chỗ đậu xe parity + bounded situational prior `<= 0.15`
+ * - `service_budget === 0`: miễn phí `0 đ` (`price_score=1.0`) luôn xếp trên chưa có giá `NULL` (`0.25`) và có phí (`0.0`)
+ * - Tie-breaker xác định: `(-score, price_is_null ASC, price_vnd ASC, service_id ASC)` & `default_selected = false`
+ */
 function brRuleBasedServiceFallback(
     array $verifiedRows,
     int $adults,
@@ -453,30 +515,113 @@ function brRuleBasedServiceFallback(
                 'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u','ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y','đ'=>'d'];
         return strtr($s, $map);
     };
+    $normSpace = static function (string $s) use ($norm): string {
+        $t = preg_replace('/[_\-]+/', ' ', $norm($s));
+        return trim((string)preg_replace('/\s+/', ' ', (string)$t));
+    };
 
     $inferredMeta = function_exists('boInferSituationalTripPersona')
         ? boInferSituationalTripPersona($adults, $children, $nights, $rooms, $checkinDate, $tripType)
-        : ['trip_type' => $norm($tripType), 'service_persona' => $norm($tripType), 'label_vi' => '', 'inferred' => false];
-    $effectiveTrip = $norm((string)($inferredMeta['service_persona'] ?? $tripType));
-    $needTokens = array_values(array_filter(array_map($norm, $needs)));
-    $out = [];
+        : ['persona_id' => 'P5_LEISURE_COUPLE', 'trip_type' => $norm($tripType), 'service_persona' => $norm($tripType), 'label_vi' => '', 'inferred' => false];
+    $effectiveTrip = $norm((string)($inferredMeta['trip_type'] ?? $tripType));
+    $personaId     = (string)($inferredMeta['persona_id'] ?? 'P5_LEISURE_COUPLE');
 
+    $needTokens = [];
+    foreach ($needs as $nRaw) {
+        $tok = $normSpace((string)$nRaw);
+        if ($tok !== '') {
+            $needTokens[] = $tok;
+        }
+    }
+    $needTokens = array_values(array_unique($needTokens));
+
+    // Synonym expansions cho token nhu cầu chuẩn (hoi_hop, dua_don, tour_sinh_thai, giat_ui, mien_phi, ...)
+    $needSynonyms = [
+        'hoi hop'         => ['hoi hop', 'hoi nghi', 'phong hop', 'meeting', 'mice'],
+        'hoi nghi'        => ['hoi nghi', 'hoi hop', 'phong hop', 'meeting', 'mice'],
+        'dua don'         => ['dua don', 'san bay', 'airport', 'shuttle', 'xe dua don'],
+        'dua don san bay' => ['dua don', 'san bay', 'airport', 'shuttle'],
+        'tour sinh thai'  => ['tour sinh thai', 'sinh thai', 'tour', 'tham quan'],
+        'giat ui'         => ['giat ui', 'giat la', 'giat', 'laundry'],
+        'an uong'         => ['an uong', 'nha hang', 'buffet', 'am thuc', 'bua sang'],
+        'bua sang'        => ['bua sang', 'an sang', 'buffet', 'breakfast'],
+        'spa'             => ['spa', 'massage', 'tam bun', 'onsen', 'tri lieu'],
+    ];
+
+    // Thu thập giá trả phí hợp lệ để tính relative price_score khi service_budget === null (đồng bộ Python)
+    $paidPrices = [];
+    foreach ($verifiedRows as $rTmp) {
+        if (!empty($rTmp['Bao_Gom_Trong_Gia_Phong']) || (!empty($rTmp['LP_Bao_Gom_Trong_Gia_Phong']) && empty($rTmp['_partial_cart_inclusion']))) {
+            continue;
+        }
+        $rpTmp = array_key_exists('LP_Gia_Dich_Vu', $rTmp) && $rTmp['LP_Gia_Dich_Vu'] !== null
+            ? $rTmp['LP_Gia_Dich_Vu']
+            : $rTmp['Gia_Dich_Vu'];
+        if ($rpTmp !== null && (float)$rpTmp > 0.0) {
+            $paidPrices[] = (float)$rpTmp;
+        }
+    }
+    $minP = !empty($paidPrices) ? min($paidPrices) : 0.0;
+    $maxP = !empty($paidPrices) ? max($paidPrices) : 0.0;
+
+    $out = [];
     foreach ($verifiedRows as $row) {
-        // [BC172 AI-P1-04 / BC179] Tuyệt đối không gợi ý bán thêm dịch vụ đã bao gồm trong giá phòng
-        if (!empty($row['Bao_Gom_Trong_Gia_Phong']) || !empty($row['LP_Bao_Gom_Trong_Gia_Phong'])) {
+        // [BC172 AI-P1-04 / BC180 WP7] Chỉ loại nếu toàn bộ giỏ đã bao gồm trong giá phòng (giữ lại partial_cart_inclusion!)
+        if (!empty($row['Bao_Gom_Trong_Gia_Phong']) || (!empty($row['LP_Bao_Gom_Trong_Gia_Phong']) && empty($row['_partial_cart_inclusion']))) {
             continue;
         }
         $minG = max(1, (int)($row['Ap_Dung_Tu_So_Nguoi'] ?? 1));
-        if ($totalGuests < $minG) continue;
-        $nameNorm = $norm((string)$row['Ten_Dich_Vu']);
-        $descNorm = $norm((string)($row['Mo_Ta'] ?? ''));
-        $cat = $norm((string)($row['Loai_Dich_Vu'] ?? 'khac'));
+        if ($totalGuests < $minG) {
+            continue;
+        }
+
+        $sid       = (int)$row['Ma_Dich_Vu'];
+        $nameNorm  = $normSpace((string)$row['Ten_Dich_Vu']);
+        $descNorm  = $normSpace((string)($row['Mo_Ta'] ?? ''));
+        $cat       = $norm((string)($row['Loai_Dich_Vu'] ?? 'khac'));
+        $catSpace  = $normSpace($cat);
+        $unit      = trim((string)($row['Don_Vi_Tinh'] ?? ''));
+        $unitNorm  = $normSpace($unit);
+
+        $rawPrice = array_key_exists('LP_Gia_Dich_Vu', $row) && $row['LP_Gia_Dich_Vu'] !== null
+            ? $row['LP_Gia_Dich_Vu']
+            : $row['Gia_Dich_Vu'];
+        $price  = $rawPrice !== null ? (float)$rawPrice : null;
+        $isFree = !empty($row['LP_Mien_Phi']) || !empty($row['Mien_Phi']) || ($price !== null && $price == 0.0);
+        if ($isFree && $price === null) {
+            $price = 0.0;
+        }
+        $hasVerifiedPrice = ($price !== null);
+
+        $isBreakfast = (strpos($nameNorm, 'bua sang') !== false) || (strpos($nameNorm, 'an sang') !== false) || (strpos($nameNorm, 'breakfast') !== false);
+        $isParking   = (strpos($nameNorm, 'dau xe') !== false) || (strpos($nameNorm, 'do xe') !== false) || (strpos($nameNorm, 'gui xe') !== false) || (strpos($nameNorm, 'parking') !== false);
+        $isLateCo    = (function_exists('boIsLateCheckoutService') && boIsLateCheckoutService($sid, (string)$row['Ten_Dich_Vu']))
+            || ($sid === 96)
+            || (strpos($nameNorm, 'tra phong muon') !== false);
+
+        // 1. Need Score (0.40)
         $needScore = 0.45;
-        $reasons = [];
+        $reasons   = [];
+        $hits      = [];
         if ($needTokens) {
-            $hits = [];
             foreach ($needTokens as $t) {
-                if (strpos($nameNorm, $t) !== false || strpos($descNorm, $t) !== false || $t === $cat) $hits[] = $t;
+                if ($t === 'mien phi' || $t === 'free') {
+                    if ($isFree) {
+                        $hits[] = $t;
+                    }
+                    continue;
+                }
+                $cands = $needSynonyms[$t] ?? [$t];
+                $matchedTok = false;
+                foreach ($cands as $cSub) {
+                    if (strpos($nameNorm, $cSub) !== false || strpos($descNorm, $cSub) !== false || $cSub === $catSpace) {
+                        $matchedTok = true;
+                        break;
+                    }
+                }
+                if ($matchedTok) {
+                    $hits[] = $t;
+                }
             }
             if ($hits) {
                 $needScore = 0.95;
@@ -485,82 +630,138 @@ function brRuleBasedServiceFallback(
                 $needScore = 0.30;
             }
         }
+        if ($isBreakfast) {
+            $needScore = min(1.0, $needScore + 0.30);
+            $reasons[] = 'Ưu tiên gợi ý bữa sáng tiện lợi cho lưu trú';
+        }
+        if ($isParking) {
+            $needScore = min(1.0, $needScore + 0.25);
+            $reasons[] = 'Ưu tiên gợi ý chỗ đậu xe an toàn';
+        }
+
         if ($effectiveTrip === 'cong_tac') {
-            if ($cat === 'di_chuyen') { $needScore = min(1.0, $needScore + 0.30); $reasons[] = 'Thuận tiện cho lịch trình công tác'; }
-            elseif ($cat === 'tien_ich') { $needScore = min(1.0, $needScore + 0.24); $reasons[] = 'Hữu ích cho chuyến đi công tác'; }
-            elseif ($cat === 'an_uong') { $needScore = min(1.0, $needScore + 0.14); $reasons[] = 'Tiết kiệm thời gian khi công tác'; }
+            if ($cat === 'di_chuyen')     { $needScore = min(1.0, $needScore + 0.30); $reasons[] = 'Thuận tiện cho lịch trình công tác'; }
+            elseif ($cat === 'tien_ich')  { $needScore = min(1.0, $needScore + 0.22); $reasons[] = 'Hữu ích cho chuyến đi công tác'; }
+            elseif ($cat === 'an_uong')   { $needScore = min(1.0, $needScore + 0.12); $reasons[] = 'Tiết kiệm thời gian khi công tác'; }
         } elseif ($effectiveTrip === 'nghi_duong') {
-            if ($cat === 'thu_gian') { $needScore = min(1.0, $needScore + 0.32); $reasons[] = 'Phù hợp kỳ nghỉ thư giãn'; }
-            elseif ($cat === 'an_uong') { $needScore = min(1.0, $needScore + 0.16); $reasons[] = 'Phù hợp trải nghiệm nghỉ dưỡng'; }
+            if ($cat === 'thu_gian')      { $needScore = min(1.0, $needScore + 0.32); $reasons[] = 'Phù hợp kỳ nghỉ thư giãn'; }
+            elseif ($cat === 'an_uong')   { $needScore = min(1.0, $needScore + 0.16); $reasons[] = 'Phù hợp trải nghiệm nghỉ dưỡng'; }
         } elseif ($effectiveTrip === 'gia_dinh') {
-            if ($cat === 'an_uong') { $needScore = min(1.0, $needScore + ($children > 0 ? 0.28 : 0.18)); $reasons[] = $children > 0 ? 'Thuận tiện cho gia đình có trẻ nhỏ' : 'Phù hợp chuyến đi gia đình'; }
-            elseif ($cat === 'di_chuyen') { $needScore = min(1.0, $needScore + 0.22); $reasons[] = $children > 0 ? 'Giảm di chuyển cho gia đình có trẻ nhỏ' : 'Thuận tiện di chuyển cho gia đình'; }
-            elseif ($cat === 'tien_ich') { $needScore = min(1.0, $needScore + 0.14); $reasons[] = 'Hỗ trợ sinh hoạt cho gia đình'; }
+            if ($cat === 'an_uong')       { $needScore = min(1.0, $needScore + ($children > 0 ? 0.18 : 0.14)); $reasons[] = $children > 0 ? 'Thuận tiện cho gia đình có trẻ nhỏ' : 'Phù hợp chuyến đi gia đình'; }
+            elseif ($cat === 'di_chuyen') { $needScore = min(1.0, $needScore + 0.12); $reasons[] = $children > 0 ? 'Giảm di chuyển cho gia đình có trẻ nhỏ' : 'Thuận tiện di chuyển cho gia đình'; }
         } elseif ($effectiveTrip === 'cap_doi') {
-            if ($cat === 'thu_gian') { $needScore = min(1.0, $needScore + 0.28); $reasons[] = 'Phù hợp kỳ nghỉ cặp đôi'; }
-            elseif ($cat === 'an_uong') { $needScore = min(1.0, $needScore + 0.20); $reasons[] = 'Phù hợp kỳ nghỉ cặp đôi'; }
-            elseif ($cat === 'tien_ich') { $needScore = min(1.0, $needScore + 0.10); $reasons[] = 'Thêm tiện nghi cho cặp đôi'; }
+            if ($cat === 'thu_gian')      { $needScore = min(1.0, $needScore + 0.26); $reasons[] = 'Phù hợp kỳ nghỉ cặp đôi'; }
+            elseif ($cat === 'an_uong')   { $needScore = min(1.0, $needScore + 0.18); $reasons[] = 'Phù hợp kỳ nghỉ cặp đôi'; }
+            elseif ($cat === 'tien_ich')  { $needScore = min(1.0, $needScore + 0.10); $reasons[] = 'Thêm tiện nghi cho cặp đôi'; }
         } elseif (in_array($effectiveTrip, ['nhom_ban', 'doan_nhom'], true)) {
-            if ($cat === 'di_chuyen') { $needScore = min(1.0, $needScore + 0.28); $reasons[] = 'Thuận tiện đưa đón cho đoàn nhiều phòng'; }
-            elseif ($cat === 'an_uong') { $needScore = min(1.0, $needScore + 0.22); $reasons[] = 'Tiện lợi ăn uống cùng nhóm đông'; }
-            elseif ($cat === 'thu_gian') { $needScore = min(1.0, $needScore + 0.14); $reasons[] = 'Phù hợp trải nghiệm theo nhóm'; }
+            if ($cat === 'di_chuyen')     { $needScore = min(1.0, $needScore + 0.20); $reasons[] = 'Thuận tiện đưa đón cho đoàn nhiều phòng'; }
+            elseif ($cat === 'an_uong')   { $needScore = min(1.0, $needScore + 0.18); $reasons[] = 'Tiện lợi ăn uống cùng nhóm đông'; }
+            elseif ($cat === 'thu_gian')  { $needScore = min(1.0, $needScore + 0.14); $reasons[] = 'Phù hợp trải nghiệm theo nhóm'; }
         } elseif ($effectiveTrip === 'luu_tru_dai_ngay') {
-            if ($cat === 'tien_ich') { $needScore = min(1.0, $needScore + 0.30); $reasons[] = 'Rất hữu ích cho kỳ nghỉ từ ' . $nights . ' đêm'; }
-            elseif ($cat === 'an_uong') { $needScore = min(1.0, $needScore + 0.16); $reasons[] = 'Tiện lợi cho lưu trú dài ngày'; }
-            elseif ($cat === 'thu_gian') { $needScore = min(1.0, $needScore + 0.14); $reasons[] = 'Giúp thư giãn trong kỳ nghỉ dài ngày'; }
+            if ($cat === 'tien_ich')      { $needScore = min(1.0, $needScore + 0.22); $reasons[] = 'Rất hữu ích cho kỳ nghỉ từ ' . $nights . ' đêm'; }
+            elseif ($cat === 'an_uong')   { $needScore = min(1.0, $needScore + 0.14); $reasons[] = 'Tiện lợi cho lưu trú dài ngày'; }
+            elseif ($cat === 'thu_gian')  { $needScore = min(1.0, $needScore + 0.12); $reasons[] = 'Giúp thư giãn trong kỳ nghỉ dài ngày'; }
         } elseif ($effectiveTrip === 'tiet_kiem') {
-            if (!empty($row['Mien_Phi']) || !empty($row['LP_Mien_Phi']) || (isset($row['Gia_Dich_Vu']) && (float)$row['Gia_Dich_Vu'] == 0.0)) {
+            if ($isFree) {
                 $needScore = min(1.0, $needScore + 0.25);
                 $reasons[] = 'Dịch vụ miễn phí tiết kiệm chi phí';
+            } elseif ($cat === 'di_chuyen') {
+                $needScore = min(1.0, $needScore + 0.16);
+            } elseif ($cat === 'tien_ich') {
+                $needScore = min(1.0, $needScore + 0.14);
             }
+        }
+
+        if ($nights >= 3 && $cat === 'tien_ich') {
+            $needScore = min(1.0, $needScore + 0.20);
+            $reasons[] = 'Hữu ích cho kỳ nghỉ từ 3 đêm';
+        } elseif ($nights >= 3 && $cat === 'thu_gian') {
+            $needScore = min(1.0, $needScore + 0.10);
+            $reasons[] = 'Hữu ích cho kỳ nghỉ từ 3 đêm';
+        } elseif ($nights === 1 && $cat === 'di_chuyen') {
+            $needScore = min(1.0, $needScore + 0.12);
+        }
+
+        // 2. Price Score (0.30) — đồng bộ chuẩn NHS06 (service_budget === 0: miễn phí 1.0 > NULL 0.25 > có phí 0.0)
+        $priceScore    = null;
+        $overSvcBudget = false;
+        if ($isFree || ($hasVerifiedPrice && $price == 0.0)) {
+            $priceScore = 1.0;
+            $reasons[]  = 'Dịch vụ miễn phí tại khách sạn';
+        } elseif ($serviceBudget !== null && $serviceBudget == 0.0) {
+            if (!$hasVerifiedPrice) {
+                $priceScore = 0.25;
+                $reasons[]  = 'Chưa niêm yết giá cố định (ưu tiên dịch vụ miễn phí)';
+            } else {
+                $priceScore    = 0.0;
+                $overSvcBudget = true;
+                $reasons[]     = 'Vượt ngân sách dịch vụ (0 đ)';
+            }
+        } elseif (!$hasVerifiedPrice) {
+            $priceScore = null;
+        } elseif ($serviceBudget !== null && $serviceBudget > 0.0) {
+            if ($price <= $serviceBudget) {
+                $priceScore = 1.0;
+                $reasons[]  = 'Phù hợp ngân sách dịch vụ (' . number_format($serviceBudget, 0, ',', '.') . ' đ)';
+            } else {
+                $overRatio     = ($price - $serviceBudget) / max($serviceBudget, 1.0);
+                $priceScore    = max(0.0, 1.0 - 1.25 * $overRatio);
+                $overSvcBudget = true;
+                $reasons[]     = 'Vượt ngân sách dịch vụ (' . number_format($serviceBudget, 0, ',', '.') . ' đ)';
+            }
+        } else {
+            // service_budget === null: tính relative price_score đồng bộ Python
+            $priceScore = ($maxP > $minP)
+                ? (1.0 - 0.5 * (($price - $minP) / ($maxP - $minP)))
+                : 0.90;
+        }
+
+        // 3. Context Score (0.15)
+        $ctxScore = 0.65;
+        if (strpos($unitNorm, 'ngay') !== false && $nights >= 1) {
+            $ctxScore = 0.90;
+        }
+        if ($isBreakfast || $isParking) {
+            $ctxScore = 1.0;
         }
         if ($nights >= 3 && in_array($cat, ['tien_ich', 'thu_gian'], true)) {
-            $needScore = min(1.0, $needScore + ($cat === 'tien_ich' ? 0.18 : 0.10));
-            $reasons[] = 'Hữu ích cho kỳ nghỉ từ 3 đêm';
+            $ctxScore = min(1.0, $ctxScore + 0.25);
         }
-        if ($rooms >= 2 && $cat === 'di_chuyen') {
-            $needScore = min(1.0, $needScore + 0.12);
-            $reasons[] = 'Phù hợp đặt từ ' . $rooms . ' phòng';
+        if ($nights === 1 && $cat === 'di_chuyen') {
+            $ctxScore = min(1.0, $ctxScore + 0.25);
         }
-        $ctxScore = 0.65;
-        if ($nights >= 3 && in_array($cat, ['tien_ich', 'thu_gian'], true)) $ctxScore = min(1.0, $ctxScore + 0.25);
-        if ($nights === 1 && $cat === 'di_chuyen') $ctxScore = min(1.0, $ctxScore + 0.25);
-        if ($children > 0 && in_array($cat, ['an_uong', 'di_chuyen'], true)) $ctxScore = min(1.0, $ctxScore + 0.18);
-        if ($rooms >= 2 && in_array($cat, ['di_chuyen', 'an_uong'], true)) $ctxScore = min(1.0, $ctxScore + 0.15);
+        if ($children > 0 && in_array($cat, ['an_uong', 'di_chuyen'], true)) {
+            $ctxScore = min(1.0, $ctxScore + 0.15);
+        }
 
-        $rawPrice = array_key_exists('LP_Gia_Dich_Vu', $row) && $row['LP_Gia_Dich_Vu'] !== null
-            ? $row['LP_Gia_Dich_Vu']
-            : $row['Gia_Dich_Vu'];
-        $price = $rawPrice !== null ? (float)$rawPrice : null;
-        $isFree = !empty($row['LP_Mien_Phi']) || !empty($row['Mien_Phi']) || ($price !== null && $price == 0.0);
-        if ($isFree && $price === null) {
-            $price = 0.0;
-        }
-        $overSvcBudget = false;
-        if ($serviceBudget !== null && $serviceBudget >= 0.0 && $price !== null) {
-            if ($isFree || $price == 0.0) {
-                $priceScore = 1.0;
-            } elseif ($serviceBudget == 0.0) {
-                $priceScore = 0.0;
-                $overSvcBudget = true;
-                $reasons[] = 'Vượt ngân sách dịch vụ (0 đ)';
-            } elseif ($price <= $serviceBudget) {
-                $priceScore = 1.0;
-                $reasons[] = 'Phù hợp ngân sách dịch vụ (' . number_format($serviceBudget, 0, ',', '.') . ' đ)';
-            } else {
-                $overRatio = ($price - $serviceBudget) / max($serviceBudget, 1.0);
-                $priceScore = max(0.0, 1.0 - 1.25 * $overRatio);
-                $overSvcBudget = true;
-                $reasons[] = 'Vượt ngân sách dịch vụ (' . number_format($serviceBudget, 0, ',', '.') . ' đ)';
-            }
-            $score = round(min(1.0, max(0.0, 0.40 * $needScore + 0.30 * $priceScore + 0.15 * 1.0 + 0.15 * $ctxScore)), 4);
+        if ($priceScore === null) {
+            $baseRuleScore = 0.55 * $needScore + 0.15 * 1.0 + 0.30 * $ctxScore;
         } else {
-            $score = round(min(1.0, max(0.0, 0.55 * $needScore + 0.15 * 1.0 + 0.30 * $ctxScore)), 4);
+            $baseRuleScore = 0.40 * $needScore + 0.30 * $priceScore + 0.15 * 1.0 + 0.15 * $ctxScore;
         }
 
-        $unit = trim((string)($row['Don_Vi_Tinh'] ?? ''));
+        [$priorTiebreaker, $situChip] = brComputeBoundedSituationalPrior(
+            $personaId,
+            $nameNorm,
+            $descNorm,
+            $cat,
+            $isBreakfast,
+            $isParking,
+            $isLateCo
+        );
+        if ($situChip !== null && !in_array($situChip, $reasons, true)) {
+            $reasons[] = $situChip;
+        }
+        if (!empty($row['_partial_cart_inclusion'])) {
+            $payR = max(1, (int)($row['_payable_rooms_count'] ?? 1));
+            $reasons[] = 'Chỉ tính phí cho ' . $payR . ' phòng chưa bao gồm trong tổ hợp';
+        }
+
+        // AUD-180-07: Prior tiebreaker bị chặn tuyệt đối <= 0.15
+        $score = round(min(1.0, max(0.0, 0.85 * $baseRuleScore + $priorTiebreaker)), 4);
+
         $out[] = [
-            'service_id'            => (int)$row['Ma_Dich_Vu'],
+            'service_id'            => $sid,
             'service_name'          => (string)$row['Ten_Dich_Vu'],
             'service_category'      => (string)($row['Loai_Dich_Vu'] ?? 'khac'),
             'description'           => (string)($row['Mo_Ta'] ?? ''),
@@ -568,14 +769,36 @@ function brRuleBasedServiceFallback(
             'price_vnd'             => $price,
             'is_free'               => $isFree,
             'included_in_room_rate' => false,
+            'partial_cart_inclusion'=> !empty($row['_partial_cart_inclusion']),
+            'included_rooms_count'  => (int)($row['_included_rooms_count'] ?? 0),
+            'payable_rooms_count'   => (int)($row['_payable_rooms_count'] ?? $rooms),
             'default_selected'      => false,
             'over_service_budget'   => $overSvcBudget,
+            'prior_contribution'    => $priorTiebreaker,
             'price_label'           => $price === null ? 'Giá cần khách sạn xác nhận' : ($isFree ? 'Miễn phí' : number_format($price, 0, ',', '.') . ' đ' . ($unit !== '' ? '/' . $unit : '')),
             'score'                 => $score,
             'reason'                => $reasons ? implode(' · ', array_slice(array_unique($reasons), 0, 2)) : 'Dịch vụ đã xác minh tại khách sạn',
         ];
     }
-    usort($out, static fn($a, $b) => ($b['score'] <=> $a['score']) ?: ($a['service_id'] <=> $b['service_id']));
+
+    // Unified tie-breaker: (-score, price_is_null ASC, price_vnd ASC, service_id ASC)
+    usort($out, static function (array $a, array $b): int {
+        $cmpScore = ($b['score'] <=> $a['score']);
+        if ($cmpScore !== 0) {
+            return $cmpScore;
+        }
+        $aNull = ($a['price_vnd'] === null) ? 1 : 0;
+        $bNull = ($b['price_vnd'] === null) ? 1 : 0;
+        if ($aNull !== $bNull) {
+            return $aNull <=> $bNull;
+        }
+        $aPrice = $a['price_vnd'] !== null ? (float)$a['price_vnd'] : INF;
+        $bPrice = $b['price_vnd'] !== null ? (float)$b['price_vnd'] : INF;
+        if ($aPrice !== $bPrice) {
+            return $aPrice <=> $bPrice;
+        }
+        return $a['service_id'] <=> $b['service_id'];
+    });
     return $out;
 }
 
@@ -603,9 +826,10 @@ function brRecommendServicesForCheckout(
     ?string $checkoutDate = null,
     int $rooms = 1,
     array $roomTypeIds = [],
-    ?string $checkinDate = null
+    ?string $checkinDate = null,
+    array $roomTypeQuantities = []
 ): array {
-    // Hợp nhất danh sách room_type_ids từ cả $roomId và $roomTypeIds
+    // Hợp nhất danh sách room_type_ids từ $roomId, $roomTypeIds và $roomTypeQuantities
     $allRoomIds = [];
     if ($roomId !== null && $roomId > 0) {
         $allRoomIds[] = $roomId;
@@ -615,8 +839,24 @@ function brRecommendServicesForCheckout(
             $allRoomIds[] = (int)$ridItem;
         }
     }
+    foreach ($roomTypeQuantities as $qRid => $qVal) {
+        if ((int)$qRid > 0 && (int)$qVal > 0) {
+            $allRoomIds[] = (int)$qRid;
+        }
+    }
     $allRoomIds = array_values(array_unique($allRoomIds));
     $primaryRoomId = !empty($allRoomIds) ? $allRoomIds[0] : null;
+
+    // Xây dựng bản đồ số lượng chính xác theo từng loại phòng (cart_qty_by_lp)
+    $cartQtyByLp = [];
+    foreach ($allRoomIds as $ridKey) {
+        if (isset($roomTypeQuantities[$ridKey]) && (int)$roomTypeQuantities[$ridKey] > 0) {
+            $cartQtyByLp[$ridKey] = (int)$roomTypeQuantities[$ridKey];
+        } else {
+            $cartQtyByLp[$ridKey] = (count($allRoomIds) === 1 && $rooms > 1) ? $rooms : 1;
+        }
+    }
+    $totalCartRooms = !empty($cartQtyByLp) ? array_sum($cartQtyByLp) : max(1, $rooms);
 
     // Suy luận ngữ cảnh tình huống khi khách không chọn trip_type thủ công
     $inferredContext = function_exists('boInferSituationalTripPersona')
@@ -696,7 +936,7 @@ function brRecommendServicesForCheckout(
         // Không làm gián đoạn nếu truy vấn phụ lỗi
     }
 
-    // Kiểm tra suất quay vòng dịch vụ Trả phòng muộn (#96) trên ngày checkout để không gợi ý dịch vụ đã hết suất
+    // Kiểm tra suất quay vòng dịch vụ Trả phòng muộn (#96) theo đúng số lượng phòng từng hạng trong giỏ (`cart_qty_by_lp`)
     $lateCheckoutBlocked = false;
     if ($checkoutDate !== null && trim($checkoutDate) !== '' && !empty($allRoomIds)) {
         if (!function_exists('checkLateCheckoutTurnoverAvailability') && is_file(__DIR__ . '/service-functions.php')) {
@@ -705,7 +945,8 @@ function brRecommendServicesForCheckout(
         if (function_exists('checkLateCheckoutTurnoverAvailability')) {
             foreach ($allRoomIds as $chkRid) {
                 try {
-                    $lcRes = checkLateCheckoutTurnoverAvailability($db, $chkRid, trim($checkoutDate), 1);
+                    $reqQtyForLp = max(1, (int)($cartQtyByLp[$chkRid] ?? 1));
+                    $lcRes = checkLateCheckoutTurnoverAvailability($db, $chkRid, trim($checkoutDate), $reqQtyForLp);
                     if (is_array($lcRes) && array_key_exists('available', $lcRes) && empty($lcRes['available'])) {
                         $lateCheckoutBlocked = true;
                         break;
@@ -745,14 +986,16 @@ function brRecommendServicesForCheckout(
             continue;
         }
 
-        // Gắn thông tin override từ phòng (nếu BẤT KỲ phòng nào trong giỏ đã bao gồm trong giá phòng -> tách riêng vào included để chống tính phí trùng!)
-        $anyRoomIncludes = false;
+        // [BC180 WP7] Đồng bộ quy tắc bao gồm đa phòng với Python:
+        // - Toàn bộ phòng trong giỏ đều bao gồm (all_cart_included) hoặc tiện nghi khách sạn / INTERSECTION mọi phòng -> tách sang includedOut
+        // - Một phần phòng trong giỏ bao gồm (partial_cart_inclusion) -> giữ lại để bán cho số phòng còn lại (kèm chú thích minh bạch)
+        $includedRoomsCnt = 0;
         $lpPrice = null;
         $lpFree  = false;
         foreach ($allRoomIds as $ridCheck) {
             if (isset($lpMap[$ridCheck]) && (($lpMap[$ridCheck]['Trang_Thai'] ?? 'active') === 'active')) {
                 if (!empty($lpMap[$ridCheck]['Bao_Gom_Trong_Gia_Phong'])) {
-                    $anyRoomIncludes = true;
+                    $includedRoomsCnt += max(1, (int)($cartQtyByLp[$ridCheck] ?? 1));
                 }
                 if ($lpPrice === null && $lpMap[$ridCheck]['Gia_Dich_Vu'] !== null) {
                     $lpPrice = $lpMap[$ridCheck]['Gia_Dich_Vu'];
@@ -762,24 +1005,31 @@ function brRecommendServicesForCheckout(
                 }
             }
         }
+        $allCartRoomsIncluded = (!empty($allRoomIds) && $includedRoomsCnt >= $totalCartRooms);
+        $partialCartInclusion = (!empty($allRoomIds) && $includedRoomsCnt > 0 && $includedRoomsCnt < $totalCartRooms);
+
         $vr['LP_Gia_Dich_Vu']             = $lpPrice;
         $vr['LP_Mien_Phi']                = $lpFree ? 1 : 0;
-        $vr['LP_Bao_Gom_Trong_Gia_Phong'] = $anyRoomIncludes ? 1 : 0;
+        $vr['LP_Bao_Gom_Trong_Gia_Phong'] = $allCartRoomsIncluded ? 1 : 0;
+        $vr['_partial_cart_inclusion']    = $partialCartInclusion;
+        $vr['_included_rooms_count']      = $includedRoomsCnt;
+        $vr['_payable_rooms_count']       = max(0, $totalCartRooms - $includedRoomsCnt);
 
         $linkedAm = !empty($vr['Ma_Tien_Nghi_Lien_Ket']) ? (int)$vr['Ma_Tien_Nghi_Lien_Ket'] : 0;
-        $linkedInAnySelectedRoom = false;
+        $linkedInAllSelectedRooms = false;
         if ($linkedAm > 0 && !empty($allRoomIds)) {
+            $linkedInAllSelectedRooms = true;
             foreach ($allRoomIds as $ridCheck) {
-                if (isset($roomAmenitiesByRid[$ridCheck][$linkedAm])) {
-                    $linkedInAnySelectedRoom = true;
+                if (!isset($roomAmenitiesByRid[$ridCheck][$linkedAm])) {
+                    $linkedInAllSelectedRooms = false;
                     break;
                 }
             }
         }
 
         $isIncluded = !empty($vr['Bao_Gom_Trong_Gia_Phong'])
-            || $anyRoomIncludes
-            || ($linkedAm > 0 && (isset($hotelAmenities[$linkedAm]) || $linkedInAnySelectedRoom));
+            || $allCartRoomsIncluded
+            || ($linkedAm > 0 && (isset($hotelAmenities[$linkedAm]) || $linkedInAllSelectedRooms));
 
         if ($isIncluded) {
             $includedOut[] = [
@@ -821,16 +1071,17 @@ function brRecommendServicesForCheckout(
     $flaskOk = false;
 
     $reqPayload = [
-        'hotel_id'      => $hotelId,
-        'room_type_id'  => $primaryRoomId,
-        'room_type_ids' => $allRoomIds,
-        'adults'        => max(1, $adults),
-        'children'      => max(0, $children),
-        'nights'        => max(1, $nights),
-        'rooms'         => max(1, $rooms),
-        'trip_type'     => trim($tripType) !== '' ? trim($tripType) : (string)$inferredContext['trip_type'],
-        'service_needs' => array_values($serviceNeeds),
-        'top_k'         => max(1, min(20, count($verifiedRows))),
+        'hotel_id'             => $hotelId,
+        'room_type_id'         => $primaryRoomId,
+        'room_type_ids'        => $allRoomIds,
+        'room_type_quantities' => $cartQtyByLp,
+        'adults'               => max(1, $adults),
+        'children'             => max(0, $children),
+        'nights'               => max(1, $nights),
+        'rooms'                => max(1, $totalCartRooms),
+        'trip_type'            => trim($tripType) !== '' ? trim($tripType) : (string)$inferredContext['trip_type'],
+        'service_needs'        => array_values($serviceNeeds),
+        'top_k'                => max(1, min(20, count($verifiedRows))),
     ];
     if ($checkinDate !== null && trim($checkinDate) !== '') {
         $reqPayload['checkin'] = trim($checkinDate);
@@ -966,7 +1217,9 @@ function brRecommendServicesForCheckout(
 
     foreach ($ranked as $item) {
         $item['default_selected'] = false;
-        if ($hasSituationalSignal && count($recommended) < $topK && (float)$item['score'] >= 0.60 && empty($item['over_service_budget'])) {
+        // [BC180 WP7 AUD-180-07] Bỏ ngưỡng cắt cứng score < 0.60 gây rớt Rank-2 hợp lệ sang $others!
+        // Giữ nguyên thứ tự điểm từ Python/PHP và tuyệt đối bảo toàn over_service_budget + default_selected = false.
+        if ($hasSituationalSignal && count($recommended) < $topK && empty($item['over_service_budget'])) {
             $recommended[] = $item;
         } else {
             $others[] = $item;

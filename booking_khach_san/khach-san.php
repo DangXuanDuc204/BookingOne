@@ -12,7 +12,8 @@ require_once __DIR__ . '/includes/rating-functions.php';
 
 $db = (new Database())->getConnection();
 
-// [BC179 Wave 2] Đồng bộ TripContext theo phiên (0 PII, 1-click reset ?reset_trip_context=1)
+// [BC179 Wave 2 + BC180 WP5] Đồng bộ TripContext theo phiên (0 PII, cô lập tab_ctx, 1-click reset ?reset_trip_context=1 / ?new_trip=1)
+$activeTabCtx = function_exists('boSanitizeTabCtxKey') ? boSanitizeTabCtxKey(is_scalar($_GET['tab_ctx'] ?? null) ? (string)$_GET['tab_ctx'] : '') : '';
 $tripCtx = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripContextFromRequest($_GET) : [];
 
 // ── Nhận tham số GET ─────────────────────────────────────────────────────────
@@ -805,6 +806,7 @@ $sortOptions = [
                 </div>
                 <form method="GET" action="<?= BASE_URL ?>khach-san.php" id="filterForm">
                     <input type="hidden" name="keyword"     value="<?= e($keyword) ?>">
+                    <?php if ($activeTabCtx !== ''): ?><input type="hidden" name="tab_ctx" value="<?= e($activeTabCtx) ?>"><?php endif; ?>
                     <input type="hidden" name="checkin"     value="<?= e($checkin) ?>">
                     <input type="hidden" name="checkout"    value="<?= e($checkout) ?>">
                     <?php if (!empty($_GET['child_ages']) && is_scalar($_GET['child_ages'])): ?>
@@ -1241,7 +1243,8 @@ $sortOptions = [
                     echo boRenderTripContextSummaryBar([
                         'context'       => $tripCtx,
                         'base_url'      => BASE_URL . 'khach-san.php',
-                        'preserve_keys' => ['loai_hinh', 'tinh_thanh_id', 'keyword'],
+                        'preserve_keys' => ['loai_hinh', 'tinh_thanh_id', 'keyword', 'tab_ctx'],
+                        'edit_url'      => '#filterSidebar',
                     ]);
                 } ?>
 

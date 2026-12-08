@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 290,
-  "total_files_read": 290,
+  "total_files_found": 291,
+  "total_files_read": 291,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,13 +56,13 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1201,
+  "total_pdf_pages_read": 1216,
   "ext_counts": {
-    ".json": 1,
     ".md": 127,
-    ".pdf": 162
+    ".json": 1,
+    ".pdf": 163
   },
-  "bc_range": "1..179",
+  "bc_range": "1..180",
   "classification_counts": {
     "SUPERSEDED": 2,
     "HISTORICAL_COMPLETED": 27,
@@ -113,7 +113,9 @@
     "LIVE_OPS_ACTIVATION_RELEASE_GATE": 1,
     "SUPERSEDED_INDEX_HISTORICAL": 1,
     "VERIFIED_CURRENT": 1,
-    "LATEST_AUTHORITATIVE_BASELINE": 1
+    "LATEST_AUTHORITATIVE_BASELINE": 1,
+    "AUTHORITATIVE_BC179_REPORT": 1,
+    "AUTHORITATIVE_BC180_REPORT": 1
   },
   "files": [
     {
@@ -5087,17 +5089,32 @@
       "classification": "AUTHORITATIVE_BC179_REPORT",
       "pii_guard": "0_CRITICAL_0_WARNINGS",
       "summary": "BC179 sole authoritative report: implicit 7-touchpoint recommendation integration (COMP-01/02/03), 10/10 AUD-BC179-01..10 closure, DEF-178A-01..08 & BS-01..08 & DEF-BC179-UI-01/02 closure, Pre/Post-W3B 6-way ablation on sealed NH01..NH24 + NHS01..NHS14, 5-AI independent acceptance (QA_01..QA_05) with 4 charts + 7 Chrome screenshots, preserved 7-track honest scoring."
+    },
+    {
+      "filename": "180_Autonomous_Swarm_Hoan_Thien_Dut_Diem_He_Tu_Van_ML_Gia_Ngam_Va_Nghiem_Thu_BookingOne.pdf",
+      "rel_path": "180_Autonomous_Swarm_Hoan_Thien_Dut_Diem_He_Tu_Van_ML_Gia_Ngam_Va_Nghiem_Thu_BookingOne.pdf",
+      "bc_number": 180,
+      "ext": ".pdf",
+      "bytes": 3086566,
+      "mtime": "2026-12-08T20:07:16+07:00",
+      "pages": 15,
+      "embedded_images_count": 10,
+      "sha256": "77a101f8e76ab5d583ed2eab8fc730eea1fc1447347b9fd395b533ed6b8c1a63",
+      "read_status": "READ_OK",
+      "classification": "AUTHORITATIVE_BC180_REPORT",
+      "pii_guard": "0_CRITICAL_0_WARNINGS",
+      "summary": "BC180 sole authoritative report (31 sections + 22 verbatim Q&As): 12/12 AUD-180 closure, Adaptive Hybrid (COMP-02/03), NH01..24 CSR 1.0000 (0 FP), sealed blind FE01..24 CSR 0.9792 / NDCG@5 0.9726, 100% PHP==Python service parity (FES NDCG@2=0.9750), isolated EUR RF+XGBoost API & localhost demo + honest VND CHUA_DU_DU_LIEU lock, 13/13 estimated-coord guard, 5/5 AI QA PASS (booking #774 + teardown, 4 charts + 6 Chrome shots), full 29-Form & 18-Checkpoint Verbatim Thesis matrices, 0 score inflation."
     }
   ],
-  "updated_at": "2026-12-08T18:15:31+07:00",
-  "last_bc_checked": "BC179",
+  "updated_at": "2026-12-08T20:08:22+07:00",
+  "last_bc_checked": "BC180",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 290,
+  "disk_total_reports": 291,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -5141,5 +5158,9 @@
   "bc179_added_reports": [
     "179_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_Ngam_Ke_Thua_Model_BC178B_Va_Nghiem_Thu_5_AI_BookingOne.pdf"
   ],
-  "note_bc179": "BC179 sole authoritative PDF (12 pages, 2,843,477 B, SHA-256 2eccb543aebb0422..., 11/11 embedded raster images + 1 vector SVG, PII Guard 0/0) registered; 178B.pdf on-disk filename/rel_path synced (SHA-256 6ffafa14... preserved); 290/290 exact on-disk SHA-256 match."
+  "note_bc179": "BC179 sole authoritative PDF (12 pages, 2,843,477 B, SHA-256 2eccb543aebb0422..., 11/11 embedded raster images + 1 vector SVG, PII Guard 0/0) registered; 178B.pdf on-disk filename/rel_path synced (SHA-256 6ffafa14... preserved); 290/290 exact on-disk SHA-256 match.",
+  "bc180_added_reports": [
+    "180_Autonomous_Swarm_Hoan_Thien_Dut_Diem_He_Tu_Van_ML_Gia_Ngam_Va_Nghiem_Thu_BookingOne.pdf"
+  ],
+  "note_bc180": "Published and indexed sole BC180 authoritative PDF report (15 pages, 3,086,566 bytes, 10/10 fitz-verified embedded images, SHA-256 77a101f8e76ab5d583ed2eab8fc730eea1fc1447347b9fd395b533ed6b8c1a63, PII/Secret Guard 0/0) with all 291/291 on-disk files SHA-256 verified."
 }

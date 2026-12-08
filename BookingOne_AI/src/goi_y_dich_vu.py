@@ -105,28 +105,49 @@ def infer_situational_trip_context(
         "cong tac": ("P3_WEEKDAY_SHORT", "cong_tac", "Chuyến đi công tác"),
         "cong_tac": ("P3_WEEKDAY_SHORT", "cong_tac", "Chuyến đi công tác"),
         "business": ("P3_WEEKDAY_SHORT", "cong_tac", "Chuyến đi công tác"),
+        "p2 cong tac": ("P3_WEEKDAY_SHORT", "cong_tac", "Chuyến đi công tác"),
+        "p2_cong_tac": ("P3_WEEKDAY_SHORT", "cong_tac", "Chuyến đi công tác"),
         "gia dinh": ("P1_FAMILY_KIDS", "gia_dinh", "Chuyến đi gia đình"),
         "gia_dinh": ("P1_FAMILY_KIDS", "gia_dinh", "Chuyến đi gia đình"),
         "family": ("P1_FAMILY_KIDS", "gia_dinh", "Chuyến đi gia đình"),
+        "p1 gia dinh": ("P1_FAMILY_KIDS", "gia_dinh", "Chuyến đi gia đình"),
+        "p1_gia_dinh": ("P1_FAMILY_KIDS", "gia_dinh", "Chuyến đi gia đình"),
+        "p1_family_kids": ("P1_FAMILY_KIDS", "gia_dinh", "Chuyến đi gia đình"),
         "luu tru dai ngay": ("P2_LONG_STAY", "luu_tru_dai_ngay", f"Lưu trú {so_dem} đêm"),
         "luu_tru_dai_ngay": ("P2_LONG_STAY", "luu_tru_dai_ngay", f"Lưu trú {so_dem} đêm"),
         "long stay": ("P2_LONG_STAY", "luu_tru_dai_ngay", f"Lưu trú {so_dem} đêm"),
+        "p7 luu tru dai ngay": ("P2_LONG_STAY", "luu_tru_dai_ngay", f"Lưu trú {so_dem} đêm"),
+        "p7_luu_tru_dai_ngay": ("P2_LONG_STAY", "luu_tru_dai_ngay", f"Lưu trú {so_dem} đêm"),
         "nhom ban": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
         "nhom_ban": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
         "group": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
+        "p4 di theo nhom": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
+        "p4_di_theo_nhom": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
+        "p4 nhom ban": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
+        "p4_nhom_ban": ("P4_GROUP_MULTIROOM", "nhom_ban", "Chuyến đi theo nhóm"),
         "cap doi": ("P5_LEISURE_COUPLE", "cap_doi", "Kỳ nghỉ cặp đôi"),
         "cap_doi": ("P5_LEISURE_COUPLE", "cap_doi", "Kỳ nghỉ cặp đôi"),
         "couple": ("P5_LEISURE_COUPLE", "cap_doi", "Kỳ nghỉ cặp đôi"),
+        "p3 cap doi": ("P5_LEISURE_COUPLE", "cap_doi", "Kỳ nghỉ cặp đôi"),
+        "p3_cap_doi": ("P5_LEISURE_COUPLE", "cap_doi", "Kỳ nghỉ cặp đôi"),
         "nghi duong": ("P5_LEISURE_COUPLE", "nghi_duong", "Kỳ nghỉ thư giãn"),
         "nghi_duong": ("P5_LEISURE_COUPLE", "nghi_duong", "Kỳ nghỉ thư giãn"),
         "leisure": ("P5_LEISURE_COUPLE", "nghi_duong", "Kỳ nghỉ thư giãn"),
+        "p6 nghi duong": ("P5_LEISURE_COUPLE", "nghi_duong", "Kỳ nghỉ thư giãn"),
+        "p6_nghi_duong": ("P5_LEISURE_COUPLE", "nghi_duong", "Kỳ nghỉ thư giãn"),
         "mot minh": ("P3_WEEKDAY_SHORT", "mot_minh", "Khách đi một mình"),
         "mot_minh": ("P3_WEEKDAY_SHORT", "mot_minh", "Khách đi một mình"),
+        "solo": ("P3_WEEKDAY_SHORT", "mot_minh", "Khách đi một mình"),
         "tiet kiem": ("P3_WEEKDAY_SHORT", "mot_minh", "Lưu trú tiết kiệm"),
         "tiet_kiem": ("P3_WEEKDAY_SHORT", "mot_minh", "Lưu trú tiết kiệm"),
+        "p5 uu tien tiet kiem": ("P3_WEEKDAY_SHORT", "mot_minh", "Lưu trú tiết kiệm"),
+        "p5_uu_tien_tiet_kiem": ("P3_WEEKDAY_SHORT", "mot_minh", "Lưu trú tiết kiệm"),
+        "p5 tiet kiem": ("P3_WEEKDAY_SHORT", "mot_minh", "Lưu trú tiết kiệm"),
+        "p5_tiet_kiem": ("P3_WEEKDAY_SHORT", "mot_minh", "Lưu trú tiết kiệm"),
     }
-    if explicit and explicit in explicit_map:
-        pid, tt, rat = explicit_map[explicit]
+    explicit_sp = explicit.replace("_", " ").strip()
+    if explicit and (explicit in explicit_map or explicit_sp in explicit_map):
+        pid, tt, rat = explicit_map.get(explicit) or explicit_map[explicit_sp]
         return {
             "persona_id": pid,
             "trip_type_resolved": tt,
@@ -159,13 +180,13 @@ def infer_situational_trip_context(
             "weekday_short_stay": is_weekday_short,
             "rationale_vi": f"Đoàn {int(so_nguoi_lon)} khách / {int(so_phong)} phòng",
         }
-    if is_weekday_short:
+    if is_weekday_short or (int(so_nguoi_lon) == 1 and int(so_tre_em) == 0 and int(so_phong) <= 1 and int(so_dem) <= 2):
         return {
             "persona_id": "P3_WEEKDAY_SHORT",
             "trip_type_resolved": "cong_tac",
             "auto_inferred": True,
-            "weekday_short_stay": True,
-            "rationale_vi": "Lưu trú ngắn ngày trong tuần",
+            "weekday_short_stay": is_weekday_short,
+            "rationale_vi": "Lưu trú ngắn ngày trong tuần" if is_weekday_short else "Lưu trú ngắn ngày một mình / công tác",
         }
     return {
         "persona_id": "P5_LEISURE_COUPLE",
@@ -969,12 +990,13 @@ class ServiceRecommender:
         active_late_checkout_bookings: Optional[Iterable[Dict[str, Any]]] = None,
         ma_loai_phong_list: Optional[Any] = None,
         ngay_nhan: Optional[str] = None,
+        cart_qty_by_lp: Optional[Dict[int, int]] = None,
     ) -> Dict[str, Any]:
         """
         Gợi ý dịch vụ phụ trợ phù hợp cho khách sạn / loại phòng đã chọn.
         Tích hợp chốt kiểm tra quỹ phòng trống luân chuyển tổng hợp (`PHONG_TON` ngày trả phòng
         trừ các đơn đang giữ `#96` cả explicit `DATPHONG_DICHVU` lẫn Suite-included `LOAI_PHONG_DICHVU`)
-        cho dịch vụ `#96 Trả phòng muộn đến 15:00` đồng bộ 100% với PHP Checkout BC164.
+        cho dịch vụ `#96 Trả phòng muộn đến 15:00` đồng bộ 100% với PHP Checkout BC164 & BC180 WP7.
         """
         ks_id = _to_int_or_none(ma_khach_san)
         lp_id = _to_int_or_none(ma_loai_phong) if ma_loai_phong is not None else None
@@ -982,7 +1004,14 @@ class ServiceRecommender:
         children = max(0, _to_int_or_none(so_tre_em) or 0)
         nights = max(1, _to_int_or_none(so_dem) or 1)
         rooms_req = max(1, _to_int_or_none(so_phong) or 1)
-        cart_qty_by_lp = _parse_cart_room_quantities(ma_loai_phong, ma_loai_phong_list, rooms_req)
+        if isinstance(cart_qty_by_lp, dict) and cart_qty_by_lp:
+            cart_qty_by_lp = {
+                int(k): max(1, int(v))
+                for k, v in cart_qty_by_lp.items()
+                if _to_int_or_none(k) is not None and int(k) > 0 and (_to_int_or_none(v) or 0) > 0
+            }
+        else:
+            cart_qty_by_lp = _parse_cart_room_quantities(ma_loai_phong, ma_loai_phong_list, rooms_req)
         cart_lp_ids = sorted(cart_qty_by_lp.keys())
         if cart_qty_by_lp:
             rooms_req = max(rooms_req, sum(cart_qty_by_lp.values()))
@@ -1058,7 +1087,14 @@ class ServiceRecommender:
             raw_needs: Iterable[Any] = [x.strip() for x in nhu_cau_dich_vu.split(",") if x.strip()]
         else:
             raw_needs = nhu_cau_dich_vu or []
-        need_tokens = [_normalize_text(x) for x in raw_needs if _normalize_text(x)]
+        need_tokens: List[str] = []
+        for x in raw_needs:
+            norm_x = _normalize_text(x)
+            if not norm_x:
+                continue
+            spaced_x = " ".join(norm_x.replace("_", " ").replace("-", " ").split())
+            if spaced_x and spaced_x not in need_tokens:
+                need_tokens.append(spaced_x)
         trip_type = str(inferred_ctx["trip_type_resolved"])
         persona_id = str(inferred_ctx["persona_id"])
 
@@ -1374,11 +1410,32 @@ class ServiceRecommender:
             has_verified_price = gia is not None
             is_breakfast, is_parking = _is_breakfast_or_parking(item["ten_dich_vu"], loai_dv)
 
-            # 1. Need Score (0.40) - ưu tiên nhu cầu khách hàng, bữa sáng và chỗ đậu xe
+            # 1. Need Score (0.40) - ưu tiên nhu cầu khách hàng (chuẩn hóa underscore/hyphen BC180 WP7), bữa sáng và chỗ đậu xe
             need_score = 0.45
             matched_needs: List[str] = []
             if need_tokens:
-                hits = [t for t in need_tokens if t in ten_norm or t in _normalize_text(item["mo_ta"]) or t == loai_dv]
+                mo_ta_norm = _normalize_text(item["mo_ta"])
+                loai_dv_sp = " ".join(loai_dv.replace("_", " ").split())
+                svc_haystack = f"{ten_norm} {mo_ta_norm} {loai_dv} {loai_dv_sp}"
+                _need_synonyms = {
+                    "hoi hop": ("hoi hop", "hoi nghi", "phong hop", "meeting", "conference"),
+                    "hoi nghi": ("hoi nghi", "hoi hop", "phong hop", "meeting"),
+                    "dua don": ("dua don", "san bay", "xe don", "airport", "shuttle", "transfer"),
+                    "dua don san bay": ("dua don", "san bay", "airport", "shuttle", "transfer"),
+                    "tour sinh thai": ("tour sinh thai", "sinh thai", "tour", "tham quan"),
+                    "giat ui": ("giat ui", "giat la", "giat", "laundry"),
+                    "giat la": ("giat la", "giat ui", "giat", "laundry"),
+                }
+                hits: List[str] = []
+                for t in need_tokens:
+                    t_under = t.replace(" ", "_")
+                    if t in ("mien phi", "free"):
+                        if item["la_mien_phi"] or (gia is not None and gia == 0.0):
+                            hits.append(t)
+                        continue
+                    syns = _need_synonyms.get(t, (t, t_under))
+                    if any(s in svc_haystack for s in syns) or t == loai_dv or t_under == loai_dv:
+                        hits.append(t)
                 if hits:
                     need_score = 0.95
                     matched_needs = hits
@@ -1433,9 +1490,12 @@ class ServiceRecommender:
             elif nights == 1 and loai_dv == "di_chuyen":
                 need_score = min(1.0, need_score + 0.12)
 
-            # 2. Price Score (0.30)
+            # 2. Price Score (0.30) — BC180 WP7 SVC-DEF-03: trên service_budget==0, dịch vụ miễn phí (1.0) luôn thắng giá NULL (0.25)
             if not has_verified_price:
-                price_score = None
+                if svc_budget is not None and svc_budget == 0.0:
+                    price_score = 0.25
+                else:
+                    price_score = None
             elif item["la_mien_phi"] or gia == 0.0:
                 price_score = 1.0
             elif svc_budget is not None:

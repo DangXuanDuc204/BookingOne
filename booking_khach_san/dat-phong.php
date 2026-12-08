@@ -221,7 +221,8 @@ if (empty($errors) && !empty($bookableServices['selectable'])) {
             $checkout,
             $rooms,
             $checkoutRoomIdsList,
-            $checkin
+            $checkin,
+            $roomItems
         );
         foreach ((array)($aiCheckoutSvcRes['recommended'] ?? []) as $rIt) {
             if (!empty($rIt['service_id'])) $aiTopRecById[(int)$rIt['service_id']] = true;
@@ -1508,7 +1509,10 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
             </div>
 
             <div class="bs-total-row">
-                <span>Tổng cộng</span>
+                <div>
+                    <span>Tổng thanh toán</span>
+                    <div style="font-size:11px;font-weight:500;color:#64748b">Đã gồm thuế &amp; phí bắt buộc</div>
+                </div>
                 <span class="bs-total-amount" id="bsTotalAmt"><?= formatPrice($initialDisplayTotal) ?></span>
             </div>
 

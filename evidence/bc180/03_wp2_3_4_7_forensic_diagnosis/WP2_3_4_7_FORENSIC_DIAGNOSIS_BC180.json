@@ -1,0 +1,1172 @@
+{
+  "artifact_id": "WP2_3_4_7_FORENSIC_DIAGNOSIS_BC180",
+  "schema_version": "BC180_WAVE1_WP2_3_4_7_FORENSIC_v1.0",
+  "batch": "BC180",
+  "wave": "Wave 1 — Forensic Audit (Read-Only)",
+  "worker_id": "bc180-w1-fp-ml-svc",
+  "audit_ids": [
+    "AUD-180-05",
+    "AUD-180-06",
+    "AUD-180-07",
+    "AUD-180-08"
+  ],
+  "generated_at": "2026-12-08T19:11:02+07:00",
+  "read_only_compliance": {
+    "product_and_ai_code_modified": false,
+    "mariadb_user": "bookingone_ai_ro@localhost",
+    "mariadb_tx_read_only": 1,
+    "sealed_manifest_modified": false
+  },
+  "wp2_aud_180_05_false_positives_and_csr": {
+    "source_artifacts": {
+      "ablation_proof": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc179\\06_ablation_live_proof\\W3_6WAY_ABLATION_AND_LIVE_MODEL_PROOF_BC179.json",
+      "sealed_manifest": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\manifests\\bc179_independent_holdout_nh01_nh24.json",
+      "manifest_sha256": "e87d162271bb0fa8d15907a6cfc9bef8e1629aa9d5fa37e3056cec07f2decd55"
+    },
+    "exact_csr_formula": {
+      "definition": "Macro-average across all 24 blind holdout scenarios NH01..NH24: CSR = (1/24) * sum_{i=1..24} CSR_i, where CSR_i = (# returned items in complete_relevant_set) / (# returned items) when returned > 0; CSR_i = 0.0 when returned == 0 on a non-zero-match scenario; CSR_i = 1.0 when returned == 0 on an expected zero-match scenario.",
+      "numerator": 22.583333,
+      "denominator": 24,
+      "exact_value": 0.940972,
+      "reported_rounded_4dp": 0.941,
+      "per_scenario_breakdown": {
+        "scenarios_with_csr_1_0_and_fp_0": 21,
+        "scenarios_with_csr_lt_1_0_or_fp_gt_0": [
+          "NH03",
+          "NH11",
+          "NH17"
+        ],
+        "exact_fp_total": 2,
+        "exact_csr_components": {
+          "21_perfect_scenarios": "21 * 1.0000 = 21.000000",
+          "NH03": "3 / 4 = 0.750000 (FP=1)",
+          "NH11": "5 / 6 = 0.833333 (FP=1)",
+          "NH17": "0 / 1_expected = 0.000000 (FP=0, returned=0 false-negative)"
+        }
+      },
+      "live_db_sale_status_context": {
+        "table": "LOAI_PHONG (WHERE Trang_Thai='active')",
+        "distribution": {
+          "mo_ban": 12,
+          "tham_khao": 1038,
+          "cho_xac_minh": 83,
+          "tam_dung": 130
+        },
+        "smoking_gun_finding": "BOTH exact False Positives (NH03: LP#580 and NH11: LP#273) are active rows with Trang_Thai_Mo_Ban = 'cho_xac_minh' leaking into public mode='reference' results because goi_y_theo_noi_dung.py L2319-2326 ONLY guards lp_sale_status when bookable_flag=True!"
+      }
+    },
+    "shortfall_cases": [
+      {
+        "scenario_id": "NH03",
+        "csr_actual": 0.75,
+        "fp_count": 1,
+        "fn_closed_count": 0,
+        "input": {
+          "city": "Nha Trang",
+          "property_type": "Khách sạn",
+          "adults": 6,
+          "children": 0,
+          "rooms": 2,
+          "mode": "reference",
+          "trip_type": "P4_di_theo_nhom",
+          "trip_description": "nhóm bạn 6 người đi Nha Trang cần 2 phòng khách sạn gần biển, không lấy giường tầng, không cần spa",
+          "negated_bed_types": [
+            "bunk"
+          ],
+          "indifferent_amenity_ids": [
+            10
+          ]
+        },
+        "candidate": "combo:ks154:lp580+lp582 (1 x Junior Suite [LP#580] + 1 x Two-Bedroom Apartment [LP#582], KS #154 Sheraton Nha Trang Hotel & Spa)",
+        "independent_expectation": "complete_relevant_set = ['combo:ks246:lp337x2' (G3), 'combo:ks248:lp346x2' (G3), 'combo:ks154:lp582x2' (G2)]; all verified 'tham_khao' rooms. Unverified 'cho_xac_minh' room types MUST NOT be returned.",
+        "actual_output": "Returned 4 combos: #1 combo:ks246:lp337x2 (0.7712), #2 combo:ks248:lp346x2 (0.7617), #3 combo:ks154:lp580+lp582 (0.7234, FP!), #4 combo:ks154:lp582x2 (0.7020).",
+        "live_db_verification": {
+          "LP_580": {
+            "Ten_Loai_Phong": "Junior Suite",
+            "Ma_Khach_San": 154,
+            "So_Nguoi_Lon_Toi_Da": 2,
+            "Tong_Suc_Chua_Toi_Da": 2,
+            "Loai_Giuong": "1 Giường King",
+            "Trang_Thai": "active",
+            "Trang_Thai_Mo_Ban": "cho_xac_minh"
+          },
+          "LP_582": {
+            "Ten_Loai_Phong": "Two-Bedroom Apartment",
+            "Ma_Khach_San": 154,
+            "So_Nguoi_Lon_Toi_Da": 4,
+            "Tong_Suc_Chua_Toi_Da": 4,
+            "Loai_Giuong": "2 Giường đơn + 1 Giường King",
+            "Trang_Thai": "active",
+            "Trang_Thai_Mo_Ban": "tham_khao"
+          },
+          "capacity_check": "2A + 4A = 6A exact (0 capacity violation, 0 bunk bed violation)",
+          "publication_governance_check": "VIOLATED — LP#580 has Trang_Thai_Mo_Ban = 'cho_xac_minh' (pending verification)"
+        },
+        "offending_component": "BookingOne_AI/src/goi_y_theo_noi_dung.py (L2319-2326)",
+        "violated_condition": "Public catalog publication gate: mode='reference' failed to reject room types with Trang_Thai_Mo_Ban IN ('cho_xac_minh', 'tam_dung').",
+        "customer_impact": "Exposes unverified pending-moderation room type (LP#580, cho_xac_minh) to customers in public reference consultation recommendations.",
+        "classification": "unverified_result",
+        "wave2_code_fix": "In BookingOne_AI/src/goi_y_theo_noi_dung.py L2319-2326 (and parity check in booking_khach_san/includes/search-demand-functions.php & catalog-functions.php): enforce sale_status whitelist in BOTH modes: bookable_flag=True allows ONLY 'mo_ban'; bookable_flag=False (reference) rejects lp_sale_status in ('cho_xac_minh', 'tam_dung') (allowing ONLY 'mo_ban', 'tham_khao', or NULL if legacy-untagged).",
+        "label_appeal_needed": false
+      },
+      {
+        "scenario_id": "NH11",
+        "csr_actual": 0.8333,
+        "fp_count": 1,
+        "fn_closed_count": 0,
+        "input": {
+          "city": "Cần Thơ",
+          "adults": 2,
+          "children": 0,
+          "rooms": 1,
+          "required_amenities": [
+            "Wifi miễn phí",
+            "Nhà hàng"
+          ],
+          "preferred_amenities": [
+            "Hồ bơi",
+            "Bữa sáng"
+          ],
+          "mode": "reference",
+          "trip_type": null,
+          "trip_description": "khách sạn 5 sao Cần Thơ view sông tiện nghi cao cấp có hồ bơi và bữa sáng, không cần thuê xe đạp"
+        },
+        "candidate": "lp:273 (Presidential Suite, KS #230 Mường Thanh Luxury Cần Thơ)",
+        "independent_expectation": "complete_relevant_set = ['lp:218' (G3), 'lp:217' (G3), 'lp:272' (G2), 'lp:275' (G2), 'lp:274' (G1)]; all 5 have Trang_Thai_Mo_Ban = 'tham_khao'.",
+        "actual_output": "Returned 6 rooms: #1 lp:218, #2 lp:217, #3 lp:272, #4 lp:273 (FP!), #5 lp:274, #6 lp:275.",
+        "live_db_verification": {
+          "LP_273": {
+            "Ten_Loai_Phong": "Presidential Suite",
+            "Ma_Khach_San": 230,
+            "So_Nguoi_Lon_Toi_Da": 2,
+            "So_Tre_Em_Toi_Da": 1,
+            "Tong_Suc_Chua_Toi_Da": 3,
+            "ks_amenities": [
+              1,
+              3,
+              4,
+              5,
+              6
+            ],
+            "Trang_Thai": "active",
+            "Trang_Thai_Mo_Ban": "cho_xac_minh"
+          },
+          "siblings_217_218_272_274_275": "All 5 have Trang_Thai_Mo_Ban = 'tham_khao'"
+        },
+        "offending_component": "BookingOne_AI/src/goi_y_theo_noi_dung.py (L2319-2326) — IDENTICAL ROOT CAUSE TO NH03",
+        "violated_condition": "Public catalog publication gate: LP#273 has Trang_Thai_Mo_Ban = 'cho_xac_minh' and leaked into mode='reference' results.",
+        "customer_impact": "Exposes unverified room type (LP#273, cho_xac_minh) at Rank #4, pushing verified Grade-2 Executive Suite (LP#275) out of Top-5 and lowering P@5 to 0.80.",
+        "classification": "unverified_result",
+        "wave2_code_fix": "Resolved automatically by the exact same Wave-2 fix as NH03 (rejecting Trang_Thai_Mo_Ban in ('cho_xac_minh', 'tam_dung') in reference mode at goi_y_theo_noi_dung.py L2319-2326). Eliminates 2/2 (100%) of all FPs in NH01..NH24.",
+        "label_appeal_needed": false
+      },
+      {
+        "scenario_id": "NH17",
+        "csr_actual": 0.0,
+        "fp_count": 0,
+        "fn_closed_count": 1,
+        "input": {
+          "city": "TP. Hồ Chí Minh",
+          "adults": 1,
+          "children": 0,
+          "rooms": 1,
+          "checkin": "2026-12-18",
+          "checkout": "2026-12-24",
+          "nights": 6,
+          "bed_types": [
+            "double",
+            "king"
+          ],
+          "bed_mode": "required",
+          "budget": 1600000,
+          "budget_scope": "per_room_night",
+          "strict_budget": true,
+          "bookable_only": true,
+          "trip_type": "P7_luu_tru_dai_ngay",
+          "trip_description": "lưu trú dài ngày 6 đêm tại TP.HCM cần phòng giường đôi hoặc King rộng rãi, không lấy giường đơn nhỏ",
+          "negated_bed_types": [
+            "single"
+          ]
+        },
+        "candidate": "lp:2 (Phòng Deluxe Double, KS #1 Saigon Central Hotel) — FALSELY REJECTED (0 results returned)",
+        "independent_expectation": "complete_relevant_set = ['lp:2'] (Grade 3). LP#2 has 1x Double bed (G1) and 1,050,000 VND pre-tax / 1,155,000 VND tax-inclusive <= 1,600,000 VND.",
+        "actual_output": "returned_count = 0 (ma_loi='no_candidates'). Rejection trace on LP#2: filter_key='bed_type', room_bed_tags=['double', 'multi_bed', 'single', 'twin'], ly_do_loai='Cấu hình giường (1 giường đôi hoặc 2 giường đơn) không khớp yêu cầu'.",
+        "live_db_verification": {
+          "LP_2_is_NOT_queen": true,
+          "LOAI_PHONG_GIUONG_LP_2": [
+            {
+              "Nhom_Cau_Hinh": 1,
+              "Ma_Loai_Giuong": 2,
+              "Ma_Code": "double",
+              "Ten_Tieng_Viet": "Giường đôi",
+              "So_Luong_Giuong": 1,
+              "Ghi_Chu": "Lựa chọn mặc định (1 Giường đôi)"
+            },
+            {
+              "Nhom_Cau_Hinh": 2,
+              "Ma_Loai_Giuong": 1,
+              "Ma_Code": "single",
+              "Ten_Tieng_Viet": "Giường đơn",
+              "So_Luong_Giuong": 2,
+              "Ghi_Chu": "Lựa chọn giường linh hoạt nhóm 2 (2 Giường đơn)"
+            }
+          ],
+          "GIA_PHONG_LP_2": {
+            "Gia_Moi_Dem": 1200000.0,
+            "Gia_Khuyen_Mai": 1050000.0,
+            "tax_inclusive_10pct": 1155000.0
+          },
+          "manifest_label_validity": "100% VALID — NO label appeal needed! LP#2 genuinely IS 'double' in live MariaDB (NOT 'queen')."
+        },
+        "offending_component": "BookingOne_AI/src/bo_giai_to_hop_phong.py L1087-1088 (evaluate_single_room_bed_match) AND mirror bug in booking_khach_san/includes/search-demand-functions.php L479-486",
+        "violated_condition": "Over-conjunction (AND instead of OR) for multi-choice primary bed alternatives on a single room: `required_ok = (len(matched) == len(req_list))` demanded a single 1-adult room to simultaneously contain BOTH a Double bed AND a King bed when user asked for `bed_types=['double', 'king']` ('giường đôi hoặc King').",
+        "customer_impact": "Severe false-negative zero-match failure: customer selecting multiple acceptable primary bed sizes (e.g. Double or King) gets 0 bookable rooms even when a valid 1.05M VND Double room is available.",
+        "classification": "hard_constraint_violation",
+        "wave2_code_fix": "Partition requested bed tags into PRIMARY_BED_ALTERNATIVES = {'single', 'double', 'queen', 'king', 'twin', 'bunk'} vs STRUCTURAL_MODIFIERS = {'connecting', 'extra_bed', 'family', 'multi_bed', 'sofa_bed', 'large_group'}. For K==1 in evaluate_single_room_bed_match() (bo_giai_to_hop_phong.py L1073-1096) AND PHP search-demand-functions.php L479-487: require ANY match on primary_req (`any(t in tags_set for t in primary_req)`) AND ALL matches on modifier_req (`all(m in tags_set for m in modifier_req)`). Score = 1.0 if matched in primary Nhom_Cau_Hinh=1, 0.92 if matched only in flexible Nhom_Cau_Hinh>=2. For K>=2, keep existing per-room coverage logic updated with primary-OR per room when multiple primary alternatives are requested.",
+        "label_appeal_needed": false
+      }
+    ],
+    "projected_post_wave2_nh01_nh24": {
+      "fp_total": 0,
+      "csr": 1.0,
+      "explanation": "Fixing just 2 surgical bugs (1: reject cho_xac_minh/tam_dung in reference mode; 2: OR semantics for primary bed-size alternatives in K=1) eliminates 2/2 FPs (NH03, NH11) and restores LP#2 on NH17 -> 24/24 CSR = 1.0000, FP = 0, ZERO manifest modifications."
+    }
+  },
+  "wp3_aud_180_06_adaptive_hybrid_and_comp03": {
+    "nh11_vs_nh18_forensic_diff": {
+      "summary": "Across all 24 blind holdout scenarios, hybrid_plus_comp02 changed rankings on ONLY 2 scenarios: NH11 (+0.0530 nDCG@5) and NH18 (-0.0890 nDCG@5, -0.5000 MRR@Grade3).",
+      "NH11_gain_analysis": {
+        "scenario_id": "NH11",
+        "delta_ndcg_at_5": 0.053,
+        "delta_ndcg_at_10": 0.0042,
+        "delta_mrr_grade3": 0.0,
+        "query_text": "khách sạn 5 sao Cần Thơ view sông tiện nghi cao cấp có hồ bơi và bữa sáng, không cần thuê xe đạp",
+        "query_type": "natural_language_experiential (>= 5 informative hospitality tokens: view sông, tiện nghi cao cấp, hồ bơi, bữa sáng, 5 sao)",
+        "mechanism": "Under hybrid_fixed, LP#273, LP#274 (Deluxe King, Grade 1), and LP#275 (Executive Suite, Grade 2) were exactly tied at base_hybrid_score=0.6877 (ordered by LP ID). COMP-02 gave LP#275 semantic=0.4370 (+0.010925) > LP#274 semantic=0.4278 (+0.010695), promoting Grade 2 LP#275 above Grade 1 LP#274.",
+        "signal_strength": {
+          "max_sem": 0.6293,
+          "within_tie_spread": 0.0527
+        }
+      },
+      "NH18_degradation_analysis": {
+        "scenario_id": "NH18",
+        "delta_ndcg_at_5": -0.089,
+        "delta_ndcg_at_10": -0.0871,
+        "delta_mrr_grade3": -0.5,
+        "query_text": "căn hộ dịch vụ lưu trú dài ngày 7 đêm gần tòa nhà Landmark 81 cho 2 người lớn",
+        "query_type": "structured_filter_echo (0 informative experiential amenity/atmosphere tokens — 100% property_type + duration + landmark + guest count)",
+        "mechanism": "Under hybrid_fixed, LP#694 (Executive Deluxe, A=2, T=2, Grade 3), LP#695 (Grand View Duplex, A=2, T=3, Grade 2), and LP#696 (Executive Suite, A=2, T=None, Grade 3) were exactly tied at base_hybrid_score=0.7826 (content=0.9922, dist=0.8565, amenity=0.1250). Unconditional COMP-02 fired on filter-echo words with weak background cosine noise: LP#695 got sem=0.2235 (+0.005588 -> 0.7882) vs LP#694 sem=0.2164 (+0.005410 -> 0.7880) — a tiny +0.000178 noise margin flipped Grade 2 LP#695 ahead of Grade 3 LP#694!",
+        "secondary_comp03_noise_on_NH18": "COMP-03 also falsely fired on NH18's generic phrase ('dịch vụ' / 'dài ngày'), outputting comp03_positive_amenity_ids=[4, 8] (Nhà hàng, Bữa sáng) even though the user never mentioned dining or breakfast.",
+        "signal_strength": {
+          "max_sem": 0.2266,
+          "within_tie_spread": 0.0091,
+          "top1_flip_margin": 0.000178
+        }
+      }
+    },
+    "adaptive_hybrid_bc180_spec": {
+      "design_principle": "Domain-general query-intent gating (zero scenario-specific hardcoding or NH18 overfitting). ML signals activate ONLY when the user provides substantive natural-language experiential intent beyond structured filter parameters.",
+      "step_1_structured_echo_stripping": {
+        "strip_patterns": [
+          "Province/city/tourist-zone names (all 63 VN provinces + top landmarks/zones, accented and unaccented)",
+          "Property types: khách sạn, căn hộ, căn hộ dịch vụ, resort, biệt thự, villa, homestay, hostel, hotel, apartment",
+          "Party/duration/budget echoes: \\d+\\s*(người lớn|trẻ em|khách|phòng|đêm|ngày|triệu|tr|k|vnd|đ), lưu trú dài ngày, ngắn ngày, cuối tuần, tòa nhà, trung tâm, gần",
+          "Brand names & 67 pre-masked boilerplate tokens + GENERIC_QUERY_SHELL_TOKENS (expanded with accented+unaccented VN geography)"
+        ],
+        "informative_experiential_token_count": "Count distinct surviving hospitality/experiential tokens or matched positive/avoidance aspect concepts (e.g., view sông, view biển, yên tĩnh, hồ bơi, bữa sáng, ban công, bồn tắm, spa, gym, tiện nghi cao cấp, hiện đại, rộng rãi, cách âm, ấm cúng, sang trọng, sạch sẽ, buffet, bãi biển riêng, làm việc, gia đình)."
+      },
+      "step_2_gating_rules": {
+        "regime_A_structured_or_filter_echo": {
+          "condition": "informative_experiential_tokens < 2 AND len(avoid_tiennghi_ids) == 0",
+          "weights": {
+            "w_comp02": 0.0,
+            "w_comp03_pos": 0.0,
+            "w_comp03_avoid": 0.0
+          },
+          "behavior": "Pure deterministic hybrid_fixed (0 ML noise flips on structured/landmark/duration queries like NH18)."
+        },
+        "regime_B_natural_language_experiential": {
+          "condition": "informative_experiential_tokens >= 2 OR len(avoid_tiennghi_ids) > 0",
+          "weights": {
+            "comp02_cap": 0.02,
+            "comp03_pos_cap": 0.015,
+            "combined_ml_positive_cap": 0.02,
+            "comp03_avoid_penalty": 0.04,
+            "comp03_indifferent_penalty": 0.0
+          },
+          "within_band_tiebreaker_guard": {
+            "description": "ML positive bonus applies strictly as a secondary tie-breaker ONLY inside equal/near-equal hard-tier & price-tier bands so it NEVER degrades clear price/capacity/distance winners.",
+            "band_condition": "Compute anchor_base = max(base_hybrid_score) within each hard tier (capacity_fit_state, bookable). Positive ML tie-breaker is bounded to <= min(0.020, 0.50 * band_width) and cannot promote candidate B above candidate A if (base_A - base_B) > 0.025 OR (priced and (price_score_A - price_score_B) > 0.05).",
+            "comp02_signal_confidence_floor": "Require max(comp02_room_scores) >= 0.30 AND (max_sem - min_sem_in_band) >= 0.020 before adding comp02_bonus (rejects flat ~0.21-0.22 background LSA noise)."
+          }
+        }
+      },
+      "similar_hotels_contract": {
+        "endpoint": "/api/similar-hotels",
+        "formula": "Sim_fused(i,j) = (1 - 0.25) * <u_struct_38D_proptype_7Dbed(i), u_struct(j)> + 0.25 * <u_COMP02_LSA64(i), u_COMP02_LSA64(j)> + 0.08 * exp(-d_km / 15.0) for verified local <= 35km",
+        "verified_metrics_bc179": {
+          "hotels_251_amenity_jaccard_at_5": 0.8759,
+          "hotels_251_same_property_type_at_5": 0.961,
+          "rooms_1050_amenity_jaccard_at_5": 0.8699,
+          "rooms_1050_same_property_type_at_5": 0.9739,
+          "verified_local_coord_guard": "Toa_Do_Uoc_Luong == 0 enforced",
+          "duplicate_self_hotel_count": 0
+        },
+        "status": "KEEP_AS_IS (exceeds Amenity-Jaccard@5 >= 0.80 and Same-PropType@5 >= 0.94 targets)"
+      }
+    },
+    "comp03_10_category_linguistic_stress_audit": {
+      "executed_live_on": "HamosRuntimeManager().parse_vietnamese_soft_intent() (BC179 Wave-2 runtime)",
+      "categories": [
+        {
+          "id": "01_single_negation",
+          "probes": [
+            {
+              "input": "không cần hồ bơi, cần phòng yên tĩnh có bữa sáng",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  5,
+                  8
+                ],
+                "sup_ids": [
+                  2,
+                  26
+                ],
+                "avoid_ids": [],
+                "topics": [
+                  5
+                ]
+              },
+              "status": "PARTIAL_DEFECT",
+              "defect": "goi_y_ket_hop.py L765 applies -0.04 penalty to sup_ids ([2, 26]) even though 'không cần' is indifferent (neutral), NOT explicit avoidance!"
+            },
+            {
+              "input": "không muốn có hồ bơi, tránh quán bar ồn ào",
+              "actual": {
+                "nmf": false,
+                "pos_ids": [
+                  5
+                ],
+                "sup_ids": [
+                  2,
+                  25,
+                  26
+                ],
+                "avoid_ids": [
+                  25
+                ],
+                "topics": []
+              },
+              "status": "PARTIAL_DEFECT",
+              "defect": "avoid_ids only captured [25] (hardcoded check for id 25 at hamos_runtime_bc179.py L487) and missed [2, 26] from 'không muốn có hồ bơi'!"
+            }
+          ]
+        },
+        {
+          "id": "02_multi_clause_negation",
+          "probes": [
+            {
+              "input": "không lấy spa và không cần phòng gym nhưng cần gần biển và có bữa sáng, tránh ồn ào",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  4,
+                  5,
+                  7,
+                  8,
+                  31
+                ],
+                "sup_ids": [
+                  10,
+                  11
+                ],
+                "avoid_ids": [],
+                "topics": [
+                  7
+                ]
+              },
+              "status": "PASS_WITH_PENALTY_CAVEAT",
+              "defect": "Correctly separated positive vs negated clauses and flipped 'tránh ồn ào' -> #5, but 'không lấy spa' (avoid) vs 'không cần phòng gym' (indifferent) were merged into sup_ids."
+            }
+          ]
+        },
+        {
+          "id": "03_brands",
+          "probes": [
+            {
+              "input": "tìm phòng khách sạn Mường Thanh Vinpearl Novotel Marriott Ibis Styles",
+              "actual": {
+                "nmf": false,
+                "pos_ids": [],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": []
+              },
+              "status": "PASS",
+              "defect": null
+            }
+          ]
+        },
+        {
+          "id": "04_cities_landmarks",
+          "probes": [
+            {
+              "input": "chỗ nghỉ gần trung tâm Đà Nẵng Nha Trang Phú Quốc Cam Ranh Mũi Né",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  5,
+                  15,
+                  21
+                ],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": [
+                  1
+                ]
+              },
+              "status": "FAIL",
+              "defect": "LEAKED NMF Topic #1 ([5, 15, 21])! Accented 'mũi né' / 'cam ranh' survived GENERIC_QUERY_SHELL_TOKENS and activated NMF on a pure geographic query."
+            }
+          ]
+        },
+        {
+          "id": "05_ambiguous_generic",
+          "probes": [
+            {
+              "input": "phòng đẹp giá tốt ở thoải mái",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  5,
+                  13,
+                  14,
+                  15
+                ],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": [
+                  5,
+                  9
+                ]
+              },
+              "status": "OVER_ACTIVATION",
+              "defect": "Generic adjectives ('đẹp', 'giá tốt', 'thoải mái') triggered 2 NMF topics & 4 amenity IDs; should be gated unless >= 2 informative hospitality tokens."
+            }
+          ]
+        },
+        {
+          "id": "06_synonyms",
+          "probes": [
+            {
+              "input": "cần bể bơi vô cực, buffet sáng, chỗ gửi xe hơi, lễ tân trực đêm, mát xa",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  2,
+                  3,
+                  4,
+                  8,
+                  10,
+                  26
+                ],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": [
+                  7
+                ]
+              },
+              "status": "PARTIAL_MISS",
+              "defect": "Matched 4/5 synonyms, missed 'lễ tân trực đêm' -> #6 (regex only had 'lễ tân 24|check-in khuya')."
+            }
+          ]
+        },
+        {
+          "id": "07_typos",
+          "probes": [
+            {
+              "input": "cần hồ boii, yeen tĩnh, an sangs, bải đổ xe, wiifi mạnh",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  5
+                ],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": [
+                  5
+                ]
+              },
+              "status": "FAIL",
+              "defect": "Missed 4/5 typo variants (hồ bơi, ăn sáng, bãi đỗ xe, wifi); needs edit-distance<=1 / accent-folded fuzzy matching on core 32-amenity lexicon."
+            }
+          ]
+        },
+        {
+          "id": "08_unaccented_vietnamese",
+          "probes": [
+            {
+              "input": "khong can ho boi, yen tinh, an sang",
+              "actual": {
+                "nmf": false,
+                "pos_ids": [],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": []
+              },
+              "status": "CRITICAL_FAIL",
+              "defect": "0% RECALL! Both negation ('khong can ho boi') AND positive aspects ('yen tinh', 'an sang') completely missed because all regexes & TF-IDF vocab require Vietnamese diacritics."
+            },
+            {
+              "input": "khong muon quan bar, tranh on ao, can wifi va bai do xe",
+              "actual": {
+                "nmf": false,
+                "pos_ids": [
+                  1,
+                  25
+                ],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": []
+              },
+              "status": "CRITICAL_NEGATED_FP",
+              "defect": "POSITIVELY BOOSTED #25 Quầy bar on 'khong muon quan bar' (matched ASCII word 'bar' without recognizing unaccented 'khong muon'!), AND missed 'tranh on ao' -> #5 and 'bai do xe' -> #3!"
+            }
+          ]
+        },
+        {
+          "id": "09_vi_en_bilingual",
+          "probes": [
+            {
+              "input": "hotel gần beach có infinity pool, breakfast, free parking, no bar, avoid noise",
+              "actual": {
+                "nmf": false,
+                "pos_ids": [
+                  2,
+                  3,
+                  7,
+                  8,
+                  25,
+                  26,
+                  31
+                ],
+                "sup_ids": [],
+                "avoid_ids": [],
+                "topics": []
+              },
+              "status": "CRITICAL_NEGATED_FP",
+              "defect": "POSITIVELY BOOSTED #25 Quầy bar on 'no bar' and missed 'avoid noise' -> #5 because _NEGATION_CUE_REGEX lacks English negation cues ('no', 'without', 'avoid', 'don\\'t need', 'don\\'t want', 'skip', 'no need')."
+            }
+          ]
+        },
+        {
+          "id": "10_multi_amenity_4way",
+          "probes": [
+            {
+              "input": "bắt buộc có hồ bơi, có bữa sáng càng tốt, không cần phòng gym, không muốn quán bar",
+              "actual": {
+                "nmf": true,
+                "pos_ids": [
+                  2,
+                  4,
+                  7,
+                  8,
+                  26
+                ],
+                "sup_ids": [
+                  11,
+                  25
+                ],
+                "avoid_ids": [],
+                "topics": [
+                  0,
+                  7
+                ]
+              },
+              "status": "FAIL_4WAY_DISTINCTION",
+              "defect": "Collapsed all 4 intents into 2 buckets: (a) 'bắt buộc có hồ bơi' indistinguishable from soft 'có bữa sáng càng tốt'; (b) 'không cần phòng gym' (indifferent) collapsed with 'không muốn quán bar' (explicit avoid) into sup_ids; (c) avoid_ids=[] missed #25 because 'không muốn' wasn't in L487 regex; (d) NMF topic 0 spilled #7 'Gần biển' into pos_ids when user never asked for beach!"
+            }
+          ]
+        }
+      ],
+      "four_way_intent_classification_contract": {
+        "dual_pass_normalization": "Run clause segmentation and cue/aspect matching on BOTH original lowercased UTF-8 text AND accent-stripped ASCII text (`_strip_accents_lower`), with protected compounds (`không gian`/`khong gian`, `không khí`/`khong khi`, `miễn phí`/`mien phi`) preserved before cue detection.",
+        "classes": [
+          {
+            "intent_class": "1_INDIFFERENT_DONT_NEED",
+            "example_vi_en": [
+              "không cần hồ bơi",
+              "khong can ho boi",
+              "khỏi cần",
+              "chẳng cần",
+              "chưa cần",
+              "don't need pool",
+              "no need for gym"
+            ],
+            "output_field": "indifferent_tiennghi_ids",
+            "ranking_effect": "NEUTRAL: 0.000 bonus, 0.000 penalty. Excludes aspect from COMP-03/NMF positive boost ONLY; NEVER penalizes hotels that have the amenity."
+          },
+          {
+            "intent_class": "2_EXPLICIT_AVOIDANCE",
+            "example_vi_en": [
+              "không muốn có hồ bơi",
+              "tránh quán bar",
+              "không gần bar",
+              "không lấy",
+              "không thích",
+              "khong muon quan bar",
+              "tranh on ao",
+              "no bar",
+              "avoid bar",
+              "without bar",
+              "don't want pool"
+            ],
+            "output_field": "avoid_tiennghi_ids (and defect_flipped_ids for noise/dirt defects like 'tránh ồn ào'/'avoid noise' -> soft positive #5)",
+            "ranking_effect": "SOFT PENALTY (-0.040) + excluded from positive boost. NEVER silently mutates hard SQL filters unless explicit user negated_bed_types/filter."
+          },
+          {
+            "intent_class": "3_SOFT_PREFERENCE",
+            "example_vi_en": [
+              "có hồ bơi càng tốt",
+              "ưu tiên bữa sáng",
+              "thích yên tĩnh",
+              "co ho boi cang tot",
+              "prefer pool",
+              "nice to have breakfast"
+            ],
+            "output_field": "soft_positive_tiennghi_ids",
+            "ranking_effect": "BOUNDED POSITIVE TIE-BREAKER (<= +0.020 combined with COMP-02, within equal hard-tier & price-tier band). NEVER converted into a hard filter."
+          },
+          {
+            "intent_class": "4_EXPLICIT_HARD_REQUIREMENT",
+            "example_vi_en": [
+              "bắt buộc có hồ bơi",
+              "phải có hồ bơi",
+              "nhất định phải có",
+              "bat buoc co ho boi",
+              "must have pool",
+              "required parking"
+            ],
+            "output_field": "hard_requirement_candidate_ids",
+            "ranking_effect": "NEVER silently mutated from NMF topics! Applied as hard SQL/amenity filter ONLY when already present in structured `required_amenities` OR when caller passes explicit `confirm_text_hard_requirements=True`; otherwise surfaced as a clickable confirmation chip (`Áp dụng lọc bắt buộc: Hồ bơi`) and treated as soft preference in the current turn."
+          }
+        ],
+        "nmf_spillover_guard": "Only accept NMF topic amenity IDs that have direct lexical/synonym support OR occur in experiential queries without contradicting explicit scope (e.g., do NOT inject #7 'Gần biển' from Topic 0 when the query only says 'hồ bơi' without any beach/coastal cue!)."
+      }
+    }
+  },
+  "wp7_aud_180_07_php_vs_python_service_parity": {
+    "metrics_summary_nhs01_nhs14": {
+      "python_live_api": {
+        "ndcg_at_2": 0.7544,
+        "p_at_2_good": 0.8214,
+        "p_at_2_ideal": 0.5357,
+        "mrr_grade3": 0.7381,
+        "double_charge_violations": 0,
+        "default_selected_violations": 0,
+        "turnover_96_violations": 0
+      },
+      "php_live_checkout": {
+        "ndcg_at_2": 0.6848,
+        "p_at_2_good": 0.8214,
+        "p_at_2_ideal": 0.5357,
+        "mrr_grade3": 0.6786,
+        "top1_agreement_with_python": "13/14",
+        "double_charge_violations": 0,
+        "default_selected_violations": 0
+      },
+      "exact_ndcg_at_2_gap": -0.0696,
+      "exact_arithmetic_proof": "(-0.3868 [NHS01] - 0.2128 [NHS07] - 0.3869 [NHS08] - 0.4966 [NHS09] + 0.5087 [NHS04]) / 14 = -0.9744 / 14 = -0.0696 -> 0.7544 - 0.0696 = 0.6848 (exact to 4 d.p.!)"
+    },
+    "exact_divergent_scenarios": [
+      {
+        "scenario_id": "NHS04",
+        "divergence_type": "THE_EXACT_1_OF_14_TOP1_MISMATCH (PHP outperformed Python by +0.5087!)",
+        "hotel_id": 168,
+        "hotel_name": "Khách sạn Sofitel Legend Métropole Hanoï",
+        "input": {
+          "room_type_id": 164,
+          "adults": 1,
+          "children": 0,
+          "rooms": 1,
+          "nights": 2,
+          "trip_type": null,
+          "checkin": null,
+          "service_needs": [
+            "hoi_nghi"
+          ]
+        },
+        "python_output": {
+          "top2_ids": [
+            72,
+            73
+          ],
+          "grades": [
+            1,
+            2
+          ],
+          "ndcg_at_2": 0.3253,
+          "resolved_persona": "P5_LEISURE_COUPLE/nghi_duong",
+          "scores": {
+            "dv72": 0.7231,
+            "dv73": 0.4335,
+            "dv74": 0.4335
+          }
+        },
+        "php_output": {
+          "top2_ids": [
+            73,
+            74
+          ],
+          "grades": [
+            2,
+            3
+          ],
+          "ndcg_at_2": 0.834,
+          "resolved_persona": "P3_WEEKDAY_SHORT/cong_tac",
+          "delta_ndcg_at_2": 0.5087
+        },
+        "root_cause": "PHP boInferSituationalTripPersona (trip-context-functions.php L262) infers 'cong_tac' for solo short stay (adults===1 && nights<=2) even when checkin is NULL, and forwards trip_type='cong_tac' to Flask. Python infer_situational_trip_context (goi_y_dich_vu.py L99-102, L162-176) requires ngay_nhan (Mon-Thu) to infer P3_WEEKDAY_SHORT, so with ngay_nhan=None it fell through to P5_LEISURE_COUPLE (boosting #72 Le Spa to #1)."
+      },
+      {
+        "scenario_id": "NHS01",
+        "divergence_type": "RANK2_TRUNCATION_BY_PHP_060_THRESHOLD",
+        "hotel_id": 143,
+        "hotel_name": "Caravelle Saigon",
+        "input": {
+          "room_type_id": 145,
+          "adults": 1,
+          "children": 0,
+          "rooms": 1,
+          "nights": 2,
+          "trip_type": "P2_cong_tac",
+          "service_needs": [
+            "hoi_hop",
+            "dua_don"
+          ]
+        },
+        "python_output": {
+          "top2_ids": [
+            69,
+            70
+          ],
+          "grades": [
+            1,
+            3
+          ],
+          "ndcg_at_2": 0.4744,
+          "scores": {
+            "dv69": 0.7231,
+            "dv70": 0.5235,
+            "dv71": 0.4335
+          }
+        },
+        "php_output": {
+          "top2_ids": [
+            69
+          ],
+          "grades": [
+            1
+          ],
+          "ndcg_at_2": 0.0876,
+          "delta_ndcg_at_2": -0.3868
+        },
+        "root_cause": "Two compounded bugs: (1) booking-request-functions.php L969 drops items with score < 0.60 from $recommended into $others, truncating Rank-2 #70 (0.5235, Grade 3); (2) BOTH engines failed to recognize 'P2_cong_tac' and failed to match underscore tokens 'hoi_hop'/'dua_don' against space-separated Vietnamese text, depressing #70/#71 below 0.60!"
+      },
+      {
+        "scenario_id": "NHS07",
+        "divergence_type": "RANK2_TRUNCATION_BY_PHP_060_THRESHOLD",
+        "hotel_id": 204,
+        "hotel_name": "Silk Path Grand Sapa Resort & Spa",
+        "input": {
+          "room_type_id": 172,
+          "adults": 2,
+          "children": 0,
+          "rooms": 1,
+          "nights": 3,
+          "trip_type": "P6_uu_tien_tien_nghi",
+          "service_needs": [
+            "spa"
+          ]
+        },
+        "python_output": {
+          "top2_ids": [
+            80,
+            81
+          ],
+          "grades": [
+            3,
+            2
+          ],
+          "ndcg_at_2": 1.0,
+          "scores": {
+            "dv80": 0.8945,
+            "dv81": 0.5335
+          }
+        },
+        "php_output": {
+          "top2_ids": [
+            80
+          ],
+          "grades": [
+            3
+          ],
+          "ndcg_at_2": 0.7872,
+          "delta_ndcg_at_2": -0.2128
+        },
+        "root_cause": "booking-request-functions.php L969 truncated Rank-2 #81 (score=0.5335 < 0.60, Grade 2) into $others."
+      },
+      {
+        "scenario_id": "NHS08",
+        "divergence_type": "RANK2_TRUNCATION_BY_PHP_060_THRESHOLD",
+        "hotel_id": 206,
+        "hotel_name": "Emeralda Resort Ninh Bình",
+        "input": {
+          "room_type_id": 214,
+          "adults": 2,
+          "children": 2,
+          "rooms": 2,
+          "nights": 2,
+          "trip_type": null,
+          "service_needs": [
+            "tour_sinh_thai"
+          ]
+        },
+        "python_output": {
+          "top2_ids": [
+            87,
+            86
+          ],
+          "grades": [
+            3,
+            3
+          ],
+          "ndcg_at_2": 1.0,
+          "scores": {
+            "dv87": 0.6859,
+            "dv86": 0.5235,
+            "dv85": 0.4335
+          }
+        },
+        "php_output": {
+          "top2_ids": [
+            87
+          ],
+          "grades": [
+            3
+          ],
+          "ndcg_at_2": 0.6131,
+          "delta_ndcg_at_2": -0.3869
+        },
+        "root_cause": "booking-request-functions.php L969 truncated Rank-2 #86 (score=0.5235 < 0.60, Grade 3); compounded by underscore token 'tour_sinh_thai' failing substring match against 'dat tour sinh thai ninh binh'!"
+      },
+      {
+        "scenario_id": "NHS09",
+        "divergence_type": "RANK2_TRUNCATION_BY_PHP_060_THRESHOLD",
+        "hotel_id": 211,
+        "hotel_name": "Wyndham Legend Halong",
+        "input": {
+          "room_type_id": 236,
+          "adults": 2,
+          "children": 0,
+          "rooms": 1,
+          "nights": 2,
+          "trip_type": "P2_cong_tac",
+          "service_needs": [
+            "hoi_hop"
+          ]
+        },
+        "python_output": {
+          "top2_ids": [
+            92,
+            91
+          ],
+          "grades": [
+            2,
+            3
+          ],
+          "ndcg_at_2": 0.834,
+          "scores": {
+            "dv92": 0.6183,
+            "dv91": 0.4335
+          }
+        },
+        "php_output": {
+          "top2_ids": [
+            92
+          ],
+          "grades": [
+            2
+          ],
+          "ndcg_at_2": 0.3374,
+          "delta_ndcg_at_2": -0.4966
+        },
+        "root_cause": "booking-request-functions.php L969 truncated Rank-2 #91 (score=0.4335 < 0.60, Grade 3); compounded by unrecognized 'P2_cong_tac' + underscore 'hoi_hop' mismatch!"
+      }
+    ],
+    "shared_python_php_scoring_defects_discovered": [
+      {
+        "defect_id": "SVC-DEF-01",
+        "description": "Canonical persona IDs P1_gia_dinh..P7_luu_tru_dai_ngay missing from goi_y_dich_vu.py explicit_map (L104-127) and PHP boNormalizeTripType",
+        "affected_scenarios": [
+          "NHS01",
+          "NHS05",
+          "NHS06",
+          "NHS07",
+          "NHS09",
+          "NHS12",
+          "NHS14"
+        ],
+        "impact": "Explicit 'P2_cong_tac' and 'P5_uu_tien_tiet_kiem' silently fell through to P5_LEISURE_COUPLE (nghi_duong), boosting Spa over MICE/free transfer."
+      },
+      {
+        "defect_id": "SVC-DEF-02",
+        "description": "Underscore-slug service_needs ('hoi_hop', 'dua_don', 'hoi_nghi', 'tour_sinh_thai', 'dua_don_san_bay', 'giat_ui', 'mien_phi') NOT converted to spaces before substring matching in goi_y_dich_vu.py L1381 and booking-request-functions.php L479",
+        "affected_scenarios": [
+          "NHS01",
+          "NHS03",
+          "NHS04",
+          "NHS05",
+          "NHS08",
+          "NHS09",
+          "NHS10",
+          "NHS13"
+        ],
+        "impact": "Valid explicit user needs scored 0.30 instead of 0.95 (exact miss on NHS01, NHS04, NHS08, NHS09, NHS10, NHS13)."
+      },
+      {
+        "defect_id": "SVC-DEF-03",
+        "description": "Zero-budget (service_budget=0) vs unpriced (Gia_Dich_Vu=NULL) inversion on NHS06 (KS#202 Salinda Phú Quốc)",
+        "affected_scenarios": [
+          "NHS06"
+        ],
+        "impact": "Unpriced #78 Qi'sense Spa (price=NULL, score=0.7932) beat complimentary #79 Đưa đón sân bay PQC (Mien_Phi=1, price=0, score=0.6184) because NULL price dropped the 0.30 price weight instead of being penalized below verified free services when service_budget==0."
+      }
+    ],
+    "live_db_15_verified_service_hotels_breakfast_and_parking_audit": {
+      "total_verified_rows": 53,
+      "verified_hotel_ids": [
+        1,
+        2,
+        3,
+        4,
+        143,
+        149,
+        155,
+        168,
+        195,
+        202,
+        204,
+        206,
+        211,
+        239,
+        262
+      ],
+      "bua_sang_findings": {
+        "bookable_hotels_1_2_3_4": "All 4 have DV#97 'Bữa sáng Buffet tiêu chuẩn' (cat=an_uong, unit='suất/ngày', Gia_Dich_Vu=0.00, Bao_Gom_Trong_Gia_Phong=1, Ma_Tien_Nghi_Lien_Ket=8) -> correctly separated into included_services (0 double-charge).",
+        "reference_hotels_143_to_262": "0 of 11 reference service hotels have a separate paid Bữa sáng row in KHACHSAN_DICHVU (only dining/restaurant reservations such as DV#62, #76, #81, #84, #87, #90, #92).",
+        "parity_gap": "Python boosts paid is_breakfast (+0.30 need, ctx=1.0) at goi_y_dich_vu.py L1387-1388 & L1462; PHP fallback brRuleBasedServiceFallback completely omits breakfast detection/boost."
+      },
+      "cho_dau_xe_findings": {
+        "all_15_hotels": "0 verified rows in KHACHSAN_DICHVU across all 15 hotels (parking is currently modeled strictly as free amenity Ma_Tien_Nghi=3 in KHACHSAN_TIENNGHI).",
+        "parity_gap": "Python boosts paid is_parking (+0.25 need, ctx=1.0) at goi_y_dich_vu.py L1389-1390 & L1462; PHP fallback omits parking detection/boost."
+      },
+      "loai_phong_dichvu_overrides": [
+        {
+          "Ma_Khach_San": 2,
+          "Ma_Loai_Phong": 3,
+          "Ma_Dich_Vu": 96,
+          "Bao_Gom_Trong_Gia_Phong": 1
+        },
+        {
+          "Ma_Khach_San": 4,
+          "Ma_Loai_Phong": 6,
+          "Ma_Dich_Vu": 96,
+          "Bao_Gom_Trong_Gia_Phong": 1
+        }
+      ]
+    },
+    "side_by_side_php_vs_python_parity_matrix": [
+      {
+        "dimension": "Persona Inference (adults=1, nights<=2, checkin=NULL)",
+        "python": "Falls through to P5_LEISURE_COUPLE (nghi_duong)",
+        "php": "Infers cong_tac (solo business)",
+        "unified_contract": "BOTH infer P3_WEEKDAY_SHORT/cong_tac for solo short stay (adults==1, children==0, rooms==1, nights<=2) even without checkin, AND BOTH map canonical P1_gia_dinh..P7_luu_tru_dai_ngay + P5_uu_tien_tiet_kiem explicitly!"
+      },
+      {
+        "dimension": "service_needs token matching",
+        "python": "Raw _normalize_text without replacing '_' with space",
+        "php": "Same bug + misses 'mien_phi' free-service matching",
+        "unified_contract": "Normalize underscores/hyphens to spaces (`re.sub(r'[_-]+', ' ', tok)`), match against Ten_Dich_Vu, Mo_Ta, Loai_Dich_Vu, and treat 'mien phi' / 'free' as matching la_mien_phi==True!"
+      },
+      {
+        "dimension": "Included-benefit rules (multi-room cart)",
+        "python": "all_cart_included (ALL rooms include -> skip; PARTIAL -> partial_cart_inclusion + bill remaining rooms); room amenities = INTERSECTION",
+        "php": "anyRoomIncludes (ANY room includes -> exclude entire service); room amenities = UNION",
+        "unified_contract": "Adopt Python's exact partial-inclusion & intersection semantics in PHP so mixed carts [LP#1, LP#3] never over-exclude or double-charge!"
+      },
+      {
+        "dimension": "#96 Late-Checkout Turnover Guard",
+        "python": "Checks per-room-type exact cart_qty_by_lp[lp] against remaining turnover slots",
+        "php": "Checks hardcoded qty=1 per room type (misses 2-room exhaustion like NHS14b!)",
+        "unified_contract": "Pass room_type_quantities map `{lp_id: qty}` in PHP->Flask payload AND pass exact `$qty` into checkLateCheckoutTurnoverAvailability($db, $chkRid, $checkoutDate, $qty)."
+      },
+      {
+        "dimension": "Fee & Null-Price Handling",
+        "python": "Computes relative price_score even when service_budget=None; on service_budget=0, NULL price skips price_score (bug on NHS06!)",
+        "php": "Fallback drops price_score completely when service_budget=None; main path filters recommended by score >= 0.60 (truncates Rank-2!)",
+        "unified_contract": "1) When service_budget==0: free/0-VND gets price_score=1.0, paid gets 0.0 (over_service_budget=True), unpriced NULL gets 0.25 (never outranks verified free!). 2) PHP fallback mirrors relative price_score when service_budget=None. 3) Remove hard >=0.60 truncation in booking-request-functions.php L969: fill $recommended up to $topK from eligible non-over-budget $ranked (preserving score order & default_selected=false)."
+      },
+      {
+        "dimension": "Bounded Prior Cap <= 0.15",
+        "python": "0.85 * base_rule_score + bounded_prior (strictly <= 0.15)",
+        "php": "Fallback lacks bounded situational prior (uses raw coarse category adds)",
+        "unified_contract": "Port exact _compute_bounded_situational_prior (strictly <= 0.15) + breakfast/parking parity helpers into PHP brRuleBasedServiceFallback()."
+      },
+      {
+        "dimension": "Tie-Breaker Order",
+        "python": "(-final_score, gia_vnd is None, gia_vnd or inf, ma_dich_vu)",
+        "php": "($b['score'] <=> $a['score']) ?: ($a['service_id'] <=> $b['service_id'])",
+        "unified_contract": "BOTH sort by (-final_score, price_is_null ASC, price_vnd ASC, service_id ASC)."
+      }
+    ]
+  },
+  "wp4_aud_180_08_operator_bed_bug": {
+    "target_file": "D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\admin\\ho-tro-don\\index.php",
+    "bug_lines": {
+      "L867_878": "brSuggestMultiRoomCombosForHotel($db, $comboHotelId, $comboAdults, $comboChildren, $comboCheckin, $comboCheckout, 'auto', null, [], 'preferred') — HARDCODES empty bedTypes=[] and bedMode='preferred', completely ignoring operator's selected $comboBedTypeId!",
+      "L1752_1762": "UI form only has <select name='combo_bed_type'> ('Ưu tiên loại giường') with NO bed_mode ('required' vs 'preferred') control.",
+      "L1819": "<span class='ha-badge' ...>Mọi phòng ≥ 1 người lớn · K_min..K_max</span> — leaks raw internal mathematical/solver jargon 'K_min..K_max' directly to Operator UI."
+    },
+    "coupled_library_bug_discovered": {
+      "files": [
+        "booking_khach_san/includes/multiroom-booking-functions.php L491-498 (boFetchStructuredBedsForRoomTypes)",
+        "booking_khach_san/includes/functions.php L3057-3069 (boBuildRoomBedTags)"
+      ],
+      "root_cause": "boFetchStructuredBedsForRoomTypes() populates 'bed_codes' (e.g. ['double', 'single']) but does NOT populate 'has_double_like', 'has_twin_group', or 'max_beds_any_group'. Meanwhile boBuildRoomBedTags() checks `if (!empty($bedCfg['has_double_like'])) $tags['double'] = true;` and NEVER checks `in_array('double', $codes, true)`! As a result, NO room with structured loai_phong_giuong rows EVER receives the 'double' or 'twin' tag in PHP! Reproduced live: KS#1 (which has LP#2 Deluxe Double & LP#607 2xDouble) returned 0 plans when called with (['double'], 'required')!",
+      "must_fix_together": true
+    },
+    "true_severity": "P1 / HIGH (NOT LOW!)",
+    "severity_justification": "Violates a mandatory customer/operator bed constraint during manual group consultation & booking support: when an operator filters for a required bed type (e.g. King or Double) on a hotel that lacks it, the K_min..K_max advisory box falsely displays Tier-A 'Còn phòng xác minh' multi-room plans with non-matching beds (e.g., 2x Superior Twin when King was required), risking wrong-bed bookings and customer disputes.",
+    "live_db_reproductions": [
+      {
+        "case_id": "REPRO-WP4-01",
+        "query": {
+          "hotel_id": 1,
+          "hotel_name": "Saigon Central Hotel",
+          "adults": 4,
+          "children": 0,
+          "checkin": "2026-12-18",
+          "checkout": "2026-12-20",
+          "operator_requested_bed": "king (Ma_Loai_Giuong=4, Giường King)",
+          "hotel_actual_beds": "ONLY single (LP#1,#605,#606) and double (LP#2,#606,#607) — ZERO King beds"
+        },
+        "buggy_call_actual_L876_877": {
+          "args": "([], 'preferred')",
+          "ok": true,
+          "tier": "A",
+          "plans_count": 4,
+          "top1_plan": {
+            "label": "2 × Phòng Superior Twin",
+            "counts_by_id": {
+              "1": 2
+            },
+            "total_price": 1716120,
+            "status_note": "Còn phòng xác minh"
+          },
+          "constraint_violated": true
+        },
+        "fixed_call_with_required_bed": {
+          "args": "(['king'], 'required')",
+          "ok": false,
+          "tier": "D",
+          "plans_count": 0,
+          "top1_plan": null,
+          "constraint_violated": false
+        }
+      },
+      {
+        "case_id": "REPRO-WP4-02",
+        "query": {
+          "hotel_id": 2,
+          "hotel_name": "Saigon Luxury Palace",
+          "adults": 4,
+          "children": 0,
+          "checkin": "2026-12-18",
+          "checkout": "2026-12-20",
+          "operator_requested_bed": "double (Ma_Loai_Giuong=2, Giường đôi)",
+          "hotel_actual_beds": "ONLY king + sofa_bed (LP#3) and king + 2x single (LP#608) — ZERO double beds"
+        },
+        "buggy_call_actual_L876_877": {
+          "args": "([], 'preferred')",
+          "ok": true,
+          "tier": "A",
+          "plans_count": 4,
+          "top1_plan": {
+            "label": "1 × Executive Family Suite",
+            "counts_by_id": {
+              "608": 1
+            },
+            "total_price": 6800000,
+            "status_note": "Còn phòng xác minh"
+          },
+          "constraint_violated": true
+        },
+        "fixed_call_with_required_bed": {
+          "args": "(['double'], 'required')",
+          "ok": false,
+          "tier": "D",
+          "plans_count": 0,
+          "top1_plan": null,
+          "constraint_violated": false
+        }
+      },
+      {
+        "case_id": "REPRO-WP4-03_COUPLED_TAG_BUG",
+        "query": {
+          "hotel_id": 1,
+          "hotel_name": "Saigon Central Hotel",
+          "adults": 2,
+          "children": 0,
+          "checkin": "2026-12-18",
+          "checkout": "2026-12-20",
+          "operator_requested_bed": "double (Ma_Loai_Giuong=2, Giường đôi)",
+          "hotel_actual_beds": "LP#2 Deluxe Double HAS Ma_Code='double' in loai_phong_giuong!"
+        },
+        "fixed_call_without_tag_fix": {
+          "args": "(['double'], 'required')",
+          "ok": false,
+          "tier": "D",
+          "plans_count": 0,
+          "cause": "boFetchStructuredBedsForRoomTypes() omits has_double_like/has_twin_group and boBuildRoomBedTags() fails to map in_array('double', $codes) -> 'double' tag missing!"
+        },
+        "expected_after_coupled_fix": {
+          "ok": true,
+          "tier": "A",
+          "matching_rooms_only": [
+            "LP#2 (Deluxe Double)",
+            "LP#606 (Deluxe Triple)",
+            "LP#607 (Family Quad)"
+          ]
+        }
+      }
+    ],
+    "exact_wave2_patch_spec": {
+      "patch_1_admin_ho_tro_don_index_php": [
+        "L718-719: Read `$comboBedMode = in_array(strtolower(trim((string)($_GET['combo_bed_mode'] ?? 'preferred'))), ['required', 'preferred'], true) ? strtolower(trim((string)$_GET['combo_bed_mode'])) : 'preferred';`",
+        "L743-749: Resolve `$comboSelectedBedCode = '';` alongside `$comboSelectedBedLabel` from `$comboBedTypes` (`$_cbt['Ma_Code']`), and build `$comboSolverBedTypes = ($comboBedTypeId > 0 && $comboSelectedBedCode !== '') ? [$comboSelectedBedCode] : [];`",
+        "L828-850 (2-room fallback builder): When `$comboBedTypeId > 0 && $comboBedMode === 'required'`, filter `$comboVerifiedSingleOpts` / `$comboConditionalSingleOpts` and 2-room combos to require matching bed (`$cr['_matches_bed'] === true` and `$bedMatchScore === 2` for 2-room combos).",
+        "L867-878: Replace hardcoded `[], 'preferred'` with `$comboSolverBedTypes, $comboBedMode`! Also pass `array_values(array_map('intval', array_keys($comboUnifiedSolverRes['best_plan']['counts_by_id'] ?? [])))` as `$roomTypeIds` (param #13) and `$comboCheckin` (param #14) to `brRecommendServicesForCheckout()` so multi-room cart parity is preserved!",
+        "L1752-1763 (Form UI): Add clean Vietnamese `<select name='combo_bed_mode'>` with options `preferred` ('Ưu tiên loại giường này') and `required` ('Bắt buộc đúng loại giường').",
+        "L1813-1845: When `$comboBedTypeId > 0 && $comboBedMode === 'required'` and `empty($comboUnifiedSolverRes['plans'])`, display an explicit amber operator warning: 'Không có tổ hợp phòng đáp ứng bắt buộc loại giường [Tên giường] trong khoảng ngày đã chọn.'",
+        "L1819 (Jargon removal): Replace `Mọi phòng ≥ 1 người lớn · K_min..K_max` with clean Vietnamese safety-preserving label: `Mọi phòng ≥ 1 người lớn · Ghép phòng linh hoạt theo tồn kho & giá thực tế`."
+      ],
+      "patch_2_boFetchStructuredBedsForRoomTypes_and_boBuildRoomBedTags": [
+        "In multiroom-booking-functions.php L491-498 (`boFetchStructuredBedsForRoomTypes`): compute and include `'has_double_like' => (bool)array_intersect(['double', 'queen', 'king'], $bedCodes)`, `'has_twin_group'` (true if any Nhom_Cau_Hinh has `single` with `So_Luong_Giuong >= 2`), and `'max_beds_any_group'` (max `$totalBeds` across groups).",
+        "In functions.php L3057-3069 (`boBuildRoomBedTags`): also emit `$tags['double'] = true` whenever `in_array('double', $codes, true)` directly (defense in depth), and emit `$tags['twin'] = true` when `!empty($bedCfg['has_twin_group'])`.",
+        "In search-demand-functions.php L471-505: align K==1 primary bed-alternative OR semantics with Python `bo_giai_to_hop_phong.py` (WP2 NH17 fix)."
+      ]
+    }
+  }
+}

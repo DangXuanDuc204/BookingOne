@@ -26,6 +26,15 @@ $hotelId = (int)($input['hotel_id'] ?? 0);
 $roomId  = isset($input['room_type_id']) && (int)$input['room_type_id'] > 0 ? (int)$input['room_type_id'] : null;
 
 $roomTypeIds = [];
+$roomTypeQuantities = [];
+if (isset($input['room_type_quantities']) && is_array($input['room_type_quantities'])) {
+    foreach ($input['room_type_quantities'] as $qRid => $qVal) {
+        if ((int)$qRid > 0 && (int)$qVal > 0) {
+            $roomTypeQuantities[(int)$qRid] = max(1, min(20, (int)$qVal));
+            $roomTypeIds[] = (int)$qRid;
+        }
+    }
+}
 if (isset($input['room_type_ids'])) {
     $rawIds = is_array($input['room_type_ids'])
         ? $input['room_type_ids']
@@ -107,7 +116,8 @@ $res = brRecommendServicesForCheckout(
     $checkoutDate !== '' ? $checkoutDate : null,
     $rooms,
     $roomTypeIds,
-    $checkinDate !== '' ? $checkinDate : null
+    $checkinDate !== '' ? $checkinDate : null,
+    $roomTypeQuantities
 );
 
 echo json_encode(

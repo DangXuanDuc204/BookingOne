@@ -307,7 +307,8 @@ def test_bc176_05_bed_mode_required_vs_preferred_and_zero_match_honesty():
     })
     assert r_dbl.status_code == 200
     dbl_recs = r_dbl.get_json()["recommendations"]
-    assert len(dbl_recs) >= 6
+    # BC180 AUD-180-08: strict canonical 'double' separates true double rooms (4 bookable) from king/queen (PHP==Python parity)
+    assert len(dbl_recs) >= 4
     assert 1 not in {int(x["room_type_id"]) for x in dbl_recs}
     assert all("double" in x["bed_tags"] for x in dbl_recs)
 

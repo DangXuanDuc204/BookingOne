@@ -658,8 +658,11 @@ function refreshSessionAfterPasswordChange(string $newPasswordHash, bool $rotate
 }
 
 function logoutUser(): void {
-    // [BC173 / WR-HA-002] Xóa sạch trạng thái xác thực PIN quản lý khách sạn khi đăng xuất / hủy phiên
-    unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked'], $_SESSION['ForcePasswordChange']);
+    // [BC173 / WR-HA-002 + BC180 WP5] Xóa sạch PIN quản lý & TripContext phiên khi đăng xuất
+    if (function_exists('boResetTripContext')) {
+        boResetTripContext();
+    }
+    unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked'], $_SESSION['ForcePasswordChange'], $_SESSION['bo_trip_context'], $_SESSION['bo_trip_context_tabs']);
     $_SESSION = [];
     if (ini_get('session.use_cookies') && !headers_sent()) {
         $p = session_get_cookie_params();

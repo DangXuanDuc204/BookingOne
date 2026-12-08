@@ -117,27 +117,43 @@ if (!function_exists('boNormalizeTripType')) {
             return '';
         }
         $aliases = [
-            'cong_tac'         => 'cong_tac',
-            'business'         => 'cong_tac',
-            'mot_minh'         => 'cong_tac',
-            'solo'             => 'cong_tac',
-            'nghi_duong'       => 'nghi_duong',
-            'leisure'          => 'nghi_duong',
-            'resort'           => 'nghi_duong',
-            'gia_dinh'         => 'gia_dinh',
-            'family'           => 'gia_dinh',
-            'cap_doi'          => 'cap_doi',
-            'couple'           => 'cap_doi',
-            'honeymoon'        => 'cap_doi',
-            'nhom_ban'         => 'nhom_ban',
-            'doan_nhom'        => 'nhom_ban',
-            'nhom_dong'        => 'nhom_ban',
-            'group'            => 'nhom_ban',
-            'tiet_kiem'        => 'tiet_kiem',
-            'budget'           => 'tiet_kiem',
-            'luu_tru_dai_ngay' => 'luu_tru_dai_ngay',
-            'dai_ngay'         => 'luu_tru_dai_ngay',
-            'long_stay'        => 'luu_tru_dai_ngay',
+            'cong_tac'             => 'cong_tac',
+            'p2_cong_tac'          => 'cong_tac',
+            'p3_weekday_short'     => 'cong_tac',
+            'business'             => 'cong_tac',
+            'business_solo'        => 'cong_tac',
+            'mot_minh'             => 'cong_tac',
+            'solo'                 => 'cong_tac',
+            'nghi_duong'           => 'nghi_duong',
+            'p5_leisure_couple'    => 'nghi_duong',
+            'p6_uu_tien_tien_nghi' => 'nghi_duong',
+            'leisure'              => 'nghi_duong',
+            'resort'               => 'nghi_duong',
+            'gia_dinh'             => 'gia_dinh',
+            'p1_gia_dinh'          => 'gia_dinh',
+            'p1_family_kids'       => 'gia_dinh',
+            'family'               => 'gia_dinh',
+            'family_kids'          => 'gia_dinh',
+            'cap_doi'              => 'cap_doi',
+            'p3_cap_doi'           => 'cap_doi',
+            'couple'               => 'cap_doi',
+            'couple_leisure'       => 'cap_doi',
+            'honeymoon'            => 'cap_doi',
+            'nhom_ban'             => 'nhom_ban',
+            'p4_di_theo_nhom'      => 'nhom_ban',
+            'p4_group_multiroom'   => 'nhom_ban',
+            'doan_nhom'            => 'nhom_ban',
+            'nhom_dong'            => 'nhom_ban',
+            'group'                => 'nhom_ban',
+            'group_friends'        => 'nhom_ban',
+            'tiet_kiem'            => 'tiet_kiem',
+            'p5_uu_tien_tiet_kiem' => 'tiet_kiem',
+            'budget'               => 'tiet_kiem',
+            'luu_tru_dai_ngay'     => 'luu_tru_dai_ngay',
+            'p7_luu_tru_dai_ngay'  => 'luu_tru_dai_ngay',
+            'p2_long_stay'         => 'luu_tru_dai_ngay',
+            'dai_ngay'             => 'luu_tru_dai_ngay',
+            'long_stay'            => 'luu_tru_dai_ngay',
         ];
         return $aliases[$val] ?? '';
     }
@@ -211,8 +227,18 @@ if (!function_exists('boInferSituationalTripPersona')) {
     ): array {
         $normExplicit = boNormalizeTripType($explicitTripType);
         $catalog = boGetTripPurposeCatalog();
+        $personaIdMap = [
+            'gia_dinh'         => 'P1_FAMILY_KIDS',
+            'luu_tru_dai_ngay' => 'P2_LONG_STAY',
+            'cong_tac'         => 'P3_WEEKDAY_SHORT',
+            'tiet_kiem'        => 'P3_WEEKDAY_SHORT',
+            'nhom_ban'         => 'P4_GROUP_MULTIROOM',
+            'cap_doi'          => 'P5_LEISURE_COUPLE',
+            'nghi_duong'       => 'P5_LEISURE_COUPLE',
+        ];
         if ($normExplicit !== '' && isset($catalog[$normExplicit])) {
             return [
+                'persona_id'      => $personaIdMap[$normExplicit] ?? 'P5_LEISURE_COUPLE',
                 'trip_type'       => $normExplicit,
                 'service_persona' => $normExplicit === 'nhom_ban' ? 'doan_nhom' : $normExplicit,
                 'label_vi'        => $catalog[$normExplicit]['label'],
@@ -222,6 +248,7 @@ if (!function_exists('boInferSituationalTripPersona')) {
 
         if ($children > 0) {
             return [
+                'persona_id'      => 'P1_FAMILY_KIDS',
                 'trip_type'       => 'gia_dinh',
                 'service_persona' => 'gia_dinh',
                 'label_vi'        => 'Gia đình có trẻ nhỏ',
@@ -230,14 +257,16 @@ if (!function_exists('boInferSituationalTripPersona')) {
         }
         if ($nights >= 3) {
             return [
+                'persona_id'      => 'P2_LONG_STAY',
                 'trip_type'       => 'luu_tru_dai_ngay',
                 'service_persona' => 'luu_tru_dai_ngay',
                 'label_vi'        => 'Kỳ nghỉ từ ' . $nights . ' đêm',
                 'inferred'        => true,
             ];
         }
-        if ($rooms >= 2 || $adults >= 4) {
+        if ($rooms >= 2 || $adults >= 3) {
             return [
+                'persona_id'      => 'P4_GROUP_MULTIROOM',
                 'trip_type'       => 'nhom_ban',
                 'service_persona' => 'doan_nhom',
                 'label_vi'        => 'Đoàn / Nhóm nhiều khách',
@@ -245,13 +274,23 @@ if (!function_exists('boInferSituationalTripPersona')) {
             ];
         }
 
-        $isWeekdayShort = ($nights >= 1 && $nights <= 2 && $adults <= 2);
-        if ($isWeekdayShort && $checkin !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkin)) {
+        $isShortStay = ($nights >= 1 && $nights <= 2 && $adults <= 2 && $children === 0);
+        if ($isShortStay && $adults === 1 && $rooms <= 1) {
+            return [
+                'persona_id'      => 'P3_WEEKDAY_SHORT',
+                'trip_type'       => 'cong_tac',
+                'service_persona' => 'cong_tac',
+                'label_vi'        => 'Khách đi công tác / cá nhân',
+                'inferred'        => true,
+            ];
+        }
+        if ($isShortStay && $checkin !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkin)) {
             $ts = strtotime($checkin);
             if ($ts !== false) {
                 $dow = (int)date('N', $ts); // 1=Mon .. 7=Sun
                 if ($dow >= 1 && $dow <= 4) {
                     return [
+                        'persona_id'      => 'P3_WEEKDAY_SHORT',
                         'trip_type'       => 'cong_tac',
                         'service_persona' => 'cong_tac',
                         'label_vi'        => 'Lưu trú ngắn ngày trong tuần',
@@ -259,16 +298,10 @@ if (!function_exists('boInferSituationalTripPersona')) {
                     ];
                 }
             }
-        } elseif ($isWeekdayShort && $adults === 1) {
-            return [
-                'trip_type'       => 'cong_tac',
-                'service_persona' => 'cong_tac',
-                'label_vi'        => 'Khách đi công tác / cá nhân',
-                'inferred'        => true,
-            ];
         }
 
         return [
+            'persona_id'      => 'P5_LEISURE_COUPLE',
             'trip_type'       => 'nghi_duong',
             'service_persona' => 'nghi_duong',
             'label_vi'        => 'Kỳ nghỉ tiêu chuẩn',
@@ -364,16 +397,38 @@ if (!function_exists('boComputeTripContextActiveFlag')) {
     }
 }
 
+if (!function_exists('boSanitizeTabCtxKey')) {
+    /**
+     * [BC180 WP5] Chuẩn hóa mã định danh tab tùy chọn (`tab_ctx`) để nhiều tab trình duyệt không ghi đè ngữ cảnh của nhau.
+     */
+    function boSanitizeTabCtxKey(?string $raw): string
+    {
+        $val = trim((string)$raw);
+        if ($val === '') {
+            return '';
+        }
+        $clean = (string)preg_replace('/[^a-zA-Z0-9_-]/', '', $val);
+        return substr($clean, 0, 32);
+    }
+}
+
 if (!function_exists('boResetTripContext')) {
     /**
-     * Xóa sạch TripContext khỏi phiên hiện tại (1-click reset).
+     * Xóa sạch TripContext khỏi phiên hiện tại (1-click reset / logout / ?new_trip=1).
      *
+     * @param string|null $tabCtx Nếu truyền, chỉ xóa slot tab đó; nếu null/rỗng, xóa toàn bộ ngữ cảnh phiên.
      * @return array<string, mixed>
      */
-    function boResetTripContext(): array
+    function boResetTripContext(?string $tabCtx = null): array
     {
+        $tabKey = boSanitizeTabCtxKey($tabCtx);
         if (isset($_SESSION) && is_array($_SESSION)) {
-            unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY]);
+            if ($tabKey !== '') {
+                unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey]);
+            } else {
+                unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY]);
+                unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs']);
+            }
         }
         return boDefaultTripContext();
     }
@@ -381,25 +436,41 @@ if (!function_exists('boResetTripContext')) {
 
 if (!function_exists('boGetTripContext')) {
     /**
-     * Đọc TripContext từ `$_SESSION['bo_trip_context']`, tự động hết hạn sau 7200 giây (2 giờ)
+     * Đọc TripContext từ `$_SESSION['bo_trip_context']` (hoặc slot riêng theo `tab_ctx`), tự động hết hạn sau 7200 giây (2 giờ)
      * và lọc bỏ nghiêm ngặt mọi khóa lạ không nằm trong schema 0-PII.
      *
-     * @param int|null $nowOverride Hỗ trợ kiểm thử đơn vị TTL trong CLI.
+     * @param int|null    $nowOverride Hỗ trợ kiểm thử đơn vị TTL trong CLI.
+     * @param string|null $tabCtx      Mã tab tùy chọn để cô lập ngữ cảnh đa tab.
      * @return array<string, mixed>
      */
-    function boGetTripContext(?int $nowOverride = null): array
+    function boGetTripContext(?int $nowOverride = null, ?string $tabCtx = null): array
     {
         $now = $nowOverride ?? time();
         $defaults = boDefaultTripContext();
+        $tabKey = boSanitizeTabCtxKey($tabCtx ?? (is_scalar($_GET['tab_ctx'] ?? null) ? (string)$_GET['tab_ctx'] : ''));
 
-        if (!isset($_SESSION) || !is_array($_SESSION) || empty($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY]) || !is_array($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY])) {
+        if (!isset($_SESSION) || !is_array($_SESSION)) {
             return $defaults;
         }
 
-        $stored = $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY];
+        $stored = null;
+        if ($tabKey !== '' && !empty($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey]) && is_array($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey])) {
+            $stored = $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey];
+        } elseif (!empty($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY]) && is_array($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY])) {
+            $stored = $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY];
+        }
+
+        if (!is_array($stored)) {
+            return $defaults;
+        }
+
         $updatedAt = (int)($stored['updated_at'] ?? 0);
         if ($updatedAt <= 0 || ($now - $updatedAt) > BO_TRIP_CONTEXT_TTL_SECONDS) {
-            unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY]);
+            if ($tabKey !== '') {
+                unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey]);
+            } else {
+                unset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY]);
+            }
             return $defaults;
         }
 
@@ -492,16 +563,39 @@ if (!function_exists('boUpdateTripContextFromRequest')) {
      */
     function boUpdateTripContextFromRequest(?array $src = null, ?int $nowOverride = null): array
     {
-        $input = $src ?? $_GET;
-        $now   = $nowOverride ?? time();
+        $input  = $src ?? $_GET;
+        $now    = $nowOverride ?? time();
+        $tabKey = boSanitizeTabCtxKey(is_scalar($input['tab_ctx'] ?? null) ? (string)$input['tab_ctx'] : '');
 
-        if (!empty($input['reset_trip_context']) && (string)$input['reset_trip_context'] === '1') {
-            return boResetTripContext();
+        if ((!empty($input['reset_trip_context']) && (string)$input['reset_trip_context'] === '1')
+            || (!empty($input['new_trip']) && (string)$input['new_trip'] === '1')) {
+            return boResetTripContext($tabKey !== '' ? $tabKey : null);
         }
 
-        $ctx = boGetTripContext($now);
-        $changed = false;
+        // [BC180 WP5] Tiêu chí mới từ URL/request LUÔN ghi đè sạch ngữ cảnh phiên cũ (chống ghi đè ngược từ phiên cũ hoặc tab khác).
+        // Nếu người dùng mở một truy vấn tìm kiếm mới rõ ràng (có keyword/city/tinh_thanh_id hoặc đổi bộ lọc tìm kiếm),
+        // khởi tạo từ nền sạch cho các trường tìm kiếm thay vì kế thừa ngầm tiêu chí cũ không còn nằm trên URL.
+        $hasFreshSearchIntent = (
+            (array_key_exists('keyword', $input) && trim((string)$input['keyword']) !== '')
+            || (array_key_exists('city', $input) && trim((string)$input['city']) !== '')
+            || (array_key_exists('tinh_thanh_id', $input) && (int)$input['tinh_thanh_id'] > 0)
+            || (array_key_exists('checkin', $input) && trim((string)$input['checkin']) !== '')
+            || (array_key_exists('checkout', $input) && trim((string)$input['checkout']) !== '')
+        );
+        $isDetailOrCheckoutOnly = (isset($input['id']) || isset($input['hotel_id']) || isset($input['room_id']) || isset($input['items']))
+            && !array_key_exists('keyword', $input)
+            && !array_key_exists('city', $input)
+            && !array_key_exists('tinh_thanh_id', $input);
+
+        $prevCtx = boGetTripContext($now, $tabKey !== '' ? $tabKey : null);
+        $ctx     = ($hasFreshSearchIntent && !$isDetailOrCheckoutOnly) ? boDefaultTripContext() : $prevCtx;
+        $changed = ($hasFreshSearchIntent && !$isDetailOrCheckoutOnly);
         $todayIso = date('Y-m-d', $now);
+
+        // Nếu đang ở trang tìm kiếm mới và không truyền lại budget_includes_tax trên form checkbox, đặt rõ về false
+        if ($hasFreshSearchIntent && !$isDetailOrCheckoutOnly && !array_key_exists('budget_includes_tax', $input) && !array_key_exists('include_tax_in_budget', $input)) {
+            $ctx['budget_includes_tax'] = false;
+        }
 
         // 1. Ngày nhận & trả phòng
         if (isset($input['checkin']) && is_scalar($input['checkin'])) {
@@ -723,7 +817,18 @@ if (!function_exists('boUpdateTripContextFromRequest')) {
             if (!isset($_SESSION) || !is_array($_SESSION)) {
                 $_SESSION = [];
             }
-            $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY] = $ctx;
+            if ($tabKey !== '') {
+                if (!isset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs']) || !is_array($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'])) {
+                    $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'] = [];
+                }
+                // Giới hạn tối đa 8 tab đang hoạt động để tránh phình session
+                if (count($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs']) >= 8 && !isset($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey])) {
+                    array_shift($_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs']);
+                }
+                $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY . '_tabs'][$tabKey] = $ctx;
+            } else {
+                $_SESSION[BO_TRIP_CONTEXT_SESSION_KEY] = $ctx;
+            }
         }
 
         return $ctx;
@@ -879,7 +984,7 @@ if (!function_exists('boRenderTripContextSummaryBar')) {
         if (($ctx['budget_max'] ?? null) !== null && (float)$ctx['budget_max'] > 0) {
             $scopeKey  = boNormalizeBudgetScope((string)($ctx['budget_scope'] ?? 'per_night_total'));
             $scopeUnit = $scopeCatalog[$scopeKey]['unit_vi'] ?? '/đêm';
-            $taxSuffix = !empty($ctx['budget_includes_tax']) ? ' (đã gồm thuế/phí)' : ' (chưa thuế)';
+            $taxSuffix = !empty($ctx['budget_includes_tax']) ? ' (đã gồm thuế & phí bắt buộc)' : ' (chưa gồm thuế/phí)';
             $bdgStr    = 'Tối đa ' . number_format((float)$ctx['budget_max'], 0, ',', '.') . ' ₫' . $scopeUnit . $taxSuffix;
             $chips[]   = '<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:12px;font-weight:600">'
                 . '<i class="fa-solid fa-wallet" aria-hidden="true"></i> '
@@ -914,20 +1019,34 @@ if (!function_exists('boRenderTripContextSummaryBar')) {
             : boBuildTripContextResetUrl($options['base_url'] ?? null, $preserveKeys);
 
         $marginStyle = isset($options['margin']) ? (string)$options['margin'] : '0 0 14px';
+        $editHref    = isset($options['edit_url']) && is_string($options['edit_url']) && $options['edit_url'] !== ''
+            ? $options['edit_url']
+            : '#filterSidebar';
+        $compactCount = count($chips);
 
-        return '<div class="bo-trip-context-bar" role="region" aria-label="Ngữ cảnh gợi ý chuyến đi hiện tại" '
-            . 'style="margin:' . htmlspecialchars($marginStyle, ENT_QUOTES, 'UTF-8') . ';padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#F8FAFC 0%,#F0F9FF 100%);border:1px solid #BAE6FD;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">'
-            . '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0">'
+        return '<details class="bo-trip-context-bar" open role="region" aria-label="Ngữ cảnh gợi ý chuyến đi hiện tại" '
+            . 'style="margin:' . htmlspecialchars($marginStyle, ENT_QUOTES, 'UTF-8') . ';padding:9px 13px;border-radius:12px;background:linear-gradient(135deg,#F8FAFC 0%,#F0F9FF 100%);border:1px solid #BAE6FD">'
+            . '<summary style="list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">'
             . '<span style="font-size:12.5px;font-weight:800;color:#0C4A6E;display:inline-flex;align-items:center;gap:6px">'
-            . '<i class="fa-solid fa-compass" style="color:#0284C7" aria-hidden="true"></i> Đang gợi ý cho chuyến đi:'
+            . '<i class="fa-solid fa-compass" style="color:#0284C7" aria-hidden="true"></i> Đang gợi ý cho chuyến đi'
+            . '<span style="font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#E0F2FE;color:#0369A1">' . $compactCount . ' tiêu chí</span>'
+            . '<span style="font-size:11px;font-weight:500;color:#64748B">(Nhấn để thu gọn/mở rộng)</span>'
             . '</span>'
-            . implode('', $chips)
-            . '<span style="font-size:11.5px;color:#64748B" title="Chỉ lưu tạm trong phiên duyệt web hiện tại (tối đa 2 giờ), không lưu thông tin cá nhân">(Lưu tạm trong phiên · 0 dữ liệu cá nhân)</span>'
-            . '</div>'
+            . '<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">'
+            . '<a href="' . htmlspecialchars($editHref, ENT_QUOTES, 'UTF-8') . '" class="bo-trip-context-edit-btn" '
+            . 'style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;border:1px solid #BAE6FD;background:#FFFFFF;color:#0369A1;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap">'
+            . '<i class="fa-solid fa-sliders" aria-hidden="true"></i> Điều chỉnh'
+            . '</a>'
             . '<a href="' . htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8') . '" class="bo-trip-context-reset-btn" '
-            . 'style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap">'
+            . 'style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap">'
             . '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Đặt lại gợi ý'
             . '</a>'
-            . '</div>';
+            . '</span>'
+            . '</summary>'
+            . '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;padding-top:8px;border-top:1px dashed #BAE6FD">'
+            . implode('', $chips)
+            . '<span style="font-size:11.3px;color:#64748B" title="Chỉ lưu tạm trong phiên duyệt web hiện tại (tối đa 2 giờ), không lưu thông tin cá nhân">(Lưu tạm trong phiên · không lưu dữ liệu cá nhân)</span>'
+            . '</div>'
+            . '</details>';
     }
 }

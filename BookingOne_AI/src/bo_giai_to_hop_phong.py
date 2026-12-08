@@ -904,8 +904,10 @@ def _extract_group_tags(
 ) -> Set[str]:
     tags: Set[str] = set()
     total_beds = sum(counts_by_code.values())
-    if counts_by_code.get("double", 0) >= 1 or counts_by_code.get("queen", 0) >= 1 or counts_by_code.get("king", 0) >= 1:
+    if counts_by_code.get("double", 0) >= 1:
         tags.add("double")
+    if counts_by_code.get("double", 0) >= 1 or counts_by_code.get("queen", 0) >= 1 or counts_by_code.get("king", 0) >= 1:
+        tags.add("double_like")
     if counts_by_code.get("king", 0) >= 1:
         tags.add("king")
     if counts_by_code.get("queen", 0) >= 1:
@@ -1070,6 +1072,9 @@ def build_room_bed_profile(
     }
 
 
+PRIMARY_BED_ALTERNATIVES = frozenset({"single", "double", "queen", "king", "twin", "bunk"})
+
+
 def evaluate_single_room_bed_match(
     bed_profile: Dict[str, Any],
     requested_tags: Sequence[str],
@@ -1077,20 +1082,38 @@ def evaluate_single_room_bed_match(
     """
     Đánh giá mức khớp giường cho 1 phòng đơn lẻ so với `requested_tags`.
     Trả về `(required_ok, bed_match_score [0.0..1.0])`.
+    Quy tắc BC180 (WP2 / AUD-180-05):
+    - Phân tách `PRIMARY_BED_ALTERNATIVES` (`single`, `double`, `queen`, `king`, `twin`, `bunk`) theo ngữ nghĩa **OR**
+      (VD: `['double', 'king']` = phòng giường đôi HOẶC King),
+    - Các nhãn cấu trúc / bổ trợ (`connecting`, `extra_bed`, `family`, `sofa_bed`, `multi_bed`, `large_group`) giữ ngữ nghĩa **AND**.
     Ưu tiên nhẹ (trong khoảng [0.92..1.0]) cho phòng khớp ngay ở `Nhom_Cau_Hinh=1` so với phòng linh hoạt nhóm 2.
     """
     if not requested_tags:
         return True, 1.0
     tags_set = set(bed_profile.get("bed_tags") or [])
     primary_set = set(bed_profile.get("primary_bed_tags") or [])
-    req_list = list(requested_tags)
-    matched = [t for t in req_list if t in tags_set]
-    required_ok = (len(matched) == len(req_list))
-    if not matched:
+    req_list = list(dict.fromkeys(requested_tags))
+    req_primary = [t for t in req_list if t in PRIMARY_BED_ALTERNATIVES]
+    req_structural = [t for t in req_list if t not in PRIMARY_BED_ALTERNATIVES]
+
+    matched_primary = [t for t in req_primary if t in tags_set]
+    matched_structural = [t for t in req_structural if t in tags_set]
+
+    primary_ok = (not req_primary) or bool(matched_primary)
+    structural_ok = len(matched_structural) == len(req_structural)
+    required_ok = primary_ok and structural_ok
+
+    total_slots = (1 if req_primary else 0) + len(req_structural)
+    matched_slots = (1 if (req_primary and matched_primary) else 0) + len(matched_structural)
+    if matched_slots <= 0 or total_slots <= 0:
         return False, 0.0
-    base_ratio = len(matched) / float(len(req_list))
-    primary_matched = sum(1 for t in matched if t in primary_set)
-    primary_ratio = primary_matched / float(len(req_list))
+
+    primary_cfg_slots = (
+        (1 if (req_primary and any(t in primary_set for t in matched_primary)) else 0)
+        + sum(1 for t in matched_structural if t in primary_set)
+    )
+    base_ratio = matched_slots / float(total_slots)
+    primary_ratio = primary_cfg_slots / float(total_slots)
     # Khớp đầy đủ ở cấu hình chính = 1.0; khớp nhờ cấu hình linh hoạt nhóm 2 = 0.92
     score = base_ratio * (0.92 + 0.08 * (primary_ratio / max(base_ratio, 1e-9)))
     return required_ok, round(min(1.0, max(0.0, score)), 4)
@@ -1103,13 +1126,12 @@ def evaluate_combo_bed_match(
 ) -> Tuple[bool, float]:
     """
     Đánh giá mức khớp giường cho tổ hợp `K` phòng (`room_entries = [(room_dict, qty), ...]`).
-    Quy tắc Section X:
-    - `K == 1`: phòng đơn phải đáp ứng TẤT CẢ `requested_tags`.
+    Quy tắc Section X + BC180 (WP2):
+    - `K == 1`: ủy quyền cho `evaluate_single_room_bed_match` (PRIMARY_BED_ALTERNATIVES = OR, structural = AND).
     - `K >= 2`:
       * Nhãn cấp tổ hợp (`large_group`: tổng sức chứa >= 6 hoặc có phòng large_group; `multi_bed`: tổng số giường >= 2).
-      * Với 1 nhãn cấp phòng (VD: `['twin']` hoặc `['double']`): MỌI phòng trong tổ hợp phải khớp nhãn đó!
-      * Với >= 2 nhãn cấp phòng (VD: `['double', 'twin']`): MỌI nhãn yêu cầu phải được phủ bởi >= 1 phòng
-        VÀ MỌI phòng trong tổ hợp phải khớp >= 1 nhãn yêu cầu!
+      * Nhãn giường chính (`PRIMARY_BED_ALTERNATIVES`): mỗi phòng trong tổ hợp khớp ít nhất 1 lựa chọn giường chính (OR trên từng phòng; ưu tiên cao hơn khi phủ đa dạng lựa chọn ở cấu hình chính).
+      * Nhãn cấu trúc (`connecting`, `extra_bed`, `family`, ...): giữ ngữ nghĩa AND — mọi nhãn cấu trúc yêu cầu phải được thỏa mãn.
     """
     if not requested_tags:
         return True, 1.0
@@ -1119,9 +1141,10 @@ def evaluate_combo_bed_match(
         prof = room_entries[0][0].get("_bed_profile") or {}
         return evaluate_single_room_bed_match(prof, requested_tags)
 
+    req_unique = list(dict.fromkeys(requested_tags))
     combo_level_tags = {"large_group", "multi_bed"}
-    req_combo = [t for t in requested_tags if t in combo_level_tags]
-    req_room = [t for t in requested_tags if t not in combo_level_tags]
+    req_combo = [t for t in req_unique if t in combo_level_tags]
+    req_room = [t for t in req_unique if t not in combo_level_tags]
 
     total_beds_combo = sum(
         int(q) * int((r.get("_bed_profile") or {}).get("total_physical_beds") or 0)
@@ -1142,50 +1165,69 @@ def evaluate_combo_bed_match(
         ratio = combo_ok_cnt / float(max(1, len(req_combo)))
         return combo_part_ok, round(ratio, 4)
 
-    if len(req_room) == 1:
-        target_tag = req_room[0]
-        matched_rooms = 0
-        primary_matched_rooms = 0
-        for r, q in room_entries:
-            prof = r.get("_bed_profile") or {}
-            t_set = set(prof.get("bed_tags") or [])
-            p_set = set(prof.get("primary_bed_tags") or [])
-            if target_tag in t_set:
-                matched_rooms += int(q)
-                if target_tag in p_set:
-                    primary_matched_rooms += int(q)
-        room_part_ok = (matched_rooms == total_rooms)
-        room_ratio = matched_rooms / float(max(1, total_rooms))
-        prim_bonus = (primary_matched_rooms / float(max(1, total_rooms)))
-        room_score = room_ratio * (0.92 + 0.08 * (prim_bonus / max(room_ratio, 1e-9))) if room_ratio > 0 else 0.0
-    else:
-        req_room_set = set(req_room)
-        covered_tags: Set[str] = set()
-        covered_primary: Set[str] = set()
-        rooms_matching_any = 0
-        rooms_matching_primary = 0
-        for r, q in room_entries:
-            prof = r.get("_bed_profile") or {}
-            t_set = set(prof.get("bed_tags") or [])
-            p_set = set(prof.get("primary_bed_tags") or [])
-            inter = req_room_set & t_set
-            if inter:
-                covered_tags.update(inter)
-                rooms_matching_any += int(q)
-                p_inter = req_room_set & p_set
-                if p_inter:
-                    covered_primary.update(p_inter)
-                    rooms_matching_primary += int(q)
-        room_part_ok = (covered_tags == req_room_set) and (rooms_matching_any == total_rooms)
-        cov_ratio = len(covered_tags) / float(len(req_room_set))
-        rm_ratio = rooms_matching_any / float(max(1, total_rooms))
-        prim_ratio = rooms_matching_primary / float(max(1, total_rooms))
-        base_r = 0.6 * cov_ratio + 0.4 * rm_ratio
-        room_score = base_r * (0.92 + 0.08 * min(1.0, prim_ratio / max(rm_ratio, 1e-9))) if base_r > 0 else 0.0
+    req_primary_set = {t for t in req_room if t in PRIMARY_BED_ALTERNATIVES}
+    req_struct_set = {t for t in req_room if t not in PRIMARY_BED_ALTERNATIVES}
 
-    total_reqs = len(requested_tags)
-    combo_weight = len(req_combo) / float(total_reqs)
-    room_weight = len(req_room) / float(total_reqs)
+    # Đánh giá phần giường chính (OR trên mỗi phòng)
+    primary_ok = True
+    primary_score = 1.0
+    if req_primary_set:
+        matched_rooms_p = 0
+        primary_cfg_rooms_p = 0
+        for r, q in room_entries:
+            prof = r.get("_bed_profile") or {}
+            t_set = set(prof.get("bed_tags") or [])
+            p_set = set(prof.get("primary_bed_tags") or [])
+            if t_set & req_primary_set:
+                matched_rooms_p += int(q)
+                if p_set & req_primary_set:
+                    primary_cfg_rooms_p += int(q)
+        primary_ok = (matched_rooms_p == total_rooms)
+        rm_ratio_p = matched_rooms_p / float(max(1, total_rooms))
+        prim_ratio_p = primary_cfg_rooms_p / float(max(1, total_rooms))
+        primary_score = rm_ratio_p * (0.92 + 0.08 * (prim_ratio_p / max(rm_ratio_p, 1e-9))) if rm_ratio_p > 0 else 0.0
+
+    # Đánh giá phần nhãn cấu trúc (AND)
+    struct_ok = True
+    struct_score = 1.0
+    if req_struct_set:
+        covered_struct: Set[str] = set()
+        rooms_matching_all_struct = 0
+        primary_cfg_struct = 0
+        for r, q in room_entries:
+            prof = r.get("_bed_profile") or {}
+            t_set = set(prof.get("bed_tags") or [])
+            p_set = set(prof.get("primary_bed_tags") or [])
+            inter_s = req_struct_set & t_set
+            if inter_s:
+                covered_struct.update(inter_s)
+            if req_struct_set.issubset(t_set):
+                rooms_matching_all_struct += int(q)
+                if req_struct_set.issubset(p_set):
+                    primary_cfg_struct += int(q)
+        if not req_primary_set and len(req_struct_set) == 1:
+            # 1 nhãn cấu trúc đơn lẻ (VD: ['connecting']): mọi phòng trong tổ hợp phải khớp
+            struct_ok = (rooms_matching_all_struct == total_rooms)
+            s_ratio = rooms_matching_all_struct / float(max(1, total_rooms))
+            p_ratio = primary_cfg_struct / float(max(1, total_rooms))
+            struct_score = s_ratio * (0.92 + 0.08 * (p_ratio / max(s_ratio, 1e-9))) if s_ratio > 0 else 0.0
+        else:
+            struct_ok = (covered_struct == req_struct_set)
+            cov_ratio = len(covered_struct) / float(len(req_struct_set))
+            rm_ratio = rooms_matching_all_struct / float(max(1, total_rooms))
+            struct_score = 0.7 * cov_ratio + 0.3 * rm_ratio
+
+    room_part_ok = primary_ok and struct_ok
+    if req_primary_set and req_struct_set:
+        room_score = 0.5 * primary_score + 0.5 * struct_score
+    elif req_primary_set:
+        room_score = primary_score
+    else:
+        room_score = struct_score
+
+    total_slots = len(req_combo) + (1 if req_primary_set else 0) + len(req_struct_set)
+    combo_weight = len(req_combo) / float(max(1, total_slots))
+    room_weight = 1.0 - combo_weight
     final_score = combo_weight * (combo_ok_cnt / float(max(1, len(req_combo))) if req_combo else 1.0) + room_weight * room_score
     return (combo_part_ok and room_part_ok), round(min(1.0, max(0.0, final_score)), 4)
 
