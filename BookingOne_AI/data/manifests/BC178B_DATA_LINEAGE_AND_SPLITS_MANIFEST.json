@@ -1,0 +1,630 @@
+{
+  "artifact_id": "BC178B_DATA_LINEAGE_AND_SPLITS_MANIFEST",
+  "schema_version": "BC178B_W3_W4_DATA_LINEAGE_AND_SPLITS_v1.0",
+  "batch": "BC178B",
+  "waves": "Waves 3 & 4 — Data Engineering, Preprocessing, Feature Engineering & Leak-Free Splits",
+  "generated_by": "bc178b-w3-data-fe (Worker 03)",
+  "generated_at": "2026-12-08T11:53:50.919101+07:00",
+  "deterministic_seed": 178,
+  "execution_duration_sec": 29.539,
+  "peak_rss_mb": 215.88,
+  "ram_budget_mb": 900.0,
+  "created_isolated_directories": [
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\raw\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\manifests",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\quarantine\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\notebooks\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\tests\\bc178b",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc178b\\03_data_engineering"
+  ],
+  "anti_leakage_section_xii_attestation": {
+    "scalers_encoders_vectorizers_fit_before_split": 0,
+    "deduplication_performed_before_random_stratified_splits": true,
+    "correlations_and_outlier_fences_computed_strictly_on_train_split": true,
+    "zero_cross_split_leakage_verified_across_all_datasets": true
+  },
+  "dataset1_tripadvisor": {
+    "dataset_id": "DS-02",
+    "staging": {
+      "source_path": "D:\\Do_An_Tot_Nghiep\\Thư mục mới\\tripadvisor.csv",
+      "staged_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\raw\\bc178b\\tripadvisor_reviews_raw.csv",
+      "staged_rel_path": "data/raw/bc178b/tripadvisor_reviews_raw.csv",
+      "size_bytes": 14966114,
+      "source_sha256": "cd07e515f7c5dd9ec348cd1195f399e8a73809de611f951e72d973902bf38e30",
+      "staged_sha256": "cd07e515f7c5dd9ec348cd1195f399e8a73809de611f951e72d973902bf38e30",
+      "sha256_match": true,
+      "action": "verified_existing_identical"
+    },
+    "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\tripadvisor_reviews_clean.csv",
+    "processed_rel_path": "data/processed/bc178b/tripadvisor_reviews_clean.csv",
+    "processed_sha256": "07e362672e8052dee6d69f0553a24441bf9db005a519fdba616eee57640ef44f",
+    "processed_size_bytes": 16966271,
+    "raw_rows": 20492,
+    "clean_rows": 20491,
+    "col_count": 22,
+    "columns": [
+      "review_id",
+      "raw_row_index",
+      "review_text_clean",
+      "char_len",
+      "word_count",
+      "excl_count",
+      "upper_ratio",
+      "aspect_room_bed",
+      "aspect_cleanliness",
+      "aspect_location",
+      "aspect_service_staff",
+      "aspect_breakfast_food",
+      "aspect_pool_spa",
+      "aspect_wifi_business",
+      "aspect_family_kids",
+      "aspect_price_value",
+      "aspect_noise_sleep",
+      "rating",
+      "sentiment_3class",
+      "sentiment_binary",
+      "split",
+      "license_governance"
+    ],
+    "exact_duplicates_dropped_before_split": 1,
+    "dropped_raw_row_indices": [
+      2420
+    ],
+    "pii_scrub_counts": {
+      "emails_scrubbed": 0,
+      "urls_scrubbed": 26,
+      "phones_scrubbed": 2,
+      "total_tokens_scrubbed": 28,
+      "rows_with_pii_scrubbed": 28
+    },
+    "split_counts": {
+      "train": 14343,
+      "val": 3074,
+      "test": 3074
+    },
+    "rating_distribution_by_split": {
+      "test": {
+        "1": 213,
+        "2": 269,
+        "3": 328,
+        "4": 906,
+        "5": 1358
+      },
+      "train": {
+        "1": 995,
+        "2": 1255,
+        "3": 1529,
+        "4": 4227,
+        "5": 6337
+      },
+      "val": {
+        "1": 213,
+        "2": 269,
+        "3": 327,
+        "4": 906,
+        "5": 1359
+      }
+    },
+    "leakage_checks": {
+      "deduplicated_before_split": true,
+      "cross_split_exact_text_overlap": 0,
+      "transformers_fit_before_split": 0,
+      "correlations_computed_on": "train_split_only"
+    },
+    "train_only_feature_correlations_with_rating": {
+      "char_len": -0.08102,
+      "word_count": -0.09245,
+      "excl_count": 0.0,
+      "upper_ratio": -0.02719,
+      "aspect_room_bed": -0.15752,
+      "aspect_cleanliness": -0.12465,
+      "aspect_location": 0.09215,
+      "aspect_service_staff": 0.01635,
+      "aspect_breakfast_food": -0.00838,
+      "aspect_pool_spa": -0.03024,
+      "aspect_wifi_business": -0.13275,
+      "aspect_family_kids": -0.00307,
+      "aspect_price_value": -0.09257,
+      "aspect_noise_sleep": -0.07036
+    }
+  },
+  "dataset2_hamos": {
+    "dataset_ids": [
+      "DS-09",
+      "DS-10"
+    ],
+    "staging": {
+      "hamos_reviews_jsonl": {
+        "source_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\data_import_batch81_1\\datasets\\hamos_reviews.jsonl",
+        "staged_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\raw\\bc178b\\hamos_reviews.jsonl",
+        "staged_rel_path": "data/raw/bc178b/hamos_reviews.jsonl",
+        "size_bytes": 2131125,
+        "source_sha256": "b15ee3b932bca32006153b64ca3465fa74c3472dff0a1a3eba8e543da1e5403e",
+        "staged_sha256": "b15ee3b932bca32006153b64ca3465fa74c3472dff0a1a3eba8e543da1e5403e",
+        "sha256_match": true,
+        "action": "verified_existing_identical"
+      },
+      "hamos_images_jsonl": {
+        "source_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\data_import_batch81_1\\datasets\\hamos_images.jsonl",
+        "staged_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\raw\\bc178b\\hamos_images.jsonl",
+        "staged_rel_path": "data/raw/bc178b/hamos_images.jsonl",
+        "size_bytes": 3811904,
+        "source_sha256": "0cad5bf98200e81e84c3f78f20a3ee7e2e059cd6091c81c03fab0c9454f53b27",
+        "staged_sha256": "0cad5bf98200e81e84c3f78f20a3ee7e2e059cd6091c81c03fab0c9454f53b27",
+        "sha256_match": true,
+        "action": "verified_existing_identical"
+      },
+      "hamos_meta_json": {
+        "source_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\data_import_batch81_1\\datasets\\hamos_meta.json",
+        "staged_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\raw\\bc178b\\hamos_meta.json",
+        "staged_rel_path": "data/raw/bc178b/hamos_meta.json",
+        "size_bytes": 12942,
+        "source_sha256": "ed163e8548aa09ebb611aedc5e75992440fefcc1867c4a9fecff535b14a43994",
+        "staged_sha256": "ed163e8548aa09ebb611aedc5e75992440fefcc1867c4a9fecff535b14a43994",
+        "sha256_match": true,
+        "action": "verified_existing_identical"
+      }
+    },
+    "reviews_processed": {
+      "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\hamos_reviews_clean.csv",
+      "processed_rel_path": "data/processed/bc178b/hamos_reviews_clean.csv",
+      "processed_sha256": "6515428a6e546d819e3b99d6a693c4e14254ac8370d4885bc1c5eaa431798467",
+      "processed_size_bytes": 2260919,
+      "row_count": 8796,
+      "col_count": 29,
+      "columns": [
+        "source_review_id",
+        "hotel_id",
+        "split",
+        "split_val_alias",
+        "languages_official",
+        "contains_vi",
+        "detected_lang",
+        "detected_lang_strict",
+        "review_text_clean",
+        "char_len",
+        "word_count",
+        "emoji_count",
+        "has_emoji",
+        "aspect_room_bed",
+        "aspect_cleanliness",
+        "aspect_location",
+        "aspect_service_staff",
+        "aspect_breakfast_food",
+        "aspect_pool_spa",
+        "aspect_wifi_business",
+        "aspect_family_kids",
+        "aspect_price_value",
+        "aspect_noise_sleep",
+        "mapped_tiennghi_tags",
+        "mapped_tiennghi_count",
+        "mapped_dichvu_tags",
+        "mapped_dichvu_count",
+        "inferred_trip_scenario",
+        "license_governance"
+      ],
+      "split_counts": {
+        "train": 6156,
+        "dev": 1320,
+        "test": 1320
+      },
+      "detected_lang_vi_inclusive_counts": {
+        "en": 7473,
+        "vi": 1093,
+        "other": 205,
+        "mixed": 25
+      },
+      "detected_lang_strict_counts": {
+        "en": 7473,
+        "vi": 1032,
+        "other": 205,
+        "mixed": 86
+      },
+      "pii_scrub_counts": {
+        "emails_scrubbed": 0,
+        "urls_scrubbed": 0,
+        "phones_scrubbed": 0,
+        "rows_scrubbed": 0
+      },
+      "hotel_disjoint_cross_split_overlap": 0
+    },
+    "vi_captions_processed": {
+      "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\hamos_vi_captions_clean.csv",
+      "processed_rel_path": "data/processed/bc178b/hamos_vi_captions_clean.csv",
+      "processed_sha256": "a41b8ddfbcebd642ebeb38f610895c33464c60c29b7d87d17a9e30fc5009dde0",
+      "processed_size_bytes": 1138182,
+      "raw_image_metadata_rows": 9219,
+      "non_empty_caption_rows": 6472,
+      "clean_vi_caption_rows": 6358,
+      "col_count": 13,
+      "columns": [
+        "image_id",
+        "source_review_id",
+        "hotel_id",
+        "split",
+        "split_val_alias",
+        "image_order",
+        "caption_vi_clean",
+        "char_len",
+        "word_count",
+        "mapped_hospitality_aspects",
+        "mapped_tiennghi_tags",
+        "bstatic_photo_url_excluded",
+        "license_governance"
+      ],
+      "split_counts": {
+        "train": 4395,
+        "dev": 997,
+        "test": 966
+      },
+      "pii_scrub_counts": {
+        "emails_scrubbed": 0,
+        "urls_scrubbed": 0,
+        "phones_scrubbed": 0,
+        "rows_scrubbed": 0
+      },
+      "hotel_disjoint_cross_split_overlap": 0,
+      "bstatic_urls_included": 0
+    }
+  },
+  "dataset3_mariadb_catalog": {
+    "dataset_ids": [
+      "DS-21",
+      "DS-22"
+    ],
+    "db_readonly_attestation": {
+      "current_user": "bookingone_ai_ro@localhost",
+      "database": "ql_datphongkhachsan",
+      "tx_read_only": 1,
+      "db_writes_executed": 0,
+      "pii_or_pin_columns_queried": 0
+    },
+    "public_hotels_296": {
+      "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\bookingone_public_hotels_296.csv",
+      "processed_rel_path": "data/processed/bc178b/bookingone_public_hotels_296.csv",
+      "processed_sha256": "9082fd3f8b3caa5271e2428ee75c9d73e49e266e87b4a6e5770f44f59c2bbd18",
+      "processed_size_bytes": 151552,
+      "row_count": 296,
+      "roomed_hotels_any_active_lp": 251,
+      "roomed_hotels_in_1050_candidate_pool": 239,
+      "hotels_with_only_cho_xac_minh_rooms": 12,
+      "roomless_directory_hotels": 45
+    },
+    "public_rooms_cb_1050": {
+      "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\bookingone_public_rooms_cb_features.csv",
+      "processed_rel_path": "data/processed/bc178b/bookingone_public_rooms_cb_features.csv",
+      "processed_sha256": "59c2e105e192c854c2a9f760b81195e095c1064b722475e5f07f797a1eb98f89",
+      "processed_size_bytes": 1769470,
+      "row_count": 1050,
+      "col_count": 81,
+      "columns": [
+        "Ma_Khach_San",
+        "Ma_Loai_Phong",
+        "Ten_Khach_San",
+        "Ten_Loai_Phong",
+        "Hang_Phong_Chuan",
+        "Ma_Tinh_Thanh",
+        "Ten_Tinh_Thanh",
+        "Khu_Vuc_Du_Lich",
+        "Loai_Hinh",
+        "So_Sao",
+        "Dien_Tich_M2",
+        "So_Nguoi_Lon_Toi_Da",
+        "So_Tre_Em_Toi_Da",
+        "Tong_Suc_Chua_Toi_Da",
+        "capacity_4state_bucket",
+        "Cho_Phep_Giuong_Phu",
+        "Cau_Hinh_Giuong_Linh_Hoat",
+        "Trang_Thai_KS",
+        "Trang_Thai_Mo_Ban",
+        "Nguon_Xac_Minh_Du_Lieu",
+        "gia_phong_operational_vnd",
+        "gia_tham_khao_vnd",
+        "effective_price_vnd",
+        "price_source_type",
+        "Toa_Do_Uoc_Luong",
+        "Muc_Do_Chinh_Xac_Toa_Do",
+        "Vi_Do",
+        "Kinh_Do",
+        "nearest_landmark_code",
+        "nearest_landmark_name",
+        "nearest_landmark_km",
+        "bed_single",
+        "bed_double",
+        "bed_queen",
+        "bed_king",
+        "bed_bunk",
+        "bed_sofa_bed",
+        "bed_extra_bed",
+        "bed_or_group_count",
+        "structured_bed_phrases_vi",
+        "hotel_amenity_count",
+        "room_amenity_count",
+        "total_amenity_count",
+        "tn_01_hotel_wifi_mien_phi",
+        "tn_02_hotel_ho_boi",
+        "tn_03_hotel_bai_do_xe",
+        "tn_04_hotel_nha_hang",
+        "tn_05_room_dieu_hoa",
+        "tn_06_hotel_le_tan_24h",
+        "tn_07_hotel_gan_bien",
+        "tn_08_hotel_bua_sang",
+        "tn_09_room_phong_gia_dinh",
+        "tn_10_hotel_spa",
+        "tn_11_hotel_gym",
+        "tn_12_room_tu_lanh",
+        "tn_13_room_nuoc_nong",
+        "tn_14_room_voi_tam_dung",
+        "tn_15_room_ban_cong_rieng",
+        "tn_16_room_bon_tam_nam",
+        "tn_17_room_ket_an_toan",
+        "tn_18_room_may_say_toc",
+        "tn_19_room_am_dun_sieu_toc",
+        "tn_20_room_ban_lam_viec",
+        "tn_21_room_tv_man_hinh_phang",
+        "tn_22_hotel_dich_vu_giat_la",
+        "tn_23_hotel_thue_xe_may_o_to",
+        "tn_24_hotel_dua_don_san_bay",
+        "tn_25_hotel_quay_bar",
+        "tn_26_hotel_ho_boi_vo_cuc",
+        "tn_27_hotel_phong_hop",
+        "tn_28_hotel_khu_vui_choi_tre_em",
+        "tn_29_hotel_xe_dap_mien_phi",
+        "tn_30_hotel_tram_sac_xe_dien",
+        "tn_31_hotel_bai_bien_rieng",
+        "tn_32_hotel_san_thuong_ngam_canh",
+        "verified_service_count",
+        "verified_service_ids",
+        "verified_service_tags",
+        "verified_service_types",
+        "has_suite_included_96",
+        "content_text_corpus"
+      ],
+      "capacity_4state_bucket_counts": {
+        "TIER_1_EXPLICIT_ADULT": 545,
+        "TIER_3_UNKNOWN_CAPACITY": 258,
+        "TIER_2_TOTAL_ONLY_CONDITIONAL": 247
+      },
+      "price_source_type_counts": {
+        "unpriced_reference": 976,
+        "listed_rack_rate": 62,
+        "operational_qa_rate": 12
+      },
+      "canonical_bed_columns_count": 7,
+      "tiennghi_binary_columns_count": 32,
+      "hotel_tiennghi_columns_count": 20,
+      "room_tiennghi_columns_count": 12
+    },
+    "vnd_dedup_74_rooms": {
+      "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\bookingone_vnd_dedup_74_rooms.csv",
+      "processed_rel_path": "data/processed/bc178b/bookingone_vnd_dedup_74_rooms.csv",
+      "processed_sha256": "f6bfd116309ac65f59babf159a3f28700d61f2d6f2f67874f0c4c104040ad19a",
+      "processed_size_bytes": 137111,
+      "row_count": 74,
+      "col_count": 86,
+      "listed_rack_rate_rows": 62,
+      "listed_rack_rate_distinct_hotels": 13,
+      "operational_qa_rate_rows": 12,
+      "operational_qa_rate_distinct_hotels": 4,
+      "total_distinct_hotels": 17,
+      "flat_cloned_calendar_duplicates": 0,
+      "hidden_synthetic_demo_rows": 0,
+      "hotel_disjoint_groupkfold5_overlap": 0
+    }
+  },
+  "dataset4_portugal": {
+    "dataset_id": "DS-06",
+    "in_place_source_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\hotel_bookings.csv",
+    "in_place_source_sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06",
+    "raw_duplicated_to_raw_bc178b": false,
+    "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\portugal_bookings_clean_bc178b.csv",
+    "processed_rel_path": "data/processed/bc178b/portugal_bookings_clean_bc178b.csv",
+    "processed_sha256": "4968bcb0588672421f8db3a3b867f22fad4ea99798086cd3600862c65576c43d",
+    "processed_size_bytes": 17095641,
+    "raw_rows": 119390,
+    "dropped_canceled_rows": 44224,
+    "dropped_non_positive_adr_in_non_canceled": 1747,
+    "dropped_zero_party_or_zero_night_anomalies": 31,
+    "clean_realized_rows_all": 73388,
+    "clean_realized_rows_deduplicated": 59904,
+    "exact_duplicate_rows_flagged": 13484,
+    "col_count": 38,
+    "columns": [
+      "booking_row_id",
+      "raw_row_index",
+      "arrival_date",
+      "hotel_type",
+      "lead_time",
+      "arrival_year",
+      "arrival_month",
+      "arrival_week",
+      "arrival_day_of_month",
+      "stays_in_weekend_nights",
+      "stays_in_week_nights",
+      "total_nights",
+      "weekend_night_ratio",
+      "adults",
+      "children",
+      "babies",
+      "party_size",
+      "is_family",
+      "meal",
+      "country",
+      "market_segment",
+      "distribution_channel",
+      "customer_type",
+      "deposit_type",
+      "is_repeated_guest",
+      "previous_cancellations",
+      "previous_bookings_not_canceled",
+      "reserved_room_type",
+      "adr",
+      "log1p_adr",
+      "target_parking_needed",
+      "target_special_requests",
+      "target_meal_upgrade",
+      "inferred_trip_persona",
+      "is_exact_dup_raw32",
+      "split",
+      "currency_and_scope",
+      "is_exact_dup"
+    ],
+    "chronological_date_windows": {
+      "train": {
+        "start": "2015-07-01",
+        "end": "2017-02-02",
+        "rows_all": 51372,
+        "rows_dedup": 41298
+      },
+      "val": {
+        "start": "2017-02-03",
+        "end": "2017-05-18",
+        "rows_all": 11010,
+        "rows_dedup": 9120
+      },
+      "test": {
+        "start": "2017-05-19",
+        "end": "2017-08-31",
+        "rows_all": 11006,
+        "rows_dedup": 9486
+      }
+    },
+    "inferred_trip_persona_counts": {
+      "couple_leisure": 47100,
+      "business_solo": 16559,
+      "family_kids": 5972,
+      "group_friends": 3757
+    },
+    "post_booking_leakage_audit": {
+      "audit_computed_on": "train_split_only_zero_test_peeking",
+      "excluded_columns": [
+        "is_canceled",
+        "reservation_status",
+        "reservation_status_date",
+        "assigned_room_type",
+        "days_in_waiting_list",
+        "booking_changes"
+      ],
+      "raw_extreme_adr_5400_outlier_rows": [
+        {
+          "raw_row_index": 48515,
+          "hotel": "City Hotel",
+          "is_canceled": 1,
+          "arrival_date_year": 2016,
+          "arrival_date_month": "March",
+          "arrival_date_day_of_month": 25,
+          "adr": 5400.0
+        }
+      ],
+      "train_split_adr_outlier_summary": {
+        "train_rows": 51372,
+        "train_adr_min": 1.0,
+        "train_adr_median": 88.64,
+        "train_adr_p99": 235.6416,
+        "train_adr_max": 508.0,
+        "train_iqr_upper_fence": 192.9062,
+        "train_rows_above_iqr_fence": 1809
+      },
+      "train_only_correlations_of_excluded_leakage_features_with_adr": {
+        "assigned_vs_reserved_room_mismatch_rate_train": 0.21074,
+        "assigned_vs_reserved_mismatch_corr_with_adr_train": -0.11428,
+        "booking_changes_corr_with_adr_train": 0.01946,
+        "days_in_waiting_list_corr_with_adr_train": -0.02646
+      }
+    },
+    "train_only_prebooking_correlations_with_adr": {
+      "lead_time": -0.02747,
+      "arrival_month": 0.10964,
+      "arrival_week": 0.11238,
+      "stays_in_weekend_nights": 0.01403,
+      "stays_in_week_nights": 0.0231,
+      "total_nights": 0.02273,
+      "adults": 0.30295,
+      "children": 0.31698,
+      "babies": 0.04387,
+      "party_size": 0.42303,
+      "is_family": 0.29518,
+      "is_repeated_guest": -0.12213,
+      "previous_cancellations": -0.03238,
+      "target_parking_needed": 0.095,
+      "target_special_requests": 0.1946,
+      "target_meal_upgrade": 0.15221
+    },
+    "leakage_checks": {
+      "boundary_date_overlap_count": 0,
+      "cross_split_exact_dup_leak_count": 0,
+      "post_booking_columns_present_in_output": 0,
+      "usable_for_vietnam_vnd": false
+    }
+  },
+  "dataset5_quarantine": {
+    "vihorec_quarantine": {
+      "source_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\data_import_batch81_1\\datasets\\vihorec_hotels.csv",
+      "staged_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\quarantine\\bc178b\\vihorec_hotels_cc_by_nc_4_0.csv",
+      "staged_rel_path": "data/quarantine/bc178b/vihorec_hotels_cc_by_nc_4_0.csv",
+      "size_bytes": 27792,
+      "source_sha256": "75431a485a2ad2f8a19406aa30ed807ea1b140c20bd19113ab1b343b3632bd08",
+      "staged_sha256": "75431a485a2ad2f8a19406aa30ed807ea1b140c20bd19113ab1b343b3632bd08",
+      "sha256_match": true,
+      "action": "verified_existing_identical",
+      "row_count": 560,
+      "columns": [
+        "hotel_id",
+        "name",
+        "location"
+      ],
+      "governance_tag": "ACADEMIC_RESEARCH_ONLY__NON_COMMERCIAL"
+    },
+    "uci_retail_cf_benchmark": {
+      "source_path": "D:\\Do_An_Tot_Nghiep\\DưLieuDauvao\\data.csv",
+      "source_sha256": "d07aec9960083af2339975a3f9d3b26313b342dcd9f86cce0b919b1cde639a44",
+      "raw_copied": false,
+      "processed_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\quarantine\\bc178b\\uci_online_retail_cf_benchmark_clean.csv",
+      "processed_rel_path": "data/quarantine/bc178b/uci_online_retail_cf_benchmark_clean.csv",
+      "processed_sha256": "f083d1c60bdaebe745b8f82e332e5a131163015d409a0ff247bba71331b8083f",
+      "processed_size_bytes": 36456596,
+      "raw_rows": 541909,
+      "positive_rows": 397884,
+      "dedup_pairs_ge5_users": 266203,
+      "distinct_customers_ge5": 4080,
+      "distinct_items_ge5": 3661,
+      "col_count": 10,
+      "columns": [
+        "CustomerID",
+        "StockCode",
+        "purchase_count",
+        "total_qty",
+        "log1p_qty",
+        "total_spend_gbp",
+        "first_purchase_ts",
+        "last_purchase_ts",
+        "split",
+        "domain_stamp"
+      ],
+      "split_counts": {
+        "train": 186273,
+        "val": 39965,
+        "test": 39965
+      },
+      "pair_overlap_across_splits": 0,
+      "per_user_temporal_inversions": 0,
+      "domain_stamp": "DOMAIN=UK_GIFTWARE_RETAIL__OUT_OF_DOMAIN_CF_BENCHMARK_ONLY"
+    },
+    "quarantine_manifest": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\quarantine\\bc178b\\QUARANTINE_MANIFEST_BC178B.json",
+      "rel_path": "data/quarantine/bc178b/QUARANTINE_MANIFEST_BC178B.json",
+      "sha256": "438f8dc0f28c98077e62e329097619c6a5084038eb5d40cdda64d8d028bb8a84",
+      "size_bytes": 4754
+    }
+  },
+  "companion_data_cards_md": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\manifests\\DATA_CARDS_BC178B.md",
+    "rel_path": "data/manifests/DATA_CARDS_BC178B.md",
+    "sha256": "9e6d91ccdb752b16ccdbc9e0d8435db1d152b511e767e8e4abcfd393042ff94f",
+    "size_bytes": 8111
+  }
+}

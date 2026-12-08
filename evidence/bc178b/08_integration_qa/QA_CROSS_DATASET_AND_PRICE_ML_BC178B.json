@@ -1,0 +1,344 @@
+{
+  "artifact_id": "QA_CROSS_DATASET_AND_PRICE_ML_BC178B",
+  "schema_version": "BC178B_STAGE4_INDEPENDENT_CROSS_QA_DATASET_AND_PRICE_ML_v1.0",
+  "batch": "BC178B",
+  "stage": "Stage 4 — Independent Cross-Agent QA (Section XII Anti-Leakage & Section XVI Dual-QA Governance)",
+  "qa_role": "QA Dataset (Waves 1–4) & QA Machine Learning — Price Prediction (Wave 5)",
+  "auditor_worker": "bc178b-w5-rec-hotel-room (Worker 05 — Recommender Systems Experimenter; 100% independent of Waves 1–5 authors)",
+  "audited_workers": [
+    "bc178b-w1-discover (Wave 1: Dataset Discovery & Inventory — #835)",
+    "bc178b-w2-provenance (Wave 2: Data Quality, Provenance, License & PII Governance — #837)",
+    "bc178b-w3-data-fe (Waves 3 & 4: Data Engineering, Preprocessing, Feature Engineering & Leak-Free Splits — #839)",
+    "bc178b-w4-ml-price (Wave 5: Portugal EUR & Vietnam VND Price Prediction ML Experiments — #844)"
+  ],
+  "generated_at": "2026-12-08T12:42:00+07:00",
+  "read_only_audit_compliance": {
+    "existing_runtime_files_modified": 0,
+    "waves_1_to_6_artifacts_modified": 0,
+    "mariadb_writes_executed": 0,
+    "sole_file_created_in_stage_4": "evidence/bc178b/08_integration_qa/QA_CROSS_DATASET_AND_PRICE_ML_BC178B.json",
+    "protected_baseline_reverification": {
+      "manifest_checked": "evidence/bc178b/00_baseline/PRE_BC178B_PROTECTED_MANIFEST.json",
+      "core_mandated_protected_files_verified": "20/20 SHA-256 MATCH",
+      "companion_metrics_files_verified": "1/1 SHA-256 MATCH",
+      "all_pre_existing_bookingone_ai_files_verified": "235/235 SHA-256 MATCH",
+      "models_bookingone_price_model_vnd_joblib_absent": true,
+      "status": "PASS_100_PERCENT_UNTOUCHED"
+    }
+  },
+  "overall_verdict": {
+    "qa_dataset_waves_1_to_4_status": "PASS_100_PERCENT_VERIFIED",
+    "qa_price_ml_wave_5_status": "PASS_100_PERCENT_VERIFIED",
+    "section_xii_anti_leakage_violations_found": 0,
+    "section_xvi_governance_or_license_violations_found": 0,
+    "residual_user_pii_leaks_found": 0,
+    "eur_to_vnd_currency_conversion_violations_found": 0,
+    "independent_metric_reproduction_delta": 0.0,
+    "independent_pytest_execution": "12/12 PASSED (6/6 test_w3_w4_data_integrity_bc178b.py + 6/6 test_w5_price_models_bc178b.py in 6.79s)",
+    "final_signoff": "APPROVED_FOR_DIRECTOR_SYNTHESIS"
+  },
+  "audited_primary_inputs": [
+    {
+      "path": "evidence/bc178b/01_discovery/DATASET_DISCOVERY_BC178B.json",
+      "worker": "bc178b-w1-discover",
+      "verified": true,
+      "scope": "76 inventoried entries across D:\\Do_An_Tot_Nghiep (10 NEW_OUTSIDE_BC178A, 5 DUPLICATE_COPY, 23 PREVIOUSLY_UNEXPLOITED_IN_REPO, 38 EXISTING_BC178A_BASELINE; 100 backup trees verified zero unique datasets)"
+    },
+    {
+      "path": "evidence/bc178b/02_provenance_quality/DATA_QUALITY_AND_PROVENANCE_BC178B.json",
+      "worker": "bc178b-w2-provenance",
+      "verified": true,
+      "scope": "76/76 Wave 1 entry reconciliation into DS-01..DS-23 canonical catalog (8 APPROVED_TRAINING, 1 APPROVED_BENCHMARK_ONLY, 5 QUARANTINE, 9 REJECT) with full license, PII, and domain-boundary gates"
+    },
+    {
+      "path": "BookingOne_AI/src/bc178b/preprocess_and_fe_bc178b.py",
+      "worker": "bc178b-w3-data-fe",
+      "verified": true,
+      "scope": "Full line-by-line code audit (lines 1–2000) of TripAdvisor, HAMOS reviews/VI captions, MariaDB read-only catalog + VND dedup 74 rooms, Portugal EUR 0-date-overlap splits, and ViHoReC/UCI Retail quarantine staging"
+    },
+    {
+      "path": "BookingOne_AI/data/manifests/BC178B_DATA_LINEAGE_AND_SPLITS_MANIFEST.json",
+      "worker": "bc178b-w3-data-fe",
+      "verified": true,
+      "scope": "16/16 staged raw, processed CSV, quarantine CSV, and manifest SHA-256 hashes independently re-hashed and matched 100% on disk"
+    },
+    {
+      "path": "BookingOne_AI/src/bc178b/train_price_models_bc178b.py",
+      "worker": "bc178b-w4-ml-price",
+      "verified": true,
+      "scope": "Full line-by-line code audit (lines 1–1650) of Track A Portugal EUR 7-model pipeline, train-only ColumnTransformer fitting, val-only hyperparameter tuning, duplicate-row & cross-hotel ablations, and Track B Vietnam VND N=74/N=62 GroupKFold(5) diagnostics"
+    },
+    {
+      "path": "evidence/bc178b/04_price_ml/W5_PRICE_ML_EXPERIMENTS_BC178B.json",
+      "worker": "bc178b-w4-ml-price",
+      "verified": true,
+      "scope": "13/13 Wave 5 generated artifacts (code, 3 .joblib binaries, metrics JSON, sample CSV, Model Card MD, Jupyter notebook, 4 PNG charts, pytest suite) independently re-hashed and matched 100% on disk"
+    }
+  ],
+  "section_1_qa_dataset_waves_1_to_4": {
+    "1_1_lineage_and_sha256_reconciliation": {
+      "wave1_to_wave2_reconciliation": "76/76 physical entries mapped without omission into 23 logical dataset groups (DS-01..DS-23)",
+      "wave3_wave4_disk_sha256_checks_total": 16,
+      "wave3_wave4_disk_sha256_checks_passed": 16,
+      "duplicate_ingestion_prevention_verified": {
+        "archive_hotel_bookings_csv_skipped": true,
+        "proof": "D:\\Do_An_Tot_Nghiep\\archive\\hotel_bookings.csv (SHA-256 7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06) was proven byte-identical to BookingOne_AI/data/hotel_bookings.csv; preprocess_and_fe_bc178b.py read the in-place baseline file once without duplicating 16.86 MB into data/raw/bc178b/",
+        "batch78_zip_and_reports_rar_skipped": true
+      },
+      "mariadb_readonly_extraction_verified": {
+        "db_account_used_in_code": "bookingone_ai_ro@localhost",
+        "session_guard_verified_in_code": "SET SESSION TRANSACTION READ ONLY; SELECT @@SESSION.tx_read_only == 1",
+        "sensitive_tables_excluded": [
+          "NGUOI_DUNG (passwords/emails/phones never queried)",
+          "DON_DAT_PHONG (guest PII/PIN hashes never queried)",
+          "THANH_TOAN"
+        ],
+        "status": "PASS"
+      }
+    },
+    "1_2_split_non_leakage_and_anti_snooping_audit": {
+      "tripadvisor_reviews_clean_csv": {
+        "dataset_id": "DS-02",
+        "sha256": "07e362672e8052dee6d69f0553a24441bf9db005a519fdba616eee57640ef44f",
+        "raw_rows": 20492,
+        "clean_rows": 20491,
+        "exact_duplicate_dropped_before_split": {
+          "verified": true,
+          "dropped_count": 1,
+          "dropped_raw_row_index": 2420
+        },
+        "stratified_split_70_15_15": {
+          "train": 14343,
+          "val": 3074,
+          "test": 3074,
+          "seed": 178
+        },
+        "independent_cross_split_exact_text_overlap": 0,
+        "upper_ratio_computed_before_uppercase_pii_tags": true,
+        "feature_correlations_computed_on": "df['split'] == 'train' ONLY",
+        "vectorizers_fit_during_preprocessing": 0,
+        "verdict": "PASS_ZERO_LEAKAGE"
+      },
+      "hamos_reviews_and_vi_captions": {
+        "dataset_ids": [
+          "DS-09",
+          "DS-10"
+        ],
+        "reviews_sha256": "6515428a6e546d819e3b99d6a693c4e14254ac8370d4885bc1c5eaa431798467",
+        "captions_sha256": "a41b8ddfbcebd642ebeb38f610895c33464c60c29b7d87d17a9e30fc5009dde0",
+        "reviews_rows_and_splits": {
+          "total": 8796,
+          "train": 6156,
+          "dev": 1320,
+          "test": 1320,
+          "vi_inclusive_reviews": 1093
+        },
+        "captions_rows_and_splits": {
+          "total": 6358,
+          "train": 4395,
+          "dev": 997,
+          "test": 966
+        },
+        "independent_reviews_cross_split_hotel_id_overlap": 0,
+        "independent_captions_cross_split_hotel_id_overlap": 0,
+        "bstatic_photo_urls_retained": 0,
+        "verdict": "PASS_HOTEL_DISJOINT_ZERO_LEAKAGE"
+      },
+      "portugal_bookings_clean_bc178b_csv": {
+        "dataset_id": "DS-06",
+        "sha256": "4968bcb0588672421f8db3a3b867f22fad4ea99798086cd3600862c65576c43d",
+        "raw_rows": 119390,
+        "realized_valid_rows_all": 73388,
+        "realized_valid_rows_deduplicated": 59904,
+        "exact_duplicate_rows_flagged_is_exact_dup": 13484,
+        "extreme_adr_5400_canceled_anomaly_documented_and_filtered": true,
+        "chronological_windows_verified": {
+          "train": "2015-07-01 .. 2017-02-02 (51,372 all / 41,298 dedup)",
+          "val": "2017-02-03 .. 2017-05-18 (11,010 all / 9,120 dedup)",
+          "test": "2017-05-19 .. 2017-08-31 (11,006 all / 9,486 dedup)"
+        },
+        "independent_boundary_date_overlap_count": 0,
+        "post_booking_leakage_columns_excluded": [
+          "is_canceled",
+          "reservation_status",
+          "reservation_status_date",
+          "assigned_room_type",
+          "days_in_waiting_list",
+          "booking_changes"
+        ],
+        "independent_forbidden_leakage_columns_found_in_csv": [],
+        "iqr_outlier_fences_and_correlations_computed_on": "train split (51,372 rows) ONLY",
+        "verdict": "PASS_STRICT_CHRONOLOGICAL_ZERO_DATE_OVERLAP_ZERO_POST_BOOKING_LEAKAGE"
+      },
+      "bookingone_vnd_dedup_74_rooms_csv": {
+        "dataset_id": "DS-22",
+        "sha256": "f6bfd116309ac65f59babf159a3f28700d61f2d6f2f67874f0c4c104040ad19a",
+        "row_count": 74,
+        "unique_ma_loai_phong_count": 74,
+        "distinct_hotels_count": 17,
+        "source_breakdown": {
+          "listed_rack_rate": "62 rooms across 13 verified reference hotels (LOAI_PHONG.Gia_Tham_Khao_VND > 0)",
+          "operational_qa_rate": "12 rooms across 4 active hotels (GIA_PHONG deduplicated to 1 canonical scalar rate per Ma_Loai_Phong)"
+        },
+        "flat_cloned_calendar_duplicates_present": 0,
+        "hidden_synthetic_demo_hotel_rows_present": 0,
+        "cho_xac_minh_sandbox_rows_present": 0,
+        "independent_groupkfold5_hotel_overlap_all74": 0,
+        "independent_groupkfold5_hotel_overlap_rack62": 0,
+        "verdict": "PASS_AUTHENTIC_DEDUP_HOTEL_DISJOINT"
+      },
+      "uci_online_retail_cf_benchmark_clean_csv": {
+        "dataset_id": "DS-01",
+        "sha256": "f083d1c60bdaebe745b8f82e332e5a131163015d409a0ff247bba71331b8083f",
+        "dedup_user_item_pairs": 266203,
+        "users_ge5": 4080,
+        "items_ge5": 3661,
+        "per_user_temporal_splits": {
+          "train": 186273,
+          "val": 39965,
+          "test": 39965
+        },
+        "independent_pair_overlap_across_splits": 0,
+        "per_user_temporal_inversions": 0,
+        "verdict": "PASS_QUARANTINED_OUT_OF_DOMAIN_TEMPORAL_CF_SPLIT"
+      }
+    },
+    "1_3_pii_scrubbing_and_license_boundary_audit": {
+      "independent_regex_scan_across_all_9_processed_and_quarantine_csvs": {
+        "email_addresses_found": 0,
+        "bcrypt_password_hashes_found": 0,
+        "user_phone_numbers_found": 0,
+        "user_raw_urls_found": 0,
+        "tripadvisor_scrubbed_placeholders_verified": {
+          "[URL]": 26,
+          "[PHONE]": 2,
+          "[EMAIL]": 0
+        },
+        "false_positive_forensic_verification": "Regex digit check on bookingone_public_hotels_296.csv and bookingone_public_rooms_cb_features.csv matched only IEEE-754 GPS/Haversine decimal mantissas after '.' (e.g., 16.0556704764, 0.0846138905 km) and 2 official institutional hotel website provenance URLs (thereveriesaigon.com, fourseasons.com/hoian) — 0 personal phone numbers, 0 emails, 0 user URLs."
+      },
+      "license_and_domain_quarantine_boundaries": {
+        "DS-02_TripAdvisor": "Stamped ACADEMIC_RESEARCH_ONLY__NON_COMMERCIAL (offline Wave 8 sentiment/aspect NLP only; 0 runtime weights or copied review text shipped)",
+        "DS-08_ViHoReC": "Quarantined in data/quarantine/bc178b/vihorec_hotels_cc_by_nc_4_0.csv under CC BY-NC 4.0 (commercial_use_allowed=false; 0 runtime usage)",
+        "DS-09_DS-10_HAMOS": "CC BY 4.0 text reviews & VI captions only; 100% of bstatic.com photo_url values excluded (0 retained) and binary hotel photos remain strictly rejected",
+        "DS-01_UCI_Online_Retail": "Quarantined in data/quarantine/bc178b/uci_online_retail_cf_benchmark_clean.csv with explicit stamp DOMAIN=UK_GIFTWARE_RETAIL__OUT_OF_DOMAIN_CF_BENCHMARK_ONLY (CC BY 4.0; 0 hotel/price claims)",
+        "DS-06_Portugal_Hotel_Bookings": "CC BY 4.0 Antonio, de Almeida & Nunes (2019); stamped PORTUGAL_EUR_OFFLINE_BENCHMARK_ONLY (0 EUR->VND FX usage)"
+      },
+      "verdict": "PASS_ZERO_PII_STRICT_LICENSE_AND_QUARANTINE_COMPLIANCE"
+    }
+  },
+  "section_2_qa_machine_learning_price_wave_5": {
+    "2_1_track_a_portugal_eur_anti_leakage_and_pipeline_verification": {
+      "champion_artifact_inspected": "BookingOne_AI/models/bc178b/price/eur_adr_champion_bc178b.joblib",
+      "champion_sha256": "Verified match against W5_PRICE_ML_EXPERIMENTS_BC178B.json (508,635 bytes)",
+      "feature_set_audit": {
+        "numeric_features_count": 16,
+        "categorical_features_count": 10,
+        "post_booking_leakage_features_present": 0,
+        "ancillary_wave7_targets_or_log1p_adr_present_in_X": 0,
+        "verified_clean_prebooking_only": true
+      },
+      "algebraic_train_only_fit_proof": {
+        "pipeline_structure": "sklearn.pipeline.Pipeline([('prep', ColumnTransformer([('num', Pipeline([SimpleImputer(median), StandardScaler()]), 16 cols), ('cat', Pipeline([SimpleImputer(most_frequent), OneHotEncoder(handle_unknown='ignore', min_frequency=25, dtype=float32)]), 10 cols)])), ('reg', XGBRegressor(tree_method='hist', n_jobs=2, ...))])",
+        "unpickled_standard_scaler_n_samples_seen": 51372,
+        "expected_train_split_row_count": 51372,
+        "val_or_test_rows_seen_by_preprocessor": 0,
+        "proof_status": "EXACT_ALGEBRAIC_MATCH_51372_TRAIN_ONLY"
+      },
+      "hyperparameter_selection_discipline": {
+        "models_compared_count": 7,
+        "models_list": [
+          "dummy_mean",
+          "dummy_median",
+          "ridge",
+          "elastic_net",
+          "random_forest",
+          "hist_gradient_boosting",
+          "xgboost"
+        ],
+        "selection_criterion_in_code": "min(candidates, key=lambda r: (r['val_mae_eur'], r['val_rmse_eur'])) — strictly on val (11,010 rows; 2017-02-03..2017-05-18)",
+        "permutation_importance_and_learning_curves_computed_on": "val split (11,010 rows) ONLY — 0 test peeking",
+        "frozen_test_evaluation_count": "1 single locked pass on test (11,006 rows; 2017-05-19..2017-08-31)"
+      },
+      "independent_metric_reproduction": {
+        "champion_algorithm": "xgboost (max_depth=7, learning_rate=0.08, n_estimators=220, reg_lambda=1.0, subsample=0.85, colsample_bytree=0.85)",
+        "reported_val_mae_eur": 16.4395,
+        "independently_recomputed_val_mae_eur": 16.4395,
+        "reported_test_mae_eur": 23.5093,
+        "independently_recomputed_test_mae_eur": 23.5093,
+        "reported_test_rmse_eur": 29.9931,
+        "independently_recomputed_test_rmse_eur": 29.9931,
+        "reported_test_r2": 0.6667,
+        "independently_recomputed_test_r2": 0.6667,
+        "exact_reproduction_verified": true,
+        "improvement_vs_historical_bc162_xgboost": "Test MAE improved from 26.0158 EUR to 23.5093 EUR (-2.5065 EUR / -9.64% error); Test R² improved from 0.5815 to 0.6667 (+0.0852)",
+        "deduplication_ablation_verified": {
+          "test_dedup_rows": 9486,
+          "all_rows_trained_on_test_dedup": {
+            "mae_eur": 24.186,
+            "r2": 0.6715
+          },
+          "dedup_trained_on_test_dedup": {
+            "mae_eur": 24.2447,
+            "r2": 0.6705
+          },
+          "conclusion": "ΔR² = -0.0010 proves chronological 0-date-overlap splitting already eliminated same-day group-booking duplicate leakage."
+        },
+        "cross_hotel_transfer_collapse_verified": {
+          "resort_to_unseen_city_test_r2": -0.2579,
+          "city_to_unseen_resort_test_r2": 0.2536,
+          "scientific_implication": "Even within Portugal EUR, unseen hotel property transfer degrades R² sharply — empirically confirming why Portugal EUR models can never generalize to Vietnam VND hotels."
+        }
+      }
+    },
+    "2_2_track_b_vietnam_vnd_honest_groupkfold_and_runtime_guard_verification": {
+      "diagnostic_artifact_inspected": "BookingOne_AI/models/bc178b/price/vnd_diagnostic_groupkfold_bc178b.joblib",
+      "governance_stamp_verified": "RESEARCH_ONLY_INSUFFICIENT_FOR_RUNTIME",
+      "eur_to_vnd_fx_conversion_used": false,
+      "leak_free_nested_cv_audit": {
+        "outer_cv": "Hotel-disjoint GroupKFold(n_splits=5) grouped by Ma_Khach_San on B1 (N=74 rooms, 17 hotels) and B2 (N=62 official listed_rack_rate rooms, 13 hotels)",
+        "hotel_overlap_across_outer_folds": 0,
+        "preprocessor_fitting": "ColumnTransformer fit strictly inside each outer fold's training hotels ONLY",
+        "inner_hyperparameter_tuning": "select_inner_ridge_alpha_vnd uses inner 4-fold hotel-disjoint GroupKFold exclusively on training-fold hotels (0 outer test-fold peeking)",
+        "target_leakage_columns_excluded": "price_source_type, Trang_Thai_Mo_Ban, gia_phong_operational_vnd, gia_tham_khao_vnd, content_text_corpus, and Ma_Khach_San verified excluded from X"
+      },
+      "verified_out_of_fold_metrics": {
+        "setting_b1_all_74_rooms_17_hotels": {
+          "best_oof_mae_model": "hist_gradient_boosting (OOF MAE = 916,332.16 VND, MedAE = 648,915.77 VND, R² = 0.1576, MAPE = 46.00%)",
+          "best_oof_r2_model": "ridge_vnd (OOF R² = 0.3083, MAE = 966,845.81 VND)",
+          "random_forest_comparison_vs_bc174_n6": "OOF R² improved from -0.6321 (BC174 N=6 across 4 hotels) to +0.1868 (+0.8189 R² gain; MAE = 951,799.51 VND)"
+        },
+        "setting_b2_official_rack_62_rooms_13_hotels": {
+          "best_oof_mae_model": "ridge_log1p_vnd (OOF MAE = 1,047,855.24 VND, MedAE = 787,515.14 VND, R² = 0.0493)",
+          "best_oof_r2_model": "random_forest (OOF R² = 0.1867, MAE = 1,060,840.91 VND)"
+        },
+        "extreme_suite_underprediction_documented": "Luxury outlier suites (e.g., KS#387 President Suite 10,000,000 VND predicted at 3,452,440 VND; KS#357 Silverland Yen; KS#441 Apricot) drive high OOF RMSE/MAPE at N=74 static cross-sectional scale."
+      },
+      "runtime_readiness_gates_and_production_safety": {
+        "readiness_gates_passed": "0/4 (74 < 200 rooms; 17 < 20 hotels; 0 < 12 multi-season dynamic dates; 0 < 10 realized paid Vietnam bookings)",
+        "runtime_verdict": "CHUA_DU_DU_LIEU",
+        "bookingone_price_model_vnd_joblib_exists": false,
+        "live_flask_api_guard_verified": "Unauthenticated external probe to http://127.0.0.1:5000/api/price-model-status properly enforces HTTP 401 UNAUTHORIZED access control; src/api.py & models/ directory remain 100% untouched (SHA-256 verified), locking runtime status at CHUA_DU_DU_LIEU with GIA_PHONG MySQL table as sole transactional price authority."
+      }
+    }
+  },
+  "section_3_resource_reproducibility_and_artifact_completeness": {
+    "deterministic_seed_verified": 178,
+    "compute_and_memory_guardrails": {
+      "wave_3_4_peak_rss_mb": 215.88,
+      "wave_5_peak_rss_mb": 307.14,
+      "worker_ram_ceiling_mb": 450.0,
+      "n_jobs_cap_verified": 2,
+      "float32_matrices_verified": true,
+      "tensorflow_imported": false,
+      "all_artifacts_on_drive_D": true
+    },
+    "wave_5_13_mandatory_artifacts_sha256_verified": true,
+    "independent_pytest_verification": {
+      "command": "python -B -m pytest -q -p no:cacheprovider tests/bc178b/test_w3_w4_data_integrity_bc178b.py tests/bc178b/test_w5_price_models_bc178b.py",
+      "tests_collected": 12,
+      "tests_passed": 12,
+      "tests_failed": 0,
+      "duration_sec": 6.79
+    }
+  }
+}

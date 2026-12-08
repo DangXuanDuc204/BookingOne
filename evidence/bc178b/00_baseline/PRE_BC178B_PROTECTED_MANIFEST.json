@@ -1,0 +1,1842 @@
+{
+  "artifact_id": "PRE_BC178B_PROTECTED_MANIFEST",
+  "schema_version": "BC178B_SECTION_VI_XIX_PROTECTED_BASELINE_MANIFEST_v1.0",
+  "batch": "BC178B",
+  "phase": "Phase A — Environment & Protected-Baseline Lock",
+  "generated_by": "bc178b-w8-baseline-env (Worker 08: Environment, Protected-Baseline Lock & BC178A Defect/Integration Mapper)",
+  "generated_at": "2026-12-08T11:27:15+07:00",
+  "strict_safety_attestation": {
+    "read_only_outside_evidence_bc178b_00_baseline": true,
+    "product_or_ai_files_modified": 0,
+    "directories_created_inside_bookingone_ai": 0,
+    "database_user_enforced": "bookingone_ai_ro@localhost",
+    "database_session_mode": "SET SESSION TRANSACTION READ ONLY (SELECT-only, tx_read_only=1)",
+    "database_writes_executed": 0,
+    "pickle_or_joblib_deserialized": false,
+    "pii_exposed": 0,
+    "secrets_exposed": 0
+  },
+  "git_baseline_lock": {
+    "pre_bc178b_head_sha": "460e583fa432accbf76a3410a913b97b97a50098",
+    "locked_bc178_product_feature_sha": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1",
+    "functional_diff_cd520ea_to_head_bytes": 0,
+    "protected_git_trees": [
+      "booking_khach_san",
+      "BookingOne_AI (all pre-existing files locked below; Waves 3-8 may write ONLY inside approved bc178b namespaces when authorized)",
+      "database",
+      "docs/thesis_final"
+    ]
+  },
+  "manifest_summary": {
+    "core_mandated_protected_files_count": 20,
+    "protected_data_files_count": 3,
+    "protected_joblib_models_count": 6,
+    "companion_model_metrics_json_count": 1,
+    "protected_benchmark_and_holdout_json_count": 3,
+    "protected_runtime_python_files_count": 8,
+    "protected_runtime_src_files_count": 7,
+    "protected_runtime_wsgi_files_count": 1,
+    "full_pre_existing_bookingone_ai_files_locked_count": 235,
+    "mariadb_total_objects_locked": 82,
+    "mariadb_base_tables_count": 79,
+    "mariadb_views_count": 3,
+    "mariadb_unexpected_functional_diff_vs_bc178": 0,
+    "core_21_files_aggregate_sha256": "e9fd41c63963a1ffca1e0715cb8ac3da9c54db10a8e9cf900e42b9114bdfddcb",
+    "full_bookingone_ai_existing_tree_aggregate_sha256": "50102cc2b0871e3090225415dfdc3e0a98162b4f6105a8a451982e45e8c7664e"
+  },
+  "protected_files_section_vi_and_xix": {
+    "1_core_datasets_and_quality_reports": [
+      {
+        "relative_path": "BookingOne_AI/data/hotel_bookings.csv",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\hotel_bookings.csv",
+        "category": "PROTECTED_DATA_CSV",
+        "size_bytes": 16855599,
+        "mtime_iso": "2020-02-13T01:27:28+07:00",
+        "sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06",
+        "note": "Antonio et al. (2019) Portugal EUR Hotel Booking Demand dataset (119,390 rows x 32 cols)"
+      },
+      {
+        "relative_path": "BookingOne_AI/data/bookingone_vnd_price_dataset.csv",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\bookingone_vnd_price_dataset.csv",
+        "category": "PROTECTED_DATA_CSV",
+        "size_bytes": 518117,
+        "mtime_iso": "2026-12-05T16:52:42+07:00",
+        "sha256": "256d8dcd3ef7ec4d2c4b73fabb15ff343ea51a161e4c48a3d08ac411a43dada8",
+        "note": "BC164/BC174 internal VND price audit dataset (2,435 rows x 38 cols; locked CHUA_DU_DU_LIEU)"
+      },
+      {
+        "relative_path": "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\bookingone_vnd_price_quality_report.json",
+        "category": "PROTECTED_DATA_JSON",
+        "size_bytes": 9833,
+        "mtime_iso": "2026-12-05T16:52:42+07:00",
+        "sha256": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446",
+        "note": "Static JSON quality report read by GET /api/price-model-status (62/12/0 CHUA_DU_DU_LIEU)"
+      }
+    ],
+    "2_existing_joblib_ml_models_6": [
+      {
+        "relative_path": "BookingOne_AI/models/baseline_model.joblib",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\baseline_model.joblib",
+        "category": "PROTECTED_ML_MODEL_JOBLIB",
+        "size_bytes": 5514,
+        "mtime_iso": "2026-10-27T21:51:00+07:00",
+        "sha256": "ad1fc4fd594ba811ccdb5492c7e80ebc4004e7536c4c2b096f8398838a8ea3b5",
+        "note": "Phase 1 DummyRegressor(mean) EUR ADR baseline (random 80/20)"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/bookingone_price_model.joblib",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bookingone_price_model.joblib",
+        "category": "PROTECTED_ML_MODEL_JOBLIB",
+        "size_bytes": 115131651,
+        "mtime_iso": "2026-10-27T21:51:00+07:00",
+        "sha256": "c62bd701046a7bb4f07c0d1b04f0410944a4cf2ba0a3ab7fa1e0c7967118f7de",
+        "note": "Phase 1 RandomForestRegressor EUR ADR legacy model (random 80/20; usable_for_vnd=False)"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v162/adr_xgboost_bc162.joblib",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\v162\\adr_xgboost_bc162.joblib",
+        "category": "PROTECTED_ML_MODEL_JOBLIB",
+        "size_bytes": 794016,
+        "mtime_iso": "2026-12-05T11:58:27+07:00",
+        "sha256": "a44ab1ff3daf2e996450e35086c56b610bbfd48455506fb3d8eddffff836f1d6",
+        "note": "BC162 XGBRegressor EUR ADR champion model (chronological 70/15/15, Test MAE=26.0158 EUR, R2=0.5815)"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v82_7/adr_baseline_mean_v82_7.joblib",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\v82_7\\adr_baseline_mean_v82_7.joblib",
+        "category": "PROTECTED_ML_MODEL_JOBLIB",
+        "size_bytes": 5514,
+        "mtime_iso": "2026-11-21T10:42:59+07:00",
+        "sha256": "f4fece75361eecb0af42099d06f30d18ddad5f44f84cb918908c195afd1b4479",
+        "note": "v82.7 DummyRegressor(mean) EUR ADR chronological 70/15/15 baseline"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v82_7/adr_hist_gradient_boosting_v82_7.joblib",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\v82_7\\adr_hist_gradient_boosting_v82_7.joblib",
+        "category": "PROTECTED_ML_MODEL_JOBLIB",
+        "size_bytes": 667738,
+        "mtime_iso": "2026-11-21T10:43:13+07:00",
+        "sha256": "23919c303432e43a217466c0c82c324696750c3cefb4efdc9bd4ebeb0b25b231",
+        "note": "v82.7 HistGradientBoostingRegressor EUR ADR chronological 70/15/15 model"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v82_7/adr_random_forest_v82_7.joblib",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\v82_7\\adr_random_forest_v82_7.joblib",
+        "category": "PROTECTED_ML_MODEL_JOBLIB",
+        "size_bytes": 89171795,
+        "mtime_iso": "2026-11-21T10:43:08+07:00",
+        "sha256": "d3c0652fc8970245c3f8c0f2898438b6cf3abfd405aad5c68f757ace58dc5527",
+        "note": "v82.7 RandomForestRegressor EUR ADR chronological 70/15/15 model"
+      }
+    ],
+    "2b_companion_model_metrics_and_non_existent_sentinel": {
+      "companion_metrics_files": [
+        {
+          "relative_path": "BookingOne_AI/models/bookingone_price_metrics.json",
+          "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bookingone_price_metrics.json",
+          "category": "PROTECTED_ML_METRICS_JSON",
+          "size_bytes": 1259,
+          "mtime_iso": "2026-10-27T21:51:00+07:00",
+          "sha256": "c8598686fb788a3be2ba5994da731fda530963426b97c030084f33d3f96d50aa",
+          "note": "Companion metrics JSON in BookingOne_AI/models/ (7th file in models/** alongside the 6 .joblib binaries)"
+        }
+      ],
+      "non_existent_sentinel_must_remain_absent": {
+        "relative_path": "BookingOne_AI/models/bookingone_price_model_vnd.joblib",
+        "exists_pre_bc178b": false,
+        "invariant_rule": "MUST REMAIN ABSENT (False) in root BookingOne_AI/models/ unless Owner explicitly authorizes production promotion; any BC178B experimental artifacts MUST live strictly inside BookingOne_AI/models/bc178b/."
+      }
+    },
+    "3_frozen_rubric_benchmark_and_holdout_jsons_3": [
+      {
+        "relative_path": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\tests\\bc176_human_relevance_rubric.json",
+        "category": "PROTECTED_BENCHMARK_JSON",
+        "size_bytes": 19628,
+        "mtime_iso": "2026-12-07T16:18:18+07:00",
+        "sha256": "3730adc89c1933bed9f7da4798f872acb7e39d40e430db65c5ea562b4cb6ca8f",
+        "note": "Agent-authored 4-grade domain relevance rubric (External Human Annotators = 0)"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\tests\\bc177_domain_rule_benchmark.json",
+        "category": "PROTECTED_BENCHMARK_JSON",
+        "size_bytes": 31501,
+        "mtime_iso": "2026-12-07T16:26:23+07:00",
+        "sha256": "77ab4dd7e4f9827202f48b4d84b9769d9511ef69c6a38bc8cdc2652ef1a61edc",
+        "note": "S01..S23 6-region Vietnam domain-rule regression benchmark"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\tests\\bc178_holdout_scenarios.json",
+        "category": "PROTECTED_HOLDOUT_JSON",
+        "size_bytes": 24936,
+        "mtime_iso": "2026-12-07T18:59:43+07:00",
+        "sha256": "2eef92dbeb3f90ed326ae264564c80b5640745c954f25c7721bc23730aa139c7",
+        "note": "Frozen H01..H14 holdout scenarios & 40 4-state assertions (H07 profiling-touched latency-tuned)"
+      }
+    ],
+    "4_live_runtime_python_modules_7_src_plus_wsgi": [
+      {
+        "relative_path": "BookingOne_AI/wsgi.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\wsgi.py",
+        "category": "PROTECTED_RUNTIME_WSGI_ENTRYPOINT",
+        "size_bytes": 2241,
+        "mtime_iso": "2026-12-06T13:39:07+07:00",
+        "sha256": "f5f94fd2fbe47295f1805e31865933bb3c6b83cd11628656b3e1bda1d45d8848",
+        "note": "Waitress :5000 multi-threaded production WSGI entrypoint"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/__init__.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\__init__.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 95,
+        "mtime_iso": "2026-10-27T21:47:00+07:00",
+        "sha256": "585897a9d62d9f63b3bbc51a46459e33586e3f3c2f348f1fde09c7650057186b",
+        "note": "Package initializer for BookingOne_AI/src"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/api_goi_y.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\api_goi_y.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 112502,
+        "mtime_iso": "2026-12-07T22:45:58+07:00",
+        "sha256": "d541b15c96d51d4a70d9451586c540058cb15c5a55b514a6f36bc094f51eac29",
+        "note": "Flask REST API (:5000) serving /api/health, /api/recommendations, /api/service-recommendations, /api/room-availability, /api/price-model-status, /api/cache/invalidate"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\bo_giai_to_hop_phong.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 98046,
+        "mtime_iso": "2026-12-07T20:25:41+07:00",
+        "sha256": "d96e59305979390e2573dbc68dc4c7275768f62da0ef48b67933c05a1d533e37",
+        "note": "4-State Capacity Contract & Bounded Branch-and-Bound / Greedy-DP Multi-Room Combinatorial Solver"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/goi_y_dich_vu.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\goi_y_dich_vu.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 60749,
+        "mtime_iso": "2026-12-06T21:57:32+07:00",
+        "sha256": "e3626b3b1215c64924eacede14c1ac31b9f9a7889f8bab591009e654331f77ca",
+        "note": "Context-Aware ServiceRecommender (0.40/0.30/0.15/0.15) with anti-double-charge & #96 turnover check"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/goi_y_ket_hop.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\goi_y_ket_hop.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 30583,
+        "mtime_iso": "2026-12-07T20:22:36+07:00",
+        "sha256": "5b4043dae5327cd4ab260935c4082cc6cf840d6c70fcf8156760365d23e7bdf1",
+        "note": "HybridRoomRecommender (0.40 Content + 0.25 Price + 0.20 Distance + 0.15 Asymmetric Amenity Coverage)"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\goi_y_theo_noi_dung.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 233417,
+        "mtime_iso": "2026-12-07T22:46:07+07:00",
+        "sha256": "87260df1ecdc62db575c7fd0da0d804c15445b4bb90c175ffc3dd7871a784e77",
+        "note": "ContentBasedRoomRecommender (38-D Weighted Multi-Hot Cosine, MySQL catalog loader, 20s TTL/SWR cache, counterfactual zero-match diagnostics)"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/tinh_khoang_cach.py",
+        "absolute_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\src\\tinh_khoang_cach.py",
+        "category": "PROTECTED_RUNTIME_PYTHON_SRC",
+        "size_bytes": 29594,
+        "mtime_iso": "2026-12-06T21:57:32+07:00",
+        "sha256": "52d508cd4efe1e79d0f26a9ae51e0a97f9bef2c40cfa9db0a1c700da71dc3af3",
+        "note": "Haversine great-circle distance & coordinate validation module"
+      }
+    ]
+  },
+  "full_pre_existing_bookingone_ai_file_locks": {
+    "description": "Complete cryptographic SHA-256 lock of every pre-existing file inside BookingOne_AI/ prior to BC178B Waves 3-8 so end-of-batch verification proves 0 overwrites/corruptions across all pre-existing AI files.",
+    "files_count": 235,
+    "aggregate_tree_sha256": "50102cc2b0871e3090225415dfdc3e0a98162b4f6105a8a451982e45e8c7664e",
+    "files": [
+      {
+        "relative_path": "BookingOne_AI/.gitignore",
+        "size_bytes": 807,
+        "sha256": "66bc3b0fa71ede595abd1a350cf702244794f4171cf6685a8fcba83a6d0759d9"
+      },
+      {
+        "relative_path": "BookingOne_AI/README.md",
+        "size_bytes": 12448,
+        "sha256": "4383d61694138d9788b76fdcfa6c859cf0c12215365df263b5164fadd0f89d6f"
+      },
+      {
+        "relative_path": "BookingOne_AI/requirements.lock",
+        "size_bytes": 1518,
+        "sha256": "30d05e8feec763ed928883682032951a65964126db6c3407ed53c726b8cbe44b"
+      },
+      {
+        "relative_path": "BookingOne_AI/requirements.txt",
+        "size_bytes": 1457,
+        "sha256": "fa1054d4063161f19a5f6f3edfee26a69fd04a71ac7f4b9834ef4ab85233bb56"
+      },
+      {
+        "relative_path": "BookingOne_AI/wsgi.py",
+        "size_bytes": 2241,
+        "sha256": "f5f94fd2fbe47295f1805e31865933bb3c6b83cd11628656b3e1bda1d45d8848"
+      },
+      {
+        "relative_path": "BookingOne_AI/data/bookingone_vnd_price_dataset.csv",
+        "size_bytes": 518117,
+        "sha256": "256d8dcd3ef7ec4d2c4b73fabb15ff343ea51a161e4c48a3d08ac411a43dada8"
+      },
+      {
+        "relative_path": "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+        "size_bytes": 9833,
+        "sha256": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446"
+      },
+      {
+        "relative_path": "BookingOne_AI/data/hotel_bookings.csv",
+        "size_bytes": 16855599,
+        "sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/baseline_model.joblib",
+        "size_bytes": 5514,
+        "sha256": "ad1fc4fd594ba811ccdb5492c7e80ebc4004e7536c4c2b096f8398838a8ea3b5"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/bookingone_price_metrics.json",
+        "size_bytes": 1259,
+        "sha256": "c8598686fb788a3be2ba5994da731fda530963426b97c030084f33d3f96d50aa"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/bookingone_price_model.joblib",
+        "size_bytes": 115131651,
+        "sha256": "c62bd701046a7bb4f07c0d1b04f0410944a4cf2ba0a3ab7fa1e0c7967118f7de"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v162/adr_xgboost_bc162.joblib",
+        "size_bytes": 794016,
+        "sha256": "a44ab1ff3daf2e996450e35086c56b610bbfd48455506fb3d8eddffff836f1d6"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v82_7/adr_baseline_mean_v82_7.joblib",
+        "size_bytes": 5514,
+        "sha256": "f4fece75361eecb0af42099d06f30d18ddad5f44f84cb918908c195afd1b4479"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v82_7/adr_hist_gradient_boosting_v82_7.joblib",
+        "size_bytes": 667738,
+        "sha256": "23919c303432e43a217466c0c82c324696750c3cefb4efdc9bd4ebeb0b25b231"
+      },
+      {
+        "relative_path": "BookingOne_AI/models/v82_7/adr_random_forest_v82_7.joblib",
+        "size_bytes": 89171795,
+        "sha256": "d3c0652fc8970245c3f8c0f2898438b6cf3abfd405aad5c68f757ace58dc5527"
+      },
+      {
+        "relative_path": "BookingOne_AI/notebooks/01_EDA_Hotel_Booking.ipynb",
+        "size_bytes": 45761,
+        "sha256": "8fbfac081451ca3212db072addbe3e173bd28efc2f69c2ec505844a74da37666"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/bc162_ml_benchmark.csv",
+        "size_bytes": 657,
+        "sha256": "592c2c7a407c4e8aeed114db9a2d4096571fced076d291a52b9be3622bc81d5a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/bc162_ml_benchmark.json",
+        "size_bytes": 11353,
+        "sha256": "2c782ad79c27988859fc35e22567e122ebb9553bc35a15239a5204fe137612d1"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/bc162_recommendation_eval.json",
+        "size_bytes": 88576,
+        "sha256": "ea1eb7f5a1ca7213c6ad8cc866ef8d1033b81d91ca9932aa675f87c90529c2c3"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/recommendation_evaluation_metrics.json",
+        "size_bytes": 12886,
+        "sha256": "201106515961551e55e2dc3b2666892c910ae3f3394a1dffde6cc811187be224"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_8_cases.json",
+        "size_bytes": 5512,
+        "sha256": "8d0061d523598dbb2876fc43969034bbe8d8c6fed25bdba968bae4550f096b87"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/actual_vs_predicted.png",
+        "size_bytes": 644657,
+        "sha256": "55fabf6eb1afcadf43fbd847a48298df7a8fe10e498c62a64d06c6af6c153a4c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/bc162_ml_benchmark_comparison.png",
+        "size_bytes": 115052,
+        "sha256": "7efc11606a5fa9c78997422053aea74564466d060ae70008e1d71b063df1d078"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/bc162_rec_eval_comparison.png",
+        "size_bytes": 113162,
+        "sha256": "fba5f750a0b683f0aba64cac75bca9788e1daf3530ba49972c6b55cb74606732"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/feature_importance.png",
+        "size_bytes": 177539,
+        "sha256": "4304406deb6adefe5ec4464ba7692e41e1aca98c31f6cbe0e552b0036ea22035"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/model_comparison.png",
+        "size_bytes": 125697,
+        "sha256": "664324c3d78b09cbae2e72b9ee4c561fbd815344b2c32ed3773e3ce5167b4a5c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/recommendation_comparison_track_a.png",
+        "size_bytes": 57941,
+        "sha256": "23336a31fc859b35015aea15e4d9ae525b854dd2e3923e443ccbe8dd10e6c4ec"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/recommendation_comparison_track_b.png",
+        "size_bytes": 55068,
+        "sha256": "6c772e205561e5e985b17e98a758c567a1ef3fa5863a573ea7d9ce6cec5f5ff6"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/plots/residuals.png",
+        "size_bytes": 484434,
+        "sha256": "372770c7115cacd1b8cbf5ed562e38b1c851eca4bde2fe7f98342f3e10f776f2"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/browser_results.json",
+        "size_bytes": 2767,
+        "sha256": "d7ffd184cc1a5f3f96f918214f5037205b0ef569dd2ed2192746f7f052f0eba0"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/detail_1440.png",
+        "size_bytes": 913496,
+        "sha256": "6d533595db683498201e63476570ad91fa24d6520d821cc36a218332514b8354"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/home_1440.png",
+        "size_bytes": 1078156,
+        "sha256": "56a76631912cc8caa07a056606ed778665b92e99245fbf2a895be1769e55bb16"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/home_320.png",
+        "size_bytes": 171823,
+        "sha256": "59f68f51db95a0ec386fc34518444ca290da1e35467ae1c0b3920d4c5297c547"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/home_390.png",
+        "size_bytes": 201549,
+        "sha256": "74ee8cf42179156ac7780537a6e2d00f649e8d69835744b0d06078fefce2398b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/home_768.png",
+        "size_bytes": 321288,
+        "sha256": "139e80a2fe21434cd588fe5415581df94b66f0e5d56447aa3fae6894212e59e5"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8211/screenshots/listing_1440.png",
+        "size_bytes": 251830,
+        "sha256": "7d3945ac75384252e1186dc7982ce3a833bb377c27a8309d308783f172d0f9f4"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/browser_results.json",
+        "size_bytes": 3375,
+        "sha256": "f689a4888e76e0fe9aeeb0296fc5d72fdec0d00dc7c3627ee4a64f3748e35b77"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/detail_239_rooms_1440.png",
+        "size_bytes": 715195,
+        "sha256": "b1ce03fcfc3cc793302764848cf2ce93d1ca489ae3350baed60a309a4215dc5a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/detail_262_rooms_390.png",
+        "size_bytes": 169546,
+        "sha256": "123280b1063d88fa231b6597ed2ee9b25b5fcc05f63ebe551983da839b9a231a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/detail_271_rooms_1440.png",
+        "size_bytes": 728640,
+        "sha256": "77788a096270052ba2b4f0ac797486798819028f6e8df522ca76d0c328337dff"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_1440.png",
+        "size_bytes": 1078156,
+        "sha256": "56a76631912cc8caa07a056606ed778665b92e99245fbf2a895be1769e55bb16"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_320.png",
+        "size_bytes": 174068,
+        "sha256": "e315202a6cdbd72493730f744e12b3cf7a7cff18989b3a5d40e60a1a76477008"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_390.png",
+        "size_bytes": 201549,
+        "sha256": "74ee8cf42179156ac7780537a6e2d00f649e8d69835744b0d06078fefce2398b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/home_768.png",
+        "size_bytes": 321288,
+        "sha256": "139e80a2fe21434cd588fe5415581df94b66f0e5d56447aa3fae6894212e59e5"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_1/screenshots/listing_1440.png",
+        "size_bytes": 274571,
+        "sha256": "06d3bb9848a2dc985c9e953676a36b16c092f3ebbf1f42ba3f62abe7e94a250e"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_2/screenshots/dom_results.json",
+        "size_bytes": 25368,
+        "sha256": "a98b1e33581034232c30171ddc4faa063b90ceddea68eb2e884789233ab10cb7"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_239_4adults_room.png",
+        "size_bytes": 237982,
+        "sha256": "6f3908c49158e54f22a9ee8b49dddab549a7f65ee7e9977d5a503be6ce6f5a9a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_239_room_desktop.png",
+        "size_bytes": 237972,
+        "sha256": "3411a0d23febe1f35d23fcb92db0c2d7a84c6906f9df6f84135e802ba0015923"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_262_room_desktop.png",
+        "size_bytes": 230031,
+        "sha256": "1ae7eadc5d7b240821eace736e0b8ce8b8881a93bfbb3ecab0d78f802ad86bce"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_262_room_mobile.png",
+        "size_bytes": 131275,
+        "sha256": "cfba552262575a40698cb49b9454f39191e20ef7b3b223a1cc914164fe8cb89e"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8215_2/screenshots/hotel_271_room_desktop.png",
+        "size_bytes": 250324,
+        "sha256": "535153ca369c50a9aafafc62763b2c9439d36464c00705152783989afd017c67"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_2/screenshots/dom_results.json",
+        "size_bytes": 16557,
+        "sha256": "0293eb27429ca4983e412da4a34afdd538d3a6c22d2131c9196350c190b99945"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_239_4adults_room.png",
+        "size_bytes": 51499,
+        "sha256": "2c05dc035edd5c25fa229cb1e95517d08a1f00e06d0da00f00033a2c99bcb7ed"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_239_room_desktop.png",
+        "size_bytes": 237972,
+        "sha256": "3411a0d23febe1f35d23fcb92db0c2d7a84c6906f9df6f84135e802ba0015923"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_262_room_desktop.png",
+        "size_bytes": 230031,
+        "sha256": "1ae7eadc5d7b240821eace736e0b8ce8b8881a93bfbb3ecab0d78f802ad86bce"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_262_room_mobile.png",
+        "size_bytes": 41888,
+        "sha256": "284a2db7376095b08e69fb365dc516455832809530c648f8be7058d0b534d3cf"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_2/screenshots/hotel_271_room_desktop.png",
+        "size_bytes": 250324,
+        "sha256": "535153ca369c50a9aafafc62763b2c9439d36464c00705152783989afd017c67"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/e2e_evidence.json",
+        "size_bytes": 2730,
+        "sha256": "f9af0edd87ec89837ed5f23e06049b1eb709bada2383df83fe507f80e51b0bed"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/hash_comparison.json",
+        "size_bytes": 692,
+        "sha256": "e58edebce3f603d837b415f501be0e4704fe14c01e9960f080760850861e9561"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/run_result.json",
+        "size_bytes": 7845,
+        "sha256": "6836a83a89662dc51d98edc427426528f3d730a3fa61f4a09d237fc039c74d3b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/screenshots/admin_admin_processed.png",
+        "size_bytes": 31991,
+        "sha256": "81a0d29e360362e1e4627f37b66c817599a6d0aaf72b41175cc46801cefe3343"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/screenshots/admin_admin_request.png",
+        "size_bytes": 32485,
+        "sha256": "98efd25ccb8b1291e2e9f662ef5863c49474f50ee70abb710743bb082c8b68d6"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_my_requests.png",
+        "size_bytes": 33312,
+        "sha256": "a7c2cf82c9aa8fca0461d5a149b5d2ab3ece2e167ccb3324606a374381119ffb"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_service_form.png",
+        "size_bytes": 120685,
+        "sha256": "891e22b49e8e834bb0638f5ebdb0159d9a6f07f59e368c755ec2c12efc017484"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_service_selected.png",
+        "size_bytes": 120760,
+        "sha256": "79c3a117d2fab72984faa452a11c6f037e5251676b9091e1c0e894ef82d7da6c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_8216_3/screenshots/customer_success.png",
+        "size_bytes": 35301,
+        "sha256": "dc644395dbdf518fe8040429385132d76c863586c4966a3ec8bc9e5f78173c87"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/data_quality_report_v82_7.json",
+        "size_bytes": 3455,
+        "sha256": "363b45a9a1b5587d4ee94df34befbeeb8e5eacdbcabc9a9876d47c93ba4934d1"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/eda_overview_v82_7.png",
+        "size_bytes": 171731,
+        "sha256": "29e48bfd7c46d57fee132cd5b27309a5f09e704cf07a3b2c07f7cd321d9948a7"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/hotel_bookings_clean_v82_7.csv",
+        "size_bytes": 18033018,
+        "sha256": "4784648862e590a5054fcba679c70fee24a6a34d6bb9c894ad326175c622be5c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/model_comparison_v82_7.csv",
+        "size_bytes": 553,
+        "sha256": "1acf205824e11e1891cf8db560af584f937aedb8f175261c24a5741e0476c7ee"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/model_comparison_v82_7.png",
+        "size_bytes": 53943,
+        "sha256": "dc74a758bf08264f7df823edd2208239c181ea22f6bdc1f80993f84c794c7f76"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/training_metrics_v82_7.json",
+        "size_bytes": 3836,
+        "sha256": "19e3655ec99d8fe00600438bc44c885a2c7f730ed00c44ae89b29521f91b5fde"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/screenshots/advisor_desktop_1440.png",
+        "size_bytes": 304319,
+        "sha256": "139422fd784fe19eee9060da0aa3a0ecf5e7133e04e700fca818aa04d427f28c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/screenshots/advisor_mobile_390.png",
+        "size_bytes": 96159,
+        "sha256": "642944736081a2fa6e2a3b103f8143431d29d339e60a86e96ccdaa959a2bb22b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/screenshots/advisor_tablet_768.png",
+        "size_bytes": 276115,
+        "sha256": "8f53a82ad66da6f46a023cbfbcb98300603be8a221fb39eed54cf61950a50b46"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/screenshots/browser_results.json",
+        "size_bytes": 1500,
+        "sha256": "0fd36dbf88949303ef67d77b35a069763101f75170dae8812a099bb7462cc717"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_82_7/screenshots/home_desktop_1440.png",
+        "size_bytes": 984718,
+        "sha256": "0144f5248e00de455f252fefd743771b3cd29831a8721f2b04bfb8d3e5370e72"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/chrome_e2e.json",
+        "size_bytes": 39821,
+        "sha256": "91772518d6206ec2724c697497f13f273f8ea68347767e5fa966f2ca5981106a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/evidence.json",
+        "size_bytes": 3898,
+        "sha256": "efe62a8f0f7ca985cc49cebd41ab8bdfcba7481e12a5a75c4582fd4be708cddb"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-1.png",
+        "size_bytes": 225111,
+        "sha256": "9bd058339793834b7883bd15132b6b3dc756b6bf8d589faf51629aeb2e01554f"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-2.png",
+        "size_bytes": 63220,
+        "sha256": "b093e9841295126694c1eaea6cdb5f6985920ef056f5de65eaa8acfad9c78947"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-3.png",
+        "size_bytes": 167281,
+        "sha256": "0a9338f24297c8e3afa4270293593bb4739881a3f1fccc5aa98a95eb839be9d4"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-4.png",
+        "size_bytes": 139590,
+        "sha256": "a3d4aab3ce0b27c3880ebcb3dcccac681d57fd5ca6ae8cfc521809b42d7e51d5"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-5.png",
+        "size_bytes": 135241,
+        "sha256": "25b7540670e2d21a850a421784397ff06f382653105b934aab0f3e7727e5f4b5"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-6.png",
+        "size_bytes": 59310,
+        "sha256": "7434c76f4265f3c6ec30856c2f5b5878586890c0c1ccf692df0ecacea9d93c46"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-7.png",
+        "size_bytes": 62455,
+        "sha256": "4486d0beaaaf320dd916df550d88ba3cb842041c4abecd07993b260716b845d9"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/pdf_render/page-8.png",
+        "size_bytes": 163105,
+        "sha256": "da23e44127e19b0726c828de9bea2d537373c6ca3c193a2896f9b9b5a0c69db3"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_actual_1440.png",
+        "size_bytes": 197040,
+        "sha256": "4f0acc65998cbf938a44eb871a405413026c953a87509e5675da962f93939c37"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_actual_390.png",
+        "size_bytes": 205090,
+        "sha256": "57f5883d9a3f643932b61298cd11bfc57c2906fa87aa9eaf008794c4daafa1b6"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_export_pdf_1440.png",
+        "size_bytes": 57728,
+        "sha256": "2ab31b7d2d338ed37d5142e078f035e943d9ec1d118fa7926367fd505a415d1f"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_export_pdf_390.png",
+        "size_bytes": 55613,
+        "sha256": "083c47f895afd7f5bb7e36016f39724a228a7da757901295b0b700fddcd3e181"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_1440.png",
+        "size_bytes": 271666,
+        "sha256": "cd9713dab94c8a91b41c57f52070bb5a7c7d491bf01d4d6968eb2d32fec2b1ca"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_390.png",
+        "size_bytes": 280423,
+        "sha256": "6b342d9c09619865794ca4aff20b69d388581a7187218043020e4faf77a13ec5"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_top_hotels_1440.png",
+        "size_bytes": 272021,
+        "sha256": "0eddac096427498424a3ff6dc3ede73df3b5bb3ad6e03e0908bf8c680b786c1b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_historical_top_hotels_390.png",
+        "size_bytes": 280423,
+        "sha256": "6b342d9c09619865794ca4aff20b69d388581a7187218043020e4faf77a13ec5"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_test_1440.png",
+        "size_bytes": 197825,
+        "sha256": "4116984278e7a71fc18116fb9b9ca3aaec05bc45f69d2cd9e4c6639eb140133f"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_832/screenshots/dashboard_test_390.png",
+        "size_bytes": 205295,
+        "sha256": "a8c6f8237523f5e5c2ec7d00dddf38fa31f5bb20e4cfcd4c046b81a41f5c4376"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/headless_e2e.json",
+        "size_bytes": 26481,
+        "sha256": "cd2b069264c50d5363750df422e9b712be105d15f3e730b84fb186bc932a2b74"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-1.png",
+        "size_bytes": 209292,
+        "sha256": "fd2475c1599f8651094128c1517d5105843a220c0f87f9d36d59859cf374190a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-2.png",
+        "size_bytes": 206911,
+        "sha256": "ab9fb4e09345dedb71ab7355e137918db8471bd7489afecd6c98d323a5e8028c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-3.png",
+        "size_bytes": 125910,
+        "sha256": "d24c1c8e26c877a45653421d11a14a933222b8201c6326223992966054f0bbc1"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-4.png",
+        "size_bytes": 153920,
+        "sha256": "11ca19abc99d06c5fded89f63f5f4eafe3f864d330e955f0131ff81a5b51feec"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-5.png",
+        "size_bytes": 52585,
+        "sha256": "7e07d06753c1983b0ae09bf0f39c28513f16876d93714b83ae183f30bb6389db"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-6.png",
+        "size_bytes": 53322,
+        "sha256": "45d9e38de6dc2356fdee8ce3e3b284e19a0bd46e9b6af7966296557ce9db18a3"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-7.png",
+        "size_bytes": 65556,
+        "sha256": "154785dde007feb40e1ef59311daeba95cb58742b732e0ede6ca1677c57fe350"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render/page-8.png",
+        "size_bytes": 88512,
+        "sha256": "9fd1bf727aa31e2e5b25ca3c4852e35b08a5bee40dd3a0818a12740feeb637ea"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-1.png",
+        "size_bytes": 209292,
+        "sha256": "fd2475c1599f8651094128c1517d5105843a220c0f87f9d36d59859cf374190a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-2.png",
+        "size_bytes": 321362,
+        "sha256": "d09303265949812c81c397f5693263633c48b9c7190d0677dcb8ab5a6f9d152b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-3.png",
+        "size_bytes": 188547,
+        "sha256": "b35a98a5b339780faf6acfd5eb7c7e97efaafb5fce5908946f26ab59129d3833"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-4.png",
+        "size_bytes": 126585,
+        "sha256": "650a14a909695e63513db295418086d172f72f5196ce63b2859bdb8a80d5ea6c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-5.png",
+        "size_bytes": 52585,
+        "sha256": "7e07d06753c1983b0ae09bf0f39c28513f16876d93714b83ae183f30bb6389db"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-6.png",
+        "size_bytes": 53322,
+        "sha256": "45d9e38de6dc2356fdee8ce3e3b284e19a0bd46e9b6af7966296557ce9db18a3"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-7.png",
+        "size_bytes": 65556,
+        "sha256": "154785dde007feb40e1ef59311daeba95cb58742b732e0ede6ca1677c57fe350"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final/page-8.png",
+        "size_bytes": 88512,
+        "sha256": "9fd1bf727aa31e2e5b25ca3c4852e35b08a5bee40dd3a0818a12740feeb637ea"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-1.png",
+        "size_bytes": 209292,
+        "sha256": "fd2475c1599f8651094128c1517d5105843a220c0f87f9d36d59859cf374190a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-2.png",
+        "size_bytes": 321896,
+        "sha256": "4f3486b52f15919409c47211ca0eab5b88879c37a621959aa00ddb24b0775eb4"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-3.png",
+        "size_bytes": 189139,
+        "sha256": "88a245b6dc6e71053e58122f7c36d5be884e92c59fa9ea459c8b8f3f2aac2f29"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-4.png",
+        "size_bytes": 127103,
+        "sha256": "3ff8bba54d4ac51bb530a19ded0c2bf1d360b94358731b192fb2b1149d63dbbc"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-5.png",
+        "size_bytes": 276118,
+        "sha256": "053ef646d544090e10e78b0a48c63d18b44b11ee702164f6f974fbef7a392bef"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-6.png",
+        "size_bytes": 371269,
+        "sha256": "564f329348c0637d87a36790e82939e960327118c0c48d8c46d15294a5bb01c3"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-7.png",
+        "size_bytes": 130605,
+        "sha256": "f1c3a149b37551e772bf6be1e6538b56e4c01681fe35fe103a815681bbea4653"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/pdf_render_final2/page-8.png",
+        "size_bytes": 88512,
+        "sha256": "9fd1bf727aa31e2e5b25ca3c4852e35b08a5bee40dd3a0818a12740feeb637ea"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/report_crops/crop_focus_detail_390.png",
+        "size_bytes": 31455,
+        "sha256": "59393d2d19a6af3b7df8d23e7cefded737ef96cecba6f2b4ebb6d7d9667ae105"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/report_crops/crop_focus_home_390.png",
+        "size_bytes": 128838,
+        "sha256": "54218c2c2a4e4a90ad9ef091970ccee0598e0f487ef685bbc9e826a122b360cc"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/report_crops/crop_focus_listing_390.png",
+        "size_bytes": 160923,
+        "sha256": "8d7251ebd029183b87f79de506d220f66e5a5aeb43f7afa9c0abc29a0c025877"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_detail_1440.png",
+        "size_bytes": 1533040,
+        "sha256": "f97f5f274f7096f85fc40742aa755ccaae6ddf1dff9bf81a62584e89fafdfa5c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_detail_390.png",
+        "size_bytes": 960136,
+        "sha256": "988aafc3b578f05da32736a0771f69ce65a0e06156be076bb7b0e340fe26b561"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_detail_768.png",
+        "size_bytes": 1356783,
+        "sha256": "70ed57de5e7bb5e190da9a424adf399acf5b0620056e58c8e07a142a5b14fb79"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_home_1440.png",
+        "size_bytes": 3271046,
+        "sha256": "5bb4b7db625c31ae0b86ee86ec4e74ac3db421640d13b32834a55de585bd32c4"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_home_390.png",
+        "size_bytes": 1439969,
+        "sha256": "4a40a977ae68b00c71c6ce8b5a048a3833b86d4f83f2393e79e4622f2edcac23"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_home_768.png",
+        "size_bytes": 2117127,
+        "sha256": "df42e80b9b5f5f33ed03243549acd94cf86d50346a705b723bb5bca3f9f2c877"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_listing_1440.png",
+        "size_bytes": 1635644,
+        "sha256": "787f13c47126ad4d8ee24a16e2f5caecac007909d02c15f19d8b89b4b34ee3e8"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_listing_390.png",
+        "size_bytes": 992981,
+        "sha256": "849984769b2070584ca9c1f1763f7a0300ced3118abde4fb8ff3d9fa39311101"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/after_listing_768.png",
+        "size_bytes": 1268015,
+        "sha256": "b6891c3fae43479a5cb995c681cb9b15d1672b9e13ca4d58ee5eb324c10f9b80"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_detail_1440.png",
+        "size_bytes": 281799,
+        "sha256": "d8b5596e2e0902281f9a7310c7a52030fb3d2d13c63a46e814d6414efd686e57"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_detail_390.png",
+        "size_bytes": 56799,
+        "sha256": "f5d1ce59a49f4bd532c341543bddb57c2530ad11b3654b7785035d29c0babc55"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_detail_768.png",
+        "size_bytes": 237372,
+        "sha256": "d2620184a6e457b9dd6657b2d4b27d0c1fe009d5d44d020f1efab86bc2c9d81a"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_home_1440.png",
+        "size_bytes": 1092548,
+        "sha256": "2d0b401a673c2bffb574c5881d7fdb5d44db957bf295b6000d1b829c34de8941"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_home_390.png",
+        "size_bytes": 186747,
+        "sha256": "f1e62e5ea5c4670f65c555fbe696cf64f1d37b3a5acec25018662e9c6b823558"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_home_768.png",
+        "size_bytes": 331761,
+        "sha256": "3939d5cf0a83afb3dcb3395a8ca96895b26eb36ffa71dd8119bd662f39865b32"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_listing_1440.png",
+        "size_bytes": 553851,
+        "sha256": "b4ca2ecb6f1a9a197f5a378fefc0b171e9e0a4950f02fa6b17e5fe5777341126"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_listing_390.png",
+        "size_bytes": 222080,
+        "sha256": "07c988a08b53040497b47fa7a7f4ea6a82114a368f3d75ddd528db77a2642a8f"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_86/screenshots/focus_listing_768.png",
+        "size_bytes": 416556,
+        "sha256": "2f332c0e4a34a6f647fbc13d8a321941b9c51f97f9328853cfa51b69adbcf933"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/catalog_safety.json",
+        "size_bytes": 8773,
+        "sha256": "2ce027e03b961e99bd8fd592716c542259e75e07a34af585343edde116a4f6ae"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/pdf_render/page-1.png",
+        "size_bytes": 93748,
+        "sha256": "d7e07bd717271fb25a0aee3f8d5ef9d6a4dc46ba9567c5171dede08d7dc6ae20"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/pdf_render/page-2.png",
+        "size_bytes": 114404,
+        "sha256": "2b1c3199127ee9641f95b7b3fee081e3a7bf2395d57e13006261364149bc8b64"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/pdf_render/page-3.png",
+        "size_bytes": 194864,
+        "sha256": "c5b15cce655c9c6324814a505fa92eace77a6ca686b798f5437c59c94b467a16"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/pdf_render/page-4.png",
+        "size_bytes": 206920,
+        "sha256": "c1077dcc9d8f3d6afdfd7a5a26bd5575d8ff564975e22637d6c0891acc0325c2"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/pdf_render/page-5.png",
+        "size_bytes": 94241,
+        "sha256": "5ab979c08e796321d1dcad9c5cfb3e082f013d8ed6d8ad4c216cf366441dd3af"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/pdf_render/page-6.png",
+        "size_bytes": 94278,
+        "sha256": "3680c649d321a83de9a1c419d99f33cc58a91e02096e9b12bbf25e1ebf3c5864"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/screenshots/listing_danang_1440.png",
+        "size_bytes": 492956,
+        "sha256": "b16cb3e8c2d3636fca4da1892bd8cb45ca3caf6e37f65e7233194ec5aac1291c"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/screenshots/listing_danang_390.png",
+        "size_bytes": 11681,
+        "sha256": "a1983a69172993546e1b7bdd9f5d89edb6ba3d53730847b9e1a27d8f5f6add6b"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/screenshots/roomless_201_1440.png",
+        "size_bytes": 122093,
+        "sha256": "3b2320814de7969fce499817884bef8d748597cf7be14145413abe54bcd147d9"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/screenshots/roomless_201_390.png",
+        "size_bytes": 57696,
+        "sha256": "da12ad8010ac85a360ea8a7a0eea7ff28b52874b3ec24195ea828a0f47ada989"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/screenshots/rooms_239_1440.png",
+        "size_bytes": 171372,
+        "sha256": "30e2de937ac52e2d54594296700449414bf45e8362f559660b62ea1f2cf7a357"
+      },
+      {
+        "relative_path": "BookingOne_AI/outputs/report_94/screenshots/rooms_239_390.png",
+        "size_bytes": 75796,
+        "sha256": "9c9712d29063d9ad19f6529f6774864604b43ecee3157331bf922ad271fffda7"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/__init__.py",
+        "size_bytes": 95,
+        "sha256": "585897a9d62d9f63b3bbc51a46459e33586e3f3c2f348f1fde09c7650057186b"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/api_goi_y.py",
+        "size_bytes": 112502,
+        "sha256": "d541b15c96d51d4a70d9451586c540058cb15c5a55b514a6f36bc094f51eac29"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/benchmark_ml_bc162.py",
+        "size_bytes": 21436,
+        "sha256": "1215a85d386176436825fdf38fff63ead7b54cb7b91c634e88eedadd1751500d"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+        "size_bytes": 98046,
+        "sha256": "d96e59305979390e2573dbc68dc4c7275768f62da0ef48b67933c05a1d533e37"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/danh_gia_he_tu_van.py",
+        "size_bytes": 23897,
+        "sha256": "6b8c7506281b3e20e91731aaeabe532a78f9cac11672bb51675ee10f3444dd79"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/danh_gia_mo_hinh.py",
+        "size_bytes": 14392,
+        "sha256": "d954e5e909a6bcaacf8cad0df8eb5155ade94a5a35204725a03b1a2e1a7e18ae"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/eval_bc162_scientific.py",
+        "size_bytes": 52574,
+        "sha256": "d4b70d5e8b1aa8424d008d66c61edc92af9dc397212f6357b47817c0359ffc45"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/generate_report_827_pdf.py",
+        "size_bytes": 16401,
+        "sha256": "61539d0f129ef83ece6fb64cbdb40e781e3e5b58d32b0bf4aba79bf203c3f590"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/generate_report_828_pdf.py",
+        "size_bytes": 5338,
+        "sha256": "858ce78cd7c91209ccbf85542070123b75a79759aa4041f17460446edacd5a5a"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/goi_y_dich_vu.py",
+        "size_bytes": 60749,
+        "sha256": "e3626b3b1215c64924eacede14c1ac31b9f9a7889f8bab591009e654331f77ca"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/goi_y_ket_hop.py",
+        "size_bytes": 30583,
+        "sha256": "5b4043dae5327cd4ab260935c4082cc6cf840d6c70fcf8156760365d23e7bdf1"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "size_bytes": 233417,
+        "sha256": "87260df1ecdc62db575c7fd0da0d804c15445b4bb90c175ffc3dd7871a784e77"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/huan_luyen_mo_hinh_gia.py",
+        "size_bytes": 13249,
+        "sha256": "2d1bcba97b122b0aa9d11a9b23a3583bf9bd5c19a9cbeaa3718a8bab5393b4af"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8210_pdf.py",
+        "size_bytes": 5061,
+        "sha256": "85582866566ba05c1fffd82861f27d85a44143ce058dd9fc27236dbaefaee9d8"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8211_pdf.py",
+        "size_bytes": 5824,
+        "sha256": "ad41764ab8a7db7ae67a1307715a29504251d84d5a31209ccc978890d9edf8c7"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8212_pdf.py",
+        "size_bytes": 6589,
+        "sha256": "e0668df81063fcabdd19932f24a4781a6646814318e48cd09ac957ea1ea94189"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8214_pdf.py",
+        "size_bytes": 5424,
+        "sha256": "42bc694baa29fec37dbc4c28b8cc9e22532e79304c26127a8b1ac581fe62e83f"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_82152_pdf.py",
+        "size_bytes": 5104,
+        "sha256": "01a6c032d465d435bf09db4dc5c268968626e1c832b41814b974272c3f74b7e2"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8215_1_pdf.py",
+        "size_bytes": 5098,
+        "sha256": "88c319844aa68e32851ebd9db64573fb412f4644e673c0cf8388d9fcf9f7bc41"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8215_pdf.py",
+        "size_bytes": 5439,
+        "sha256": "ee73acf0b393a783f40e0d3afee3de8dc78f5031abc6ed31332a22d68b060a20"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_82161_pdf.py",
+        "size_bytes": 3525,
+        "sha256": "65747d78507053a7d5450fb7c68558335a0d1f136388fe24a83d2cc06f0ee048"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_821621_pdf.py",
+        "size_bytes": 4216,
+        "sha256": "de3a540e4adf8f8391770375b8f7aac1b7e1adab4c361c24cb68f341b1992aa0"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_821622_pdf.py",
+        "size_bytes": 4323,
+        "sha256": "b8c5ff1c314dc7dcb2495b74e3cb1fd93bd1f3a2e159fd957ceafb0a1cba6ebb"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_82162_pdf.py",
+        "size_bytes": 4087,
+        "sha256": "3de87f4e12c909d38f75b839f17d3440e6a649a63599d0a80ba5686731edb2f4"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_821631_pdf.py",
+        "size_bytes": 12888,
+        "sha256": "bbff8014f413825e78125e382f2fe20f74d692ac03cdc747ee5647915204fe46"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_82163_pdf.py",
+        "size_bytes": 4324,
+        "sha256": "ec8ed26254ad45f950997b250150f4963622afcc69198be2d64e15ba0af3a935"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_8216_pdf.py",
+        "size_bytes": 4371,
+        "sha256": "d3a689c57137f2fdbeeef970c69c67a677b54722344c22a7da44d87a0ba459d9"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_828_simple.py",
+        "size_bytes": 3564,
+        "sha256": "ac8d7513475d4df217a4f1dcfef48633113ebbb58e4b4846b70d6ffb7f2ed759"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_829_pdf.py",
+        "size_bytes": 4086,
+        "sha256": "321154a69af20e963d4d7519080553b6805782949cc4c1c0de980e9c66c7a5b5"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_report_832_pdf.py",
+        "size_bytes": 12764,
+        "sha256": "b01c4cdf83923de70a4af5e64add252e37e1e2b706643412be8e70bf72d20df4"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_report_86_pdf.py",
+        "size_bytes": 10776,
+        "sha256": "175c1f03c41f49524c9729da0a383b4c9902f63871508dddd22404a37c1a0c56"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/make_report_94_pdf.py",
+        "size_bytes": 13282,
+        "sha256": "fdd39a124799d35df72ac1473a23b74c49cd579d4b61f003db968d77747f2e03"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/pipeline_827_audit_train.py",
+        "size_bytes": 10075,
+        "sha256": "4ddfac65073d1ef403d63c87e7c73b092224194e74ac4a07268a44afc9285ee6"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/tinh_khoang_cach.py",
+        "size_bytes": 29594,
+        "sha256": "52d508cd4efe1e79d0f26a9ae51e0a97f9bef2c40cfa9db0a1c700da71dc3af3"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
+        "size_bytes": 51280,
+        "sha256": "b2a93cc3ecbbdbc7a072132dbee6b2190df1b724b50c5bdef700e7b9f43fe597"
+      },
+      {
+        "relative_path": "BookingOne_AI/src/xu_ly_du_lieu.py",
+        "size_bytes": 10176,
+        "sha256": "d9fd50995320f2736f81fbd7f3e75fb692a4e794ece6039cc6d56e3bcc8cc279"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/apply_832_migration.php",
+        "size_bytes": 653,
+        "sha256": "5768e96415ee2aca9e74a6d73b29290f7971507ab61dc7706a04d47b5f646383"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/audit_832_data.php",
+        "size_bytes": 2420,
+        "sha256": "353804e4ac5cfb5263e43c9cf66404c8750780f1bb8e217fc6583df2be10b903"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/backup_832_database.php",
+        "size_bytes": 885,
+        "sha256": "499682384a4553a1110b21f49e548a51f14e91c8bfc1ac45c137ddaa346c111e"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+        "size_bytes": 19628,
+        "sha256": "3730adc89c1933bed9f7da4798f872acb7e39d40e430db65c5ea562b4cb6ca8f"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+        "size_bytes": 31501,
+        "sha256": "77ab4dd7e4f9827202f48b4d84b9769d9511ef69c6a38bc8cdc2652ef1a61edc"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+        "size_bytes": 24936,
+        "sha256": "2eef92dbeb3f90ed326ae264564c80b5640745c954f25c7721bc23730aa139c7"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/capture_82152_rooms.py",
+        "size_bytes": 3117,
+        "sha256": "f7bc1b5b7f5b6c1db40f166e13e9dff209016237e9a5df7d080eed585b5d462b"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/capture_82162_service.py",
+        "size_bytes": 3121,
+        "sha256": "368e116211ab56f160baff66a8e50e81720d1d95e09fee2410ad777a83bb9d9b"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/capture_report_8211.py",
+        "size_bytes": 3198,
+        "sha256": "0fb2ecb3f383c8ce0e96247a760088a161c65ad75546c43a160892dbf25ab4e3"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/capture_report_827.py",
+        "size_bytes": 3804,
+        "sha256": "d7de77a50da3e20e619a89e00a6b8e589dd6e0b9299f2032f66243c8fb9d54c4"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/cleanup_821631_e2e.php",
+        "size_bytes": 1535,
+        "sha256": "7b8b166493d46d7f711fe2b1dc29a7eb8efd4eb4b35fab8ab2616e604217d056"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/debug_rank.php",
+        "size_bytes": 394,
+        "sha256": "e3df42435c448a20fb17ca1b430d44829156dbf3a82f5e71284fcb7992d95192"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/e2e_82163_chrome.py",
+        "size_bytes": 4375,
+        "sha256": "911432680e5b6aac5925a8b7be30a491d6ea8823937493fd930fdfb59b77a066"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/e2e_832_dashboard_chrome.py",
+        "size_bytes": 6449,
+        "sha256": "f120da0de93a04e054f8949ba5ec8838f3a50bca3beadf03867df32c74344fe8"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/e2e_86_ui_headless.py",
+        "size_bytes": 5835,
+        "sha256": "95db384417bc489b8255b5fd1f4727edbe411cf84c1498784d4c94d9eb9ee101"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/e2e_94_catalog_safety.py",
+        "size_bytes": 5337,
+        "sha256": "d60685f186a9fb4a2caea2f7b01caea567e5e1d0d77f2ce757fc598789d1f150"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/e2e_service_fixture.php",
+        "size_bytes": 1076,
+        "sha256": "0222a54c4d2d65bead316d88c6efabd9ea470c1e68edd8712cc3e9892bcd15d7"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/eval_bc176_ai_quality.py",
+        "size_bytes": 55914,
+        "sha256": "5ecec9ede8d5f2533b3bbdb2acfd7be6ca435d1347126013e508d7bf5dba3c6d"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+        "size_bytes": 73438,
+        "sha256": "03c797ca197be724edb65c302c044906f0ef6c7ab5c0931fcfc919001bc58143"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/eval_bc178_ai_quality.py",
+        "size_bytes": 80183,
+        "sha256": "48107b4c551476865e5d51c10ee78b55be36498497862b69ed6e3e6599f41e04"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/mock_bookable_catalog.py",
+        "size_bytes": 8916,
+        "sha256": "b3bab5dead963d51e8e48205d8dcdf8a5a49b2c4bafd617d1b3c25f5b380d816"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/prepare_821631_e2e.php",
+        "size_bytes": 905,
+        "sha256": "d2979c3252f76bda1416e07d40782308bfc8f34825f1a9e12f91c5a7aeb09da1"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_832_dashboard.php",
+        "size_bytes": 4467,
+        "sha256": "4ac2a6c5f6bbb8014138907d59e6ae594a8bb3207e7a72495914487f8d5c64b1"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_api_dich_vu.py",
+        "size_bytes": 16218,
+        "sha256": "dd5bb5fa9601dbe4c7f372ad023022184811cd8f58230fc4612587cd1721dfbd"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_api_goi_y.py",
+        "size_bytes": 20618,
+        "sha256": "b5d461ec05812edb2f2f45229777b28dfaacb3a58c0f492d07a8fb789882b39f"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc161_ai_suite.py",
+        "size_bytes": 26854,
+        "sha256": "722a445bffeddd1c450389950495f19ab8c913fc23375596da533dbe64c3d0f9"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc162_ai_suite.py",
+        "size_bytes": 20405,
+        "sha256": "37595051329cd5802dfbd5d31dbcaf9dc91d703271f0ba99d4bd4b4e99db72dd"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc163_ai_suite.py",
+        "size_bytes": 28514,
+        "sha256": "2318da08bfdb03317663fa7095a6965cec3e83fb9ffb6bfbb897363bf4e4a8a1"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc164_ai_suite.py",
+        "size_bytes": 24598,
+        "sha256": "48c651992e1cc8c8180bf49edd9e445d2e732a7d8ecb0e6c1871baedd439a4b1"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc165_ai_suite.py",
+        "size_bytes": 56222,
+        "sha256": "77858b129e6e28d6e7c1f2ed0becb2495d2b8975967eb0e456d1b958a8ef42f5"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc173_ai_hardening.py",
+        "size_bytes": 17621,
+        "sha256": "397988f63e6370b83475c4686cd60fa374bb71e817385ece261a7b342d1466f8"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
+        "size_bytes": 34663,
+        "sha256": "f7ffb88f7ff4c7135c3df9b04de2dd3ce69a0cda32155dd7cb082c8271010165"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
+        "size_bytes": 24564,
+        "sha256": "2d58f9b26007f72e2507dbd505f97dcf8ca0096a6c8b965f4cde94dd2baba12c"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+        "size_bytes": 20937,
+        "sha256": "ae836688038cdb288c5b68868f2aef8f9e5355ba376dc63708f191f1e2af4baa"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_bc178_4state_and_holdout.py",
+        "size_bytes": 29838,
+        "sha256": "e8cb15ca4ebbe7bc32255be97ea01800c8922d212d680201952d4128a5fa3c82"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_du_lieu_gia_vnd.py",
+        "size_bytes": 5543,
+        "sha256": "8402cac6e30fb5ddba3eb6339527550f72078c6d4f23c3c5ba5426025bf50dc4"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_goi_y_dich_vu.py",
+        "size_bytes": 18205,
+        "sha256": "f7e4a2f0365913e805038b90b68dd1fc53f2bc7ae330f23aa50918cfda7fc498"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_goi_y_ket_hop.py",
+        "size_bytes": 18740,
+        "sha256": "87a1157ab577ef82ab913204afa201b04228d1ce6dcde836808d433526ea5338"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_goi_y_theo_noi_dung.py",
+        "size_bytes": 20724,
+        "sha256": "4469b68b569dd3d61bdec6da3b9e015c40e0e475556633958be1923ae1b8d7ff"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_random_forest_gia.py",
+        "size_bytes": 9796,
+        "sha256": "3b819f31b19bfb2050f161a4eddc47996e62988da6d2d8ff214fc1811a639466"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_report828_destination.py",
+        "size_bytes": 2999,
+        "sha256": "f8a2d32dd1b3d133f9ad0d8742f18ccde429396a643c1dfd315b3768bdf71bd6"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/test_tinh_khoang_cach.py",
+        "size_bytes": 18089,
+        "sha256": "aad5822e5b77d6a90d3ae68f778ef65015d809fb8d38983b3d3abc707d7fb280"
+      },
+      {
+        "relative_path": "BookingOne_AI/tests/verify_821631_e2e.php",
+        "size_bytes": 3711,
+        "sha256": "02f42f48274bfe972e627b3a66eeed8f021efe79f19ca34131925d092ef9c19a"
+      }
+    ]
+  },
+  "bc178b_planned_subdirectories_precheck_untouched": {
+    "note": "Verified 0 BC178B directories created inside BookingOne_AI during Phase A.",
+    "paths_existence_map": {
+      "BookingOne_AI/data/raw/bc178b": false,
+      "BookingOne_AI/data/processed/bc178b": false,
+      "BookingOne_AI/data/manifests": false,
+      "BookingOne_AI/data/quarantine/bc178b": false,
+      "BookingOne_AI/models/bc178b": false,
+      "BookingOne_AI/notebooks/bc178b": false,
+      "BookingOne_AI/outputs/bc178b": false,
+      "BookingOne_AI/src/bc178b": false,
+      "BookingOne_AI/tests/bc178b": false
+    }
+  },
+  "mariadb_ql_datphongkhachsan_82_objects_lock": {
+    "connection_attestation": {
+      "database_name": "ql_datphongkhachsan",
+      "mariadb_version": "10.4.32-MariaDB-log",
+      "verified_current_user": "bookingone_ai_ro@localhost",
+      "session_tx_read_only": 1,
+      "query_mode": "SELECT COUNT(*) ONLY — ZERO WRITES, ZERO PII COLUMNS READ"
+    },
+    "object_totals": {
+      "total_objects": 82,
+      "base_tables": 79,
+      "views": 3
+    },
+    "reconciliation_vs_bc178a_2026_12_07_snapshot": {
+      "unexpected_functional_table_diff_count": 0,
+      "unexpected_functional_table_diffs": {},
+      "os_windows_scheduled_tasks_delta_explanation": "All 77 non-scheduler functional/catalog/booking/user/review/behavior/security tables & views match 2026-12-07 PRE_BC178A row counts with 0 diff. Exactly 5 tables incremented solely via registered Windows Scheduled Tasks between 2026-12-07 and 2026-12-08: BookingOne_ReleaseExpiredHolds (every 5 min heartbeat on lich_su_chay_tac_vu_giu_phong) and BookingOne_ExtendRollingCalendar (daily +1 day x 12 mo_ban rooms = +12 rows each on gia_phong, lich_su_gia_phong, phong_ton, lich_su_ton_phong).",
+      "os_windows_scheduled_tasks_deltas_since_2026_12_07": {
+        "gia_phong": {
+          "pre_bc178a_2026_12_07_rows": 4534,
+          "pre_bc178b_2026_12_08_rows": 4546,
+          "delta": 12,
+          "scheduled_task": "BookingOne_ExtendRollingCalendar (daily +12 rows rollover for 12 mo_ban rooms)"
+        },
+        "lich_su_chay_tac_vu_giu_phong": {
+          "pre_bc178a_2026_12_07_rows": 1710,
+          "pre_bc178b_2026_12_08_rows": 1845,
+          "delta": 135,
+          "scheduled_task": "BookingOne_ReleaseExpiredHolds (every 5 min heartbeat)"
+        },
+        "lich_su_gia_phong": {
+          "pre_bc178a_2026_12_07_rows": 2202,
+          "pre_bc178b_2026_12_08_rows": 2214,
+          "delta": 12,
+          "scheduled_task": "BookingOne_ExtendRollingCalendar (daily +12 rows audit log for 12 mo_ban rooms)"
+        },
+        "lich_su_ton_phong": {
+          "pre_bc178a_2026_12_07_rows": 1222,
+          "pre_bc178b_2026_12_08_rows": 1234,
+          "delta": 12,
+          "scheduled_task": "BookingOne_ExtendRollingCalendar (daily +12 rows audit log for 12 mo_ban rooms)"
+        },
+        "phong_ton": {
+          "pre_bc178a_2026_12_07_rows": 27914,
+          "pre_bc178b_2026_12_08_rows": 27926,
+          "delta": 12,
+          "scheduled_task": "BookingOne_ExtendRollingCalendar (daily +12 rows rollover for 12 mo_ban rooms)"
+        }
+      }
+    },
+    "table_and_view_row_counts_82": {
+      "anh_khachsan": {
+        "type": "BASE TABLE",
+        "rows": 699
+      },
+      "anh_loai_phong": {
+        "type": "BASE TABLE",
+        "rows": 1626
+      },
+      "cam_nang_du_lich": {
+        "type": "BASE TABLE",
+        "rows": 4
+      },
+      "cau_hinh_hang_thanh_vien": {
+        "type": "BASE TABLE",
+        "rows": 4
+      },
+      "cau_hinh_hoa_hong": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "chinhsach_khachsan": {
+        "type": "BASE TABLE",
+        "rows": 98
+      },
+      "chi_phi_phat_sinh_luutru": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "chi_tiet_quyet_toan_hoa_hong": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "danhgia": {
+        "type": "BASE TABLE",
+        "rows": 120
+      },
+      "datphong": {
+        "type": "BASE TABLE",
+        "rows": 140
+      },
+      "datphong_dichvu": {
+        "type": "BASE TABLE",
+        "rows": 6
+      },
+      "datphong_gia_phong": {
+        "type": "BASE TABLE",
+        "rows": 48
+      },
+      "datphong_phong": {
+        "type": "BASE TABLE",
+        "rows": 146
+      },
+      "dia_danh_du_lich": {
+        "type": "BASE TABLE",
+        "rows": 41
+      },
+      "dichvu": {
+        "type": "BASE TABLE",
+        "rows": 46
+      },
+      "doitac": {
+        "type": "BASE TABLE",
+        "rows": 4
+      },
+      "don_vi_hanh_chinh": {
+        "type": "BASE TABLE",
+        "rows": 34
+      },
+      "email_log": {
+        "type": "BASE TABLE",
+        "rows": 66
+      },
+      "email_otp_codes": {
+        "type": "BASE TABLE",
+        "rows": 1
+      },
+      "gia_phong": {
+        "type": "BASE TABLE",
+        "rows": 4546,
+        "os_scheduled_task_touch": "BookingOne_ExtendRollingCalendar (daily +12 rows rollover for 12 mo_ban rooms)"
+      },
+      "hanh_khach_luu": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "hoantien": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "hoa_hong_don": {
+        "type": "BASE TABLE",
+        "rows": 140
+      },
+      "hop_dong_doi_tac": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "huy_datphong": {
+        "type": "BASE TABLE",
+        "rows": 18
+      },
+      "khachsan": {
+        "type": "BASE TABLE",
+        "rows": 374
+      },
+      "khachsan_da_xem": {
+        "type": "BASE TABLE",
+        "rows": 49
+      },
+      "khachsan_dichvu": {
+        "type": "BASE TABLE",
+        "rows": 423
+      },
+      "khachsan_tiennghi": {
+        "type": "BASE TABLE",
+        "rows": 1490
+      },
+      "khach_o": {
+        "type": "BASE TABLE",
+        "rows": 10
+      },
+      "khuyenmai": {
+        "type": "BASE TABLE",
+        "rows": 6
+      },
+      "ky_quyet_toan_hoa_hong": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lichsu_luutru": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_chay_tac_vu_giu_phong": {
+        "type": "BASE TABLE",
+        "rows": 1845,
+        "os_scheduled_task_touch": "BookingOne_ReleaseExpiredHolds (every 5 min heartbeat)"
+      },
+      "lich_su_chinh_sach_thanh_toan": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_diem_thuong": {
+        "type": "BASE TABLE",
+        "rows": 29
+      },
+      "lich_su_gia_phong": {
+        "type": "BASE TABLE",
+        "rows": 2214,
+        "os_scheduled_task_touch": "BookingOne_ExtendRollingCalendar (daily +12 rows audit log for 12 mo_ban rooms)"
+      },
+      "lich_su_gia_thi_truong_doi_tac": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_giu_phong": {
+        "type": "BASE TABLE",
+        "rows": 217
+      },
+      "lich_su_hoa_hong": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_ho_tro_don": {
+        "type": "BASE TABLE",
+        "rows": 11
+      },
+      "lich_su_kiem_duyet_khachsan": {
+        "type": "BASE TABLE",
+        "rows": 10
+      },
+      "lich_su_kiem_duyet_loai_phong": {
+        "type": "BASE TABLE",
+        "rows": 124
+      },
+      "lich_su_phan_loai_du_lieu": {
+        "type": "BASE TABLE",
+        "rows": 242
+      },
+      "lich_su_quan_tri_tai_khoan": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_quyet_toan_hoa_hong": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_ton_phong": {
+        "type": "BASE TABLE",
+        "rows": 1234,
+        "os_scheduled_task_touch": "BookingOne_ExtendRollingCalendar (daily +12 rows audit log for 12 mo_ban rooms)"
+      },
+      "lich_su_xac_minh_doitac": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lich_su_yeu_cau_dat_phong": {
+        "type": "BASE TABLE",
+        "rows": 5
+      },
+      "lich_su_yeu_cau_hop_tac": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "lien_he_hotro": {
+        "type": "BASE TABLE",
+        "rows": 1
+      },
+      "loai_giuong_chuan": {
+        "type": "BASE TABLE",
+        "rows": 7
+      },
+      "loai_phong": {
+        "type": "BASE TABLE",
+        "rows": 1263
+      },
+      "loai_phong_dichvu": {
+        "type": "BASE TABLE",
+        "rows": 2
+      },
+      "loai_phong_giuong": {
+        "type": "BASE TABLE",
+        "rows": 1527
+      },
+      "loai_phong_tiennghi": {
+        "type": "BASE TABLE",
+        "rows": 4002
+      },
+      "ma_giam_gia": {
+        "type": "BASE TABLE",
+        "rows": 18
+      },
+      "nguoidung": {
+        "type": "BASE TABLE",
+        "rows": 14
+      },
+      "password_reset_rate_limit": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "password_reset_tokens": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "phancong_admin_khachsan": {
+        "type": "BASE TABLE",
+        "rows": 7
+      },
+      "phan_phong_luutru": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "phong": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "phong_bao_tri_lich": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "phong_ton": {
+        "type": "BASE TABLE",
+        "rows": 27926,
+        "os_scheduled_task_touch": "BookingOne_ExtendRollingCalendar (daily +12 rows rollover for 12 mo_ban rooms)"
+      },
+      "quan_tri_ban_quyen_anh": {
+        "type": "BASE TABLE",
+        "rows": 1865
+      },
+      "security_audit_log": {
+        "type": "BASE TABLE",
+        "rows": 327
+      },
+      "tai_lieu_doitac": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "thanhtoan": {
+        "type": "BASE TABLE",
+        "rows": 139
+      },
+      "tiennghi": {
+        "type": "BASE TABLE",
+        "rows": 32
+      },
+      "tinh_thanh": {
+        "type": "BASE TABLE",
+        "rows": 45
+      },
+      "tinnhan_khachsan": {
+        "type": "BASE TABLE",
+        "rows": 14
+      },
+      "ung_vien_khach_san": {
+        "type": "BASE TABLE",
+        "rows": 560
+      },
+      "view_datphong_gan_day": {
+        "type": "VIEW",
+        "rows": 140
+      },
+      "view_doanh_thu_ngay": {
+        "type": "VIEW",
+        "rows": 3
+      },
+      "view_khachsan_gia_thap_nhat": {
+        "type": "VIEW",
+        "rows": 374
+      },
+      "yeuthich_khachsan": {
+        "type": "BASE TABLE",
+        "rows": 3
+      },
+      "yeu_cau_dat_phong": {
+        "type": "BASE TABLE",
+        "rows": 4
+      },
+      "yeu_cau_dat_phong_dichvu": {
+        "type": "BASE TABLE",
+        "rows": 1
+      },
+      "yeu_cau_doi_ngay": {
+        "type": "BASE TABLE",
+        "rows": 5
+      },
+      "yeu_cau_gia_han": {
+        "type": "BASE TABLE",
+        "rows": 0
+      },
+      "yeu_cau_hop_tac": {
+        "type": "BASE TABLE",
+        "rows": 0
+      }
+    }
+  },
+  "end_of_bc178b_verification_protocol": {
+    "file_integrity_rule": "Every entry in protected_files_section_vi_and_xix (20 core files + 1 companion metrics JSON) AND every entry in full_pre_existing_bookingone_ai_file_locks MUST match size_bytes and sha256 100% bit-for-bit at the end of BC178B, and BookingOne_AI/models/bookingone_price_model_vnd.joblib MUST remain absent.",
+    "new_files_confinement_rule": "Any new files created in Waves 3-8 MUST reside strictly inside BookingOne_AI/{data/raw/bc178b, data/processed/bc178b, data/manifests, data/quarantine/bc178b, models/bc178b, notebooks/bc178b, outputs/bc178b, src/bc178b, tests/bc178b} or BookingOne/evidence/bc178b/**.",
+    "database_integrity_rule": "Zero writes to ql_datphongkhachsan across Waves 1-8 (use bookingone_ai_ro + SET SESSION TRANSACTION READ ONLY only); all non-scheduler tables/views in ql_datphongkhachsan MUST have 0 row-count diff vs table_and_view_row_counts_82."
+  }
+}

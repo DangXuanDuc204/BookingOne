@@ -1,0 +1,3100 @@
+{
+  "artifact_id": "W5_PRICE_ML_EXPERIMENTS_BC178B",
+  "schema_version": "BC178B_W5_PRICE_ML_v1.0",
+  "batch": "BC178B",
+  "wave": "Wave 5 — Machine Learning Price Prediction Experiments (Section VIII & XV)",
+  "worker": "bc178b-w4-ml-price (Worker 04)",
+  "generated_at": "2026-12-08T12:20:52.542183+07:00",
+  "deterministic_seed": 178,
+  "execution_duration_sec": 444.802,
+  "environment_and_dependencies": {
+    "python": "3.13.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.2.3",
+    "pandas": "2.2.3",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.5.0",
+    "matplotlib": "3.10.3",
+    "psutil": "7.0.0"
+  },
+  "resource_and_isolation_guardrails": {
+    "peak_rss_mb": 307.14,
+    "max_rss_budget_mb": 450.0,
+    "within_450mb_rss_guardrail": true,
+    "n_jobs_cap": 2,
+    "float32_enforced": true,
+    "tensorflow_imported": false,
+    "mariadb_touched": false,
+    "all_writes_confined_to_D_drive": true,
+    "rss_checkpoints": [
+      {
+        "stage": "init",
+        "rss_mb": 170.52,
+        "peak_rss_mb_so_far": 170.52,
+        "timestamp": "2026-12-08T12:13:29.144213+07:00"
+      },
+      {
+        "stage": "input_lineage_verified",
+        "rss_mb": 170.67,
+        "peak_rss_mb_so_far": 170.67,
+        "timestamp": "2026-12-08T12:13:29.248596+07:00"
+      },
+      {
+        "stage": "track_a_csv_loaded",
+        "rss_mb": 197.55,
+        "peak_rss_mb_so_far": 197.55,
+        "timestamp": "2026-12-08T12:13:29.784451+07:00"
+      },
+      {
+        "stage": "track_a_preprocessor_fit_on_train_only",
+        "rss_mb": 242.06,
+        "peak_rss_mb_so_far": 242.06,
+        "timestamp": "2026-12-08T12:13:31.253803+07:00"
+      },
+      {
+        "stage": "track_a_trained_dummy_mean",
+        "rss_mb": 243.71,
+        "peak_rss_mb_so_far": 243.71,
+        "timestamp": "2026-12-08T12:13:33.090278+07:00"
+      },
+      {
+        "stage": "track_a_trained_dummy_median",
+        "rss_mb": 244.29,
+        "peak_rss_mb_so_far": 244.29,
+        "timestamp": "2026-12-08T12:13:38.153358+07:00"
+      },
+      {
+        "stage": "track_a_trained_ridge",
+        "rss_mb": 245.61,
+        "peak_rss_mb_so_far": 245.61,
+        "timestamp": "2026-12-08T12:13:40.312277+07:00"
+      },
+      {
+        "stage": "track_a_trained_elastic_net",
+        "rss_mb": 245.43,
+        "peak_rss_mb_so_far": 245.61,
+        "timestamp": "2026-12-08T12:13:47.219920+07:00"
+      },
+      {
+        "stage": "track_a_trained_random_forest",
+        "rss_mb": 307.14,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:16:36.392336+07:00"
+      },
+      {
+        "stage": "track_a_trained_hist_gradient_boosting",
+        "rss_mb": 246.96,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:18:15.646398+07:00"
+      },
+      {
+        "stage": "track_a_trained_xgboost",
+        "rss_mb": 251.71,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:19:03.973050+07:00"
+      },
+      {
+        "stage": "track_a_champion_selected_and_non_champions_freed",
+        "rss_mb": 222.68,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:19:04.119743+07:00"
+      },
+      {
+        "stage": "track_a_joblib_saved",
+        "rss_mb": 226.68,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:19:04.235934+07:00"
+      },
+      {
+        "stage": "track_a_learning_curve_and_importance_complete",
+        "rss_mb": 232.62,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:19:49.164077+07:00"
+      },
+      {
+        "stage": "track_a_dedup_ablation_complete",
+        "rss_mb": 256.06,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:18.012265+07:00"
+      },
+      {
+        "stage": "track_a_cross_hotel_transfer_complete",
+        "rss_mb": 244.93,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:25.739437+07:00"
+      },
+      {
+        "stage": "track_b_vnd74_loaded",
+        "rss_mb": 201.61,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:25.920201+07:00"
+      },
+      {
+        "stage": "track_b_setting_b1_74_complete",
+        "rss_mb": 205.09,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:36.466041+07:00"
+      },
+      {
+        "stage": "track_b_setting_b2_62_complete",
+        "rss_mb": 206.55,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:48.948520+07:00"
+      },
+      {
+        "stage": "track_b_diagnostic_joblib_saved",
+        "rss_mb": 206.82,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:49.328684+07:00"
+      },
+      {
+        "stage": "all_4_figures_generated",
+        "rss_mb": 244.01,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:52.263430+07:00"
+      },
+      {
+        "stage": "prediction_samples_written",
+        "rss_mb": 211.91,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:52.542166+07:00"
+      },
+      {
+        "stage": "model_card_and_notebook_written",
+        "rss_mb": 212.51,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:52.789583+07:00"
+      },
+      {
+        "stage": "protected_baseline_verified",
+        "rss_mb": 212.53,
+        "peak_rss_mb_so_far": 307.14,
+        "timestamp": "2026-12-08T12:20:53.872265+07:00"
+      }
+    ]
+  },
+  "protected_baseline_verification": {
+    "status": "100%_UNTOUCHED_VERIFIED",
+    "core_20_protected_files_verified": "20/20",
+    "companion_metrics_json_verified": "1/1",
+    "all_235_pre_existing_bookingone_ai_files_verified": "235/235",
+    "mismatches_count": 0,
+    "sentinel_bookingone_price_model_vnd_joblib_absent": true,
+    "new_files_strictly_confined_to_bc178b_namespaces": true,
+    "unauthorized_outside_files": []
+  },
+  "input_lineage_sha256": {
+    "BC178B_DATA_LINEAGE_AND_SPLITS_MANIFEST.json": "e29c0c273bfe90ec929ddd1b678cba43995df2b4ab7c92626669c0c84933d22b",
+    "portugal_bookings_clean_bc178b.csv": "4968bcb0588672421f8db3a3b867f22fad4ea99798086cd3600862c65576c43d",
+    "bookingone_vnd_dedup_74_rooms.csv": "f6bfd116309ac65f59babf159a3f28700d61f2d6f2f67874f0c4c104040ad19a",
+    "bc162_ml_benchmark.json": "2c782ad79c27988859fc35e22567e122ebb9553bc35a15239a5204fe137612d1",
+    "ml_scientific_feasibility_experiment_bc174.json": "d916069744cafbfbdd27d40fce692591262c3cc591f3433dd95217ba1e4371b8"
+  },
+  "generated_artifacts_sha256_manifest": {
+    "train_script_py": {
+      "rel_path": "BookingOne_AI/src/bc178b/train_price_models_bc178b.py",
+      "size_bytes": 127063,
+      "sha256": "3f018cac0f77ae1a5f26005500ccb3afa205c947c0dad6cbb8885cf8226db883"
+    },
+    "eur_champion_joblib": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\price\\eur_adr_champion_bc178b.joblib",
+      "rel_path": "models/bc178b/price/eur_adr_champion_bc178b.joblib",
+      "size_bytes": 508635,
+      "sha256": "24a7c90de1f46abe1d45dde168ca294a6b1f8eff5811cf627af84da52b8b1fb8"
+    },
+    "eur_dummy_baseline_joblib": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\price\\eur_adr_dummy_baseline_bc178b.joblib",
+      "rel_path": "models/bc178b/price/eur_adr_dummy_baseline_bc178b.joblib",
+      "size_bytes": 4367,
+      "sha256": "97b811c58d0dccf32826687859c26382b29ec283a58982f262ea38aa73df1dd0"
+    },
+    "vnd_diagnostic_joblib": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\price\\vnd_diagnostic_groupkfold_bc178b.joblib",
+      "rel_path": "models/bc178b/price/vnd_diagnostic_groupkfold_bc178b.joblib",
+      "size_bytes": 43106,
+      "sha256": "2e6c6cd5a0965296914a3169f09441fe7de0f688c362a7d8e327138d54b52f39",
+      "governance_stamp": "RESEARCH_ONLY_INSUFFICIENT_FOR_RUNTIME"
+    },
+    "price_metrics_json": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\price_metrics_bc178b.json",
+      "rel_path": "outputs/bc178b/price/price_metrics_bc178b.json",
+      "size_bytes": 91510,
+      "sha256": "0f65cda5f2afde3ac4984fec5c38a71a9b51e3081c9538e95854a3c9c432111f"
+    },
+    "prediction_samples_csv": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\prediction_samples_price_bc178b.csv",
+      "rel_path": "outputs/bc178b/price/prediction_samples_price_bc178b.csv",
+      "row_count": 134,
+      "track_a_sample_rows": 60,
+      "track_b_all_oof_rows": 74,
+      "size_bytes": 38392,
+      "sha256": "41f330418c74d95a46edec23d02eb30f61b06a93f178566f905fd5bb1d6a9b64"
+    },
+    "model_card_md": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\MODEL_CARD_PRICE_BC178B.md",
+      "rel_path": "outputs/bc178b/price/MODEL_CARD_PRICE_BC178B.md",
+      "size_bytes": 16126,
+      "sha256": "52dbf955eb769aec35f87a763e3810e1e4149b94a269e66eed6fb1a103e97e9a"
+    },
+    "jupyter_notebook_ipynb": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\notebooks\\bc178b\\01_BC178B_Price_Prediction_Experiments.ipynb",
+      "rel_path": "notebooks/bc178b/01_BC178B_Price_Prediction_Experiments.ipynb",
+      "cell_count": 10,
+      "size_bytes": 10328,
+      "sha256": "e59de48e078144368b9284fd672d6fb0993da1b4f51fb6c4403d418a9f07f8f0"
+    },
+    "fig01_price_distributions_eur_and_vnd": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\fig01_price_distributions_eur_and_vnd.png",
+      "rel_path": "outputs/bc178b/price/fig01_price_distributions_eur_and_vnd.png",
+      "size_bytes": 182643,
+      "sha256": "57830c74448d5e878d9ff7407ba6465edbefd692b4db4d541f9e76428979a7ae",
+      "dpi": 160
+    },
+    "fig02_eur_7models_comparison_val_test": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\fig02_eur_7models_comparison_val_test.png",
+      "rel_path": "outputs/bc178b/price/fig02_eur_7models_comparison_val_test.png",
+      "size_bytes": 149300,
+      "sha256": "67d56487242982ea1b5b23c2e0bb9c33aa06ac3a18fc1602f4544b12844578c8",
+      "dpi": 160
+    },
+    "fig03_eur_learning_curve_and_feature_importance": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\fig03_eur_learning_curve_and_feature_importance.png",
+      "rel_path": "outputs/bc178b/price/fig03_eur_learning_curve_and_feature_importance.png",
+      "size_bytes": 191333,
+      "sha256": "14be8a5729e1026e611111f9a3212b0f2451a90f11bcb36b56f80b92d2ea65e7",
+      "dpi": 160
+    },
+    "fig04_vnd_74rooms_groupkfold_pred_vs_actual": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\outputs\\bc178b\\price\\fig04_vnd_74rooms_groupkfold_pred_vs_actual.png",
+      "rel_path": "outputs/bc178b/price/fig04_vnd_74rooms_groupkfold_pred_vs_actual.png",
+      "size_bytes": 239022,
+      "sha256": "e7ea47854e659d4de855f23854e953be8e175a0692db0195483ed32ad651a061",
+      "dpi": 160
+    },
+    "pytest_suite_py": {
+      "rel_path": "BookingOne_AI/tests/bc178b/test_w5_price_models_bc178b.py",
+      "size_bytes": 9390,
+      "sha256": "559e5c9ca9da0f097ef12e453396601f00431cad99ce3c404c6a6052ad7c5834"
+    }
+  },
+  "track_a_portugal_eur_experiments": {
+    "dataset_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\portugal_bookings_clean_bc178b.csv",
+    "dataset_sha256": "4968bcb0588672421f8db3a3b867f22fad4ea99798086cd3600862c65576c43d",
+    "currency": "EUR",
+    "usable_for_vietnam_vnd": false,
+    "split_protocol": "strict_0_date_overlap_chronological",
+    "split_windows": {
+      "train": {
+        "rows": 51372,
+        "start": "2015-07-01",
+        "end": "2017-02-02"
+      },
+      "val": {
+        "rows": 11010,
+        "start": "2017-02-03",
+        "end": "2017-05-18"
+      },
+      "test": {
+        "rows": 11006,
+        "start": "2017-05-19",
+        "end": "2017-08-31"
+      }
+    },
+    "target_adr_summary_by_split_eur": {
+      "train": {
+        "mean_eur": 95.7733,
+        "std_eur": 43.6833,
+        "min_eur": 1.0,
+        "p25_eur": 65.0,
+        "median_eur": 88.64,
+        "p75_eur": 116.1625,
+        "max_eur": 508.0
+      },
+      "val": {
+        "mean_eur": 95.4137,
+        "std_eur": 40.1002,
+        "min_eur": 0.26,
+        "p25_eur": 68.33,
+        "median_eur": 90.0,
+        "p75_eur": 117.0,
+        "max_eur": 510.0
+      },
+      "test": {
+        "mean_eur": 140.2171,
+        "std_eur": 51.9572,
+        "min_eur": 1.56,
+        "p25_eur": 106.0,
+        "median_eur": 129.5,
+        "p75_eur": 165.6,
+        "max_eur": 426.25
+      }
+    },
+    "anti_leakage_audit": {
+      "excluded_post_booking_columns": [
+        "is_canceled",
+        "reservation_status",
+        "reservation_status_date",
+        "assigned_room_type",
+        "days_in_waiting_list",
+        "booking_changes"
+      ],
+      "excluded_ancillary_wave7_targets": [
+        "target_parking_needed",
+        "target_special_requests",
+        "target_meal_upgrade"
+      ],
+      "boundary_date_overlap_count": 0,
+      "column_transformer_fit_split": "train_only_51372",
+      "hyperparameter_selection_split": "val_only_11010",
+      "test_touched_during_tuning": false
+    },
+    "feature_schema": {
+      "numeric_features_count": 16,
+      "numeric_features": [
+        "lead_time",
+        "arrival_year",
+        "arrival_week",
+        "arrival_day_of_month",
+        "stays_in_weekend_nights",
+        "stays_in_week_nights",
+        "total_nights",
+        "weekend_night_ratio",
+        "adults",
+        "children",
+        "babies",
+        "party_size",
+        "is_family",
+        "is_repeated_guest",
+        "previous_cancellations",
+        "previous_bookings_not_canceled"
+      ],
+      "categorical_features_count": 10,
+      "categorical_features": [
+        "hotel_type",
+        "arrival_month_cat",
+        "meal",
+        "country",
+        "market_segment",
+        "distribution_channel",
+        "customer_type",
+        "deposit_type",
+        "reserved_room_type",
+        "inferred_trip_persona"
+      ],
+      "transformed_feature_count_on_train": 122
+    },
+    "models_7_benchmark": {
+      "dummy_mean": {
+        "display_name": "DummyRegressor (mean)",
+        "best_hyperparameters_selected_on_val": {
+          "strategy": "mean"
+        },
+        "val_grid_candidates_evaluated": 1,
+        "val_grid_trials": [
+          {
+            "params": {
+              "strategy": "mean"
+            },
+            "val_mae_eur": 30.3326,
+            "val_rmse_eur": 40.0999,
+            "val_r2": -0.0001,
+            "fit_seconds": 0.0007
+          }
+        ],
+        "train_seconds": 1.0569,
+        "test_inference_seconds_total": 0.0582,
+        "test_inference_ms_per_row": 0.005291,
+        "train": {
+          "mae_eur": 33.0495,
+          "rmse_eur": 43.6828,
+          "r2": -0.0,
+          "median_ae_eur": 27.2267,
+          "mape_percent": 49.01
+        },
+        "val": {
+          "mae_eur": 30.3326,
+          "rmse_eur": 40.0999,
+          "r2": -0.0001,
+          "median_ae_eur": 23.7733,
+          "mape_percent": 45.44
+        },
+        "test": {
+          "mae_eur": 50.5018,
+          "rmse_eur": 68.3708,
+          "r2": -0.7318,
+          "median_ae_eur": 34.7267,
+          "mape_percent": 34.62
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            49.6947,
+            51.3257
+          ],
+          "rmse_eur_ci95": [
+            67.2808,
+            69.4445
+          ],
+          "r2_ci95": [
+            -0.76,
+            -0.7064
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": 0.0001,
+          "train_minus_test_r2_gap": 0.7318,
+          "val_to_test_mae_shift_eur": 20.1692
+        }
+      },
+      "dummy_median": {
+        "display_name": "DummyRegressor (median)",
+        "best_hyperparameters_selected_on_val": {
+          "strategy": "median"
+        },
+        "val_grid_candidates_evaluated": 1,
+        "val_grid_trials": [
+          {
+            "params": {
+              "strategy": "median"
+            },
+            "val_mae_eur": 29.9038,
+            "val_rmse_eur": 40.6664,
+            "val_r2": -0.0285,
+            "fit_seconds": 0.0017
+          }
+        ],
+        "train_seconds": 1.0695,
+        "test_inference_seconds_total": 0.966,
+        "test_inference_ms_per_row": 0.087771,
+        "train": {
+          "mae_eur": 32.4175,
+          "rmse_eur": 44.2614,
+          "r2": -0.0267,
+          "median_ae_eur": 24.37,
+          "mape_percent": 44.71
+        },
+        "val": {
+          "mae_eur": 29.9038,
+          "rmse_eur": 40.6664,
+          "r2": -0.0285,
+          "median_ae_eur": 23.335,
+          "mape_percent": 41.62
+        },
+        "test": {
+          "mae_eur": 55.4587,
+          "rmse_eur": 73.2087,
+          "r2": -0.9855,
+          "median_ae_eur": 41.36,
+          "mape_percent": 37.22
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            54.602,
+            56.2957
+          ],
+          "rmse_eur_ci95": [
+            72.1157,
+            74.3181
+          ],
+          "r2_ci95": [
+            -1.0194,
+            -0.9535
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": 0.0018,
+          "train_minus_test_r2_gap": 0.9588,
+          "val_to_test_mae_shift_eur": 25.5549
+        }
+      },
+      "ridge": {
+        "display_name": "Ridge Regression",
+        "best_hyperparameters_selected_on_val": {
+          "alpha": 10.0
+        },
+        "val_grid_candidates_evaluated": 4,
+        "val_grid_trials": [
+          {
+            "params": {
+              "alpha": 0.1
+            },
+            "val_mae_eur": 17.6884,
+            "val_rmse_eur": 23.8359,
+            "val_r2": 0.6466,
+            "fit_seconds": 0.0791
+          },
+          {
+            "params": {
+              "alpha": 1.0
+            },
+            "val_mae_eur": 17.6877,
+            "val_rmse_eur": 23.8428,
+            "val_r2": 0.6464,
+            "fit_seconds": 0.1018
+          },
+          {
+            "params": {
+              "alpha": 10.0
+            },
+            "val_mae_eur": 17.684,
+            "val_rmse_eur": 23.8485,
+            "val_r2": 0.6463,
+            "fit_seconds": 0.0995
+          },
+          {
+            "params": {
+              "alpha": 100.0
+            },
+            "val_mae_eur": 17.7099,
+            "val_rmse_eur": 23.9029,
+            "val_r2": 0.6447,
+            "fit_seconds": 0.0667
+          }
+        ],
+        "train_seconds": 1.1366,
+        "test_inference_seconds_total": 0.0527,
+        "test_inference_ms_per_row": 0.004792,
+        "train": {
+          "mae_eur": 20.2533,
+          "rmse_eur": 28.0458,
+          "r2": 0.5878,
+          "median_ae_eur": 15.2007,
+          "mape_percent": 27.13
+        },
+        "val": {
+          "mae_eur": 17.684,
+          "rmse_eur": 23.8485,
+          "r2": 0.6463,
+          "median_ae_eur": 14.2548,
+          "mape_percent": 24.84
+        },
+        "test": {
+          "mae_eur": 27.0833,
+          "rmse_eur": 36.4095,
+          "r2": 0.5089,
+          "median_ae_eur": 21.1789,
+          "mape_percent": 23.59
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            26.6667,
+            27.5309
+          ],
+          "rmse_eur_ci95": [
+            35.7654,
+            37.1241
+          ],
+          "r2_ci95": [
+            0.4965,
+            0.5226
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": -0.0585,
+          "train_minus_test_r2_gap": 0.0789,
+          "val_to_test_mae_shift_eur": 9.3993
+        }
+      },
+      "elastic_net": {
+        "display_name": "ElasticNet Regression",
+        "best_hyperparameters_selected_on_val": {
+          "alpha": 0.05,
+          "l1_ratio": 0.8
+        },
+        "val_grid_candidates_evaluated": 9,
+        "val_grid_trials": [
+          {
+            "params": {
+              "alpha": 0.05,
+              "l1_ratio": 0.2
+            },
+            "val_mae_eur": 19.0746,
+            "val_rmse_eur": 25.9769,
+            "val_r2": 0.5803,
+            "fit_seconds": 0.6819
+          },
+          {
+            "params": {
+              "alpha": 0.05,
+              "l1_ratio": 0.5
+            },
+            "val_mae_eur": 18.6597,
+            "val_rmse_eur": 25.3572,
+            "val_r2": 0.6001,
+            "fit_seconds": 0.713
+          },
+          {
+            "params": {
+              "alpha": 0.05,
+              "l1_ratio": 0.8
+            },
+            "val_mae_eur": 18.11,
+            "val_rmse_eur": 24.5527,
+            "val_r2": 0.6251,
+            "fit_seconds": 1.1189
+          },
+          {
+            "params": {
+              "alpha": 0.2,
+              "l1_ratio": 0.2
+            },
+            "val_mae_eur": 21.3339,
+            "val_rmse_eur": 29.0382,
+            "val_r2": 0.4756,
+            "fit_seconds": 0.2839
+          },
+          {
+            "params": {
+              "alpha": 0.2,
+              "l1_ratio": 0.5
+            },
+            "val_mae_eur": 20.631,
+            "val_rmse_eur": 28.1443,
+            "val_r2": 0.5074,
+            "fit_seconds": 0.2271
+          },
+          {
+            "params": {
+              "alpha": 0.2,
+              "l1_ratio": 0.8
+            },
+            "val_mae_eur": 19.5956,
+            "val_rmse_eur": 26.7378,
+            "val_r2": 0.5554,
+            "fit_seconds": 0.3928
+          },
+          {
+            "params": {
+              "alpha": 1.0,
+              "l1_ratio": 0.2
+            },
+            "val_mae_eur": 24.8272,
+            "val_rmse_eur": 33.3101,
+            "val_r2": 0.3099,
+            "fit_seconds": 0.1411
+          },
+          {
+            "params": {
+              "alpha": 1.0,
+              "l1_ratio": 0.5
+            },
+            "val_mae_eur": 24.3884,
+            "val_rmse_eur": 32.8427,
+            "val_r2": 0.3292,
+            "fit_seconds": 0.1476
+          },
+          {
+            "params": {
+              "alpha": 1.0,
+              "l1_ratio": 0.8
+            },
+            "val_mae_eur": 23.6563,
+            "val_rmse_eur": 31.9537,
+            "val_r2": 0.365,
+            "fit_seconds": 0.2373
+          }
+        ],
+        "train_seconds": 2.1105,
+        "test_inference_seconds_total": 0.0619,
+        "test_inference_ms_per_row": 0.005621,
+        "train": {
+          "mae_eur": 20.6527,
+          "rmse_eur": 28.6619,
+          "r2": 0.5695,
+          "median_ae_eur": 15.7457,
+          "mape_percent": 28.67
+        },
+        "val": {
+          "mae_eur": 18.11,
+          "rmse_eur": 24.5527,
+          "r2": 0.6251,
+          "median_ae_eur": 14.6362,
+          "mape_percent": 26.09
+        },
+        "test": {
+          "mae_eur": 28.0805,
+          "rmse_eur": 38.4928,
+          "r2": 0.4511,
+          "median_ae_eur": 20.9091,
+          "mape_percent": 23.95
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            27.5945,
+            28.5731
+          ],
+          "rmse_eur_ci95": [
+            37.7785,
+            39.2614
+          ],
+          "r2_ci95": [
+            0.4378,
+            0.4647
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": -0.0556,
+          "train_minus_test_r2_gap": 0.1184,
+          "val_to_test_mae_shift_eur": 9.9705
+        }
+      },
+      "random_forest": {
+        "display_name": "RandomForestRegressor",
+        "best_hyperparameters_selected_on_val": {
+          "max_depth": 16,
+          "min_samples_leaf": 3,
+          "n_estimators": 100
+        },
+        "val_grid_candidates_evaluated": 4,
+        "val_grid_trials": [
+          {
+            "params": {
+              "max_depth": 12,
+              "min_samples_leaf": 3,
+              "n_estimators": 100
+            },
+            "val_mae_eur": 17.1637,
+            "val_rmse_eur": 24.6529,
+            "val_r2": 0.622,
+            "fit_seconds": 43.3026
+          },
+          {
+            "params": {
+              "max_depth": 12,
+              "min_samples_leaf": 5,
+              "n_estimators": 100
+            },
+            "val_mae_eur": 17.2033,
+            "val_rmse_eur": 24.7565,
+            "val_r2": 0.6188,
+            "fit_seconds": 40.1203
+          },
+          {
+            "params": {
+              "max_depth": 16,
+              "min_samples_leaf": 3,
+              "n_estimators": 100
+            },
+            "val_mae_eur": 17.073,
+            "val_rmse_eur": 24.5109,
+            "val_r2": 0.6263,
+            "fit_seconds": 29.0434
+          },
+          {
+            "params": {
+              "max_depth": 16,
+              "min_samples_leaf": 5,
+              "n_estimators": 100
+            },
+            "val_mae_eur": 17.1064,
+            "val_rmse_eur": 24.628,
+            "val_r2": 0.6228,
+            "fit_seconds": 24.9733
+          }
+        ],
+        "train_seconds": 29.8666,
+        "test_inference_seconds_total": 0.1725,
+        "test_inference_ms_per_row": 0.015672,
+        "train": {
+          "mae_eur": 6.908,
+          "rmse_eur": 11.3682,
+          "r2": 0.9323,
+          "median_ae_eur": 4.0168,
+          "mape_percent": 10.96
+        },
+        "val": {
+          "mae_eur": 17.073,
+          "rmse_eur": 24.5109,
+          "r2": 0.6263,
+          "median_ae_eur": 11.9164,
+          "mape_percent": 21.49
+        },
+        "test": {
+          "mae_eur": 24.5004,
+          "rmse_eur": 31.7988,
+          "r2": 0.6254,
+          "median_ae_eur": 20.1047,
+          "mape_percent": 20.71
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            24.1357,
+            24.8664
+          ],
+          "rmse_eur_ci95": [
+            31.2496,
+            32.3094
+          ],
+          "r2_ci95": [
+            0.6137,
+            0.6379
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": 0.306,
+          "train_minus_test_r2_gap": 0.3069,
+          "val_to_test_mae_shift_eur": 7.4274
+        }
+      },
+      "hist_gradient_boosting": {
+        "display_name": "HistGradientBoostingRegressor",
+        "best_hyperparameters_selected_on_val": {
+          "learning_rate": 0.08,
+          "max_leaf_nodes": 63,
+          "l2_regularization": 1.0,
+          "max_iter": 200
+        },
+        "val_grid_candidates_evaluated": 8,
+        "val_grid_trials": [
+          {
+            "params": {
+              "learning_rate": 0.05,
+              "max_leaf_nodes": 31,
+              "l2_regularization": 0.1,
+              "max_iter": 200
+            },
+            "val_mae_eur": 17.1343,
+            "val_rmse_eur": 24.1784,
+            "val_r2": 0.6364,
+            "fit_seconds": 8.7572
+          },
+          {
+            "params": {
+              "learning_rate": 0.05,
+              "max_leaf_nodes": 31,
+              "l2_regularization": 1.0,
+              "max_iter": 200
+            },
+            "val_mae_eur": 17.1604,
+            "val_rmse_eur": 24.231,
+            "val_r2": 0.6348,
+            "fit_seconds": 10.6987
+          },
+          {
+            "params": {
+              "learning_rate": 0.05,
+              "max_leaf_nodes": 63,
+              "l2_regularization": 0.1,
+              "max_iter": 200
+            },
+            "val_mae_eur": 16.7751,
+            "val_rmse_eur": 23.7031,
+            "val_r2": 0.6506,
+            "fit_seconds": 9.7321
+          },
+          {
+            "params": {
+              "learning_rate": 0.05,
+              "max_leaf_nodes": 63,
+              "l2_regularization": 1.0,
+              "max_iter": 200
+            },
+            "val_mae_eur": 16.8363,
+            "val_rmse_eur": 23.7342,
+            "val_r2": 0.6497,
+            "fit_seconds": 11.5647
+          },
+          {
+            "params": {
+              "learning_rate": 0.08,
+              "max_leaf_nodes": 31,
+              "l2_regularization": 0.1,
+              "max_iter": 200
+            },
+            "val_mae_eur": 16.5829,
+            "val_rmse_eur": 23.6174,
+            "val_r2": 0.6531,
+            "fit_seconds": 9.399
+          },
+          {
+            "params": {
+              "learning_rate": 0.08,
+              "max_leaf_nodes": 31,
+              "l2_regularization": 1.0,
+              "max_iter": 200
+            },
+            "val_mae_eur": 16.6866,
+            "val_rmse_eur": 23.6523,
+            "val_r2": 0.6521,
+            "fit_seconds": 6.6755
+          },
+          {
+            "params": {
+              "learning_rate": 0.08,
+              "max_leaf_nodes": 63,
+              "l2_regularization": 0.1,
+              "max_iter": 200
+            },
+            "val_mae_eur": 16.6109,
+            "val_rmse_eur": 23.4143,
+            "val_r2": 0.659,
+            "fit_seconds": 9.5001
+          },
+          {
+            "params": {
+              "learning_rate": 0.08,
+              "max_leaf_nodes": 63,
+              "l2_regularization": 1.0,
+              "max_iter": 200
+            },
+            "val_mae_eur": 16.5814,
+            "val_rmse_eur": 23.4233,
+            "val_r2": 0.6588,
+            "fit_seconds": 8.2155
+          }
+        ],
+        "train_seconds": 16.0142,
+        "test_inference_seconds_total": 0.4762,
+        "test_inference_ms_per_row": 0.043266,
+        "train": {
+          "mae_eur": 9.2656,
+          "rmse_eur": 13.9806,
+          "r2": 0.8976,
+          "median_ae_eur": 6.14,
+          "mape_percent": 14.33
+        },
+        "val": {
+          "mae_eur": 16.5814,
+          "rmse_eur": 23.4233,
+          "r2": 0.6588,
+          "median_ae_eur": 11.6623,
+          "mape_percent": 19.51
+        },
+        "test": {
+          "mae_eur": 23.8811,
+          "rmse_eur": 30.44,
+          "r2": 0.6567,
+          "median_ae_eur": 20.513,
+          "mape_percent": 19.97
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            23.5157,
+            24.2057
+          ],
+          "rmse_eur_ci95": [
+            29.9433,
+            30.9032
+          ],
+          "r2_ci95": [
+            0.6443,
+            0.6694
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": 0.2388,
+          "train_minus_test_r2_gap": 0.2409,
+          "val_to_test_mae_shift_eur": 7.2997
+        }
+      },
+      "xgboost": {
+        "display_name": "XGBRegressor (hist)",
+        "best_hyperparameters_selected_on_val": {
+          "max_depth": 7,
+          "learning_rate": 0.08,
+          "reg_lambda": 1.0,
+          "subsample": 0.85,
+          "colsample_bytree": 0.85,
+          "n_estimators": 220
+        },
+        "val_grid_candidates_evaluated": 8,
+        "val_grid_trials": [
+          {
+            "params": {
+              "max_depth": 5,
+              "learning_rate": 0.05,
+              "reg_lambda": 1.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 17.3277,
+            "val_rmse_eur": 24.4271,
+            "val_r2": 0.6289,
+            "fit_seconds": 2.5922
+          },
+          {
+            "params": {
+              "max_depth": 5,
+              "learning_rate": 0.05,
+              "reg_lambda": 3.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 17.3097,
+            "val_rmse_eur": 24.4209,
+            "val_r2": 0.6291,
+            "fit_seconds": 5.961
+          },
+          {
+            "params": {
+              "max_depth": 5,
+              "learning_rate": 0.08,
+              "reg_lambda": 1.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 17.0235,
+            "val_rmse_eur": 23.9823,
+            "val_r2": 0.6423,
+            "fit_seconds": 5.8188
+          },
+          {
+            "params": {
+              "max_depth": 5,
+              "learning_rate": 0.08,
+              "reg_lambda": 3.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 17.2256,
+            "val_rmse_eur": 24.129,
+            "val_r2": 0.6379,
+            "fit_seconds": 2.5421
+          },
+          {
+            "params": {
+              "max_depth": 7,
+              "learning_rate": 0.05,
+              "reg_lambda": 1.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 16.9484,
+            "val_rmse_eur": 23.9001,
+            "val_r2": 0.6447,
+            "fit_seconds": 6.6672
+          },
+          {
+            "params": {
+              "max_depth": 7,
+              "learning_rate": 0.05,
+              "reg_lambda": 3.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 16.9783,
+            "val_rmse_eur": 23.8791,
+            "val_r2": 0.6454,
+            "fit_seconds": 6.5756
+          },
+          {
+            "params": {
+              "max_depth": 7,
+              "learning_rate": 0.08,
+              "reg_lambda": 1.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 16.4395,
+            "val_rmse_eur": 23.2504,
+            "val_r2": 0.6638,
+            "fit_seconds": 3.1026
+          },
+          {
+            "params": {
+              "max_depth": 7,
+              "learning_rate": 0.08,
+              "reg_lambda": 3.0,
+              "subsample": 0.85,
+              "colsample_bytree": 0.85,
+              "n_estimators": 220
+            },
+            "val_mae_eur": 16.5015,
+            "val_rmse_eur": 23.3707,
+            "val_r2": 0.6603,
+            "fit_seconds": 6.5395
+          }
+        ],
+        "train_seconds": 7.3726,
+        "test_inference_seconds_total": 0.0981,
+        "test_inference_ms_per_row": 0.008912,
+        "train": {
+          "mae_eur": 9.231,
+          "rmse_eur": 13.6389,
+          "r2": 0.9025,
+          "median_ae_eur": 6.1308,
+          "mape_percent": 13.47
+        },
+        "val": {
+          "mae_eur": 16.4395,
+          "rmse_eur": 23.2504,
+          "r2": 0.6638,
+          "median_ae_eur": 11.4087,
+          "mape_percent": 18.36
+        },
+        "test": {
+          "mae_eur": 23.5093,
+          "rmse_eur": 29.9931,
+          "r2": 0.6667,
+          "median_ae_eur": 20.5294,
+          "mape_percent": 19.52
+        },
+        "test_bootstrap_ci95": {
+          "mae_eur_ci95": [
+            23.1699,
+            23.8433
+          ],
+          "rmse_eur_ci95": [
+            29.4992,
+            30.4553
+          ],
+          "r2_ci95": [
+            0.6538,
+            0.6788
+          ]
+        },
+        "overfitting_diagnostics": {
+          "train_minus_val_r2_gap": 0.2387,
+          "train_minus_test_r2_gap": 0.2358,
+          "val_to_test_mae_shift_eur": 7.0698
+        }
+      }
+    },
+    "ranking_by_val_mae_asc": [
+      "xgboost",
+      "hist_gradient_boosting",
+      "random_forest",
+      "ridge",
+      "elastic_net",
+      "dummy_median",
+      "dummy_mean"
+    ],
+    "ranking_by_test_mae_asc": [
+      "xgboost",
+      "hist_gradient_boosting",
+      "random_forest",
+      "ridge",
+      "elastic_net",
+      "dummy_mean",
+      "dummy_median"
+    ],
+    "champion_model_key": "xgboost",
+    "saved_joblib_artifacts": {
+      "champion_pipeline": {
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\price\\eur_adr_champion_bc178b.joblib",
+        "rel_path": "models/bc178b/price/eur_adr_champion_bc178b.joblib",
+        "size_bytes": 508635,
+        "sha256": "24a7c90de1f46abe1d45dde168ca294a6b1f8eff5811cf627af84da52b8b1fb8"
+      },
+      "dummy_baseline_pipeline": {
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\price\\eur_adr_dummy_baseline_bc178b.joblib",
+        "rel_path": "models/bc178b/price/eur_adr_dummy_baseline_bc178b.joblib",
+        "size_bytes": 4367,
+        "sha256": "97b811c58d0dccf32826687859c26382b29ec283a58982f262ea38aa73df1dd0"
+      }
+    },
+    "deduplication_ablation_59904": {
+      "split_sizes_dedup": {
+        "train": 41298,
+        "val": 9120,
+        "test": 9486,
+        "total_dedup": 59904,
+        "exact_duplicates_removed_total": 13484
+      },
+      "models_trained_on_dedup": {
+        "dummy_mean": {
+          "hyperparameters": {
+            "strategy": "mean"
+          },
+          "train_dedup_41298": {
+            "mae_eur": 35.3145,
+            "rmse_eur": 45.9554,
+            "r2": -0.0,
+            "median_ae_eur": 29.543,
+            "mape_percent": 52.7
+          },
+          "val_dedup_9120": {
+            "mae_eur": 31.749,
+            "rmse_eur": 41.6375,
+            "r2": -0.0004,
+            "median_ae_eur": 25.71,
+            "mape_percent": 48.37
+          },
+          "test_dedup_9486": {
+            "mae_eur": 52.8879,
+            "rmse_eur": 70.7482,
+            "r2": -0.7233,
+            "median_ae_eur": 39.557,
+            "mape_percent": 35.9
+          },
+          "test_all_11006": {
+            "mae_eur": 49.0842,
+            "rmse_eur": 66.9176,
+            "r2": -0.6589,
+            "median_ae_eur": 33.043,
+            "mape_percent": 33.96
+          }
+        },
+        "dummy_median": {
+          "hyperparameters": {
+            "strategy": "median"
+          },
+          "train_dedup_41298": {
+            "mae_eur": 34.6222,
+            "rmse_eur": 46.6539,
+            "r2": -0.0306,
+            "median_ae_eur": 26.6,
+            "mape_percent": 47.69
+          },
+          "val_dedup_9120": {
+            "mae_eur": 31.2764,
+            "rmse_eur": 42.2426,
+            "r2": -0.0297,
+            "median_ae_eur": 25.0,
+            "mape_percent": 43.94
+          },
+          "test_dedup_9486": {
+            "mae_eur": 58.2384,
+            "rmse_eur": 76.2055,
+            "r2": -0.9994,
+            "median_ae_eur": 45.33,
+            "mape_percent": 38.42
+          },
+          "test_all_11006": {
+            "mae_eur": 54.4576,
+            "rmse_eur": 72.257,
+            "r2": -0.9342,
+            "median_ae_eur": 40.0,
+            "mape_percent": 36.66
+          }
+        },
+        "ridge": {
+          "hyperparameters": {
+            "alpha": 10.0
+          },
+          "train_dedup_41298": {
+            "mae_eur": 20.5951,
+            "rmse_eur": 28.2844,
+            "r2": 0.6212,
+            "median_ae_eur": 15.527,
+            "mape_percent": 27.57
+          },
+          "val_dedup_9120": {
+            "mae_eur": 17.9275,
+            "rmse_eur": 24.2743,
+            "r2": 0.66,
+            "median_ae_eur": 14.4108,
+            "mape_percent": 25.69
+          },
+          "test_dedup_9486": {
+            "mae_eur": 28.0327,
+            "rmse_eur": 37.2701,
+            "r2": 0.5218,
+            "median_ae_eur": 21.9682,
+            "mape_percent": 24.56
+          },
+          "test_all_11006": {
+            "mae_eur": 26.9572,
+            "rmse_eur": 35.8953,
+            "r2": 0.5227,
+            "median_ae_eur": 21.4846,
+            "mape_percent": 23.8
+          }
+        },
+        "hist_gradient_boosting": {
+          "hyperparameters": {
+            "learning_rate": 0.08,
+            "max_leaf_nodes": 63,
+            "l2_regularization": 1.0,
+            "max_iter": 200
+          },
+          "train_dedup_41298": {
+            "mae_eur": 10.0386,
+            "rmse_eur": 14.7574,
+            "r2": 0.8969,
+            "median_ae_eur": 6.8974,
+            "mape_percent": 15.5
+          },
+          "val_dedup_9120": {
+            "mae_eur": 16.6259,
+            "rmse_eur": 23.6515,
+            "r2": 0.6772,
+            "median_ae_eur": 11.8497,
+            "mape_percent": 20.2
+          },
+          "test_dedup_9486": {
+            "mae_eur": 23.7591,
+            "rmse_eur": 30.461,
+            "r2": 0.6805,
+            "median_ae_eur": 20.1447,
+            "mape_percent": 20.13
+          },
+          "test_all_11006": {
+            "mae_eur": 23.3188,
+            "rmse_eur": 29.7665,
+            "r2": 0.6718,
+            "median_ae_eur": 20.1135,
+            "mape_percent": 19.79
+          }
+        },
+        "xgboost": {
+          "hyperparameters": {
+            "max_depth": 7,
+            "learning_rate": 0.08,
+            "reg_lambda": 1.0,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "n_estimators": 220
+          },
+          "train_dedup_41298": {
+            "mae_eur": 9.8809,
+            "rmse_eur": 14.2372,
+            "r2": 0.904,
+            "median_ae_eur": 6.8386,
+            "mape_percent": 14.25
+          },
+          "val_dedup_9120": {
+            "mae_eur": 16.8775,
+            "rmse_eur": 24.0418,
+            "r2": 0.6665,
+            "median_ae_eur": 11.6345,
+            "mape_percent": 20.03
+          },
+          "test_dedup_9486": {
+            "mae_eur": 24.2447,
+            "rmse_eur": 30.9376,
+            "r2": 0.6705,
+            "median_ae_eur": 20.8424,
+            "mape_percent": 20.0
+          },
+          "test_all_11006": {
+            "mae_eur": 23.6994,
+            "rmse_eur": 30.1301,
+            "r2": 0.6637,
+            "median_ae_eur": 20.4023,
+            "mape_percent": 19.71
+          }
+        }
+      },
+      "champion_duplicate_effect_comparison": {
+        "champion_key": "xgboost",
+        "all_rows_trained_eval_on_test_all_11006": {
+          "mae_eur": 23.5093,
+          "rmse_eur": 29.9931,
+          "r2": 0.6667,
+          "median_ae_eur": 20.5294,
+          "mape_percent": 19.52
+        },
+        "all_rows_trained_eval_on_test_dedup_9486": {
+          "mae_eur": 24.186,
+          "rmse_eur": 30.8897,
+          "r2": 0.6715,
+          "median_ae_eur": 20.8084,
+          "mape_percent": 19.91
+        },
+        "dedup_trained_eval_on_test_dedup_9486": {
+          "mae_eur": 24.2447,
+          "rmse_eur": 30.9376,
+          "r2": 0.6705,
+          "median_ae_eur": 20.8424,
+          "mape_percent": 20.0
+        },
+        "dedup_trained_eval_on_test_all_11006": {
+          "mae_eur": 23.6994,
+          "rmse_eur": 30.1301,
+          "r2": 0.6637,
+          "median_ae_eur": 20.4023,
+          "mape_percent": 19.71
+        },
+        "delta_mae_eur_dedup_vs_all_on_test_dedup": 0.0587,
+        "delta_r2_dedup_vs_all_on_test_dedup": -0.001
+      }
+    },
+    "cross_hotel_transfer_experiment": {
+      "train_resort_20424_to_in_domain_resort_test_3712": {
+        "mae_eur": 24.7347,
+        "rmse_eur": 31.7133,
+        "r2": 0.7707,
+        "median_ae_eur": 20.4532,
+        "mape_percent": 22.43
+      },
+      "train_resort_20424_to_unseen_city_test_7294": {
+        "mae_eur": 36.7596,
+        "rmse_eur": 45.6633,
+        "r2": -0.2579,
+        "median_ae_eur": 32.7301,
+        "mape_percent": 31.27
+      },
+      "train_city_30948_to_in_domain_city_test_7294": {
+        "mae_eur": 22.5427,
+        "rmse_eur": 29.0273,
+        "r2": 0.4917,
+        "median_ae_eur": 19.2733,
+        "mape_percent": 17.94
+      },
+      "train_city_30948_to_unseen_resort_test_3712": {
+        "mae_eur": 45.5905,
+        "rmse_eur": 57.2195,
+        "r2": 0.2536,
+        "median_ae_eur": 37.5019,
+        "mape_percent": 35.49
+      },
+      "scientific_finding": "Cross-hotel transfer degrades severely (Resort->City unseen R2 drops sharply and City->Resort fails to capture Algarve July-August coastal peak surge), proving that hotel pricing regimes are strongly property/market-specific and reinforcing why Portugal EUR models can NEVER transfer to Vietnam VND."
+    },
+    "disaggregated_test_error_analysis": {
+      "by_hotel_type": {
+        "City Hotel": {
+          "rows": 7294,
+          "mean_actual_eur": 132.3617,
+          "median_actual_eur": 125.1,
+          "mean_pred_eur": 115.361,
+          "mae_eur": 22.4035,
+          "rmse_eur": 28.3249,
+          "r2": 0.516,
+          "median_ae_eur": 20.1505,
+          "mape_percent": 18.12
+        },
+        "Resort Hotel": {
+          "rows": 3712,
+          "mean_actual_eur": 155.6528,
+          "median_actual_eur": 149.725,
+          "mean_pred_eur": 138.1312,
+          "mae_eur": 25.6823,
+          "rmse_eur": 33.0266,
+          "r2": 0.7514,
+          "median_ae_eur": 21.1171,
+          "mape_percent": 22.29
+        }
+      },
+      "by_season": {
+        "Peak Summer (Jul-Aug)": {
+          "rows": 6372,
+          "mean_actual_eur": 151.6379,
+          "median_actual_eur": 139.5,
+          "mean_pred_eur": 134.8718,
+          "mae_eur": 24.5306,
+          "rmse_eur": 31.274,
+          "r2": 0.6887,
+          "median_ae_eur": 21.5761,
+          "mape_percent": 18.91
+        },
+        "Shoulder (May-Jun)": {
+          "rows": 4634,
+          "mean_actual_eur": 124.5129,
+          "median_actual_eur": 121.6,
+          "mean_pred_eur": 106.7723,
+          "mae_eur": 22.1051,
+          "rmse_eur": 28.1369,
+          "r2": 0.5246,
+          "median_ae_eur": 18.7965,
+          "mape_percent": 20.37
+        }
+      },
+      "by_reserved_room_type": {
+        "A": {
+          "rows": 6830,
+          "mean_actual_eur": 121.3955,
+          "median_actual_eur": 117.0,
+          "mean_pred_eur": 106.8322,
+          "mae_eur": 20.5568,
+          "rmse_eur": 25.9463,
+          "r2": 0.5118,
+          "median_ae_eur": 18.365,
+          "mape_percent": 19.22
+        },
+        "B": {
+          "rows": 59,
+          "mean_actual_eur": 112.0029,
+          "median_actual_eur": 106.4,
+          "mean_pred_eur": 98.0819,
+          "mae_eur": 22.2697,
+          "rmse_eur": 29.9805,
+          "r2": -0.1707,
+          "median_ae_eur": 14.67,
+          "mape_percent": 48.65
+        },
+        "C": {
+          "rows": 192,
+          "mean_actual_eur": 203.532,
+          "median_actual_eur": 204.015,
+          "mean_pred_eur": 177.486,
+          "mae_eur": 32.6365,
+          "rmse_eur": 39.0534,
+          "r2": 0.4793,
+          "median_ae_eur": 29.6953,
+          "mape_percent": 15.56
+        },
+        "D": {
+          "rows": 2477,
+          "mean_actual_eur": 152.5417,
+          "median_actual_eur": 151.67,
+          "mean_pred_eur": 135.2618,
+          "mae_eur": 24.3868,
+          "rmse_eur": 29.9422,
+          "r2": 0.5472,
+          "median_ae_eur": 21.3333,
+          "mape_percent": 18.41
+        },
+        "E": {
+          "rows": 786,
+          "mean_actual_eur": 175.1442,
+          "median_actual_eur": 175.0,
+          "mean_pred_eur": 152.5168,
+          "mae_eur": 30.2034,
+          "rmse_eur": 38.0016,
+          "r2": 0.5345,
+          "median_ae_eur": 27.5682,
+          "mape_percent": 22.36
+        },
+        "F": {
+          "rows": 365,
+          "mean_actual_eur": 214.1477,
+          "median_actual_eur": 218.43,
+          "mean_pred_eur": 181.5231,
+          "mae_eur": 38.6815,
+          "rmse_eur": 48.2536,
+          "r2": 0.1042,
+          "median_ae_eur": 33.9664,
+          "mape_percent": 26.58
+        },
+        "G": {
+          "rows": 233,
+          "mean_actual_eur": 249.0027,
+          "median_actual_eur": 250.96,
+          "mean_pred_eur": 211.1896,
+          "mae_eur": 41.6133,
+          "rmse_eur": 50.1707,
+          "r2": 0.2839,
+          "median_ae_eur": 39.1902,
+          "mape_percent": 16.34
+        },
+        "H": {
+          "rows": 64,
+          "mean_actual_eur": 261.2689,
+          "median_actual_eur": 260.5,
+          "mean_pred_eur": 223.0255,
+          "mae_eur": 43.7507,
+          "rmse_eur": 50.7506,
+          "r2": 0.4683,
+          "median_ae_eur": 42.7405,
+          "mape_percent": 16.38
+        }
+      },
+      "by_party_type": {
+        "Couple": {
+          "rows": 7324,
+          "mean_actual_eur": 131.5984,
+          "median_actual_eur": 125.0,
+          "mean_pred_eur": 115.465,
+          "mae_eur": 21.8535,
+          "rmse_eur": 27.7053,
+          "r2": 0.5782,
+          "median_ae_eur": 19.1998,
+          "mape_percent": 18.33
+        },
+        "Family": {
+          "rows": 1365,
+          "mean_actual_eur": 190.3184,
+          "median_actual_eur": 180.0,
+          "mean_pred_eur": 166.6567,
+          "mae_eur": 31.0952,
+          "rmse_eur": 39.1065,
+          "r2": 0.623,
+          "median_ae_eur": 26.6812,
+          "mape_percent": 19.47
+        },
+        "Group_3Plus_Adults": {
+          "rows": 856,
+          "mean_actual_eur": 186.3466,
+          "median_actual_eur": 184.75,
+          "mean_pred_eur": 159.4305,
+          "mae_eur": 31.6773,
+          "rmse_eur": 37.7649,
+          "r2": 0.3267,
+          "median_ae_eur": 29.7125,
+          "mape_percent": 16.2
+        },
+        "Solo": {
+          "rows": 1461,
+          "mean_actual_eur": 109.5863,
+          "median_actual_eur": 104.0,
+          "mean_pred_eur": 98.9471,
+          "mae_eur": 19.937,
+          "rmse_eur": 25.7768,
+          "r2": 0.4802,
+          "median_ae_eur": 16.8982,
+          "mape_percent": 27.48
+        }
+      },
+      "by_inferred_trip_persona": {
+        "business_solo": {
+          "rows": 1519,
+          "mean_actual_eur": 109.732,
+          "median_actual_eur": 104.0,
+          "mean_pred_eur": 98.9802,
+          "mae_eur": 19.9196,
+          "rmse_eur": 25.965,
+          "r2": 0.4696,
+          "median_ae_eur": 16.6968,
+          "mape_percent": 26.98
+        },
+        "couple_leisure": {
+          "rows": 7266,
+          "mean_actual_eur": 131.7437,
+          "median_actual_eur": 125.0,
+          "mean_pred_eur": 115.5899,
+          "mae_eur": 21.8724,
+          "rmse_eur": 27.6834,
+          "r2": 0.5796,
+          "median_ae_eur": 19.2574,
+          "mape_percent": 18.36
+        },
+        "family_kids": {
+          "rows": 1365,
+          "mean_actual_eur": 190.3184,
+          "median_actual_eur": 180.0,
+          "mean_pred_eur": 166.6567,
+          "mae_eur": 31.0952,
+          "rmse_eur": 39.1065,
+          "r2": 0.623,
+          "median_ae_eur": 26.6812,
+          "mape_percent": 19.47
+        },
+        "group_friends": {
+          "rows": 856,
+          "mean_actual_eur": 186.3466,
+          "median_actual_eur": 184.75,
+          "mean_pred_eur": 159.4305,
+          "mae_eur": 31.6773,
+          "rmse_eur": 37.7649,
+          "r2": 0.3267,
+          "median_ae_eur": 29.7125,
+          "mape_percent": 16.2
+        }
+      }
+    },
+    "learning_curve_champion": [
+      {
+        "train_fraction": 0.1,
+        "train_rows": 5137,
+        "train_mae_eur": 5.8665,
+        "train_rmse_eur": 8.4234,
+        "train_r2": 0.9637,
+        "val_mae_eur": 17.3431,
+        "val_rmse_eur": 24.7851,
+        "val_r2": 0.6179
+      },
+      {
+        "train_fraction": 0.25,
+        "train_rows": 12843,
+        "train_mae_eur": 7.6991,
+        "train_rmse_eur": 11.2522,
+        "train_r2": 0.9332,
+        "val_mae_eur": 16.8307,
+        "val_rmse_eur": 23.7806,
+        "val_r2": 0.6483
+      },
+      {
+        "train_fraction": 0.5,
+        "train_rows": 25686,
+        "train_mae_eur": 8.6839,
+        "train_rmse_eur": 12.6731,
+        "train_r2": 0.9154,
+        "val_mae_eur": 16.5234,
+        "val_rmse_eur": 23.5177,
+        "val_r2": 0.656
+      },
+      {
+        "train_fraction": 0.75,
+        "train_rows": 38529,
+        "train_mae_eur": 9.0169,
+        "train_rmse_eur": 13.1778,
+        "train_r2": 0.9085,
+        "val_mae_eur": 16.799,
+        "val_rmse_eur": 23.7029,
+        "val_r2": 0.6506
+      },
+      {
+        "train_fraction": 1.0,
+        "train_rows": 51372,
+        "train_mae_eur": 9.231,
+        "train_rmse_eur": 13.6389,
+        "train_r2": 0.9025,
+        "val_mae_eur": 16.4395,
+        "val_rmse_eur": 23.2504,
+        "val_r2": 0.6638
+      }
+    ],
+    "permutation_importance_val_raw_features": [
+      {
+        "feature": "hotel_type",
+        "val_mae_increase_eur_mean": 14.3809,
+        "val_mae_increase_eur_std": 0.1705
+      },
+      {
+        "feature": "meal",
+        "val_mae_increase_eur_mean": 4.3264,
+        "val_mae_increase_eur_std": 0.0454
+      },
+      {
+        "feature": "arrival_week",
+        "val_mae_increase_eur_mean": 4.2276,
+        "val_mae_increase_eur_std": 0.0273
+      },
+      {
+        "feature": "reserved_room_type",
+        "val_mae_increase_eur_mean": 4.074,
+        "val_mae_increase_eur_std": 0.0469
+      },
+      {
+        "feature": "market_segment",
+        "val_mae_increase_eur_mean": 2.4169,
+        "val_mae_increase_eur_std": 0.0277
+      },
+      {
+        "feature": "party_size",
+        "val_mae_increase_eur_mean": 2.3857,
+        "val_mae_increase_eur_std": 0.0479
+      },
+      {
+        "feature": "adults",
+        "val_mae_increase_eur_mean": 0.421,
+        "val_mae_increase_eur_std": 0.012
+      },
+      {
+        "feature": "lead_time",
+        "val_mae_increase_eur_mean": 0.3891,
+        "val_mae_increase_eur_std": 0.0267
+      },
+      {
+        "feature": "inferred_trip_persona",
+        "val_mae_increase_eur_mean": 0.2946,
+        "val_mae_increase_eur_std": 0.0149
+      },
+      {
+        "feature": "arrival_month_cat",
+        "val_mae_increase_eur_mean": 0.2508,
+        "val_mae_increase_eur_std": 0.0125
+      },
+      {
+        "feature": "total_nights",
+        "val_mae_increase_eur_mean": 0.2357,
+        "val_mae_increase_eur_std": 0.0132
+      },
+      {
+        "feature": "distribution_channel",
+        "val_mae_increase_eur_mean": 0.0998,
+        "val_mae_increase_eur_std": 0.0124
+      },
+      {
+        "feature": "customer_type",
+        "val_mae_increase_eur_mean": 0.0939,
+        "val_mae_increase_eur_std": 0.0082
+      },
+      {
+        "feature": "arrival_day_of_month",
+        "val_mae_increase_eur_mean": 0.091,
+        "val_mae_increase_eur_std": 0.0103
+      },
+      {
+        "feature": "previous_bookings_not_canceled",
+        "val_mae_increase_eur_mean": 0.0885,
+        "val_mae_increase_eur_std": 0.0072
+      },
+      {
+        "feature": "children",
+        "val_mae_increase_eur_mean": 0.0419,
+        "val_mae_increase_eur_std": 0.0024
+      },
+      {
+        "feature": "is_family",
+        "val_mae_increase_eur_mean": 0.0391,
+        "val_mae_increase_eur_std": 0.0076
+      },
+      {
+        "feature": "babies",
+        "val_mae_increase_eur_mean": 0.0373,
+        "val_mae_increase_eur_std": 0.0066
+      },
+      {
+        "feature": "country",
+        "val_mae_increase_eur_mean": 0.0323,
+        "val_mae_increase_eur_std": 0.0107
+      },
+      {
+        "feature": "is_repeated_guest",
+        "val_mae_increase_eur_mean": 0.016,
+        "val_mae_increase_eur_std": 0.0016
+      },
+      {
+        "feature": "arrival_year",
+        "val_mae_increase_eur_mean": 0.0,
+        "val_mae_increase_eur_std": 0.0
+      },
+      {
+        "feature": "deposit_type",
+        "val_mae_increase_eur_mean": -0.0003,
+        "val_mae_increase_eur_std": 0.0003
+      },
+      {
+        "feature": "previous_cancellations",
+        "val_mae_increase_eur_mean": -0.0008,
+        "val_mae_increase_eur_std": 0.0002
+      },
+      {
+        "feature": "stays_in_weekend_nights",
+        "val_mae_increase_eur_mean": -0.0034,
+        "val_mae_increase_eur_std": 0.0017
+      },
+      {
+        "feature": "weekend_night_ratio",
+        "val_mae_increase_eur_mean": -0.0165,
+        "val_mae_increase_eur_std": 0.006
+      },
+      {
+        "feature": "stays_in_week_nights",
+        "val_mae_increase_eur_mean": -0.0193,
+        "val_mae_increase_eur_std": 0.0041
+      }
+    ],
+    "top_20_transformed_feature_importances": [
+      {
+        "transformed_feature": "num__party_size",
+        "importance_gain_share": 0.145112
+      },
+      {
+        "transformed_feature": "cat__hotel_type_Resort Hotel",
+        "importance_gain_share": 0.095315
+      },
+      {
+        "transformed_feature": "cat__reserved_room_type_A",
+        "importance_gain_share": 0.063254
+      },
+      {
+        "transformed_feature": "cat__arrival_month_cat_M08",
+        "importance_gain_share": 0.056626
+      },
+      {
+        "transformed_feature": "cat__arrival_month_cat_M07",
+        "importance_gain_share": 0.047621
+      },
+      {
+        "transformed_feature": "cat__hotel_type_City Hotel",
+        "importance_gain_share": 0.038053
+      },
+      {
+        "transformed_feature": "cat__arrival_month_cat_M01",
+        "importance_gain_share": 0.036866
+      },
+      {
+        "transformed_feature": "cat__market_segment_Online TA",
+        "importance_gain_share": 0.027629
+      },
+      {
+        "transformed_feature": "cat__meal_HB",
+        "importance_gain_share": 0.026876
+      },
+      {
+        "transformed_feature": "cat__market_segment_Direct",
+        "importance_gain_share": 0.021958
+      },
+      {
+        "transformed_feature": "num__arrival_week",
+        "importance_gain_share": 0.020411
+      },
+      {
+        "transformed_feature": "cat__meal_BB",
+        "importance_gain_share": 0.019626
+      },
+      {
+        "transformed_feature": "cat__distribution_channel_Direct",
+        "importance_gain_share": 0.018813
+      },
+      {
+        "transformed_feature": "cat__reserved_room_type_B",
+        "importance_gain_share": 0.018487
+      },
+      {
+        "transformed_feature": "cat__market_segment_Offline TA/TO",
+        "importance_gain_share": 0.018337
+      },
+      {
+        "transformed_feature": "cat__market_segment_Groups",
+        "importance_gain_share": 0.01606
+      },
+      {
+        "transformed_feature": "cat__reserved_room_type_G",
+        "importance_gain_share": 0.014715
+      },
+      {
+        "transformed_feature": "cat__arrival_month_cat_M09",
+        "importance_gain_share": 0.01429
+      },
+      {
+        "transformed_feature": "cat__reserved_room_type_D",
+        "importance_gain_share": 0.013681
+      },
+      {
+        "transformed_feature": "cat__arrival_month_cat_M02",
+        "importance_gain_share": 0.013322
+      }
+    ],
+    "historical_head_to_head_comparison": {
+      "bc162_chronological_all_nonnegative_117181": {
+        "protocol": "Included canceled bookings (N=117,181), shared boundary dates, lacked reserved_room_type & country",
+        "dummy_mean_test": {
+          "mae_eur": 51.4849,
+          "rmse_eur": 69.6898,
+          "r2": -0.7834,
+          "median_ae_eur": 34.8017,
+          "mape_percent": 34.03,
+          "inference_seconds_total": 0.0746,
+          "inference_ms_per_row": 0.009536
+        },
+        "random_forest_test": {
+          "mae_eur": 26.9498,
+          "rmse_eur": 34.9871,
+          "r2": 0.5505,
+          "median_ae_eur": 22.5723,
+          "mape_percent": 22.34,
+          "inference_seconds_total": 0.1613,
+          "inference_ms_per_row": 0.039329
+        },
+        "hist_gradient_boosting_test": {
+          "mae_eur": 26.4039,
+          "rmse_eur": 34.1783,
+          "r2": 0.571,
+          "median_ae_eur": 21.7913,
+          "mape_percent": 21.02,
+          "inference_seconds_total": 0.2254,
+          "inference_ms_per_row": 0.019638
+        },
+        "xgboost_test": {
+          "mae_eur": 26.0158,
+          "rmse_eur": 33.7573,
+          "r2": 0.5815,
+          "median_ae_eur": 21.4551,
+          "mape_percent": 20.45,
+          "inference_seconds_total": 0.0945,
+          "inference_ms_per_row": 0.010328
+        }
+      },
+      "legacy_random_split_non_chronological": {
+        "protocol": "Random 80/20 non-chronological split (leaks future summer regime & same-day group rates into train)",
+        "random_forest_mae_eur": 13.9516,
+        "random_forest_rmse_eur": 22.5673,
+        "random_forest_r2": 0.8139
+      },
+      "bc178b_wave5_leak_free_realized_chronological_73388": {
+        "protocol": "Realized stays only (is_canceled==0, adr>0, N=73,388), 0 boundary-date overlap, 0 post-booking leakage features, includes pre-booking reserved_room_type, country, deposit_type, persona",
+        "champion_key": "xgboost",
+        "champion_test": {
+          "mae_eur": 23.5093,
+          "rmse_eur": 29.9931,
+          "r2": 0.6667,
+          "median_ae_eur": 20.5294,
+          "mape_percent": 19.52
+        },
+        "mae_improvement_vs_bc162_xgb_eur": 2.5065,
+        "mae_relative_reduction_vs_bc162_xgb_percent": 9.63,
+        "r2_gain_vs_bc162_xgb": 0.0852
+      }
+    }
+  },
+  "track_b_vietnam_vnd_experiments": {
+    "dataset_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\processed\\bc178b\\bookingone_vnd_dedup_74_rooms.csv",
+    "dataset_sha256": "f6bfd116309ac65f59babf159a3f28700d61f2d6f2f67874f0c4c104040ad19a",
+    "currency": "VND",
+    "eur_to_vnd_conversion_used": false,
+    "flat_calendar_clones_included": 0,
+    "hidden_synthetic_demo_rows_included": 0,
+    "setting_b1_all74_17hotels": {
+      "setting_id": "B1_ALL_74_PUBLIC_PRICED_ROOMS_17_HOTELS",
+      "n_rooms": 74,
+      "n_distinct_hotels": 17,
+      "n_distinct_provinces": 6,
+      "price_distribution_vnd": {
+        "min_vnd": 429030.0,
+        "p25_vnd": 1350000.0,
+        "median_vnd": 2046250.0,
+        "mean_vnd": 2380899.05,
+        "p75_vnd": 3018000.0,
+        "max_vnd": 10000000.0,
+        "std_vnd": 1505785.67
+      },
+      "fold_hotel_disjoint_manifest": [
+        {
+          "fold_id": 0,
+          "train_rows": 58,
+          "test_rows": 16,
+          "train_hotels_count": 13,
+          "test_hotels_count": 4,
+          "test_hotel_ids": [
+            2,
+            413,
+            483,
+            503
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 1,
+          "train_rows": 59,
+          "test_rows": 15,
+          "train_hotels_count": 13,
+          "test_hotels_count": 4,
+          "test_hotel_ids": [
+            3,
+            387,
+            403,
+            441
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 2,
+          "train_rows": 59,
+          "test_rows": 15,
+          "train_hotels_count": 14,
+          "test_hotels_count": 3,
+          "test_hotel_ids": [
+            1,
+            457,
+            467
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 3,
+          "train_rows": 60,
+          "test_rows": 14,
+          "train_hotels_count": 14,
+          "test_hotels_count": 3,
+          "test_hotel_ids": [
+            4,
+            430,
+            473
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 4,
+          "train_rows": 60,
+          "test_rows": 14,
+          "train_hotels_count": 14,
+          "test_hotels_count": 3,
+          "test_hotel_ids": [
+            357,
+            415,
+            465
+          ],
+          "hotel_overlap_count": 0
+        }
+      ],
+      "verified_zero_hotel_overlap_all_folds": true,
+      "feature_count_raw": 55,
+      "models": {
+        "dummy_mean": {
+          "display_name": "DummyRegressor (mean)",
+          "cv_seconds": 0.1889,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1111182.78,
+            "rmse_vnd": 1519724.1,
+            "r2": -0.0326,
+            "median_ae_vnd": 897473.83,
+            "mape_percent": 65.42
+          },
+          "mean_fold_mae_vnd": 1111603.66,
+          "std_fold_mae_vnd": 209438.31,
+          "mean_train_fold_r2": 0.0,
+          "train_minus_oof_r2_gap": 0.0326
+        },
+        "dummy_median": {
+          "display_name": "DummyRegressor (median)",
+          "cv_seconds": 0.1621,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1076634.73,
+            "rmse_vnd": 1545688.53,
+            "r2": -0.0681,
+            "median_ae_vnd": 900000.0,
+            "mape_percent": 54.87
+          },
+          "mean_fold_mae_vnd": 1082047.34,
+          "std_fold_mae_vnd": 227254.48,
+          "mean_train_fold_r2": -0.0513,
+          "train_minus_oof_r2_gap": 0.0168
+        },
+        "ridge_vnd": {
+          "display_name": "Ridge (direct VND)",
+          "cv_seconds": 3.5302,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 966845.81,
+            "rmse_vnd": 1243874.65,
+            "r2": 0.3083,
+            "median_ae_vnd": 938146.25,
+            "mape_percent": 54.78
+          },
+          "mean_fold_mae_vnd": 964988.73,
+          "std_fold_mae_vnd": 109611.91,
+          "mean_train_fold_r2": 0.8724,
+          "train_minus_oof_r2_gap": 0.5641,
+          "inner_fold_selected_alphas": [
+            50.0,
+            1.0,
+            10.0,
+            5.0,
+            5.0
+          ]
+        },
+        "ridge_log1p_vnd": {
+          "display_name": "Ridge on log1p(price_vnd)",
+          "cv_seconds": 3.5382,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 952429.21,
+            "rmse_vnd": 1298306.3,
+            "r2": 0.2464,
+            "median_ae_vnd": 798392.37,
+            "mape_percent": 49.94
+          },
+          "mean_fold_mae_vnd": 953104.35,
+          "std_fold_mae_vnd": 151528.15,
+          "mean_train_fold_r2": 0.9258,
+          "train_minus_oof_r2_gap": 0.6794,
+          "inner_fold_selected_alphas": [
+            25.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "random_forest": {
+          "display_name": "RandomForestRegressor",
+          "cv_seconds": 1.5651,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 951800.34,
+            "rmse_vnd": 1348661.08,
+            "r2": 0.1868,
+            "median_ae_vnd": 713268.44,
+            "mape_percent": 48.51
+          },
+          "mean_fold_mae_vnd": 958967.96,
+          "std_fold_mae_vnd": 274338.15,
+          "mean_train_fold_r2": 0.7334,
+          "train_minus_oof_r2_gap": 0.5466
+        },
+        "hist_gradient_boosting": {
+          "display_name": "HistGradientBoostingRegressor",
+          "cv_seconds": 1.0015,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 916332.16,
+            "rmse_vnd": 1372681.41,
+            "r2": 0.1576,
+            "median_ae_vnd": 648915.77,
+            "mape_percent": 46.0
+          },
+          "mean_fold_mae_vnd": 922663.82,
+          "std_fold_mae_vnd": 325202.02,
+          "mean_train_fold_r2": 0.9322,
+          "train_minus_oof_r2_gap": 0.7746
+        },
+        "xgboost": {
+          "display_name": "XGBRegressor (hist)",
+          "cv_seconds": 0.4269,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 983118.23,
+            "rmse_vnd": 1369955.73,
+            "r2": 0.1609,
+            "median_ae_vnd": 747942.12,
+            "mape_percent": 54.22
+          },
+          "mean_fold_mae_vnd": 985100.57,
+          "std_fold_mae_vnd": 156412.53,
+          "mean_train_fold_r2": 0.9004,
+          "train_minus_oof_r2_gap": 0.7395
+        }
+      },
+      "ranking_by_oof_mae_asc": [
+        "hist_gradient_boosting",
+        "random_forest",
+        "ridge_log1p_vnd",
+        "ridge_vnd",
+        "xgboost",
+        "dummy_median",
+        "dummy_mean"
+      ],
+      "ranking_by_oof_r2_desc": [
+        "ridge_vnd",
+        "ridge_log1p_vnd",
+        "random_forest",
+        "xgboost",
+        "hist_gradient_boosting",
+        "dummy_mean",
+        "dummy_median"
+      ],
+      "best_diagnostic_model_by_oof_mae": "hist_gradient_boosting",
+      "best_diagnostic_model_by_oof_r2": "ridge_vnd"
+    },
+    "setting_b2_official_rack62_13hotels": {
+      "setting_id": "B2_OFFICIAL_LISTED_RACK_62_ROOMS_13_HOTELS",
+      "n_rooms": 62,
+      "n_distinct_hotels": 13,
+      "n_distinct_provinces": 6,
+      "price_distribution_vnd": {
+        "min_vnd": 650000.0,
+        "p25_vnd": 1385000.0,
+        "median_vnd": 2100000.0,
+        "mean_vnd": 2459798.39,
+        "p75_vnd": 3018000.0,
+        "max_vnd": 10000000.0,
+        "std_vnd": 1562876.6
+      },
+      "fold_hotel_disjoint_manifest": [
+        {
+          "fold_id": 0,
+          "train_rows": 50,
+          "test_rows": 12,
+          "train_hotels_count": 11,
+          "test_hotels_count": 2,
+          "test_hotel_ids": [
+            387,
+            483
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 1,
+          "train_rows": 50,
+          "test_rows": 12,
+          "train_hotels_count": 11,
+          "test_hotels_count": 2,
+          "test_hotel_ids": [
+            413,
+            467
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 2,
+          "train_rows": 50,
+          "test_rows": 12,
+          "train_hotels_count": 10,
+          "test_hotels_count": 3,
+          "test_hotel_ids": [
+            403,
+            441,
+            473
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 3,
+          "train_rows": 48,
+          "test_rows": 14,
+          "train_hotels_count": 10,
+          "test_hotels_count": 3,
+          "test_hotel_ids": [
+            430,
+            457,
+            465
+          ],
+          "hotel_overlap_count": 0
+        },
+        {
+          "fold_id": 4,
+          "train_rows": 50,
+          "test_rows": 12,
+          "train_hotels_count": 10,
+          "test_hotels_count": 3,
+          "test_hotel_ids": [
+            357,
+            415,
+            503
+          ],
+          "hotel_overlap_count": 0
+        }
+      ],
+      "verified_zero_hotel_overlap_all_folds": true,
+      "feature_count_raw": 55,
+      "models": {
+        "dummy_mean": {
+          "display_name": "DummyRegressor (mean)",
+          "cv_seconds": 0.154,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1156449.31,
+            "rmse_vnd": 1593162.34,
+            "r2": -0.0562,
+            "median_ae_vnd": 916050.0,
+            "mape_percent": 62.56
+          },
+          "mean_fold_mae_vnd": 1160406.11,
+          "std_fold_mae_vnd": 136523.9,
+          "mean_train_fold_r2": 0.0,
+          "train_minus_oof_r2_gap": 0.0562
+        },
+        "dummy_median": {
+          "display_name": "DummyRegressor (median)",
+          "cv_seconds": 0.1906,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1168991.94,
+            "rmse_vnd": 1659306.99,
+            "r2": -0.1457,
+            "median_ae_vnd": 900000.0,
+            "mape_percent": 54.87
+          },
+          "mean_fold_mae_vnd": 1177934.52,
+          "std_fold_mae_vnd": 215616.98,
+          "mean_train_fold_r2": -0.0597,
+          "train_minus_oof_r2_gap": 0.086
+        },
+        "ridge_vnd": {
+          "display_name": "Ridge (direct VND)",
+          "cv_seconds": 4.7543,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1106430.72,
+            "rmse_vnd": 1498306.28,
+            "r2": 0.0659,
+            "median_ae_vnd": 834887.88,
+            "mape_percent": 63.64
+          },
+          "mean_fold_mae_vnd": 1107961.9,
+          "std_fold_mae_vnd": 105230.6,
+          "mean_train_fold_r2": 0.7145,
+          "train_minus_oof_r2_gap": 0.6486,
+          "inner_fold_selected_alphas": [
+            100.0,
+            50.0,
+            100.0,
+            5.0,
+            1.0
+          ]
+        },
+        "ridge_log1p_vnd": {
+          "display_name": "Ridge on log1p(price_vnd)",
+          "cv_seconds": 4.3117,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1047855.24,
+            "rmse_vnd": 1511526.95,
+            "r2": 0.0493,
+            "median_ae_vnd": 801951.67,
+            "mape_percent": 50.17
+          },
+          "mean_fold_mae_vnd": 1052655.34,
+          "std_fold_mae_vnd": 169952.03,
+          "mean_train_fold_r2": 0.8406,
+          "train_minus_oof_r2_gap": 0.7913,
+          "inner_fold_selected_alphas": [
+            1.0,
+            1.0,
+            100.0,
+            1.0,
+            1.0
+          ]
+        },
+        "random_forest": {
+          "display_name": "RandomForestRegressor",
+          "cv_seconds": 1.5898,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1060841.21,
+            "rmse_vnd": 1398041.19,
+            "r2": 0.1867,
+            "median_ae_vnd": 933579.68,
+            "mape_percent": 53.83
+          },
+          "mean_fold_mae_vnd": 1066904.65,
+          "std_fold_mae_vnd": 277464.36,
+          "mean_train_fold_r2": 0.6922,
+          "train_minus_oof_r2_gap": 0.5055
+        },
+        "hist_gradient_boosting": {
+          "display_name": "HistGradientBoostingRegressor",
+          "cv_seconds": 0.9508,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1170920.84,
+            "rmse_vnd": 1521073.79,
+            "r2": 0.0373,
+            "median_ae_vnd": 1045809.7,
+            "mape_percent": 57.71
+          },
+          "mean_fold_mae_vnd": 1173701.38,
+          "std_fold_mae_vnd": 437615.93,
+          "mean_train_fold_r2": 0.9119,
+          "train_minus_oof_r2_gap": 0.8746
+        },
+        "xgboost": {
+          "display_name": "XGBRegressor (hist)",
+          "cv_seconds": 0.4029,
+          "oof_unseen_hotel_metrics": {
+            "mae_vnd": 1151126.59,
+            "rmse_vnd": 1472890.03,
+            "r2": 0.0973,
+            "median_ae_vnd": 1088902.5,
+            "mape_percent": 59.49
+          },
+          "mean_fold_mae_vnd": 1152710.04,
+          "std_fold_mae_vnd": 278318.15,
+          "mean_train_fold_r2": 0.8806,
+          "train_minus_oof_r2_gap": 0.7833
+        }
+      },
+      "ranking_by_oof_mae_asc": [
+        "ridge_log1p_vnd",
+        "random_forest",
+        "ridge_vnd",
+        "xgboost",
+        "dummy_mean",
+        "dummy_median",
+        "hist_gradient_boosting"
+      ],
+      "ranking_by_oof_r2_desc": [
+        "random_forest",
+        "xgboost",
+        "ridge_vnd",
+        "ridge_log1p_vnd",
+        "hist_gradient_boosting",
+        "dummy_mean",
+        "dummy_median"
+      ],
+      "best_diagnostic_model_by_oof_mae": "ridge_log1p_vnd",
+      "best_diagnostic_model_by_oof_r2": "random_forest"
+    },
+    "per_hotel_oof_error_breakdown_17_hotels": [
+      {
+        "Ma_Khach_San": 357,
+        "Ten_Khach_San": "Khách sạn Silverland Yến",
+        "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 4,
+        "n_rooms": 4,
+        "actual_min_vnd": 3240000.0,
+        "actual_median_vnd": 3590000.0,
+        "actual_max_vnd": 5190000.0,
+        "oof_pred_median_vnd": 1350570.19,
+        "hotel_oof_mae_vnd": 2143652.35,
+        "hotel_oof_mape_percent": 56.85,
+        "worst_room_name": "Executive",
+        "worst_room_actual_vnd": 3690000.0,
+        "worst_room_oof_pred_vnd": 1426957.72,
+        "worst_room_abs_error_vnd": 2263042.28
+      },
+      {
+        "Ma_Khach_San": 441,
+        "Ten_Khach_San": "Apricot Hotel",
+        "Ten_Tinh_Thanh": "Hà Nội",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 1,
+        "n_rooms": 1,
+        "actual_min_vnd": 5208000.0,
+        "actual_median_vnd": 5208000.0,
+        "actual_max_vnd": 5208000.0,
+        "oof_pred_median_vnd": 3079417.26,
+        "hotel_oof_mae_vnd": 2128582.74,
+        "hotel_oof_mape_percent": 40.87,
+        "worst_room_name": "Junior Studio",
+        "worst_room_actual_vnd": 5208000.0,
+        "worst_room_oof_pred_vnd": 3079417.26,
+        "worst_room_abs_error_vnd": 2128582.74
+      },
+      {
+        "Ma_Khach_San": 387,
+        "Ten_Khach_San": "The Mira Hotel Bình Dương",
+        "Ten_Tinh_Thanh": "Bình Dương",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 1,
+        "n_rooms": 6,
+        "actual_min_vnd": 1350000.0,
+        "actual_median_vnd": 2344250.0,
+        "actual_max_vnd": 10000000.0,
+        "oof_pred_median_vnd": 2954784.17,
+        "hotel_oof_mae_vnd": 1475193.46,
+        "hotel_oof_mape_percent": 29.82,
+        "worst_room_name": "President Suite Room",
+        "worst_room_actual_vnd": 10000000.0,
+        "worst_room_oof_pred_vnd": 3452440.32,
+        "worst_room_abs_error_vnd": 6547559.68
+      },
+      {
+        "Ma_Khach_San": 503,
+        "Ten_Khach_San": "Nghe Home - Homestay Da Nang",
+        "Ten_Tinh_Thanh": "Đà Nẵng",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 0,
+        "n_rooms": 2,
+        "actual_min_vnd": 650000.0,
+        "actual_median_vnd": 750000.0,
+        "actual_max_vnd": 850000.0,
+        "oof_pred_median_vnd": 2186096.81,
+        "hotel_oof_mae_vnd": 1436096.81,
+        "hotel_oof_mape_percent": 196.75,
+        "worst_room_name": "Phòng Studio",
+        "worst_room_actual_vnd": 650000.0,
+        "worst_room_oof_pred_vnd": 2186096.81,
+        "worst_room_abs_error_vnd": 1536096.81
+      },
+      {
+        "Ma_Khach_San": 415,
+        "Ten_Khach_San": "Petro Hotel Vũng Tàu",
+        "Ten_Tinh_Thanh": "Vũng Tàu",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 4,
+        "n_rooms": 6,
+        "actual_min_vnd": 1800000.0,
+        "actual_median_vnd": 2800000.0,
+        "actual_max_vnd": 3300000.0,
+        "oof_pred_median_vnd": 3131966.64,
+        "hotel_oof_mae_vnd": 1373042.69,
+        "hotel_oof_mape_percent": 46.22,
+        "worst_room_name": "Phòng Petro Suite",
+        "worst_room_actual_vnd": 3300000.0,
+        "worst_room_oof_pred_vnd": 6603284.79,
+        "worst_room_abs_error_vnd": 3303284.79
+      },
+      {
+        "Ma_Khach_San": 430,
+        "Ten_Khach_San": "Hương Phong Hồ Cốc Beach Resort",
+        "Ten_Tinh_Thanh": "Vũng Tàu",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 3,
+        "n_rooms": 6,
+        "actual_min_vnd": 1070000.0,
+        "actual_median_vnd": 1402500.0,
+        "actual_max_vnd": 3355000.0,
+        "oof_pred_median_vnd": 1381553.88,
+        "hotel_oof_mae_vnd": 1233146.95,
+        "hotel_oof_mape_percent": 67.38,
+        "worst_room_name": "Phòng Front Beach Villa Grand Suite Double",
+        "worst_room_actual_vnd": 1830000.0,
+        "worst_room_oof_pred_vnd": 5849695.69,
+        "worst_room_abs_error_vnd": 4019695.69
+      },
+      {
+        "Ma_Khach_San": 457,
+        "Ten_Khach_San": "Fortuna Hotel Hanoi",
+        "Ten_Tinh_Thanh": "Hà Nội",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 2,
+        "n_rooms": 4,
+        "actual_min_vnd": 1750000.0,
+        "actual_median_vnd": 2700000.0,
+        "actual_max_vnd": 4700000.0,
+        "oof_pred_median_vnd": 1397898.17,
+        "hotel_oof_mae_vnd": 1011061.8,
+        "hotel_oof_mape_percent": 36.4,
+        "worst_room_name": "Executive Premier",
+        "worst_room_actual_vnd": 3000000.0,
+        "worst_room_oof_pred_vnd": 1405270.06,
+        "worst_room_abs_error_vnd": 1594729.94
+      },
+      {
+        "Ma_Khach_San": 483,
+        "Ten_Khach_San": "Khách sạn Ladalat",
+        "Ten_Tinh_Thanh": "Đà Lạt",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 0,
+        "n_rooms": 6,
+        "actual_min_vnd": 1728000.0,
+        "actual_median_vnd": 2668500.0,
+        "actual_max_vnd": 3780000.0,
+        "oof_pred_median_vnd": 3441086.6,
+        "hotel_oof_mae_vnd": 952844.96,
+        "hotel_oof_mape_percent": 40.11,
+        "worst_room_name": "Phòng Deluxe",
+        "worst_room_actual_vnd": 2808000.0,
+        "worst_room_oof_pred_vnd": 4935370.32,
+        "worst_room_abs_error_vnd": 2127370.32
+      },
+      {
+        "Ma_Khach_San": 403,
+        "Ten_Khach_San": "Bcons City Hotel Dĩ An",
+        "Ten_Tinh_Thanh": "Bình Dương",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 1,
+        "n_rooms": 6,
+        "actual_min_vnd": 945000.0,
+        "actual_median_vnd": 1235500.0,
+        "actual_max_vnd": 1645000.0,
+        "oof_pred_median_vnd": 2097275.56,
+        "hotel_oof_mae_vnd": 898090.2,
+        "hotel_oof_mape_percent": 74.3,
+        "worst_room_name": "Superior",
+        "worst_room_actual_vnd": 945000.0,
+        "worst_room_oof_pred_vnd": 1951626.2,
+        "worst_room_abs_error_vnd": 1006626.2
+      },
+      {
+        "Ma_Khach_San": 465,
+        "Ten_Khach_San": "Sacom Resort",
+        "Ten_Tinh_Thanh": "Đà Lạt",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 4,
+        "n_rooms": 4,
+        "actual_min_vnd": 1050000.0,
+        "actual_median_vnd": 1490000.0,
+        "actual_max_vnd": 2990000.0,
+        "oof_pred_median_vnd": 2407643.97,
+        "hotel_oof_mae_vnd": 840894.66,
+        "hotel_oof_mape_percent": 60.68,
+        "worst_room_name": "Standard Room",
+        "worst_room_actual_vnd": 1050000.0,
+        "worst_room_oof_pred_vnd": 2407643.97,
+        "worst_room_abs_error_vnd": 1357643.97
+      },
+      {
+        "Ma_Khach_San": 4,
+        "Ten_Khach_San": "Danang Beach Resort",
+        "Ten_Tinh_Thanh": "Đà Nẵng",
+        "price_source_type": "operational_qa_rate",
+        "oof_fold_id": 3,
+        "n_rooms": 3,
+        "actual_min_vnd": 1600000.0,
+        "actual_median_vnd": 3200000.0,
+        "actual_max_vnd": 4200000.0,
+        "oof_pred_median_vnd": 3947051.43,
+        "hotel_oof_mae_vnd": 728596.96,
+        "hotel_oof_mape_percent": 23.63,
+        "worst_room_name": "Two-Bedroom Beach Family Suite",
+        "worst_room_actual_vnd": 4200000.0,
+        "worst_room_oof_pred_vnd": 5295297.86,
+        "worst_room_abs_error_vnd": 1095297.86
+      },
+      {
+        "Ma_Khach_San": 413,
+        "Ten_Khach_San": "Annata Beach Hotel Vũng Tàu",
+        "Ten_Tinh_Thanh": "Vũng Tàu",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 0,
+        "n_rooms": 6,
+        "actual_min_vnd": 800000.0,
+        "actual_median_vnd": 1050000.0,
+        "actual_max_vnd": 1500000.0,
+        "oof_pred_median_vnd": 1591318.36,
+        "hotel_oof_mae_vnd": 535200.85,
+        "hotel_oof_mape_percent": 45.78,
+        "worst_room_name": "Deluxe Triple",
+        "worst_room_actual_vnd": 1350000.0,
+        "worst_room_oof_pred_vnd": 2269891.21,
+        "worst_room_abs_error_vnd": 919891.21
+      },
+      {
+        "Ma_Khach_San": 2,
+        "Ten_Khach_San": "Saigon Luxury Palace",
+        "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+        "price_source_type": "operational_qa_rate",
+        "oof_fold_id": 0,
+        "n_rooms": 2,
+        "actual_min_vnd": 2200000.0,
+        "actual_median_vnd": 2800000.0,
+        "actual_max_vnd": 3400000.0,
+        "oof_pred_median_vnd": 3060232.5,
+        "hotel_oof_mae_vnd": 525646.57,
+        "hotel_oof_mape_percent": 21.77,
+        "worst_room_name": "Luxury Suite",
+        "worst_room_actual_vnd": 2200000.0,
+        "worst_room_oof_pred_vnd": 2985879.07,
+        "worst_room_abs_error_vnd": 785879.07
+      },
+      {
+        "Ma_Khach_San": 1,
+        "Ten_Khach_San": "Saigon Central Hotel",
+        "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+        "price_source_type": "operational_qa_rate",
+        "oof_fold_id": 2,
+        "n_rooms": 5,
+        "actual_min_vnd": 429030.0,
+        "actual_median_vnd": 1050000.0,
+        "actual_max_vnd": 1950000.0,
+        "oof_pred_median_vnd": 1488172.0,
+        "hotel_oof_mae_vnd": 347420.7,
+        "hotel_oof_mape_percent": 56.31,
+        "worst_room_name": "Phòng Superior Twin",
+        "worst_room_actual_vnd": 429030.0,
+        "worst_room_oof_pred_vnd": 1207647.88,
+        "worst_room_abs_error_vnd": 778617.88
+      },
+      {
+        "Ma_Khach_San": 467,
+        "Ten_Khach_San": "New Century Dalat Hotel",
+        "Ten_Tinh_Thanh": "Đà Lạt",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 2,
+        "n_rooms": 6,
+        "actual_min_vnd": 1850000.0,
+        "actual_median_vnd": 2100000.0,
+        "actual_max_vnd": 3300000.0,
+        "oof_pred_median_vnd": 1702305.0,
+        "hotel_oof_mae_vnd": 284243.26,
+        "hotel_oof_mape_percent": 13.32,
+        "worst_room_name": "Deluxe Double Balcony",
+        "worst_room_actual_vnd": 2150000.0,
+        "worst_room_oof_pred_vnd": 1689922.22,
+        "worst_room_abs_error_vnd": 460077.78
+      },
+      {
+        "Ma_Khach_San": 473,
+        "Ten_Khach_San": "Sammy Hotel Dalat",
+        "Ten_Tinh_Thanh": "Đà Lạt",
+        "price_source_type": "listed_rack_rate",
+        "oof_fold_id": 3,
+        "n_rooms": 5,
+        "actual_min_vnd": 2500000.0,
+        "actual_median_vnd": 3000000.0,
+        "actual_max_vnd": 6200000.0,
+        "oof_pred_median_vnd": 2521574.7,
+        "hotel_oof_mae_vnd": 192212.35,
+        "hotel_oof_mape_percent": 5.42,
+        "worst_room_name": "Super Deluxe",
+        "worst_room_actual_vnd": 3000000.0,
+        "worst_room_oof_pred_vnd": 2521574.7,
+        "worst_room_abs_error_vnd": 478425.3
+      },
+      {
+        "Ma_Khach_San": 3,
+        "Ten_Khach_San": "Hanoi Lake View Hotel",
+        "Ten_Tinh_Thanh": "Hà Nội",
+        "price_source_type": "operational_qa_rate",
+        "oof_fold_id": 1,
+        "n_rooms": 2,
+        "actual_min_vnd": 1250000.0,
+        "actual_median_vnd": 1675000.0,
+        "actual_max_vnd": 2100000.0,
+        "oof_pred_median_vnd": 1508109.37,
+        "hotel_oof_mae_vnd": 189772.53,
+        "hotel_oof_mape_percent": 14.81,
+        "worst_room_name": "Lake View Room",
+        "worst_room_actual_vnd": 1250000.0,
+        "worst_room_oof_pred_vnd": 893336.84,
+        "worst_room_abs_error_vnd": 356663.16
+      }
+    ],
+    "top_8_unseen_hotel_outlier_rooms": [
+      {
+        "Ma_Khach_San": 387,
+        "Ma_Loai_Phong": 739,
+        "Ten_Khach_San": "The Mira Hotel Bình Dương",
+        "Ten_Loai_Phong": "President Suite Room",
+        "Hang_Phong_Chuan": "Suite",
+        "Ten_Tinh_Thanh": "Bình Dương",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 175.0,
+        "Tong_Suc_Chua_Toi_Da": NaN,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 1,
+        "effective_price_vnd": 10000000.0,
+        "oof_pred_best_vnd": 3452440.32,
+        "oof_pred_dummy_mean_vnd": 2349458.14,
+        "oof_pred_ridge_log1p_vnd": 3422125.0,
+        "oof_pred_xgboost_vnd": 3293727.0,
+        "residual_vnd": -6547559.68,
+        "abs_error_vnd": 6547559.68,
+        "ape_percent": 65.48
+      },
+      {
+        "Ma_Khach_San": 430,
+        "Ma_Loai_Phong": 882,
+        "Ten_Khach_San": "Hương Phong Hồ Cốc Beach Resort",
+        "Ten_Loai_Phong": "Phòng Front Beach Villa Grand Suite Double",
+        "Hang_Phong_Chuan": "Villa",
+        "Ten_Tinh_Thanh": "Vũng Tàu",
+        "Loai_Hinh": "Resort",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 93.0,
+        "Tong_Suc_Chua_Toi_Da": NaN,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 3,
+        "effective_price_vnd": 1830000.0,
+        "oof_pred_best_vnd": 5849695.69,
+        "oof_pred_dummy_mean_vnd": 2300942.17,
+        "oof_pred_ridge_log1p_vnd": 2764958.92,
+        "oof_pred_xgboost_vnd": 5138384.0,
+        "residual_vnd": 4019695.69,
+        "abs_error_vnd": 4019695.69,
+        "ape_percent": 219.66
+      },
+      {
+        "Ma_Khach_San": 415,
+        "Ma_Loai_Phong": 826,
+        "Ten_Khach_San": "Petro Hotel Vũng Tàu",
+        "Ten_Loai_Phong": "Phòng Petro Suite",
+        "Hang_Phong_Chuan": "Suite",
+        "Ten_Tinh_Thanh": "Vũng Tàu",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 89.0,
+        "Tong_Suc_Chua_Toi_Da": 2.0,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 4,
+        "effective_price_vnd": 3300000.0,
+        "oof_pred_best_vnd": 6603284.79,
+        "oof_pred_dummy_mean_vnd": 2289275.5,
+        "oof_pred_ridge_log1p_vnd": 4313719.54,
+        "oof_pred_xgboost_vnd": 5649571.0,
+        "residual_vnd": 3303284.79,
+        "abs_error_vnd": 3303284.79,
+        "ape_percent": 100.1
+      },
+      {
+        "Ma_Khach_San": 415,
+        "Ma_Loai_Phong": 825,
+        "Ten_Khach_San": "Petro Hotel Vũng Tàu",
+        "Ten_Loai_Phong": "Phòng Suite",
+        "Hang_Phong_Chuan": "Suite",
+        "Ten_Tinh_Thanh": "Vũng Tàu",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 68.0,
+        "Tong_Suc_Chua_Toi_Da": 2.0,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 4,
+        "effective_price_vnd": 2800000.0,
+        "oof_pred_best_vnd": 5484770.39,
+        "oof_pred_dummy_mean_vnd": 2289275.5,
+        "oof_pred_ridge_log1p_vnd": 2672093.61,
+        "oof_pred_xgboost_vnd": 4681210.0,
+        "residual_vnd": 2684770.39,
+        "abs_error_vnd": 2684770.39,
+        "ape_percent": 95.88
+      },
+      {
+        "Ma_Khach_San": 357,
+        "Ma_Loai_Phong": 627,
+        "Ten_Khach_San": "Khách sạn Silverland Yến",
+        "Ten_Loai_Phong": "Executive",
+        "Hang_Phong_Chuan": "Executive",
+        "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 32.0,
+        "Tong_Suc_Chua_Toi_Da": 3.0,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 4,
+        "effective_price_vnd": 3690000.0,
+        "oof_pred_best_vnd": 1426957.72,
+        "oof_pred_dummy_mean_vnd": 2289275.5,
+        "oof_pred_ridge_log1p_vnd": 2378563.68,
+        "oof_pred_xgboost_vnd": 1710534.12,
+        "residual_vnd": -2263042.28,
+        "abs_error_vnd": 2263042.28,
+        "ape_percent": 61.33
+      },
+      {
+        "Ma_Khach_San": 357,
+        "Ma_Loai_Phong": 626,
+        "Ten_Khach_San": "Khách sạn Silverland Yến",
+        "Ten_Loai_Phong": "Premier",
+        "Hang_Phong_Chuan": "Deluxe",
+        "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 30.0,
+        "Tong_Suc_Chua_Toi_Da": 2.0,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 4,
+        "effective_price_vnd": 3490000.0,
+        "oof_pred_best_vnd": 1274182.67,
+        "oof_pred_dummy_mean_vnd": 2289275.5,
+        "oof_pred_ridge_log1p_vnd": 2062145.53,
+        "oof_pred_xgboost_vnd": 1593670.62,
+        "residual_vnd": -2215817.33,
+        "abs_error_vnd": 2215817.33,
+        "ape_percent": 63.49
+      },
+      {
+        "Ma_Khach_San": 441,
+        "Ma_Loai_Phong": 922,
+        "Ten_Khach_San": "Apricot Hotel",
+        "Ten_Loai_Phong": "Junior Studio",
+        "Hang_Phong_Chuan": "Studio",
+        "Ten_Tinh_Thanh": "Hà Nội",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 56.0,
+        "Tong_Suc_Chua_Toi_Da": 3.0,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 1,
+        "effective_price_vnd": 5208000.0,
+        "oof_pred_best_vnd": 3079417.26,
+        "oof_pred_dummy_mean_vnd": 2349458.14,
+        "oof_pred_ridge_log1p_vnd": 4309176.1,
+        "oof_pred_xgboost_vnd": 2791427.0,
+        "residual_vnd": -2128582.74,
+        "abs_error_vnd": 2128582.74,
+        "ape_percent": 40.87
+      },
+      {
+        "Ma_Khach_San": 483,
+        "Ma_Loai_Phong": 1066,
+        "Ten_Khach_San": "Khách sạn Ladalat",
+        "Ten_Loai_Phong": "Phòng Deluxe",
+        "Hang_Phong_Chuan": "Deluxe",
+        "Ten_Tinh_Thanh": "Đà Lạt",
+        "Loai_Hinh": "Khách sạn",
+        "So_Sao": NaN,
+        "Dien_Tich_M2": 50.0,
+        "Tong_Suc_Chua_Toi_Da": NaN,
+        "price_source_type": "listed_rack_rate",
+        "group_kfold_5_all74": 0,
+        "effective_price_vnd": 2808000.0,
+        "oof_pred_best_vnd": 4935370.32,
+        "oof_pred_dummy_mean_vnd": 2524267.76,
+        "oof_pred_ridge_log1p_vnd": 2194135.84,
+        "oof_pred_xgboost_vnd": 4409273.0,
+        "residual_vnd": 2127370.32,
+        "abs_error_vnd": 2127370.32,
+        "ape_percent": 75.76
+      }
+    ],
+    "comparison_vs_bc174_n6_loo_hotel": {
+      "bc174_n6_loo_hotel_4_active_hotels": {
+        "n_samples": 6,
+        "n_hotels": 4,
+        "cv_protocol": "Leave-One-Hotel-Out GroupKFold(n_splits=4)",
+        "dummy_mean_oof": {
+          "mae_vnd": 1020242.5,
+          "rmse_vnd": 1181896.3493,
+          "r2": -0.7782,
+          "median_ae_vnd": 853347.0,
+          "mape_percent": 104.81
+        },
+        "random_forest_oof": {
+          "mae_vnd": 946676.6028,
+          "rmse_vnd": 1132304.778,
+          "r2": -0.6321,
+          "median_ae_vnd": 853468.7783,
+          "mape_percent": 97.39
+        },
+        "ridge_alpha10_oof": {
+          "mae_vnd": 549235.091,
+          "rmse_vnd": 726269.6311,
+          "r2": 0.3286,
+          "median_ae_vnd": 353464.2107,
+          "mape_percent": 58.28
+        },
+        "xgboost_oof": {
+          "mae_vnd": 633900.4792,
+          "rmse_vnd": 744016.8018,
+          "r2": 0.2953,
+          "median_ae_vnd": 515596.875,
+          "mape_percent": 63.18
+        }
+      },
+      "bc178b_b1_n74_groupkfold5_17_public_hotels": {
+        "n_samples": 74,
+        "n_hotels": 17,
+        "cv_protocol": "Hotel-Disjoint GroupKFold(n_splits=5), 0 hotel overlap",
+        "dummy_mean_oof": {
+          "mae_vnd": 1111182.78,
+          "rmse_vnd": 1519724.1,
+          "r2": -0.0326,
+          "median_ae_vnd": 897473.83,
+          "mape_percent": 65.42
+        },
+        "random_forest_oof": {
+          "mae_vnd": 951800.34,
+          "rmse_vnd": 1348661.08,
+          "r2": 0.1868,
+          "median_ae_vnd": 713268.44,
+          "mape_percent": 48.51
+        },
+        "ridge_vnd_oof": {
+          "mae_vnd": 966845.81,
+          "rmse_vnd": 1243874.65,
+          "r2": 0.3083,
+          "median_ae_vnd": 938146.25,
+          "mape_percent": 54.78
+        },
+        "ridge_log1p_vnd_oof": {
+          "mae_vnd": 952429.21,
+          "rmse_vnd": 1298306.3,
+          "r2": 0.2464,
+          "median_ae_vnd": 798392.37,
+          "mape_percent": 49.94
+        },
+        "hist_gradient_boosting_oof": {
+          "mae_vnd": 916332.16,
+          "rmse_vnd": 1372681.41,
+          "r2": 0.1576,
+          "median_ae_vnd": 648915.77,
+          "mape_percent": 46.0
+        },
+        "xgboost_oof": {
+          "mae_vnd": 983118.23,
+          "rmse_vnd": 1369955.73,
+          "r2": 0.1609,
+          "median_ae_vnd": 747942.12,
+          "mape_percent": 54.22
+        },
+        "rf_r2_improvement_vs_bc174_n6": 0.8189
+      },
+      "bc178b_b2_n62_groupkfold5_13_official_rack_hotels": {
+        "n_samples": 62,
+        "n_hotels": 13,
+        "cv_protocol": "Hotel-Disjoint GroupKFold(n_splits=5) on official website Gia_Tham_Khao_VND only",
+        "best_model_key": "ridge_log1p_vnd",
+        "best_model_oof": {
+          "mae_vnd": 1047855.24,
+          "rmse_vnd": 1511526.95,
+          "r2": 0.0493,
+          "median_ae_vnd": 801951.67,
+          "mape_percent": 50.17
+        }
+      }
+    },
+    "saved_diagnostic_joblib_artifact": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\price\\vnd_diagnostic_groupkfold_bc178b.joblib",
+      "rel_path": "models/bc178b/price/vnd_diagnostic_groupkfold_bc178b.joblib",
+      "size_bytes": 43106,
+      "sha256": "2e6c6cd5a0965296914a3169f09441fe7de0f688c362a7d8e327138d54b52f39",
+      "governance_stamp": "RESEARCH_ONLY_INSUFFICIENT_FOR_RUNTIME"
+    },
+    "quantitative_sufficiency_verdict": {
+      "verdict_code": "CHUA_DU_DU_LIEU",
+      "governance_stamp": "RESEARCH_ONLY_INSUFFICIENT_FOR_RUNTIME",
+      "keep_runtime_vnd_ml_locked": true,
+      "keep_root_bookingone_price_model_vnd_joblib_absent": true,
+      "eur_to_vnd_conversion_strictly_prohibited": true,
+      "gates_evaluated": {
+        "gate_1_min_unique_priced_samples": {
+          "actual": 74,
+          "official_rack_subset": 62,
+          "operational_qa_subset": 12,
+          "threshold": 200,
+          "deficit": 126,
+          "passed": false,
+          "statement": "74 < 200 unique non-demo priced rooms (37.0% of minimum sample threshold)"
+        },
+        "gate_2_min_distinct_public_hotels": {
+          "actual": 17,
+          "official_rack_hotels": 13,
+          "operational_qa_hotels": 4,
+          "threshold": 20,
+          "deficit": 3,
+          "passed": false,
+          "statement": "17 < 20 distinct public priced hotels (85.0% of minimum hotel diversity threshold)"
+        },
+        "gate_3_min_temporal_price_variation_dates": {
+          "actual": 0,
+          "threshold": 12,
+          "deficit": 12,
+          "passed": false,
+          "statement": "0 < 12 temporal dates with real seasonal/weekend price variation (static rack rates & flat rolling QA calendar)"
+        },
+        "gate_4_min_verified_commercial_paid_bookings": {
+          "actual": 0,
+          "threshold": 10,
+          "deficit": 10,
+          "passed": false,
+          "statement": "0 < 10 verified commercial paid transactions (0 VND realized commercial demand signal)"
+        }
+      },
+      "gates_passed_count": 0,
+      "gates_total_count": 4,
+      "scientific_conclusion": "Expanding verified public Vietnam room prices from BC174's N=6 (4 hotels, RF R2=-0.6321) to BC178B's deduplicated N=74 (17 hotels: 62 official website rack rates + 12 QA operational rates) lifts unseen-hotel GroupKFold(5) performance into positive R2 territory by learning physical room area (20-175 m2) and suite/bed hierarchy, yet high unseen-hotel MAE (~0.75M-0.95M VND) and extreme brand/luxury positioning spread (429,030 VND Superior Twin & 650,000 VND Homestay vs 10,000,000 VND President Suite) combined with 0/4 readiness gates passed (74<200, 17<20, 0<12 dates, 0<10 paid orders) prove rigorously that runtime CHUA_DU_DU_LIEU must remain locked."
+    }
+  },
+  "pytest_verification": {
+    "command": "python -B -m pytest -p no:cacheprovider BookingOne_AI/tests/bc178b/test_w5_price_models_bc178b.py -v",
+    "passed": 6,
+    "failed": 0,
+    "total": 6,
+    "status": "100%_PASSED"
+  }
+}

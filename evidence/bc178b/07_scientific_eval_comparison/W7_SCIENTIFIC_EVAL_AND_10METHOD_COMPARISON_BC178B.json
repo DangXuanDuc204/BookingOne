@@ -1,0 +1,855 @@
+{
+  "artifact_id": "W7_SCIENTIFIC_EVAL_AND_10METHOD_COMPARISON_BC178B",
+  "schema_version": "BC178B_SECTION_XII_XIII_SCIENTIFIC_EVAL_AND_10METHOD_MATRIX_v1.0",
+  "batch": "BC178B",
+  "stage": "Stage 4 — Worker 07: Section XII Scientific Evaluation, Causal Attribution & Section XIII 10-Method Comparison Matrix",
+  "generated_by": "bc178b-w6-svc-nlp-ctx (acting as Worker 07 per #846)",
+  "generated_at": "2026-12-08T05:42:14.262437+00:00",
+  "strict_read_only_and_zero_regression_attestation": {
+    "existing_runtime_files_modified": 0,
+    "core_21_protected_files_sha256_verified": 21,
+    "all_235_pre_existing_bookingone_ai_files_sha256_verified": 235,
+    "protected_mismatches_count": 0,
+    "forbidden_root_vnd_price_model_exists": false,
+    "git_diff_tracked_files_bytes": 0,
+    "mariadb_writes_executed": 0,
+    "external_reviews_imported_to_danhgia": 0
+  },
+  "1_full_pytest_suite_verification_142_tests": {
+    "grand_total_tests_collected": 142,
+    "grand_total_passed": 142,
+    "grand_total_failed": 0,
+    "grand_total_errors": 0,
+    "pass_rate_pct": 100.0,
+    "zero_regressions_confirmed": true,
+    "new_bc178b_suite": {
+      "command": "python -B -m pytest tests/bc178b -v -p no:cacheprovider",
+      "cwd": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI",
+      "tests_passed": 27,
+      "tests_total": 27,
+      "duration_sec": 13.81,
+      "breakdown_by_wave_file": {
+        "test_w3_w4_data_integrity_bc178b.py": 6,
+        "test_w5_price_models_bc178b.py": 6,
+        "test_w6_recommenders_bc178b.py": 7,
+        "test_w7_w8_nlp_context_bc178b.py": 8
+      }
+    },
+    "pre_existing_bc161_to_bc178_regression_suite": {
+      "command": "python -B -m pytest BookingOne/BookingOne_AI/tests --ignore=BookingOne/BookingOne_AI/tests/bc178b -v -p no:cacheprovider",
+      "tests_passed": 115,
+      "tests_total": 115,
+      "duration_sec": 82.78,
+      "regressions_count": 0
+    }
+  },
+  "2_section_xii_scientific_evaluation_and_causal_attribution": {
+    "upstream_evidence_sha256_bound": {
+      "PRE_BC178B_PROTECTED_MANIFEST.json": "3cb5a62a5844e318c36f1de6a1c5685ebeb949c08786a05329c892b3342b8bb0",
+      "BC178A_BASELINE_AND_ENV_SPEC_BC178B.json": "69fcaa00cf452490ddc51bb0fa7cfd4d5974fed0160f63f58f917bf746abaa48",
+      "W3_W4_PREPROCESSING_AND_FE_PROOF_BC178B.json": "fef54e1756d8bfad1cfa72a8fddb875c88bbef538e423c29008ee9dd291d73b5",
+      "W5_PRICE_ML_EXPERIMENTS_BC178B.json": "071d9b37ead044a3b4cb4934386d10982a4bf28e9834315218ae973675b88bdf",
+      "W6_HOTEL_ROOM_REC_EXPERIMENTS_BC178B.json": "328ad8e280a7a336512ce72ea53263b2ce24b12d0cd81d364eabd9e25190954c",
+      "W7_W8_SERVICE_CONTEXT_REVIEW_NLP_BC178B.json": "6b6bd258f113fb79ac55025f0d9b8509b8e60dee64c3d33f96bc16d4c9461081"
+    },
+    "metric_transparency_and_honesty_disclosures": {
+      "holdout_precision_at_10_five_definitions_hybrid_bc178b_improved": {
+        "Variant_A_grade_ge_1_adaptive_min_K_n": 1.0,
+        "Variant_B_grade_ge_2_adaptive_min_K_n": 0.9424,
+        "Variant_C_grade_ge_1_fixed_K10": 0.4727,
+        "Variant_D_grade_ge_2_fixed_K10_classical_IR": 0.4273,
+        "Variant_E_grade_eq_3_ideal_adaptive": 0.7848,
+        "why_fixed_K10_differs_from_adaptive": "8 of 11 ranked holdout queries have <10 valid catalog rooms satisfying hard constraints, capping classical fixed-denominator P@10 <= n/10 even for a perfect ranker."
+      },
+      "holdout_ndcg_at_5_three_pools_comparison": {
+        "Hybrid_AS_IS_BC178A": {
+          "N11_all_ranked": 0.9811,
+          "N9_static_rubric_only": 0.9769,
+          "N7_closed_world_only": 0.9702,
+          "MRR_grade_eq_3_N9": 0.9259
+        },
+        "XGBRanker_LTR": {
+          "N11_all_ranked": 0.9789,
+          "N9_static_rubric_only": 0.9742,
+          "N7_closed_world_only": 0.9669,
+          "MRR_grade_eq_3_N9": 0.9259
+        },
+        "Hybrid_BC178B_Improved": {
+          "N11_all_ranked": 0.9902,
+          "N9_static_rubric_only": 0.988,
+          "N7_closed_world_only": 0.9845,
+          "MRR_grade_eq_3_N9": 1.0
+        }
+      },
+      "rubric_and_h07_provenance": {
+        "external_human_annotators": 0,
+        "rubric_nature": "Agent-authored domain-rule relevance rubric {0,1,2,3} (never circular S_hybrid scores)",
+        "h07_tag": "PROFILING_TOUCHED_LATENCY_TUNED_HOLDOUT"
+      }
+    },
+    "causal_decomposition_deterministic_bug_fixes_vs_ml_representation_gains": {
+      "A_deterministic_business_and_math_bug_fixes": [
+        {
+          "defect_ids": [
+            "DEF-178A-01",
+            "BS-07"
+          ],
+          "mechanism": "Hard constraint adult_i >= 1 whenever child_i > 0 in multi-room guest allocation",
+          "measured_gain": "Eliminated 100% of unsupervised child-only 2-room pairs across live DB (2,886 ordered / 1,911 unordered -> 0) and blocked 0A+2C room queries.",
+          "requires_ml": false
+        },
+        {
+          "defect_ids": [
+            "DEF-178A-02",
+            "FINDING-P3",
+            "BS-06"
+          ],
+          "mechanism": "Replaced inverted within-budget price_fit (which rewarded pricier rooms approaching B) with savings-monotonic S_price and protected each hotel's cheapest valid combo prior to max_per_hotel=3 diversity pruning",
+          "measured_gain": "Lifted H01..H14 NDCG@5 (N11) from 0.9811 -> 0.9902, MRR(==3, N9) from 0.9259 -> 1.0000, and delivered +57.04% mean Top-1 multi-room savings (e.g. H13 2.10M -> 858,060 VND/night, -59.14%; 8A/4R 4.50M -> 1,716,120 VND, -61.86%).",
+          "requires_ml": false
+        },
+        {
+          "defect_ids": [
+            "DEF-178A-06",
+            "DEF-178A-07"
+          ],
+          "mechanism": "Connected context-adaptive simplex weights W(trip_type) to room ranking and added situational persona auto-inference from (adults, children, nights, budget) when trip_type is omitted",
+          "measured_gain": "Differentiated 6 distinct Top-1 rooms across 7 personas (vs AS-IS 1 room) and lifted natural omitted-trip_type Service NDCG@2 from 0.4020 -> 1.0000 (explicit 0.6123 -> 1.0000).",
+          "requires_ml": false
+        }
+      ],
+      "B_genuine_ml_nlp_and_unsupervised_representation_gains": [
+        {
+          "wave_track": "Wave 6.1 — HAMOS-Pretrained Bilingual VI+EN TF-IDF (8000-D) & TruncatedSVD LSA (64-D)",
+          "nature": "Unsupervised lexical & latent subspace representation pretrained on 10,551 HAMOS train docs + 1,050 BookingOne rooms (CC BY 4.0)",
+          "measured_gain": "Lifted Top-5 Similar-Hotel Same-Property-Type@5 across all 251 roomed hotels from 0.7442 -> 0.9737 (+22.95 pp), Bed-Compatibility@5 from 0.6102 -> 0.7842 (+17.40 pp), Catalog Coverage 90.44% -> 93.63%, and standalone CB S01..S23 NDCG@10 from 0.8338 -> 0.9332.",
+          "commercial_deployable": true
+        },
+        {
+          "wave_track": "Wave 8B — HAMOS Vietnamese Hospitality Topic Modeling (NMF K*=12 / K=8 & LDA)",
+          "nature": "Unsupervised Vietnamese topic discovery on hotel-disjoint splits mapped to 32/32 TIENNGHI & 37/46 verified DICHVU",
+          "measured_gain": "Discovered 12 interpretable Vietnamese hospitality topics (e.g. Spa/Resort topic shows 3.25x lift on Nghỉ dưỡng rooms; Family/Nature 2.40x on Gia đình) with 0.8917–0.9000 topic diversity on unseen test hotels.",
+          "commercial_deployable": true
+        },
+        {
+          "wave_track": "Wave 7A — Pre-Booking Context -> Ancillary Demand XGBClassifier(hist)",
+          "nature": "Supervised GBDT on 51,372 chronological Portugal pre-booking stays -> 11,006 test stays",
+          "measured_gain": "Achieved 3.48x PR-AUC lift over Dummy on Parking (#3: 0.0890 -> 0.3094, ROC-AUC=0.8255, Brier=0.0704) and 3.12x PR-AUC lift on Meal Upgrade (#97: 0.1561 -> 0.4866, ROC-AUC=0.8084, Brier=0.1070).",
+          "commercial_deployable": "ADVISORY_PRIOR_ONLY_UNTIL_NATIVE_VN_BOOKINGS_GROW"
+        },
+        {
+          "wave_track": "Wave 8A — Negation-Aware 1-2g + Aspect Sentiment & 5-Star Rating ML",
+          "nature": "Supervised Calibrated LinearSVC & Balanced LogisticRegression on 20,491 dedup TripAdvisor reviews",
+          "measured_gain": "Fixed student sentiment.py collapse on negative reviews (Neg-F1 0.0041 -> 0.8809, Macro-F1 0.4541 -> 0.9281, ROC-AUC=0.9882), restored deleted 3-star neutral reviews (3-class Macro-F1=0.7119, Neu-3★ Recall=45.73%), and achieved 5-Star QWK=0.8109 (Within-±1★=95.45%, MAE=0.4483★).",
+          "commercial_deployable": "ACADEMIC_RESEARCH_ONLY_NON_COMMERCIAL_DATASET__ARCHITECTURE_READY_WHEN_REAL_VN_REVIEWS_EXIST"
+        },
+        {
+          "wave_track": "Wave 5 — Portugal EUR XGBRegressor & Vietnam N=74 Deduplicated GroupKFold(5) Price ML",
+          "nature": "Leak-free chronological EUR regression & hotel-disjoint VN diagnostic",
+          "measured_gain": "Improved leak-free EUR test MAE to 23.5093 EUR / R²=0.6667 (-9.63% MAE vs BC162) and lifted VN unseen-hotel R² from BC174's -0.6321 (N=6) to +0.1867/+0.3083 (N=62/74), while scientifically proving cross-country/unseen-brand variance requires keeping live VND price ML locked at CHUA_DU_DU_LIEU.",
+          "commercial_deployable": false
+        }
+      ]
+    }
+  },
+  "3_section_xiii_10_method_x_12_criteria_comparison_matrix": {
+    "criteria_weights_bookingone": {
+      "C01_need_fit": 0.1,
+      "C02_ranking_quality": 0.12,
+      "C03_price_and_savings": 0.1,
+      "C04_amenities_and_semantics": 0.08,
+      "C05_capacity_4state_and_child_safety": 0.12,
+      "C06_ancillary_services": 0.08,
+      "C07_explainability": 0.08,
+      "C08_generalization_and_anti_overfit": 0.08,
+      "C09_cold_start_resilience": 0.08,
+      "C10_inference_latency": 0.05,
+      "C11_ram_cpu_cost": 0.04,
+      "C12_website_integration_readiness": 0.07
+    },
+    "leaderboard_by_weighted_score": [
+      {
+        "method_code": "M10_HYBRID_BC178B_IMPROVED_TARGET",
+        "method_name": "(10) Hybrid-BC178B-Improved (4-State + BS-07 Safety + Monotonic Savings S_price + HAMOS Bilingual TF-IDF + W(trip_type) + 7-Persona Service Scorer)",
+        "bookingone_weighted_10": 9.72,
+        "mean_unweighted_10": 9.69,
+        "deployment_status": "RECOMMENDED_CHAMPION_ARCHITECTURE_FOR_BC179"
+      },
+      {
+        "method_code": "M09_CONTEXT_AWARE_7_PERSONA",
+        "method_name": "(9) Context-Aware 7-Persona Scorer (Situational Inference + ML Demand Priors + 29 Lift Rules + W(trip_type))",
+        "bookingone_weighted_10": 9.44,
+        "mean_unweighted_10": 9.44,
+        "deployment_status": "PROPOSED_FOR_BC179_WP2_WP3_INTEGRATION"
+      },
+      {
+        "method_code": "M05_CB_IMPROVED_HAMOS_TFIDF_LSA64",
+        "method_name": "(5) Content-Based Improved (HAMOS Bilingual VI+EN TF-IDF 8000-D + TruncatedSVD LSA 64-D)",
+        "bookingone_weighted_10": 8.55,
+        "mean_unweighted_10": 8.56,
+        "deployment_status": "VALIDATED_OFFLINE_PROPOSED_FOR_BC179_SIMILAR_HOTELS_AND_HYBRID_TERM"
+      },
+      {
+        "method_code": "M08_LEARNING_TO_RANK_XGBRANKER",
+        "method_name": "(8) Learning-to-Rank (XGBRanker rank:ndcg on 20 Query-Candidate Features)",
+        "bookingone_weighted_10": 8.01,
+        "mean_unweighted_10": 7.92,
+        "deployment_status": "OFFLINE_RESEARCH_BENCHMARK__SMALL_QUERY_SAMPLE_N21"
+      },
+      {
+        "method_code": "M04_HYBRID_AS_IS_BC178A",
+        "method_name": "(4) Hybrid AS-IS BC178A (4-Factor 0.40/0.25/0.20/0.15 + Haversine + Asymmetric |R∩T|/|T| ENG-02)",
+        "bookingone_weighted_10": 7.99,
+        "mean_unweighted_10": 8.2,
+        "deployment_status": "ACTIVE_PRODUCTION_BASELINE_COMMIT_CD520EA"
+      },
+      {
+        "method_code": "M06_NEW_SUPERVISED_ML_AND_NLP_MODELS",
+        "method_name": "(6) New ML & NLP Models (EUR XGBoost ADR / VND GroupKFold Diagnostic / Context Ancillary XGB / Review Sentiment & VI Topic ML)",
+        "bookingone_weighted_10": 7.65,
+        "mean_unweighted_10": 7.87,
+        "deployment_status": "MIXED_BY_TRACK__VND_PRICE_LOCKED_CHUA_DU_DU_LIEU__VI_TOPICS_CC_BY_4_0_ADVISORY__EUR_AND_TRIPADVISOR_RESEARCH_ONLY"
+      },
+      {
+        "method_code": "M03_CB_AS_IS_38D",
+        "method_name": "(3) Content-Based AS-IS 38-D (6 Continuous + 32 Multi-Hot Amenity Cosine ENG-01)",
+        "bookingone_weighted_10": 7.24,
+        "mean_unweighted_10": 7.48,
+        "deployment_status": "ACTIVE_IN_WAITRESS_5000"
+      },
+      {
+        "method_code": "M02_RULE_BASED",
+        "method_name": "(2) Rule-Based (PHP Demand Solver, Service Fallback & Sold-Out Date-Shift ENG-05..08)",
+        "bookingone_weighted_10": 7.02,
+        "mean_unweighted_10": 7.42,
+        "deployment_status": "ACTIVE_IN_PHP_AND_PYTHON_SERVICE_SCORER"
+      },
+      {
+        "method_code": "M01_SQL_FILTER",
+        "method_name": "(1) SQL Filter (Relational WHERE + Static Price/Star Sort)",
+        "bookingone_weighted_10": 6.6,
+        "mean_unweighted_10": 7.0,
+        "deployment_status": "ACTIVE_BASE_LAYER_IN_PHP_SEARCH"
+      },
+      {
+        "method_code": "M07_COLLABORATIVE_FILTERING",
+        "method_name": "(7) Collaborative Filtering (Native BookingOne Insufficiency Proof vs Quarantined Item-KNN / TruncatedSVD / NMF)",
+        "bookingone_weighted_10": 3.17,
+        "mean_unweighted_10": 3.73,
+        "deployment_status": "RESEARCH_ONLY_DO_NOT_DEPLOY__NATIVE_DATA_INSUFFICIENT"
+      }
+    ],
+    "methods_10_detailed_matrix": [
+      {
+        "method_rank_order": 1,
+        "method_code": "M01_SQL_FILTER",
+        "method_name": "(1) SQL Filter (Relational WHERE + Static Price/Star Sort)",
+        "paradigm_type": "Deterministic Relational Query",
+        "deployment_status": "ACTIVE_BASE_LAYER_IN_PHP_SEARCH",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 5.0,
+            "evidence": "Matches exact city, dates, and basic single-room capacity via SQL WHERE, but drops multi-room alternatives when single-room fails and has 0 soft preference trade-offs."
+          },
+          "C02_ranking_quality": {
+            "score_10": 4.8,
+            "evidence": "Sorts linearly by static price or So_Sao without multi-criteria relevance; 0 counterfactual guidance on zero-match queries H06/H07."
+          },
+          "C03_price_and_savings": {
+            "score_10": 6.5,
+            "evidence": "ORDER BY price ASC finds cheap single rooms, but SQL alone cannot synthesize K>=2 homogeneous multi-room combos (e.g. 2xTwin = 858,060 VND vs 1.95M Quad)."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 4.0,
+            "evidence": "Boolean SQL IN/EXISTS amenity filtering causes brittle zero-result cliffs when 1 of 4 desired amenities is missing; 0 semantic text similarity."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 6.0,
+            "evidence": "Single-room SQL capacity bounds hold, but lacks multi-room guest allocation and child-supervision partitioning."
+          },
+          "C06_ancillary_services": {
+            "score_10": 2.0,
+            "evidence": "Lists raw KHACHSAN_DICHVU rows without context ranking, anti-double-charge room-override merging, or #96 aggregate turnover locking."
+          },
+          "C07_explainability": {
+            "score_10": 9.5,
+            "evidence": "100% transparent SQL predicates ('Khớp tỉnh thành, khoảng giá'), zero black-box parameters."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 8.0,
+            "evidence": "Zero learned parameters (0 overfitting risk), though rigid thresholds fail on open-world fuzzy intent."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.0,
+            "evidence": "Works immediately on new users and newly added hotels with 0 interaction history."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.8,
+            "evidence": "<5 ms indexed MariaDB SELECT across 296 public hotels / 1,263 rooms."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.9,
+            "evidence": "<5 MB incremental PHP/MariaDB buffer cost."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 9.5,
+            "evidence": "Already live in tim-kiem.php & khach-san.php as base candidate retrieval layer."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 7.0,
+          "bookingone_weighted_10": 6.6
+        }
+      },
+      {
+        "method_rank_order": 2,
+        "method_code": "M02_RULE_BASED",
+        "method_name": "(2) Rule-Based (PHP Demand Solver, Service Fallback & Sold-Out Date-Shift ENG-05..08)",
+        "paradigm_type": "Heuristic Domain Rules & Greedy/DFS Combinatorial Search",
+        "deployment_status": "ACTIVE_IN_PHP_AND_PYTHON_SERVICE_SCORER",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 6.8,
+            "evidence": "Handles sold-out date shifts (+1/+2/+7d) and basic service heuristics, but omits situational inference when trip_type is empty (DEF-178A-07: natural flow Service NDCG@2 = 0.4020)."
+          },
+          "C02_ranking_quality": {
+            "score_10": 6.5,
+            "evidence": "Explicit trip_type Service NDCG@2 = 0.6123 across 7 Personas on KS#1..#4; ignores personas P5 (Tiết kiệm), P6 (Tiện nghi), and P7 (Dài ngày)."
+          },
+          "C03_price_and_savings": {
+            "score_10": 4.5,
+            "evidence": "Suffers premature pruning BS-01..BS-04 in PHP solver (4R/8A DFS ordered by cap_a DESC charges 4,358,060 vs 1,716,120 VND, +153.95%; 14A/7R greedy charges 12.45M vs 3.00M, 4.15x)."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 5.5,
+            "evidence": "Matches exact normalized Vietnamese substrings for service needs, 0 bilingual synonym or latent topic awareness."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 4.2,
+            "evidence": "Single-room 4-state parity is 7,578/7,578 (100%), but multi-room Pass 1 exhibits P0 defect BS-07 (2,886 ordered / 1,911 unordered unsupervised child-only pairs + Checkout silent child drop)."
+          },
+          "C06_ancillary_services": {
+            "score_10": 8.2,
+            "evidence": "Enforces 53 active verified KHACHSAN_DICHVU links (0 Demo leaks), room-included anti-double-charge (#97 & Suite #96), and bidirectional #96 PHONG_TON turnover guard, 0 auto-check."
+          },
+          "C07_explainability": {
+            "score_10": 9.2,
+            "evidence": "Deterministic Vietnamese reason strings ('Ưu tiên gợi ý bữa sáng', 'Phù hợp chuyến công tác')."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 7.5,
+            "evidence": "Zero training leakage, but hand-coded if/else branches miss unenumerated personas (P5..P7)."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.0,
+            "evidence": "100% cold-start operational from structured catalog attributes."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.4,
+            "evidence": "~2–8 ms per request in PHP/Python memory."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.7,
+            "evidence": "<15 MB memory overhead."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 8.5,
+            "evidence": "Live in production, but requires BC179-WP1 fixes for BS-01..08 & DEF-178A-07 before commercial traffic."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 7.42,
+          "bookingone_weighted_10": 7.02
+        }
+      },
+      {
+        "method_rank_order": 3,
+        "method_code": "M03_CB_AS_IS_38D",
+        "method_name": "(3) Content-Based AS-IS 38-D (6 Continuous + 32 Multi-Hot Amenity Cosine ENG-01)",
+        "paradigm_type": "Feature-Weighted Vector Space Cosine Similarity (0% TF-IDF)",
+        "deployment_status": "ACTIVE_IN_WAITRESS_5000",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 7.8,
+            "evidence": "Encodes price, capacity, area, stars, constant 0.75 rating prior, bed fit, and 32 TIENNGHI, but ignores trip_type completely and lacks landmark distance."
+          },
+          "C02_ranking_quality": {
+            "score_10": 8.4,
+            "evidence": "Frozen H01..H14: P@10 (VarA..E) = 1.0000 / 0.9424 / 0.4727 / 0.4273 / 0.7848; NDCG@5 (N11/N9/N7) = 0.9810 / 0.9767 / 0.9701; MRR(==3, N9) = 0.9444; S01..S23 dev NDCG@5 = 0.7849 (drops without distance!)."
+          },
+          "C03_price_and_savings": {
+            "score_10": 5.2,
+            "evidence": "Inverted within-budget price_fit = 0.85 + 0.15*min(1, gia/B) rewards costlier rooms approaching B (FINDING-P3) and pre-Hybrid max_per_hotel=3 evicts cheapest combos (-3.81% multi-room savings vs AS-IS Hybrid)."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 7.2,
+            "evidence": "32-D binary TIENNGHI cosine captures exact amenity overlap (Item-to-Item Amenity-Jaccard@5 = 0.8268), but 0% text TF-IDF yields low Same-PropType@5 = 0.7442 and Bed-Compat@5 = 0.6102 across 251 hotels."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 5.5,
+            "evidence": "CSR = 1.0000 on H01..H14 4-state capacity tiers, but inherits BS-07 unsupervised child multi-room allocation bug and BS-05 auto K<=6 cap."
+          },
+          "C06_ancillary_services": {
+            "score_10": 1.0,
+            "evidence": "Room/combo scoring only; does not rank ancillary services."
+          },
+          "C07_explainability": {
+            "score_10": 9.0,
+            "evidence": "White-box 38-D dot-product decomposition with explicit bed and amenity hit explanations."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 8.5,
+            "evidence": "Deterministic cosine geometry (0 overfitting), though constant rating_norm=0.75 adds dead dimension variance."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.2,
+            "evidence": "Operates on 100% of catalog rooms (including 0-review hotels) from day one."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.6,
+            "evidence": "5.48 ms mean (14.47 ms p95) on H01..H14."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.5,
+            "evidence": "~35 MB catalog cache footprint."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 8.8,
+            "evidence": "Already serving :5000; needs FINDING-P3 price inversion & BS-06/07 fixes."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 7.48,
+          "bookingone_weighted_10": 7.24
+        }
+      },
+      {
+        "method_rank_order": 4,
+        "method_code": "M04_HYBRID_AS_IS_BC178A",
+        "method_name": "(4) Hybrid AS-IS BC178A (4-Factor 0.40/0.25/0.20/0.15 + Haversine + Asymmetric |R∩T|/|T| ENG-02)",
+        "paradigm_type": "Constraint-First Deterministic 4-Factor Hybrid Recommender",
+        "deployment_status": "ACTIVE_PRODUCTION_BASELINE_COMMIT_CD520EA",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 8.3,
+            "evidence": "Combines content, budget, Haversine landmark proximity (41 landmarks), and target amenity coverage, plus H06/H07 counterfactual diagnostics; however, trip_type is completely disconnected from room ranking (DEF-178A-06)."
+          },
+          "C02_ranking_quality": {
+            "score_10": 8.9,
+            "evidence": "H01..H14: P@10 (VarA..E) = 1.0000 / 0.9424 / 0.4727 / 0.4273 / 0.7848; NDCG@5 (N11/N9/N7) = 0.9811 / 0.9769 / 0.9702; MRR(==3, N9) = 0.9259; S01..S23 dev NDCG@5 = 0.9243, NDCG@10 = 0.9349."
+          },
+          "C03_price_and_savings": {
+            "score_10": 5.4,
+            "evidence": "Flat S_price = 1.0000 plateau within budget + pre-Hybrid max_per_hotel=3 eviction (FINDING-P3/BS-06) + S11/S12 budget_scope & reference strict_budget bypass + undisclosed +10% Checkout VAT boundary."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 7.6,
+            "evidence": "Asymmetric Target Coverage |R∩T|/|T| rewards exact requested amenities without penalizing extra amenities, but has 0% bilingual text/caption semantic representation."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 5.5,
+            "evidence": "Enforces 4-state capacity hierarchy (VERIFIED_FIT > CONDITIONAL_FIT > UNKNOWN > NOT_FIT), but vulnerable to BS-07 unsupervised child rooms on 2-room family queries."
+          },
+          "C06_ancillary_services": {
+            "score_10": 7.8,
+            "evidence": "Coupled with ServiceRecommender via recommend_for_hybrid_result(), preserving #96 turnover & anti-double-charge, but static first-room binding on Detail & silent highlights when trip_type omitted (DEF-178A-07)."
+          },
+          "C07_explainability": {
+            "score_10": 9.3,
+            "evidence": "Full 4-factor score breakdown + dynamic weight renormalization when coords or prices are unverified."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 8.8,
+            "evidence": "Zero overfit parameters; generalizes across all 251 roomed public Vietnam hotels."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.4,
+            "evidence": "Handles 0-review public catalog and unpriced reference consultation hotels gracefully via weight renormalization."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.0,
+            "evidence": "24.42 ms warm p50 / 45.30 ms p95 over HTTP (:5000); 32.46 ms mean in unified Python harness."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.4,
+            "evidence": "Lightweight numpy/sklearn cosine without heavy ML binaries in RAM."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 9.0,
+            "evidence": "Currently integrated across 10 PHP->Flask entrypoints and 51 cache invalidation sites."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 8.2,
+          "bookingone_weighted_10": 7.99
+        }
+      },
+      {
+        "method_rank_order": 5,
+        "method_code": "M05_CB_IMPROVED_HAMOS_TFIDF_LSA64",
+        "method_name": "(5) Content-Based Improved (HAMOS Bilingual VI+EN TF-IDF 8000-D + TruncatedSVD LSA 64-D)",
+        "paradigm_type": "Pretrained Bilingual Lexical + Latent Semantic Subspace Content-Based Retrieval",
+        "deployment_status": "VALIDATED_OFFLINE_PROPOSED_FOR_BC179_SIMILAR_HOTELS_AND_HYBRID_TERM",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 8.5,
+            "evidence": "Captures rich Vietnamese & English free-text room/facility descriptions (bed configurations, view, balcony, beach proximity) missed by 32 binary checkboxes."
+          },
+          "C02_ranking_quality": {
+            "score_10": 9.1,
+            "evidence": "H01..H14 (CB-LSA64): NDCG@5 (N11/N9/N7) = 0.9857 / 0.9825 / 0.9775 (beating AS-IS Hybrid 0.9811!); S01..S23 dev (CB-TFIDF) NDCG@10 = 0.9332 vs AS-IS CB 0.8338 (+0.0994!)."
+          },
+          "C03_price_and_savings": {
+            "score_10": 8.2,
+            "evidence": "Paired with monotonic price utility, CB-LSA64 achieves +32.29% multi-room Top-1 savings (+4.70% for CB-TFIDF) vs AS-IS Hybrid."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 9.5,
+            "evidence": "On all 251 roomed public hotels (Top-5 similar retrieval): lifts Same-PropType@5 from 0.7442 -> 0.9737 (TF-IDF) / 0.9721 (LSA64), Star-Tier@5 0.8653 -> 0.8837, Bed-Compat@5 0.6102 -> 0.7842, Coverage 90.44% -> 93.63%."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 9.2,
+            "evidence": "Enforces 4-state hard constraints + BS-07 child supervision (CSR = 1.0000, 0.0% violations)."
+          },
+          "C06_ancillary_services": {
+            "score_10": 3.5,
+            "evidence": "Indexes verified service names inside room text corpus for room matching, but does not price/lock standalone ancillary cart items."
+          },
+          "C07_explainability": {
+            "score_10": 8.4,
+            "evidence": "TF-IDF top matching bilingual terms are directly inspectable; LSA 64-D latent factors are slightly less transparent than explicit TF-IDF tokens."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 9.2,
+            "evidence": "Pretrained strictly on HAMOS train (6,156 reviews + 4,395 VI captions) + 1,050 public rooms (0 dev/test leakage; unsupervised SVD projection explains 36.06% variance)."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.5,
+            "evidence": "Solves item & user cold-start across all 251 roomed hotels (incl. 177 unpriced reference hotels) using text descriptions alone."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.3,
+            "evidence": "13.30 ms per query on H01..H14; 0.0806 ms/hotel (LSA64) to 0.1246 ms/hotel (TF-IDF) for Top-5 similar hotels."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.0,
+            "evidence": "Sparse float32 CSR + 64-D float32 matrix (~4 MB artifact, peak worker RSS 330.68 MB)."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 9.3,
+            "evidence": "HAMOS text is CC BY 4.0 (commercial use allowed with attribution; 0 bstatic photos used) -> directly ready to power 'Chỗ nghỉ tương tự' & Hybrid semantic term in BC179!"
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 8.56,
+          "bookingone_weighted_10": 8.55
+        }
+      },
+      {
+        "method_rank_order": 6,
+        "method_code": "M06_NEW_SUPERVISED_ML_AND_NLP_MODELS",
+        "method_name": "(6) New ML & NLP Models (EUR XGBoost ADR / VND GroupKFold Diagnostic / Context Ancillary XGB / Review Sentiment & VI Topic ML)",
+        "paradigm_type": "Supervised Gradient Boosted Trees (HistGBDT/XGBoost), Regularized Linear/SVM NLP & NMF/LDA Topic Models",
+        "deployment_status": "MIXED_BY_TRACK__VND_PRICE_LOCKED_CHUA_DU_DU_LIEU__VI_TOPICS_CC_BY_4_0_ADVISORY__EUR_AND_TRIPADVISOR_RESEARCH_ONLY",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 8.0,
+            "evidence": "Predicts pre-booking ancillary demand (Parking ROC-AUC=0.8255, Meal Upgrade ROC-AUC=0.8084, Special Requests PR-AUC=0.7436) and extracts 12 Vietnamese hospitality topics + 3-class/5-star review sentiment."
+          },
+          "C02_ranking_quality": {
+            "score_10": 7.6,
+            "evidence": "Strong task-specific predictive accuracy (8A-1 Binary Macro-F1=0.9281 vs sentiment.py 0.4541; 8A-2 3-Class Macro-F1=0.7119, Neu-3★ Recall=45.73%; 8A-3 5-Star QWK=0.8109, Within-±1★=95.45%), serving as auxiliary feature/prior generators rather than standalone room rankers."
+          },
+          "C03_price_and_savings": {
+            "score_10": 6.2,
+            "evidence": "EUR XGBoost achieves leak-free chronological test MAE=23.5093 EUR, R²=0.6667 (-9.63% MAE vs BC162), and VN N=74 GroupKFold(5) HistGBDT reaches MAE=916,332 VND (R²=+0.1576 vs BC174 -0.6321), BUT cross-hotel transfer fails (Resort->City R²=-0.2579) and VN data fails 4/4 readiness gates (74<200 rooms, 0 commercial bookings) -> MUST NOT predict live VND prices!"
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 9.1,
+            "evidence": "HAMOS Vietnamese NMF (K*=12 / K=8) & LDA discover authentic Vietnamese hospitality topics mapped 32/32 to TIENNGHI & 37/46 verified DICHVU (3.25x Spa lift on Nghỉ dưỡng)."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 5.0,
+            "evidence": "Not a constraint solver; requires downstream hard 4-state capacity & BS-07 wrapper."
+          },
+          "C06_ancillary_services": {
+            "score_10": 8.6,
+            "evidence": "Context Ancillary XGBoost achieves 3.48x PR-AUC lift on Parking (#3) and 3.12x PR-AUC lift on Meal/F&B (#97) with calibrated Brier scores (0.0704 / 0.1070), supplying empirical priors for Wave 7B."
+          },
+          "C07_explainability": {
+            "score_10": 7.8,
+            "evidence": "Permutation/gain feature importances, linear n-gram weights, and top-10 Vietnamese NMF words provide clear auditability."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 9.0,
+            "evidence": "100% leak-free chronological (Portugal), hotel-disjoint (HAMOS & VN GroupKFold5), and deduplicated stratified (TripAdvisor) splits verified by pytest."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 8.4,
+            "evidence": "Pre-booking context XGBoost & VI NMF topic tagger require 0 user history; review sentiment ML activates only once real approved DANHGIA reviews exist."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.1,
+            "evidence": "1–15 ms CPU batch inference across saved .joblib pipelines (<3.5 MB total disk size for NLP+Context bundles)."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 8.8,
+            "evidence": "All training capped at n_jobs=2, float32, tree_method='hist' (Wave 5 peak 307.14 MB, Wave 7/8 peak 439.33 MB <= 450 MB)."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 6.8,
+            "evidence": "Strict governance split: HAMOS VI NMF topics (CC BY 4.0) = deployable for offline/advisory tagging; VN Price ML = LOCKED at CHUA_DU_DU_LIEU; Portugal EUR & TripAdvisor (non-commercial) = offline academic research ONLY (0 imports to DANHGIA)."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 7.87,
+          "bookingone_weighted_10": 7.65
+        }
+      },
+      {
+        "method_rank_order": 7,
+        "method_code": "M07_COLLABORATIVE_FILTERING",
+        "method_name": "(7) Collaborative Filtering (Native BookingOne Insufficiency Proof vs Quarantined Item-KNN / TruncatedSVD / NMF)",
+        "paradigm_type": "User-Item Interaction Matrix Neighborhood & Latent Matrix Factorization",
+        "deployment_status": "RESEARCH_ONLY_DO_NOT_DEPLOY__NATIVE_DATA_INSUFFICIENT",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 2.5,
+            "evidence": "Ignores explicit booking constraints (check-in/out dates, party adults/children, city, budget) that dominate hotel search."
+          },
+          "C02_ranking_quality": {
+            "score_10": 3.5,
+            "evidence": "On quarantined UCI Retail benchmark (4,080x3,661, 1.68% density), Item-KNN(k=20) beats MostPopular by 3.32x NDCG@10 (0.0880 vs 0.0265, HitRate@10=32.38%) and SVD(f=96) reaches HitRate@10=33.77%, BUT on native BookingOne hotel data (14 users, 49 QA views, 3 favorites, 0 public reviews) CF cannot rank rooms."
+          },
+          "C03_price_and_savings": {
+            "score_10": 1.5,
+            "evidence": "Zero awareness of room rates, strict budgets, or multi-room combo pricing."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 2.0,
+            "evidence": "Pure ID co-occurrence; 0 awareness of 32 TIENNGHI or room text descriptions."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 1.0,
+            "evidence": "Cannot enforce 4-state capacity or child supervision without an external hard-filter wrapper."
+          },
+          "C06_ancillary_services": {
+            "score_10": 1.5,
+            "evidence": "Only 6 QA DATPHONG_DICHVU rows exist in BookingOne -> insufficient for co-purchase CF."
+          },
+          "C07_explainability": {
+            "score_10": 5.5,
+            "evidence": "Item-KNN offers 'Customers also interacted with' explanations, whereas SVD/NMF latent factors are opaque."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 6.0,
+            "evidence": "Temporal per-user split on UCI Retail generalizes cleanly, but hotel interaction sparsity (>99.7% in saved Canadian hotel notebook where ALS AUC=0.496 < Popularity 0.510) degrades rapidly."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 1.0,
+            "evidence": "Fails completely (score == 0.0) on cold-start anonymous visitors and 0-interaction reference hotels."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.5,
+            "evidence": "0.0683 ms/user (Item-KNN sparse dot product) to 0.0729 ms/user (SVD-96)."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.2,
+            "evidence": "Sparse CSR representations keep memory <60 MB."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 1.5,
+            "evidence": "Quarantined UK giftware retail model MUST NEVER touch hotel runtime; native BookingOne hotel CF must wait until real Opt-In user interactions accumulate (meanwhile Option C uses 38-D Content-Affinity centroid for Opt-In users)."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 3.73,
+          "bookingone_weighted_10": 3.17
+        }
+      },
+      {
+        "method_rank_order": 8,
+        "method_code": "M08_LEARNING_TO_RANK_XGBRANKER",
+        "method_name": "(8) Learning-to-Rank (XGBRanker rank:ndcg on 20 Query-Candidate Features)",
+        "paradigm_type": "Supervised Listwise Gradient Boosted Decision Tree Ranker",
+        "deployment_status": "OFFLINE_RESEARCH_BENCHMARK__SMALL_QUERY_SAMPLE_N21",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 8.6,
+            "evidence": "Jointly weighs 20 query-room features (distance_query_rel gain=0.2105, price_savings_score=0.1307, capacity_tier_score=0.0799, tfidf_bilingual_cosine=0.0597, amenity_asymmetric_cov=0.0569)."
+          },
+          "C02_ranking_quality": {
+            "score_10": 9.0,
+            "evidence": "Achieves highest S01..S23 5-fold GroupKFold CV NDCG@5 = 0.9108 (in-sample S01..S23 NDCG@5 = 0.9615) and strong out-of-sample H01..H14 NDCG@5 (N11/N9/N7) = 0.9789 / 0.9742 / 0.9669, P@10 VarB = 0.9424, MRR(==3, N9) = 0.9259 — slightly trailing white-box Hybrid-BC178B-Improved (0.9902 / MRR 1.0000) due to tree step-function variance on N=21 training queries."
+          },
+          "C03_price_and_savings": {
+            "score_10": 9.2,
+            "evidence": "Learns strong weight on price_savings_score (13.07% gain), achieving +53.09% multi-room Top-1 savings vs AS-IS Hybrid on H01..H14."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 8.9,
+            "evidence": "Integrates both asymmetric/Jaccard amenity coverage and HAMOS bilingual TF-IDF + LSA64 features."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 9.4,
+            "evidence": "Candidate pool pre-filtered by 4-state hard constraints + BS-07 child supervision (CSR = 1.0000, 0.0% violations)."
+          },
+          "C06_ancillary_services": {
+            "score_10": 2.0,
+            "evidence": "Ranks room/combo candidates only; separate service scorer required."
+          },
+          "C07_explainability": {
+            "score_10": 6.5,
+            "evidence": "Global tree gain importances are available, but per-card customer reason badges from 75 depth-4 trees are harder to explain than white-box linear weights (and SHAP is not installed)."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 7.6,
+            "evidence": "Zero circular S_hybrid leakage (trained strictly on independent domain rubric grades {1,2,3} with GroupKFold(query_id)), but N=21 query groups (682 rows, External Human Annotators = 0) is too small to beat domain-calibrated white-box Hybrid out-of-sample."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.1,
+            "evidence": "Uses pure content, constraint, price, and distance features (0 user history needed)."
+          },
+          "C10_inference_latency": {
+            "score_10": 8.7,
+            "evidence": "25.46 ms mean query latency on H01..H14 (2x slower than Hybrid-BC178B-Improved 13.31 ms; RF LTR is 198.75 ms)."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 8.9,
+            "evidence": "Compact 75-tree histogram ranker (<500 KB artifact)."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 7.2,
+            "evidence": "Hold as offline research benchmark until real multi-hundred-query click/booking relevance logs with external human judgments exist."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 7.92,
+          "bookingone_weighted_10": 8.01
+        }
+      },
+      {
+        "method_rank_order": 9,
+        "method_code": "M09_CONTEXT_AWARE_7_PERSONA",
+        "method_name": "(9) Context-Aware 7-Persona Scorer (Situational Inference + ML Demand Priors + 29 Lift Rules + W(trip_type))",
+        "paradigm_type": "Context-Adaptive Multi-Criteria Service & Room Persona Utility Engine",
+        "deployment_status": "PROPOSED_FOR_BC179_WP2_WP3_INTEGRATION",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 9.6,
+            "evidence": "Covers all 7 Section X Personas (Gia đình, Công tác, Nghỉ dưỡng, Đi theo nhóm, Ưu tiên tiết kiệm, Ưu tiên tiện nghi, Lưu trú dài ngày) AND auto-infers situational persona when trip_type is omitted (solving DEF-178A-07!)."
+          },
+          "C02_ranking_quality": {
+            "score_10": 9.5,
+            "evidence": "Lifts KS#1..#4 7-Persona Service NDCG@2 from 0.6123 -> 1.0000 (explicit trip_type) and from 0.4020 -> 1.0000 (natural omitted-trip_type checkout flow), while differentiating 6 distinct Top-1 rooms across the 7 personas (vs AS-IS 1 room, solving DEF-178A-06!)."
+          },
+          "C03_price_and_savings": {
+            "score_10": 9.1,
+            "evidence": "Adapts service & room price weights by persona: P5 Tiết kiệm selects 73,750 VND mean Top-1 paid service (#94 Laundry) & 429,030 VND Twin room, whereas P6 Tiện nghi selects 405,000 VND Spa/Transfer & Beach Suite."
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 8.7,
+            "evidence": "Aligns 29 empirical association rules (up to 4.19x lift) & 12 HAMOS Vietnamese topics with 32/32 TIENNGHI and 37/46 verified DICHVU."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 9.6,
+            "evidence": "Strictly enforces 4-state capacity ceilings and BS-07 child supervision (0 rooms returned for unsupervised 0A+2C queries)."
+          },
+          "C06_ancillary_services": {
+            "score_10": 9.9,
+            "evidence": "Swept across all 15 service-enabled hotels (53 verified KHACHSAN_DICHVU links): 0 anti-double-charge violations (#97 & Suite LP#3/#6 #96 kept free in dich_vu_da_bao_gom; #95 complimentary at 0 VND), 0 #96 turnover guard violations, 0 Demo leaks, 0 auto-check into cart, 0 secret clickstream tracking."
+          },
+          "C07_explainability": {
+            "score_10": 9.5,
+            "evidence": "Simplex weights W(persona) + explicit Vietnamese contextual explanations."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 9.1,
+            "evidence": "Association rules & XGBoost demand priors mined strictly on train splits (Portugal 51,372 + HAMOS 6,156) with 0 test peeking."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.7,
+            "evidence": "Requires 0 historical user profile — derives rich context immediately from current search bar inputs (adults, children, nights, rooms, budget, scenario chip)."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.5,
+            "evidence": "<5 ms incremental scoring overhead per hotel/room request."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.5,
+            "evidence": "Minimal RAM (<5 MB with optional precomputed priors)."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 9.6,
+            "evidence": "Directly addresses BC178A defects DEF-178A-06 & DEF-178A-07 while preserving 100% of PHP/Flask service & checkout contracts."
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 9.44,
+          "bookingone_weighted_10": 9.44
+        }
+      },
+      {
+        "method_rank_order": 10,
+        "method_code": "M10_HYBRID_BC178B_IMPROVED_TARGET",
+        "method_name": "(10) Hybrid-BC178B-Improved (4-State + BS-07 Safety + Monotonic Savings S_price + HAMOS Bilingual TF-IDF + W(trip_type) + 7-Persona Service Scorer)",
+        "paradigm_type": "Unified Constraint-First White-Box Context & Bilingual Semantic Hybrid System (TO-BE Option C Foundation)",
+        "deployment_status": "RECOMMENDED_CHAMPION_ARCHITECTURE_FOR_BC179",
+        "criteria_12": {
+          "C01_need_fit": {
+            "score_10": 9.8,
+            "evidence": "Unifies 4-state room/combo capacity, child safety, savings-monotonic budget fit, Haversine landmark distance, asymmetric amenity coverage, HAMOS bilingual TF-IDF text matching, and 7-Persona room + service adaptation."
+          },
+          "C02_ranking_quality": {
+            "score_10": 9.8,
+            "evidence": "Out-of-sample Champion on frozen H01..H14: CSR = 1.0000 (0 violations), ZRA = 2/2, P@10 (VarA..E) = 1.0000 / 0.9424 / 0.4727 / 0.4273 / 0.7848, R@10 (CW N=7) = 0.9592, NDCG@5 (N11 / N9 / N7) = 0.9902 / 0.9880 / 0.9845 (#1 of 11 systems!), MRR(grade==3, N9) = 1.0000 (perfect ideal rank-1!), S01..S23 NDCG@10 = 0.9462 (vs AS-IS 0.9349), 7-Persona Service NDCG@2 = 1.0000."
+          },
+          "C03_price_and_savings": {
+            "score_10": 9.7,
+            "evidence": "Eliminates FINDING-P3 inverted price_fit & BS-06 pre-Hybrid cheapest-combo eviction -> delivers +57.04% mean Top-1 multi-room savings on budget/multi-room holdouts (H13: 2.10M -> 858,060 VND/night, -59.14%; 8A/4R: 4.50M -> 1,716,120 VND, -61.86%) with 0 fake VND ML!"
+          },
+          "C04_amenities_and_semantics": {
+            "score_10": 9.6,
+            "evidence": "Fuses Asymmetric Target Amenity Coverage |R∩T|/|T| over 32 TIENNGHI with 0.08 HAMOS-pretrained Bilingual VI+EN TF-IDF semantic similarity (+ Top-5 Similar Hotels Same-PropType@5 = 0.9737)."
+          },
+          "C05_capacity_4state_and_child_safety": {
+            "score_10": 9.9,
+            "evidence": "Preserves 100% 4-state single-room parity (7,578/7,578) AND reduces BS-07 unsupervised child-only 2-room pairs across live DB from 2,886 ordered (1,911 unordered) -> 0!"
+          },
+          "C06_ancillary_services": {
+            "score_10": 9.9,
+            "evidence": "Integrates 7-Persona Context-Aware Service Scorer across all 53 verified KHACHSAN_DICHVU links with auto situational fallback, 0 double-charging, 100% #96 aggregate turnover lock, and 0 auto-checked paid services."
+          },
+          "C07_explainability": {
+            "score_10": 9.6,
+            "evidence": "100% white-box convex combination on simplex with human-friendly Vietnamese reason chips ('Tiết kiệm chi phí tổ hợp phòng', 'Gần địa danh', 'Phù hợp gia đình có trẻ nhỏ', 0 'AI gợi ý' jargon)."
+          },
+          "C08_generalization_and_anti_overfit": {
+            "score_10": 9.6,
+            "evidence": "Outperforms black-box XGBRanker out-of-sample (0.9902 vs 0.9789 NDCG@5) without overfitting small query pools; 5x H14 stability Jaccard@10 = 1.0000, Kendall tau = 1.0000."
+          },
+          "C09_cold_start_resilience": {
+            "score_10": 9.8,
+            "evidence": "100% cold-start capable across anonymous first-time visitors, unpriced reference hotels, and 0-review properties; supports optional PDPL Opt-In 38-D Content-Affinity layer (Option C) without tracking opt-out users."
+          },
+          "C10_inference_latency": {
+            "score_10": 9.5,
+            "evidence": "13.31 ms mean query latency on H01..H14 (2.4x faster than AS-IS harness 32.46 ms and well below <50 ms p95 budget)."
+          },
+          "C11_ram_cpu_cost": {
+            "score_10": 9.4,
+            "evidence": "Runs comfortably inside <60 MB incremental Waitress RAM on existing CPU server (no TensorFlow/PyTorch/GPU required)."
+          },
+          "C12_website_integration_readiness": {
+            "score_10": 9.7,
+            "evidence": "100% license-cleared (BookingOne native catalog + CC BY 4.0 HAMOS text vocabulary; 0 CC BY-NC ViHoReC, 0 TripAdvisor non-commercial, 0 EUR->VND FX, 0 fake VND ML) -> directly actionable for BC179-WP1..WP5 upon Owner approval!"
+          }
+        },
+        "aggregate_scores": {
+          "mean_unweighted_10": 9.69,
+          "bookingone_weighted_10": 9.72
+        }
+      }
+    ]
+  }
+}

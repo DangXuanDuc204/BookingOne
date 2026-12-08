@@ -83,3 +83,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# 8. BC178B Large Staged Raw, Processed & Quarantined CSV/JSONL Datasets (Keep on Disk, Exclude from Git)
+BookingOne_AI/data/raw/bc178b/
+BookingOne_AI/data/processed/bc178b/*.csv
+BookingOne_AI/data/quarantine/bc178b/*.csv
