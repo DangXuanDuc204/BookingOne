@@ -3,6 +3,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
 requireLogin();
 
 $db  = (new Database())->getConnection();
@@ -67,24 +68,9 @@ if (
     $suggestedCheckout = $minCheckout;
 }
 
-// ── Tỷ lệ thuế VAT & phí dịch vụ theo cấu hình đối tác khách sạn (fallback 10%) ──
-$taxFeePct = 10.0;
-try {
-    $stTax = $db->prepare("
-        SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS total_tax_pct
-        FROM KHACHSAN ks
-        LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
-        WHERE ks.Ma_Khach_San = :hid
-        LIMIT 1
-    ");
-    $stTax->execute([':hid' => (int)$dp['Ma_Khach_San']]);
-    $rawTax = $stTax->fetchColumn();
-    if ($rawTax !== false && is_numeric($rawTax)) {
-        $taxFeePct = max(0.0, min(50.0, (float)$rawTax));
-    }
-} catch (Throwable $taxErr) {
-    $taxFeePct = 10.0;
-}
+// ── [BC179 AUD-BC179-05] Tỷ lệ thuế VAT & phí dịch vụ qua hàm tập trung boGetHotelTaxFeeRate() ──
+$hotelTaxInfo = boGetHotelTaxFeeRate($db, (int)$dp['Ma_Khach_San']);
+$taxFeePct    = (float)$hotelTaxInfo['total_pct'];
 
 // ── Công nợ thanh toán hiện tại (để hiển thị CTA VNPAY phần chênh lệch/còn lại) ──
 $confirmedPaid     = getConfirmedPaidAmount($db, $id);

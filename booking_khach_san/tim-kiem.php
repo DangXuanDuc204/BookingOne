@@ -12,6 +12,9 @@ require_once __DIR__ . '/includes/rating-functions.php';
 
 $db = (new Database())->getConnection();
 
+// [BC179 Wave 2] Đồng bộ TripContext theo phiên (0 PII, 1-click reset ?reset_trip_context=1)
+$tripCtx = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripContextFromRequest($_GET) : [];
+
 // ── Nhận tham số GET ─────────────────────────────────────────────────────────
 $destState      = resolveCustomerDestination($_GET);
 $todayIso       = boToday();
@@ -127,6 +130,22 @@ $catNoun         = $catCtx['plural_noun'];
 
 $minPrice        = max(0, (int)($_GET['min_price'] ?? 0));
 $maxPrice        = max(0, (int)($_GET['max_price'] ?? 0));
+$budgetScope     = function_exists('boNormalizeBudgetScope')
+    ? boNormalizeBudgetScope(isset($_GET['budget_scope']) ? (string)$_GET['budget_scope'] : (string)($tripCtx['budget_scope'] ?? 'per_night_total'), 'per_night_total')
+    : 'per_night_total';
+$budgetIncludesTax = array_key_exists('budget_includes_tax', $_GET)
+    ? in_array(strtolower(trim((string)$_GET['budget_includes_tax'])), ['1', 'true', 'yes', 'on'], true)
+    : !empty($tripCtx['budget_includes_tax']);
+$tripType        = array_key_exists('trip_type', $_GET)
+    ? (function_exists('boNormalizeTripType') ? boNormalizeTripType((string)$_GET['trip_type']) : trim((string)$_GET['trip_type']))
+    : (string)($tripCtx['trip_type'] ?? '');
+$rawSoftGet      = $_GET['soft_preferences'] ?? ($tripCtx['soft_preferences'] ?? []);
+$softPreferences = is_array($rawSoftGet)
+    ? array_values(array_unique(array_filter(array_map('trim', array_map('strval', $rawSoftGet)))))
+    : array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$rawSoftGet)))));
+$freeTextIntent  = array_key_exists('free_text_intent', $_GET)
+    ? (function_exists('boSanitizeFreeTextIntent') ? boSanitizeFreeTextIntent((string)$_GET['free_text_intent']) : trim((string)$_GET['free_text_intent']))
+    : (string)($tripCtx['free_text_intent'] ?? '');
 $stars           = (int)($_GET['stars'] ?? 0);
 $soSao           = (int)($_GET['so_sao'] ?? 0);
 $soSaoFilter     = max(0, min(5, $stars ?: $soSao));
@@ -445,6 +464,13 @@ if (!empty($ketQua)) {
     $tkRatingSummariesAll = boFetchHotelRatingSummaries($db, $hotelIds);
     $matchedHotels = [];
 
+    $demand['min_price']           = $minPrice;
+    $demand['max_price']           = $maxPrice;
+    $demand['budget_scope']        = $budgetScope;
+    $demand['budget_includes_tax'] = $budgetIncludesTax;
+    $demand['trip_type']           = $tripType;
+    $demand['prefer_cheapest']     = ($sortBy === 'gia_tang' || $tripType === 'tiet_kiem' || $maxPrice > 0);
+
     foreach ($ketQua as $ksRow) {
         $hid = (int)$ksRow['Ma_Khach_San'];
         if (isset($tkRatingSummariesAll[$hid])) {
@@ -457,10 +483,13 @@ if (!empty($ketQua)) {
             $excludedGroupD[] = $ksRow;
             continue;
         }
-        if ($minPrice > 0 && ($eval['display_price'] <= 0 || $eval['display_price'] < $minPrice)) {
+        $compareScopePrice = isset($eval['display_price_scope']) && (float)$eval['display_price_scope'] > 0
+            ? (float)$eval['display_price_scope']
+            : (float)($eval['display_price'] ?? 0);
+        if ($minPrice > 0 && ($compareScopePrice <= 0 || $compareScopePrice < $minPrice)) {
             continue;
         }
-        if ($maxPrice > 0 && ($eval['display_price'] <= 0 || $eval['display_price'] > $maxPrice)) {
+        if ($maxPrice > 0 && ($compareScopePrice <= 0 || $compareScopePrice > $maxPrice)) {
             continue;
         }
         if ($minRating > 0.0) {
@@ -597,27 +626,33 @@ if ($targetTinhForAi > 0) {
     }
 }
 $aiEnrichRes = enrichSearchResultsWithFlaskAi($ketQua, [
-    'checkin'            => $checkin,
-    'checkout'           => $checkout,
-    'adults'             => $guests,
-    'children'           => $children,
-    'rooms'              => $rooms,
-    'room_mode'          => $demand['room_mode'],
-    'bed_types'          => $bedTypes,
-    'bed_mode'           => $bedMode,
-    'landmark_id'        => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
-    'landmark_slug'      => $resolvedLandmark ? (string)$resolvedLandmark['Slug'] : null,
-    'max_price'          => $maxPrice,
-    'loai_hinh'          => $loaiHinh,
-    'property_type'      => $loaiHinh,
-    'city'               => $aiCityFilter,
-    'dest_lat'           => $destState['dest_lat'] ?? null,
-    'dest_lng'           => $destState['dest_lng'] ?? null,
-    'radius_km'          => $activeRadiusKm,
-    'required_amenities' => $selectedAmenityIds,
-    'sort_by'            => $sortBy,
+    'checkin'             => $checkin,
+    'checkout'            => $checkout,
+    'adults'              => $guests,
+    'children'            => $children,
+    'rooms'               => $rooms,
+    'room_mode'           => $demand['room_mode'],
+    'bed_types'           => $bedTypes,
+    'bed_mode'            => $bedMode,
+    'landmark_id'         => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
+    'landmark_slug'       => $resolvedLandmark ? (string)$resolvedLandmark['Slug'] : null,
+    'max_price'           => $maxPrice,
+    'budget_scope'        => $budgetScope,
+    'budget_includes_tax' => $budgetIncludesTax,
+    'trip_type'           => $tripType,
+    'soft_preferences'    => $softPreferences,
+    'free_text_intent'    => $freeTextIntent,
+    'loai_hinh'           => $loaiHinh,
+    'property_type'       => $loaiHinh,
+    'city'                => $aiCityFilter,
+    'dest_lat'            => $destState['dest_lat'] ?? null,
+    'dest_lng'            => $destState['dest_lng'] ?? null,
+    'radius_km'           => $activeRadiusKm,
+    'required_amenities'  => $selectedAmenityIds,
+    'sort_by'             => $sortBy,
 ]);
 $ketQua = $aiEnrichRes['hotels'];
+$aiRelaxationSuggestions = is_array($aiEnrichRes['relaxation_suggestions'] ?? null) ? $aiEnrichRes['relaxation_suggestions'] : [];
 $tongKetQua = count($ketQua);
 
 $tierCounts = ['A' => 0, 'B' => 0, 'C' => 0];
@@ -1326,6 +1361,14 @@ $sortOptions = [
             </div>
         </div>
 
+        <?php if (function_exists('boRenderTripContextSummaryBar')) {
+            echo boRenderTripContextSummaryBar([
+                'context'       => $tripCtx,
+                'base_url'      => BASE_URL . 'tim-kiem.php',
+                'preserve_keys' => ['keyword', 'tinh_thanh_id', 'loai_hinh'],
+            ]);
+        } ?>
+
         <?php if (!empty($demand['errors']) || !empty($demand['warnings'])): ?>
         <div style="margin-bottom:14px;display:flex;flex-direction:column;gap:8px">
             <?php if (!empty($demand['errors'])): ?>
@@ -1501,6 +1544,45 @@ $sortOptions = [
                             <i class="fa-solid fa-people-group" aria-hidden="true"></i> Gửi yêu cầu đặt phòng đoàn (<?= (int)$demand['total_guests'] ?> khách)
                         </a>
                         <?php endif; ?>
+                        <?php if ($maxPrice > 0):
+                            $raisedMaxP = (int)(ceil(($maxPrice * 1.25) / 100000) * 100000);
+                            $relaxBudgetParams = array_merge($_GET, ['max_price' => $raisedMaxP, 'page' => 1]);
+                            $clearPriceParams  = array_merge($_GET, ['page' => 1]);
+                            unset($clearPriceParams['max_price'], $clearPriceParams['min_price']);
+                        ?>
+                        <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($relaxBudgetParams)) ?>" class="bo-btn bo-btn--primary">
+                            <i class="fa-solid fa-wallet" aria-hidden="true"></i> Nâng trần giá lên <?= number_format($raisedMaxP, 0, ',', '.') ?> ₫
+                        </a>
+                        <?php if ($budgetScope === 'total_stay'):
+                            $switchScopeParams = array_merge($_GET, ['budget_scope' => 'per_night_total', 'page' => 1]);
+                        ?>
+                        <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($switchScopeParams)) ?>" class="bo-btn bo-btn--secondary">
+                            Tính trần giá theo mỗi đêm
+                        </a>
+                        <?php endif; ?>
+                        <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($clearPriceParams)) ?>" class="bo-btn bo-btn--secondary">
+                            Bỏ giới hạn ngân sách
+                        </a>
+                        <?php endif; ?>
+                        <?php if ($datNgayOnly):
+                            $relaxBookableParams = array_merge($_GET, ['page' => 1]);
+                            unset($relaxBookableParams['dat_ngay'], $relaxBookableParams['co_the_dat']);
+                        ?>
+                        <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($relaxBookableParams)) ?>" class="bo-btn bo-btn--secondary">
+                            <i class="fa-solid fa-list-check" aria-hidden="true"></i> Xem thêm nơi nhận yêu cầu tư vấn
+                        </a>
+                        <?php endif; ?>
+                        <?php if (!empty($aiRelaxationSuggestions)):
+                            foreach (array_slice($aiRelaxationSuggestions, 0, 2) as $relSug):
+                                $relLbl = trim((string)($relSug['label_vi'] ?? $relSug['label'] ?? ''));
+                                $relAdj = is_array($relSug['adjust_params'] ?? null) ? $relSug['adjust_params'] : [];
+                                if ($relLbl === '' || empty($relAdj) || !function_exists('boBuildAiRelaxationUrl')) continue;
+                                $relHref = boBuildAiRelaxationUrl(BASE_URL . 'tim-kiem.php', $_GET, $relAdj);
+                        ?>
+                        <a href="<?= e($relHref) ?>" class="bo-btn bo-btn--secondary">
+                            <i class="fa-solid fa-sliders" aria-hidden="true"></i> <?= e($relLbl) ?>
+                        </a>
+                        <?php endforeach; endif; ?>
                         <a href="<?= e($emptyResetUrl) ?>" class="bo-btn bo-btn--secondary">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Xóa bộ lọc
                         </a>

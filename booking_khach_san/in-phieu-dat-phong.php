@@ -3,6 +3,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
 if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
     require_once __DIR__ . '/includes/booking-ops-functions.php';
 }
@@ -17,9 +18,7 @@ if ($id <= 0) { header('Location: ' . BASE_URL . 'dat-phong-cua-toi.php'); exit;
 $stmt = $db->prepare("
     SELECT dp.*, k.Ten_Khach_San, k.Dia_Chi, k.So_Sao,
            tt.Ten_Tinh_Thanh,
-           dt.Ten_Doi_Tac, dt.Ten_Cong_Ty, dt.Ma_So_Thue, dt.Dia_Chi AS Dia_Chi_Doi_Tac,
-           COALESCE(dt.Ty_Le_Thue_VAT, 10.00) AS Ty_Le_Thue_VAT,
-           COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS Ty_Le_Phi_Dich_Vu
+           dt.Ten_Doi_Tac, dt.Ten_Cong_Ty, dt.Ma_So_Thue, dt.Dia_Chi AS Dia_Chi_Doi_Tac
     FROM DATPHONG dp
     JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
@@ -136,8 +135,9 @@ $thuePhi      = (isset($dp['Thue_Phi']) && (float)$dp['Thue_Phi'] > 0.01)
 // [BC178 PMS-BUG-12] Sequential folio/receipt code FO-YYYY-<Ma_Dat_Phong>, partner MST/VAT, itemized THANHTOAN/HOANTIEN ledger
 $folioYear = !empty($dp['Ngay_Tao']) ? date('Y', strtotime((string)$dp['Ngay_Tao'])) : date('Y');
 $folioCode = 'FO-' . $folioYear . '-' . $id;
-$vatRatePct = isset($dp['Ty_Le_Thue_VAT']) && is_numeric($dp['Ty_Le_Thue_VAT']) ? round((float)$dp['Ty_Le_Thue_VAT'], 2) : 10.0;
-$svcFeePct  = isset($dp['Ty_Le_Phi_Dich_Vu']) && is_numeric($dp['Ty_Le_Phi_Dich_Vu']) ? round((float)$dp['Ty_Le_Phi_Dich_Vu'], 2) : 0.0;
+$folioTaxInfo = boGetHotelTaxFeeRate($db, (int)$dp['Ma_Khach_San']);
+$vatRatePct = (float)$folioTaxInfo['vat_pct'];
+$svcFeePct  = (float)$folioTaxInfo['service_fee_pct'];
 $partnerMst = trim((string)($dp['Ma_So_Thue'] ?? ''));
 $partnerLegalName = trim((string)($dp['Ten_Cong_Ty'] ?? '')) !== ''
     ? trim((string)$dp['Ten_Cong_Ty'])

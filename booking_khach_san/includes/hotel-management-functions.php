@@ -1337,8 +1337,8 @@ function assessHotelRealBookingReadiness(PDO $db, int $hotelId): array
                dt.Can_Cu_Hop_Tac, dt.Nguoi_Duyet, dt.Ngay_Duyet,
                u_app.Ho_Ten AS Ten_Nguoi_Duyet,
                COALESCE(dt.Chinh_Sach_Thanh_Toan, 'pay_after_confirm') AS Chinh_Sach_Thanh_Toan,
-               COALESCE(dt.Ty_Le_Thue_VAT, 10.00) AS Ty_Le_Thue_VAT,
-               COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS Ty_Le_Phi_Dich_Vu
+               dt.Ty_Le_Thue_VAT AS Ty_Le_Thue_VAT,
+               dt.Ty_Le_Phi_Dich_Vu AS Ty_Le_Phi_Dich_Vu
         FROM KHACHSAN ks
         LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
         LEFT JOIN NGUOIDUNG u_app ON u_app.Ma_Nguoi_Dung = dt.Nguoi_Duyet
@@ -1609,12 +1609,16 @@ function savePartnerContractForHotel(PDO $db, int $actorId, string $actorRole, a
     $wantAllowBook  = !empty($input['duoc_phep_nhan_booking']) ? 1 : 0;
     $reqVerifyState = trim((string)($input['trang_thai_xac_minh'] ?? 'cho_duyet'));
     $trangThaiKS    = trim((string)($input['trang_thai_khach_san'] ?? $hotel['Trang_Thai']));
+    if (!function_exists('boGetSystemTaxConfig') && is_file(__DIR__ . '/multiroom-booking-functions.php')) {
+        require_once __DIR__ . '/multiroom-booking-functions.php';
+    }
+    $sysTaxDef      = function_exists('boGetSystemTaxConfig') ? boGetSystemTaxConfig() : ['default_vat_pct' => 10.0, 'default_service_fee_pct' => 0.0];
     $tyLeThueVat    = isset($input['ty_le_thue_vat']) && is_numeric($input['ty_le_thue_vat'])
         ? max(0.0, min(30.0, round((float)$input['ty_le_thue_vat'], 2)))
-        : 10.00;
+        : (float)$sysTaxDef['default_vat_pct'];
     $tyLePhiDv      = isset($input['ty_le_phi_dich_vu']) && is_numeric($input['ty_le_phi_dich_vu'])
         ? max(0.0, min(20.0, round((float)$input['ty_le_phi_dich_vu'], 2)))
-        : 0.00;
+        : (float)$sysTaxDef['default_service_fee_pct'];
     $thoiHanGiuCho  = isset($input['thoi_han_giu_cho_phut']) && is_numeric($input['thoi_han_giu_cho_phut'])
         ? max(5, min(1440, (int)$input['thoi_han_giu_cho_phut']))
         : 30;
@@ -2263,8 +2267,16 @@ function previewHotelGoLiveSimulation(PDO $db, int $hotelId, string $checkin = '
     $stRooms->execute([':hid' => $hotelId]);
     $roomTypes = $stRooms->fetchAll(PDO::FETCH_ASSOC);
 
-    $vatPct = (float)($hotel['Ty_Le_Thue_VAT'] ?? 10.0);
-    $srvPct = (float)($hotel['Ty_Le_Phi_Dich_Vu'] ?? 0.0);
+    if (!function_exists('boGetSystemTaxConfig') && is_file(__DIR__ . '/multiroom-booking-functions.php')) {
+        require_once __DIR__ . '/multiroom-booking-functions.php';
+    }
+    $sysTaxGoLive = function_exists('boGetSystemTaxConfig') ? boGetSystemTaxConfig() : ['default_vat_pct' => 10.0, 'default_service_fee_pct' => 0.0];
+    $vatPct = ($hotel['Ty_Le_Thue_VAT'] ?? null) !== null && is_numeric($hotel['Ty_Le_Thue_VAT'])
+        ? (float)$hotel['Ty_Le_Thue_VAT']
+        : (float)$sysTaxGoLive['default_vat_pct'];
+    $srvPct = ($hotel['Ty_Le_Phi_Dich_Vu'] ?? null) !== null && is_numeric($hotel['Ty_Le_Phi_Dich_Vu'])
+        ? (float)$hotel['Ty_Le_Phi_Dich_Vu']
+        : (float)$sysTaxGoLive['default_service_fee_pct'];
     $totalTaxFeePct = $vatPct + $srvPct;
 
     require_once __DIR__ . '/price-functions.php';

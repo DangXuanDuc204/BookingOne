@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
 require_once __DIR__ . '/includes/booking-ops-functions.php';
 requireLogin();
 
@@ -11,14 +12,12 @@ $id  = (int)($_GET['id'] ?? 0);
 
 if ($id <= 0) { header('Location: ' . BASE_URL . 'dat-phong-cua-toi.php'); exit; }
 
-// ── Lấy đơn + cấu hình thuế/phí đối tác ───────────────────────────────────────
+// ── Lấy đơn đặt phòng (tỷ lệ thuế/phí được tra cứu tập trung qua boGetHotelTaxFeeRate) ──
 $stmt = $db->prepare("
-    SELECT dp.*, k.Ten_Khach_San, tt.Ten_Tinh_Thanh,
-           COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS Tax_Fee_Pct
+    SELECT dp.*, k.Ten_Khach_San, tt.Ten_Tinh_Thanh
     FROM DATPHONG dp
     JOIN KHACHSAN k    ON k.Ma_Khach_San    = dp.Ma_Khach_San
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh  = k.Ma_Tinh_Thanh
-    LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac    = k.Ma_Doi_Tac
     WHERE dp.Ma_Dat_Phong = :id AND dp.Ma_Nguoi_Dung = :uid
     LIMIT 1
 ");
@@ -59,9 +58,8 @@ foreach ($roomLines as $rl) {
 $totalRoomsCount = max(1, $totalRoomsCount);
 $roomSummaryStr  = !empty($roomSummaryParts) ? implode(', ', $roomSummaryParts) : '—';
 
-$taxFeePct = is_numeric($dp['Tax_Fee_Pct'] ?? null)
-    ? max(0.0, min(50.0, (float)$dp['Tax_Fee_Pct']))
-    : 10.0;
+$hotelTaxInfo = boGetHotelTaxFeeRate($db, (int)$dp['Ma_Khach_San']);
+$taxFeePct    = (float)$hotelTaxInfo['total_pct'];
 
 $stSvc = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
 $stSvc->execute([':id' => $id]);

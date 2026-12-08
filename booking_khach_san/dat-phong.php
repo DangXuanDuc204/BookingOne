@@ -14,6 +14,9 @@ if (is_file(__DIR__ . '/includes/loyalty-functions.php')) {
 }
 $db = (new Database())->getConnection();
 
+// [BC179 Wave 2] Đồng bộ TripContext theo phiên (0 PII; KHÔNG bao giờ tự tích dịch vụ trả phí chưa xác nhận)
+$tripCtx = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripContextFromRequest($_GET) : [];
+
 // ── Nhận & validate GET (hỗ trợ cả đơn 1 loại phòng cũ ?room_id=&rooms= VÀ nhiều loại phòng ?items[rt]=qty / cartJson) ──
 $hotelId     = (int)($_GET['hotel_id']  ?? 0);
 $roomItems   = boParseBookingRoomItems($_GET);
@@ -58,7 +61,9 @@ $availCheck = ['available' => false, 'min_available' => 0];
 $nightlyBreakdown = [];
 $giaHienTai = 0;
 $soNgay = 0;
-$taxFeePct = 10.0;
+$sysTaxInitCfg = boGetSystemTaxConfig();
+$taxFeePct     = (float)$sysTaxInitCfg['default_total_pct'];
+$taxBasePolicy = (string)$sysTaxInitCfg['tax_base_policy'];
 $tienPhong = $thuePhi = $tongTien = 0;
 $phongConTrong = null;
 $warningPhong = '';
@@ -114,6 +119,7 @@ if (empty($errors) && $multiEval !== null) {
 
     $nightlyBreakdown = (count($roomLines) === 1) ? (array)($roomLines[0]['nightly_breakdown'] ?? []) : [];
     $taxFeePct        = (float)$multiEval['tax_fee_pct'];
+    $taxBasePolicy    = (string)($multiEval['tax_base_policy'] ?? $taxBasePolicy);
 
     if (!empty($multiEval['pricing_ok'])) {
         $giaHienTai = (count($roomLines) === 1) ? (float)($roomLines[0]['gia_moi_dem'] ?? 0) : 0.0;
@@ -181,8 +187,13 @@ if (isset($_GET['user_svc'])) {
 } elseif ($hasExplicitSvcOptIn && !empty($aiSuggestedIds)) {
     $aiSvcIds = $aiSuggestedIds;
 }
-$checkoutTripType = trim((string)($_GET['trip_type'] ?? ''));
-if (!in_array($checkoutTripType, ['cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi', 'nhom_ban', 'mot_minh'], true)) {
+$rawCheckoutTripParam = array_key_exists('trip_type', $_GET)
+    ? trim((string)$_GET['trip_type'])
+    : (string)($tripCtx['trip_type'] ?? '');
+$checkoutTripType = function_exists('boNormalizeTripType')
+    ? boNormalizeTripType($rawCheckoutTripParam)
+    : $rawCheckoutTripParam;
+if (!in_array($checkoutTripType, ['cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi', 'nhom_ban', 'tiet_kiem', 'luu_tru_dai_ngay'], true)) {
     $checkoutTripType = '';
 }
 $rawCheckoutSvcBudget = trim((string)($_GET['service_budget'] ?? ''));
@@ -190,11 +201,12 @@ $checkoutSvcBudget = ($rawCheckoutSvcBudget !== '' && is_numeric($rawCheckoutSvc
     ? (float)$rawCheckoutSvcBudget
     : null;
 
-// Gọi AI Service Recommender (Flask /api/service-recommendations kèm PHP fallback) để gắn nhãn & lý do "AI gợi ý"
+// [BC179 DEF-178A-07] Gọi gợi ý dịch vụ đi kèm theo toàn bộ giỏ phòng (chống tính phí trùng đa phòng & suy luận tình huống, default_selected=false)
 $aiSvcMetaById = [];
 $aiTopRecById  = [];
 if (empty($errors) && !empty($bookableServices['selectable'])) {
     try {
+        $checkoutRoomIdsList = array_keys($roomItems);
         $aiCheckoutSvcRes = brRecommendServicesForCheckout(
             $db,
             $hotelId,
@@ -207,7 +219,9 @@ if (empty($errors) && !empty($bookableServices['selectable'])) {
             3,
             $checkoutSvcBudget,
             $checkout,
-            $rooms
+            $rooms,
+            $checkoutRoomIdsList,
+            $checkin
         );
         foreach ((array)($aiCheckoutSvcRes['recommended'] ?? []) as $rIt) {
             if (!empty($rIt['service_id'])) $aiTopRecById[(int)$rIt['service_id']] = true;
@@ -776,6 +790,21 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                             <span><i class="fa-solid fa-user" aria-hidden="true"></i> <?= e($rlCapLabel) ?></span>
                             <span><i class="fa-solid fa-users" aria-hidden="true"></i> Phân bổ: <?= (int)$rLine['so_nguoi_lon'] ?> người lớn<?= (int)$rLine['so_tre_em'] > 0 ? (', ' . (int)$rLine['so_tre_em'] . ' trẻ em') : '' ?></span>
                         </div>
+                        <?php
+                        $rlSlots = is_array($rLine['slot_allocations'] ?? null) ? $rLine['slot_allocations'] : [];
+                        if (count($rlSlots) > 1):
+                            $slotPartsVi = [];
+                            foreach ($rlSlots as $slIdx => $slInfo) {
+                                $slA = (int)($slInfo['adults'] ?? 1);
+                                $slC = (int)($slInfo['children'] ?? 0);
+                                $slotPartsVi[] = 'Phòng ' . ($slIdx + 1) . ': ' . $slA . ' người lớn' . ($slC > 0 ? (', ' . $slC . ' trẻ em') : '');
+                            }
+                        ?>
+                        <div style="margin-top:5px;font-size:11.8px;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:7px;padding:4px 8px;line-height:1.45" data-slot-conservation="1">
+                            <i class="fa-solid fa-shield-check" aria-hidden="true"></i>
+                            <strong>Chi tiết từng phòng (mỗi phòng ≥ 1 người lớn):</strong> <?= e(implode(' · ', $slotPartsVi)) ?>
+                        </div>
+                        <?php endif; ?>
                         <?php if ($rlBedZones !== ''): ?>
                         <div style="margin-top:4px;font-size:12px;color:#334155;line-height:1.45">
                             <i class="fa-solid fa-layer-group" style="color:var(--bo-primary,#0064D2);font-size:11px" aria-hidden="true"></i>
@@ -1044,10 +1073,10 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span>Đã giữ <strong><?= (int)$precheckedSvcCount ?> dịch vụ bạn đã chủ động chọn</strong> ở bước trước. Tổng tiền bên phải đã được cập nhật — bạn có thể bỏ chọn hoặc đổi số lượng tùy ý.</span>
             </div>
-            <?php elseif (!empty($aiSuggestedIds)): ?>
+            <?php elseif (!empty($aiSuggestedIds) || !empty($aiTopRecById)): ?>
             <div id="aiSuggestedOptInHint" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#334155;display:flex;align-items:center;gap:8px">
                 <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
-                <span>Các dịch vụ mang nhãn <strong>AI gợi ý</strong> bên dưới đang <strong>bỏ chọn mặc định</strong> — hãy chủ động tích chọn nếu bạn muốn bổ sung vào đơn đặt phòng.</span>
+                <span>Các dịch vụ mang nhãn <strong>Gợi ý phù hợp cho kỳ nghỉ</strong> bên dưới đang <strong>bỏ chọn mặc định</strong> — hãy chủ động tích chọn nếu bạn muốn bổ sung vào đơn đặt phòng.</span>
             </div>
             <?php endif; ?>
             <div style="display:flex;flex-direction:column;gap:10px" id="bookableServicesList">
@@ -1522,6 +1551,8 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
 <script<?= boCspNonceAttr() ?>>
 var BASE_ROOM_TOTAL = <?= json_encode((float)($tienPhong ?? 0)) ?>;
 var BASE_ROOM_PLUS_TAX = <?= json_encode((float)(($tienPhong + $thuePhi) ?? 0)) ?>;
+var TAX_FEE_PCT = <?= json_encode((float)($taxFeePct ?? 0.0)) ?>;
+var TAX_BASE_POLICY = <?= json_encode((string)($taxBasePolicy ?? 'room_only'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 var AUTO_CAMPAIGN_ACTIVE = <?= $autoCampaignPromo !== null ? 'true' : 'false' ?>;
 var AUTO_CAMPAIGN_LABEL  = <?= json_encode((string)($autoCampaignPromo['label'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 var AUTO_CAMPAIGN_TYPE   = <?= json_encode((string)($autoCampaignPromo['loai_giam'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
@@ -1615,7 +1646,16 @@ function recalculateBookingTotal() {
         }
     });
 
-    var grossTotal = Math.max(0, BASE_ROOM_PLUS_TAX + extraBedSubtotal + svcSubtotal);
+    var dynamicTaxableBase = BASE_ROOM_TOTAL;
+    if (TAX_BASE_POLICY === 'full_pre_discount_subtotal') {
+        dynamicTaxableBase = BASE_ROOM_TOTAL + extraBedSubtotal + svcSubtotal;
+    } else if (TAX_BASE_POLICY === 'room_plus_extra_bed') {
+        dynamicTaxableBase = BASE_ROOM_TOTAL + extraBedSubtotal;
+    }
+    var dynamicTaxAmt = (TAX_FEE_PCT > 0) ? Math.round(dynamicTaxableBase * (TAX_FEE_PCT / 100.0)) : 0;
+    var grossTotal = (TAX_BASE_POLICY === 'room_only')
+        ? Math.max(0, BASE_ROOM_PLUS_TAX + extraBedSubtotal + svcSubtotal)
+        : Math.max(0, BASE_ROOM_TOTAL + extraBedSubtotal + svcSubtotal + dynamicTaxAmt);
 
     // Cập nhật trạng thái đủ điều kiện tối thiểu cho các chip khuyến mãi công khai
     var curCodeVal = ((document.getElementById('couponCodeInput') || {}).value || '').trim().toUpperCase();

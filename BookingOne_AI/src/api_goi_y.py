@@ -40,6 +40,7 @@ from src.bo_giai_to_hop_phong import (
     CAPACITY_UNKNOWN_CAPACITY,
     CAPACITY_VERIFIED_FIT,
     SOLVER_NAME_VI,
+    compute_evaluated_stay_cost_vnd,
     normalize_bed_mode,
     normalize_bed_tokens,
 )
@@ -48,7 +49,15 @@ from src.goi_y_dich_vu import (
     invalidate_service_catalog_cache,
     load_service_catalog_from_mysql,
 )
-from src.goi_y_ket_hop import HybridRoomRecommender
+from src.goi_y_ket_hop import (
+    VALID_ABLATION_MODES,
+    HybridRoomRecommender,
+    normalize_ablation_mode,
+)
+from src.hamos_runtime_bc179 import (
+    HAMOS_ATTRIBUTION,
+    get_hamos_runtime_manager,
+)
 from src.goi_y_theo_noi_dung import (
     BUSINESS_TZ_NAME,
     BUSINESS_TZ_OFFSET,
@@ -267,6 +276,11 @@ def _format_service_item(svc: Dict[str, Any]) -> Dict[str, Any]:
         "is_free": is_free,
         "is_paid": (pricing_type == "paid"),
         "included_in_room_rate": is_included,
+        "partial_cart_inclusion": bool(svc.get("partial_cart_inclusion", False)),
+        "included_for_room_type_ids": svc.get("included_for_room_type_ids"),
+        "default_selected": False,
+        "situational_highlight": bool(svc.get("situational_highlight", False)),
+        "prior_tiebreaker": svc.get("prior_tiebreaker_applied", 0.0),
         "over_service_budget": bool(svc.get("over_service_budget", False)),
         "score": score_val if score_val is not None else 0.0,
         "suitability_score": score_val,
@@ -290,8 +304,9 @@ def _format_recommendation_item(
     total_stay_budget: Optional[float] = None,
     budget_scope: str = "per_room_night",
     nights_cnt: int = 1,
+    budget_includes_tax: bool = False,
 ) -> Dict[str, Any]:
-    """Chuẩn hóa cấu trúc JSON trả về cho từng phòng / tổ hợp phòng gợi ý (BC176 + tương thích ngược 100% BC175)."""
+    """Chuẩn hóa cấu trúc JSON trả về cho từng phòng / tổ hợp phòng gợi ý (BC179 + tương thích ngược 100% BC175..BC178)."""
     dtp = item.get("diem_thanh_phan", {})
     svc_payload = service_rec or {}
     rec_services = [_format_service_item(s) for s in svc_payload.get("goi_y_dich_vu", [])]
@@ -299,7 +314,10 @@ def _format_recommendation_item(
     is_bookable = bool(item.get("bookable", True))
     actual_price = _to_float_or_none(item.get("gia_thuc_te_vnd"))
     est_total = _to_float_or_none(item.get("tong_tien_du_kien_vnd"))
+    ref_price = _to_float_or_none(item.get("gia_tham_khao_vnd")) if not is_bookable else None
+    ref_stay_total = _to_float_or_none(item.get("reference_stay_total_vnd")) if not is_bookable else None
     rooms_count = max(0, _to_int_or_none(item.get("rooms_count")) if item.get("rooms_count") is not None else 1)
+    item_tax_pct = float(item.get("total_tax_fee_pct") or 0.0)
 
     eff_total_budget = total_stay_budget
     if budget_per_night is not None and budget_per_night > 0:
@@ -315,18 +333,29 @@ def _format_recommendation_item(
     over_budget_ratio: Optional[float] = None
     over_budget_amount_vnd: Optional[float] = None
     if budget_per_night is not None and budget_per_night > 0:
-        if est_total is not None and eff_total_budget is not None and eff_total_budget > 0:
-            if est_total > eff_total_budget:
+        base_stay_cmp = est_total
+        if base_stay_cmp is None and ref_stay_total is not None:
+            base_stay_cmp = ref_stay_total
+        elif base_stay_cmp is None and ref_price is not None and ref_price > 0:
+            base_stay_cmp = round(ref_price * max(1, int(nights_cnt)) * max(1, rooms_count or 1), 2)
+        eval_stay_cmp = (
+            compute_evaluated_stay_cost_vnd(base_stay_cmp, bool(budget_includes_tax), item_tax_pct)
+            if base_stay_cmp is not None
+            else None
+        )
+        if eval_stay_cmp is not None and eff_total_budget is not None and eff_total_budget > 0:
+            if eval_stay_cmp > eff_total_budget + 1e-6:
                 over_budget = True
-                over_budget_ratio = round(est_total / eff_total_budget, 2)
-                over_budget_amount_vnd = round(est_total - eff_total_budget, 2)
+                over_budget_ratio = round(eval_stay_cmp / eff_total_budget, 2)
+                over_budget_amount_vnd = round(eval_stay_cmp - eff_total_budget, 2)
             else:
                 over_budget_amount_vnd = 0.0
         elif actual_price is not None:
-            if actual_price > budget_per_night:
+            eval_rn = compute_evaluated_stay_cost_vnd(actual_price, bool(budget_includes_tax), item_tax_pct) or actual_price
+            if eval_rn > budget_per_night + 1e-6:
                 over_budget = True
-                over_budget_ratio = round(actual_price / budget_per_night, 2)
-                over_budget_amount_vnd = round(actual_price - budget_per_night, 2)
+                over_budget_ratio = round(eval_rn / budget_per_night, 2)
+                over_budget_amount_vnd = round(eval_rn - budget_per_night, 2)
             else:
                 over_budget_amount_vnd = 0.0
 
@@ -392,7 +421,8 @@ def _format_recommendation_item(
         "image_url": item.get("image_url"),
         "image_role": item.get("image_role"),
         "image_forensic_class": item.get("image_forensic_class"),
-        "reference_price_vnd": _to_float_or_none(item.get("gia_tham_khao_vnd")) if not is_bookable else None,
+        "reference_price_vnd": ref_price,
+        "reference_stay_total_vnd": ref_stay_total,
         "has_reference_rooms": bool(item.get("has_reference_rooms", item.get("ma_loai_phong") is not None)),
         "reference_room_count": _to_int_or_none(item.get("reference_room_count")),
         "reference_rooms_preview": list(item.get("reference_rooms_preview") or []),
@@ -404,6 +434,12 @@ def _format_recommendation_item(
         "checkout_query_string": item.get("checkout_query_string", ""),
         "actual_price_vnd": item.get("gia_thuc_te_vnd"),
         "estimated_total_vnd": item.get("tong_tien_du_kien_vnd"),
+        "vat_pct": item.get("vat_pct"),
+        "service_fee_pct": item.get("service_fee_pct"),
+        "total_tax_fee_pct": item.get("total_tax_fee_pct"),
+        "tax_source": item.get("tax_source"),
+        "estimated_tax_fee_vnd": item.get("estimated_tax_fee_vnd"),
+        "estimated_total_payable_vnd": item.get("estimated_total_payable_vnd"),
         "over_budget": over_budget,
         "over_budget_ratio": over_budget_ratio,
         "over_budget_amount_vnd": over_budget_amount_vnd,
@@ -427,6 +463,10 @@ def _format_recommendation_item(
         "price_score": dtp.get("price_score"),
         "distance_score": dtp.get("distance_score"),
         "amenity_score": dtp.get("amenity_score"),
+        "semantic_score_comp02": dtp.get("semantic_score_comp02"),
+        "comp02_bonus": dtp.get("comp02_bonus"),
+        "comp03_pos_bonus": dtp.get("comp03_pos_bonus"),
+        "comp03_neg_penalty": dtp.get("comp03_neg_penalty"),
         "hybrid_score": item.get("diem_tong_hop"),
         "applied_weights": item.get("trong_so_ap_dung"),
         "matched_amenities": item.get("tien_nghi_khop", []),
@@ -1109,6 +1149,7 @@ def create_app(
                 "catalog_cache_swr_sec": get_catalog_cache_swr_sec(),
                 "total_room_types": len(catalog.get("rooms", [])),
                 "total_amenities": len(catalog.get("amenities", [])),
+                "bc179_runtime_models": get_hamos_runtime_manager().get_telemetry(),
             }), 200
         except DatabaseConnectionError:
             return jsonify({
@@ -1172,6 +1213,91 @@ def create_app(
             "note": "Bộ đệm AI discovery đã được làm mới; Checkout (dat-phong.php & xu-ly-dat-phong.php) luôn truy vấn trực tiếp MariaDB live.",
         }), 200
 
+    @app.route("/api/similar-hotels", methods=["GET", "POST"])
+    def get_similar_hotels_endpoint():
+        """
+        [BC179 COMP-02] Gợi ý "Chỗ nghỉ tương tự gần đây" bằng mô hình ngữ nghĩa song ngữ
+        `COMP-02` (`TF-IDF + TruncatedSVD 64D`, `lambda*=0.25`) kết hợp khoảng cách Haversine xác minh (`<= 35 km`,
+        tự động mở rộng toàn quốc khi khu vực lân cận có ít hơn `limit` cơ sở).
+        """
+        auth_err = _require_internal_auth("/api/similar-hotels")
+        if auth_err is not None:
+            return auth_err
+
+        if request.method == "POST":
+            try:
+                payload = request.get_json(force=False, silent=False)
+            except BadRequest:
+                return jsonify({"success": False, "error_code": "invalid_json", "message": "Dữ liệu gửi lên phải là JSON hợp lệ."}), 400
+            if not isinstance(payload, dict):
+                return jsonify({"success": False, "error_code": "invalid_payload", "message": "Body phải là JSON object."}), 400
+        else:
+            payload = dict(request.args)
+
+        hotel_id = _to_int_or_none(payload.get("hotel_id", payload.get("ma_khach_san")))
+        if hotel_id is None or hotel_id <= 0:
+            return jsonify({"success": False, "error_code": "invalid_hotel_id", "message": "hotel_id phải là số nguyên dương."}), 400
+
+        raw_limit = payload.get("limit", payload.get("top_k", 4))
+        limit = _to_int_or_none(raw_limit)
+        if limit is None or limit < 1 or limit > 12:
+            return jsonify({"success": False, "error_code": "invalid_limit", "message": "limit phải là số nguyên trong khoảng [1, 12]."}), 400
+
+        raw_max_dist = payload.get("max_distance_km", 35.0)
+        max_dist_km = _to_float_or_none(raw_max_dist)
+        if max_dist_km is None or max_dist_km <= 0 or max_dist_km > 2500:
+            return jsonify({"success": False, "error_code": "invalid_max_distance_km", "message": "max_distance_km phải nằm trong (0, 2500]."}), 400
+
+        bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
+        try:
+            catalog = _load_catalog_safe(bypass_cache=bypass_cache)
+            cb = _get_hybrid_recommender(catalog, exclude_booking_id=0).content_recommender
+        except DatabaseConnectionError:
+            return jsonify({
+                "success": False,
+                "error_code": "database_unavailable",
+                "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+            }), 503
+        except Exception as exc:
+            logger.error("Similar hotels load error: %s", type(exc).__name__)
+            return jsonify({"success": False, "error_code": "internal_error", "message": "Lỗi hệ thống gợi ý chỗ nghỉ tương tự."}), 500
+
+        sim_res = get_hamos_runtime_manager().recommend_similar_hotels(
+            hotel_id=hotel_id,
+            content_recommender=cb,
+            limit=limit,
+            max_distance_km=max_dist_km,
+            adults=_to_int_or_none(payload.get("adults")),
+            children=_to_int_or_none(payload.get("children")),
+        )
+        if not sim_res.get("success"):
+            err_c = str(sim_res.get("error_code") or "hotel_not_found")
+            return jsonify({
+                "success": False,
+                "error_code": err_c,
+                "message": "Không tìm thấy khách sạn gốc trong danh mục công khai.",
+                "hotel_id": hotel_id,
+                "similar_hotels": [],
+            }), 404
+
+        return jsonify({
+            "success": True,
+            "hotel_id": hotel_id,
+            "anchor_hotel_name": sim_res.get("anchor_hotel_name"),
+            "total_returned": len(sim_res.get("similar_hotels", [])),
+            "local_matches_count": sim_res.get("local_matches_count", 0),
+            "nationwide_fallback_used": bool(sim_res.get("nationwide_fallback_used", False)),
+            "max_distance_km": sim_res.get("max_distance_km", max_dist_km),
+            "model_used": sim_res.get("model_used"),
+            "lambda_lsa": sim_res.get("lambda_local"),
+            "lambda_local": sim_res.get("lambda_local"),
+            "lambda_nationwide": sim_res.get("lambda_nationwide"),
+            "comp02_loaded": sim_res.get("comp02_loaded"),
+            "fallback_active": sim_res.get("fallback_active"),
+            "attribution": sim_res.get("attribution", HAMOS_ATTRIBUTION),
+            "similar_hotels": sim_res.get("similar_hotels", []),
+        }), 200
+
     @app.post("/api/service-recommendations")
     def get_service_recommendations():
         """
@@ -1200,6 +1326,43 @@ def create_app(
             if room_type_id is None or room_type_id <= 0:
                 return jsonify({"success": False, "error_code": "invalid_room_type_id", "message": "room_type_id phải là số nguyên dương."}), 400
 
+        raw_room_ids = payload.get("room_type_ids")
+        parsed_room_ids: Optional[Any] = None
+        cart_rooms_sum = 0
+        if raw_room_ids is not None and raw_room_ids != "":
+            if isinstance(raw_room_ids, dict):
+                clean_map: Dict[int, int] = {}
+                for rk, rv in raw_room_ids.items():
+                    rid_k = _to_int_or_none(rk)
+                    qty_v = _to_int_or_none(rv)
+                    if rid_k is None or rid_k <= 0 or qty_v is None or qty_v <= 0:
+                        return jsonify({"success": False, "error_code": "invalid_room_type_ids", "message": "room_type_ids dict phải gồm mã phòng và số lượng nguyên dương."}), 400
+                    clean_map[rid_k] = clean_map.get(rid_k, 0) + qty_v
+                parsed_room_ids = clean_map
+                cart_rooms_sum = sum(clean_map.values())
+            elif isinstance(raw_room_ids, list):
+                clean_list: List[int] = []
+                for rx in raw_room_ids:
+                    rid_x = _to_int_or_none(rx)
+                    if rid_x is None or rid_x <= 0:
+                        return jsonify({"success": False, "error_code": "invalid_room_type_ids", "message": "room_type_ids phải là mảng các số nguyên dương."}), 400
+                    clean_list.append(rid_x)
+                parsed_room_ids = clean_list
+                cart_rooms_sum = len(clean_list)
+            elif isinstance(raw_room_ids, str):
+                clean_str_list: List[int] = []
+                for rp in raw_room_ids.split(","):
+                    if not rp.strip():
+                        continue
+                    rid_p = _to_int_or_none(rp.strip())
+                    if rid_p is None or rid_p <= 0:
+                        return jsonify({"success": False, "error_code": "invalid_room_type_ids", "message": "room_type_ids CSV phải gồm các số nguyên dương."}), 400
+                    clean_str_list.append(rid_p)
+                parsed_room_ids = clean_str_list
+                cart_rooms_sum = len(clean_str_list)
+            else:
+                return jsonify({"success": False, "error_code": "invalid_room_type_ids", "message": "room_type_ids phải là mảng, chuỗi CSV hoặc object {room_type_id: qty}."}), 400
+
         raw_adults = payload.get("adults", 2)
         adults = _to_int_or_none(raw_adults)
         if adults is None or adults < 1:
@@ -1210,21 +1373,16 @@ def create_app(
         if children is None or children < 0:
             return jsonify({"success": False, "error_code": "invalid_children", "message": "children phải là số nguyên >= 0."}), 400
 
-        raw_nights = payload.get("nights", 1)
-        nights = _to_int_or_none(raw_nights)
-        if nights is None or nights < 1:
-            return jsonify({"success": False, "error_code": "invalid_nights", "message": "nights phải là số nguyên >= 1."}), 400
-
-        raw_rooms = payload.get("rooms", payload.get("so_phong", 1))
-        rooms_req = _to_int_or_none(raw_rooms)
-        if rooms_req is None or rooms_req < 1:
-            return jsonify({"success": False, "error_code": "invalid_rooms", "message": "rooms phải là số nguyên >= 1."}), 400
-
-        exclude_booking_id, excl_err = _parse_and_authorize_exclude_booking_id(
-            payload, "/api/service-recommendations", expected_internal_token
-        )
-        if excl_err is not None:
-            return excl_err
+        raw_checkin_svc = payload.get("checkin_date", payload.get("checkin", payload.get("ngay_nhan_phong")))
+        checkin_date_svc: Optional[str] = None
+        if raw_checkin_svc is not None and str(raw_checkin_svc).strip() != "":
+            checkin_date_svc = str(raw_checkin_svc).strip()
+            if _parse_date(checkin_date_svc) is None:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_checkin_date",
+                    "message": "checkin_date phải là ngày lịch hợp lệ định dạng YYYY-MM-DD.",
+                }), 400
 
         raw_checkout = payload.get("checkout_date")
         if raw_checkout is None:
@@ -1240,6 +1398,28 @@ def create_app(
                     "error_code": "invalid_checkout_date",
                     "message": "checkout_date phải là ngày lịch hợp lệ định dạng YYYY-MM-DD.",
                 }), 400
+
+        if "nights" in payload and payload.get("nights") is not None and str(payload.get("nights")).strip() != "":
+            nights = _to_int_or_none(payload.get("nights"))
+            if nights is None or nights < 1:
+                return jsonify({"success": False, "error_code": "invalid_nights", "message": "nights phải là số nguyên >= 1."}), 400
+        elif checkin_date_svc and checkout_date:
+            svc_nights_list, svc_date_err = _enumerate_stay_nights(checkin_date_svc, checkout_date)
+            nights = len(svc_nights_list) if (not svc_date_err and svc_nights_list) else 1
+        else:
+            nights = 1
+
+        default_rooms_svc = max(1, cart_rooms_sum) if ("rooms" not in payload and "so_phong" not in payload) else 1
+        raw_rooms = payload.get("rooms", payload.get("so_phong", default_rooms_svc))
+        rooms_req = _to_int_or_none(raw_rooms)
+        if rooms_req is None or rooms_req < 1:
+            return jsonify({"success": False, "error_code": "invalid_rooms", "message": "rooms phải là số nguyên >= 1."}), 400
+
+        exclude_booking_id, excl_err = _parse_and_authorize_exclude_booking_id(
+            payload, "/api/service-recommendations", expected_internal_token
+        )
+        if excl_err is not None:
+            return excl_err
 
         raw_top_k = payload.get("top_k", 5)
         top_k = _to_int_or_none(raw_top_k)
@@ -1283,6 +1463,8 @@ def create_app(
                 ngay_tra=checkout_date,
                 so_phong=rooms_req,
                 exclude_booking_id=exclude_booking_id,
+                ma_loai_phong_list=parsed_room_ids,
+                ngay_nhan=checkin_date_svc,
             )
         except DatabaseConnectionError:
             return jsonify({
@@ -1303,21 +1485,49 @@ def create_app(
                 "rank": x.get("thu_hang"),
                 "score": x.get("diem_phu_hop", 0.0),
                 "applied_weights": x.get("trong_so_ap_dung"),
+                "default_selected": False,
             }
             for x in result.get("goi_y_dich_vu", [])
         ]
+        all_scored_raw = result.get("tat_ca_dich_vu_xep_hang") or result.get("goi_y_dich_vu", [])
+        all_scored_formatted = [
+            _format_service_item(x) | {
+                "rank": idx_all,
+                "score": x.get("diem_phu_hop", 0.0),
+                "applied_weights": x.get("trong_so_ap_dung"),
+                "default_selected": False,
+            }
+            for idx_all, x in enumerate(all_scored_raw, start=1)
+        ]
+        included_formatted = [
+            _format_service_item(x) | {"default_selected": False}
+            for x in result.get("dich_vu_da_bao_gom", [])
+        ]
+        # Shared 3-Tier BC179 Service Contract: included / recommended (top situational highlights <= 3) / other
+        recommended_tier: List[Dict[str, Any]] = []
+        other_tier: List[Dict[str, Any]] = []
+        for s_fmt in all_scored_formatted:
+            if len(recommended_tier) < 3 and (s_fmt.get("situational_highlight") or len(recommended_tier) == 0):
+                recommended_tier.append(s_fmt)
+            else:
+                other_tier.append(s_fmt)
+
         return jsonify({
             "success": bool(result.get("hop_le")),
             "status": result.get("ma_loi"),
             "message": result.get("thong_bao", ""),
             "algorithm": result.get("thuat_toan", "rule_based_service_scoring"),
             "hotel_id": hotel_id,
-            "room_type_id": room_type_id,
+            "room_type_id": result.get("ma_loai_phong", room_type_id),
+            "room_type_ids": result.get("ma_loai_phong_list", []),
+            "default_selected": False,
+            "inferred_context": result.get("inferred_context"),
             "input": {
                 "adults": adults,
                 "children": children,
                 "nights": nights,
                 "rooms": rooms_req,
+                "checkin_date": checkin_date_svc,
                 "checkout_date": checkout_date,
                 "exclude_booking_id": exclude_booking_id,
                 "service_budget": service_budget,
@@ -1326,7 +1536,10 @@ def create_app(
             },
             "eligible_service_count": len(ranked_formatted),
             "ranked_services": ranked_formatted,
-            "included_services": [_format_service_item(x) for x in result.get("dich_vu_da_bao_gom", [])],
+            "included_services": included_formatted,
+            "included": included_formatted,
+            "recommended": recommended_tier,
+            "other": other_tier,
             "rejected_services": result.get("dich_vu_loai_bo", []),
         }), (200 if result.get("hop_le") else 400)
 
@@ -1629,6 +1842,25 @@ def create_app(
 
         raw_strict_budget = payload.get("strict_budget", payload.get("budget_strict", False))
         strict_budget = _parse_bypass_cache_flag(raw_strict_budget)
+        raw_budget_inc_tax = payload.get("budget_includes_tax", payload.get("include_tax_in_budget", False))
+        budget_includes_tax = _parse_bypass_cache_flag(raw_budget_inc_tax)
+        soft_preferences = payload.get("soft_preferences")
+        free_text_intent = payload.get("free_text_intent")
+        if free_text_intent is not None and not isinstance(free_text_intent, str):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_free_text_intent",
+                "message": "Tham số free_text_intent phải là chuỗi ký tự.",
+            }), 400
+        raw_ablation_mode = payload.get("ablation_mode")
+        if raw_ablation_mode is not None and str(raw_ablation_mode).strip() != "":
+            if not isinstance(raw_ablation_mode, str) or str(raw_ablation_mode).strip().lower().replace("-", "_") not in VALID_ABLATION_MODES:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_ablation_mode",
+                    "message": f"ablation_mode phải thuộc {list(VALID_ABLATION_MODES)}.",
+                }), 400
+        eff_ablation_mode = normalize_ablation_mode(raw_ablation_mode)
 
         bookable_only: Optional[bool] = None
         if "bookable_only" in payload and payload.get("bookable_only") is not None and str(payload.get("bookable_only")).strip() != "":
@@ -1713,7 +1945,11 @@ def create_app(
         else:
             parsed_service_needs = None
 
-        for field_name, field_val in (("required_amenities", required_amenities), ("preferred_amenities", preferred_amenities)):
+        for field_name, field_val in (
+            ("required_amenities", required_amenities),
+            ("preferred_amenities", preferred_amenities),
+            ("soft_preferences", soft_preferences),
+        ):
             if field_val is not None and not isinstance(field_val, (list, str)):
                 return jsonify({
                     "success": False,
@@ -1812,6 +2048,11 @@ def create_app(
                 include_conditional_fit=eff_include_conditional,
                 include_unknown_capacity=eff_include_unknown,
                 target_hotel_ids=target_hotel_ids_parsed,
+                trip_type=trip_type,
+                budget_includes_tax=budget_includes_tax,
+                soft_preferences=soft_preferences,
+                free_text_intent=free_text_intent,
+                ablation_mode=eff_ablation_mode,
             )
         except DatabaseConnectionError:
             return jsonify({
@@ -1909,6 +2150,7 @@ def create_app(
                 total_stay_budget=total_stay_budget,
                 budget_scope=budget_scope_raw,
                 nights_cnt=max(1, nights_cnt),
+                budget_includes_tax=budget_includes_tax,
             )
             for it in raw_items
         ]
@@ -1956,8 +2198,13 @@ def create_app(
             "nights": nights_cnt,
             "budget_unit": "per_night" if budget_scope_raw != "total_stay" else "total_stay",
             "budget_scope": budget_scope_raw,
+            "budget_scope_used": result.get("budget_scope_used", budget_scope_raw),
+            "budget_includes_tax": budget_includes_tax,
+            "tax_fee_applied": result.get("tax_fee_applied"),
             "total_stay_budget_vnd": total_stay_budget,
             "configured_weights": result.get("trong_so_cau_hinh"),
+            "trip_type_profile": result.get("trip_type_profile", "default"),
+            "runtime_models_used": result.get("runtime_models_used"),
             "has_valid_destination": result.get("co_diem_den_hop_le", False),
             "requested_city": city,
             "requested_property_type": property_type_norm,
@@ -1969,6 +2216,7 @@ def create_app(
                 "strict_budget": eff_strict_budget,
                 "budget_vnd": budget_float if eff_strict_budget else None,
                 "budget_scope": budget_scope_raw,
+                "budget_includes_tax": budget_includes_tax,
                 "radius_km": eff_radius_val if eff_radius_active else None,
                 "radius_applied_before_ranking": bool(eff_radius_active),
                 "landmark_resolved": landmark_resolved,
@@ -1994,6 +2242,7 @@ def create_app(
             "total_returned": len(formatted_items),
             "recommendations": formatted_items,
             "zero_match_diagnostics": result.get("zero_match_diagnostics"),
+            "relaxation_suggestions": (result.get("zero_match_diagnostics") or {}).get("relaxation_suggestions", []),
         }), 200
 
     @app.get("/api/price-model-status")

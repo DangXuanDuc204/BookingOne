@@ -1,0 +1,135 @@
+{
+  "artifact_id": "QA_05_DIRECTOR_ACCEPTANCE_BC179",
+  "schema_version": "BC179_WAVE4_DIRECTOR_ACCEPTANCE_v1.0",
+  "batch": "BC179",
+  "role": "Independent Acceptance AI #5 (QA_05_DIRECTOR) & Sole Authoritative BC179 PDF Publisher",
+  "agent": "bc179-qa5-dir-pub",
+  "generated_at": "2026-12-08T18:10:00+07:00",
+  "overall_bc179_verdict": "ACCEPT_BC179_RECOMMENDATION_AND_IMPLICIT_UX_WITH_PRESERVED_EXTERNAL_BLOCKERS",
+  "honest_governance_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+  "commercial_golive_verdict": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+  "five_ai_independent_acceptance_matrix": {
+    "QA_01_CUSTOMER": {
+      "agent": "bc179-qa1-customer",
+      "evidence_file": "evidence/bc179/07_five_ai_acceptance/QA_01_CUSTOMER_BC179.json",
+      "verdict": "PASS",
+      "key_proof": "6/6 live Apache customer pages HTTP 200 (0 PHP warnings/fatals, 0 visible ML/AI jargon), DEF-BC179-UI-01 (11 CSP-safe .bo-mrcart-step-btn delegated steppers + bo:roomCartChanged -> POST /api/service-recommendations.php) & DEF-BC179-UI-02 (Session TripContext search->detail->checkout sync + 1-click reset) CLOSED, 3 budget_scopes verified, 0-result inline relaxation preserves mandatory filters, 0 auto-checked paid services, 4 COMP-02 similar hotels rendered, 7 live Chrome screenshots verified."
+    },
+    "QA_02_HOTEL_ADMIN_PMS": {
+      "agent": "bc179-qa2-hotel-pms",
+      "evidence_file": "evidence/bc179/07_five_ai_acceptance/QA_02_HOTEL_ADMIN_PMS_BC179.json",
+      "verdict": "PASS",
+      "key_proof": "189/189 PHP files pass php -l (0 syntax errors, incl. 25/25 modified/new BC179 files); 0 hardcoded COALESCE(dt.Ty_Le_Thue_VAT, 10...) remaining across PHP & Python; Tier-1 DOITAC + Tier-2 system config runtime override proven live; Checkout GIA_PHONG exact DB price authority confirmed (0 ML price injection); boInvalidateAiCache() hooks verified across 12 files; 19/19 public & auth-guarded PMS/Admin HTTP routes healthy."
+    },
+    "QA_03_OPERATOR": {
+      "agent": "bc179-qa3-operator",
+      "evidence_file": "evidence/bc179/07_five_ai_acceptance/QA_03_OPERATOR_BC179.json",
+      "verdict": "PASS",
+      "key_proof": "100% exact PHP vs live Python :5000 parity on KS#1 8A (4x Superior Twin, 1,716,120 VND, K=4>K_min+1), KS#4 8A (4x Ocean Deluxe, 6,400,000 VND), KS#4 10A+2C (5x Ocean Deluxe, 8,000,000 VND); Theorem-1 guest conservation & 0 unsupervised child-only rooms verified across all edge cases including 1A+2C/2R rejection & qty>=2 same room type; BS-08 upgraded in admin/ho-tro-don/index.php; TripContext cleanly rendered in admin/yeu-cau-dat-phong/index.php.",
+      "non_blocking_low_observations": [
+        {
+          "id": "OBS-QA03-LOW-01",
+          "severity": "LOW",
+          "location": "booking_khach_san/admin/ho-tro-don/index.php:L876-877",
+          "summary": "Operator Combo Finder calls brSuggestMultiRoomCombosForHotel() with default ([], 'preferred') instead of wiring $comboBedTypeId / optional bed_mode dropdown."
+        },
+        {
+          "id": "OBS-QA03-LOW-02",
+          "severity": "LOW",
+          "location": "booking_khach_san/admin/ho-tro-don/index.php:L1819",
+          "summary": "Internal Operator badge displays 'Mọi phòng >= 1 người lớn · K_min..K_max'; polish to plain Vietnamese ('Đa phòng tự động') in a future pass."
+        }
+      ]
+    },
+    "QA_04_ADMIN_SECURITY_OPS": {
+      "agent": "bc179-qa4-admin-sec",
+      "evidence_file": "evidence/bc179/07_five_ai_acceptance/QA_04_ADMIN_SECURITY_OPS_BC179.json",
+      "verdict": "PASS",
+      "key_proof": "0 PII in TripContext or :5000 payload; 0 covert clickstream/sendBeacon collectors; long_term_user_history_personalization_active = false; 0 CSP inline on* violations; 0 secret leaks across evidence/bc179/**; COMP-02 & COMP-03 SHA-256 verified live on Waitress :5000 with quarantined_artifacts_loaded = 0; models/bookingone_price_model_vnd.joblib ABSENT and /api/price-model-status = CHUA_DU_DU_LIEU; 16/16 (.joblib: 10 BC178B + 6 legacy) SHA-256 100% unchanged; MariaDB 81/81 non-heartbeat objects 0 diff; docs/thesis_final/ & database/ 0 diff; Waitress RSS 230.0 MB <= 450 MB; 123/123 pytest PASS."
+    },
+    "QA_05_DIRECTOR": {
+      "agent": "bc179-qa5-dir-pub",
+      "evidence_file": "evidence/bc179/07_five_ai_acceptance/QA_05_DIRECTOR_ACCEPTANCE_BC179.json",
+      "verdict": "PASS_WITH_HONEST_DISCLOSURE_AND_PRESERVED_EXTERNAL_BLOCKERS",
+      "key_proof": "Cross-reconciled all 10 scientific audits (AUD-BC179-01..10), all 8 BC178A defects (DEF-178A-01..08), all 8 blind spots (BS-01..08), 2 UI defects (DEF-BC179-UI-01/02), Pre-W3B -> Post-W3B 6-way ablation & NHS01..NHS14 blind service eval; preserved all 7 independent BC178 tracks without score inflation; published sole authoritative BC179 PDF with 11/11 embedded visual proofs, 0/0 PII Guard, synced REPORT_READING_MANIFEST.json (290/290), stamped HANDOFF.md, and locked final local Git commit."
+    }
+  },
+  "ten_scientific_audits_closure_summary": {
+    "AUD-BC179-01": {
+      "status": "CLOSED_RETRACTED_AND_REPLACED",
+      "finding": "Retracted cross-split -9.63% Portugal EUR MAE claim (BC162 N=17,578 w/ 39.63% canceled vs BC178B N=11,006 realized). Authoritative same-split T1 (N=11,006) MAE reduction: -7.81% (-1.9906 EUR, 95% CI [-8.66%, -6.99%], R2 0.5874->0.6667) vs raw BC162 .joblib and -8.03% (-2.0514 EUR, 95% CI [-8.80%, -7.27%], R2 0.5836->0.6667) under identical train/test."
+    },
+    "AUD-BC179-02": {
+      "status": "CLOSED_VERIFIED_SEALED",
+      "finding": "Cryptographically sealed blind holdout NH01..NH24 (24 room scenarios across 13 provinces & 7 unseen landmarks) + NHS01..NHS14 (14 service scenarios across 14 distinct hotels) at BookingOne_AI/data/manifests/bc179_independent_holdout_nh01_nh24.json (SHA-256 e87d162271bb0fa8d15907a6cfc9bef8e1629aa9d5fa37e3056cec07f2decd55, 0 modifications between Wave 1 seal and Wave 3 blind eval)."
+    },
+    "AUD-BC179-03": {
+      "status": "CLOSED_INTEGRATED_VERIFIED",
+      "finding": "Resolved COMP-02 Amenity-Jaccard@5 drop (0.8268 -> 0.5886) via block-L2 normalized structured + COMP-02 LSA-64 fusion at lambda*=0.25, restoring 251-hotel Amenity-Jaccard@5 = 0.8007 and Same-PropType@5 = 0.9418 (1,050-room: 0.8087 / 0.9707) with 0.00495 ms/hotel offline and live /api/similar-hotels operational."
+    },
+    "AUD-BC179-04": {
+      "status": "CLOSED_INTEGRATED_VERIFIED",
+      "finding": "Guarded COMP-03 HAMOS NMF-12 without retraining: whitelisted 7 clean topics {0,1,5,6,7,8,9}, muted 5 noisy/brand-leaked topics {2,3,4,10,11}, blocked 67 brand/city tokens (Brand Bias 100.0% -> 0.00%), and added Vietnamese clause-level negation splitter (Negated-FPR 46.51% -> 0.00%, Positive-F1 26.99% -> 92.66% on 40-query suite)."
+    },
+    "AUD-BC179-05": {
+      "status": "CLOSED_INTEGRATED_VERIFIED",
+      "finding": "Unified 3 budget_scope modes (per_room_night, per_night_total, total_stay) with optional tax-inclusive budget mode across PHP & Python, fixed S11 zero-match diagnostics & S12 priced/unpriced reference strict-budget bypass, and eliminated all hardcoded COALESCE(..., 10.00) VAT fallbacks in favor of Tier-1 DOITAC -> Tier-2 centralized config."
+    },
+    "AUD-BC179-06": {
+      "status": "CLOSED_INTEGRATED_VERIFIED",
+      "finding": "Exhaustive ground-truth oracle across 1,506 instances (251 hotels x 6 multi-room parties) proved K in {K_min, K_min+1} missed strictly cheaper combos in 5/81 (6.17%) priced and 4/24 (16.67%) active commercial instances (max 38.89% savings / 1,091,940 VND on KS#1 8A at K=4). Integrated Pareto-B&B K_min..K_max solver in Python & PHP with 0.00% missed cheapest combo and <5 ms bookable sweep latency."
+    },
+    "AUD-BC179-07": {
+      "status": "CLOSED_INTEGRATED_VERIFIED",
+      "finding": "Reconciled 1,658 vs 1,911 vs 2,886 to exact single integer (0 discrepancy), enforced Theorem-1 supervised capacity & slot-level guest-conservation invariant across Python, PHP Search/Detail/Checkout/Admin (6,371 live DB ordered pairs -> 0 unsupervised child-only rooms; 15/15 Checkout edge cases PASS)."
+    },
+    "AUD-BC179-08": {
+      "status": "CLOSED_INTEGRATED_VERIFIED",
+      "finding": "Disclosed BC178B service NDCG@2=1.0000 as self-referential (0 empirical VN commercial rows), audited 29 cross-domain association rules (16 soft tie-breakers, 10 rejected negative/null lift, 2 confounded proxy, 1 low-support), strictly capped cross-domain prior tie-breaker <= 0.15, and proved live NHS01..NHS14 NDCG@2 improved 0.6467 -> 0.7544 (+0.1077; omitted trip_type +0.1736) with 0 double-charge and 0 default_selected=true violations."
+    },
+    "AUD-BC179-09": {
+      "status": "CLOSED_LOCKED_VERIFIED",
+      "finding": "Reconciled BC178B taxonomy (26 distinct algorithmic mechanisms = 19 ML/CF + 7 deterministic/IR; 74 main-table / 82 all-fitted models; 241 experimental configs; 10 .joblib files vs 11 governed components COMP-01..11). Enforced runtime allowlist strictly to COMP-02 & COMP-03 with CC BY 4.0 HAMOS attribution (DOI: 10.17632/x46f4y4fpr.4), quarantined COMP-04..11 (0 loaded), and preserved CHUA_DU_DU_LIEU lock for VND ML."
+    },
+    "AUD-BC179-10": {
+      "status": "CLOSED_LOCKED_VERIFIED",
+      "finding": "Locked pre-BC179 baseline at main@4a80571 / functional cd520ea, captured recoverable full MariaDB SQL dump (ql_datphongkhachsan_pre_bc179.sql, 7,819,168 B, SHA-256 d0840f09c4316e3ce18afd7f70cdf99c1e01081ab498982d8dfe906c1e5b5af6) + 231-file code snapshot (9,407,647 B), and verified live Apache :80, Waitress :5000, and MariaDB 82 objects healthy."
+    }
+  },
+  "defects_and_blind_spots_closure_summary": {
+    "DEF-178A-01_to_08": "8/8 CLOSED_AND_RETESTED",
+    "BS-01_to_08": "8/8 CLOSED_AND_RETESTED (BS-08 core K>=3 + live date/inventory/pricing closed; 2 LOW polish items disclosed in QA_03)",
+    "DEF-BC179-UI-01": "CLOSED_AND_RETESTED (delegated CSP-safe multi-room stepper + dynamic service AJAX)",
+    "DEF-BC179-UI-02": "CLOSED_AND_RETESTED (Session TripContext search->detail->checkout sync)"
+  },
+  "ablation_and_live_model_reconciliation": {
+    "pre_w3b_discovery": "On blind sealed NH01..NH24, Wave 2's initial injection of COMP-03 inferred amenities directly into S_amenity degraded NDCG@5 by -0.0378 (0.8895 -> 0.8517) and multi-room savings from +32.58% -> +16.38%; S12 strict_budget also leaked 1 unpriced directory hotel (ks:406).",
+    "post_w3b_recovery": {
+      "nh01_nh24_legacy_as_is": { "csr": 0.8993, "ndcg_at_5": 0.8664, "ndcg_at_10": 0.8730, "mrr_grade3": 0.8571, "fp_total": 4, "multiroom_savings_pct": 0.0, "negated_fpr_pct": 0.0 },
+      "nh01_nh24_hybrid_fixed": { "csr": 0.9410, "ndcg_at_5": 0.8895, "ndcg_at_10": 0.8892, "mrr_grade3": 0.9048, "fp_total": 2, "multiroom_savings_pct": 32.58, "negated_fpr_pct": 0.0 },
+      "nh01_nh24_hybrid_plus_comp02": { "csr": 0.9410, "ndcg_at_5": 0.8878, "ndcg_at_10": 0.8853, "mrr_grade3": 0.8810, "fp_total": 2, "multiroom_savings_pct": 32.58, "negated_fpr_pct": 0.0 },
+      "nh01_nh24_hybrid_plus_comp03": { "csr": 0.9410, "ndcg_at_5": 0.8895, "ndcg_at_10": 0.8892, "mrr_grade3": 0.9048, "fp_total": 2, "multiroom_savings_pct": 32.58, "negated_fpr_pct": 0.0 },
+      "nh01_nh24_hybrid_plus_comp02_comp03": { "csr": 0.9410, "ndcg_at_5": 0.8878, "ndcg_at_10": 0.8853, "mrr_grade3": 0.8810, "fp_total": 2, "multiroom_savings_pct": 32.58, "negated_fpr_pct": 0.0 },
+      "nh01_nh24_context_aware_hybrid": { "csr": 0.9410, "ndcg_at_5": 0.8878, "ndcg_at_10": 0.8853, "mrr_grade3": 0.8810, "fp_total": 2, "multiroom_savings_pct": 32.58, "negated_fpr_pct": 0.0 },
+      "h01_h14_all_bc179_modes": { "csr": 1.0000, "ndcg_at_5": 0.9757, "ndcg_at_10": 0.9748, "mrr_grade3": 0.9444, "fp_total": 0 },
+      "comp02_honest_tradeoff_disclosure": "On NH01..NH24, COMP-02 improved NH11 NDCG@5 by +0.0530 (0.9115 -> 0.9645) via bilingual semantic relevance while decreasing NH18 NDCG@5 by -0.0890 (0.9359 -> 0.8469), netting -0.0017 macro NDCG@5 (0.8895 -> 0.8878) across 24 scenarios while powering live /api/similar-hotels (Same-PropType@5 0.9418, Amenity-Jaccard@5 0.8007) and concrete ranking shifts (e.g. Can Tho 'luxury 5 star riverside hotel swimming pool breakfast river view' elevating Deluxe River View to #1).",
+      "nhs01_nhs14_blind_service": { "as_is_ndcg2": 0.6467, "bc179_python_ndcg2": 0.7544, "delta_ndcg2": 0.1077, "omitted_triptype_delta_ndcg2": 0.1736, "bc179_php_ndcg2": 0.6848, "top1_parity": "13/14", "double_charge_violations": 0, "default_selected_violations": 0 },
+      "live_waitress_5000": { "comp02_invocations": "2 -> 94", "comp03_invocations": "1 -> 98", "quarantined_loaded": 0, "rss_mb_range": "215.68 - 230.0", "warm_http_p50_ms": 27.44, "warm_http_p95_ms": 39.81 }
+    }
+  },
+  "seven_independent_tracks_honest_reconciliation_no_inflation": {
+    "policy": "STRICT HONEST SCORING RULE: Preserved all 7 locked BC178 tracks unchanged wherever external/infra/commercial blockers remain; BC179 Recommendation & Implicit UX improvements are reported cleanly as an additive verified technical milestone alongside preserved backlog.",
+    "track_1_rubric_22_phan_he": "97.27% (BC178 locked — unchanged; 0 group at 100%; external/commercial blockers preserved)",
+    "track_2_145_word_requirements": "133/145 (91.72%) (102 PASS_E2E + 31 FIXED_RETEST | 4 PARTIAL | 4 BLOCKED_EXTERNAL | 4 NEED_OWNER_DECISION | 0 FAIL — preserved unchanged)",
+    "track_3_42_acceptance_gates": "28 PASS | 7 PARTIAL | 7 BLOCKED_EXTERNAL | 0 FAIL (66.67% PASS — preserved unchanged)",
+    "track_4_15_ux_criteria": "13 PASS | 2 PARTIAL (UX-07, UX-12) | 0 FAIL, mean 9.83/10 (preserved unchanged; BC179 closed implicit UX defects across 7 customer/operator touchpoints without inflating UX-07/UX-12)",
+    "track_5_technical_production_readiness": "12/16 PASS | 4 PARTIAL (TECH-02/07/08/11) | 0 BLOCKED -> TECHNICALLY_PRODUCTION_READY = NOT_YET_MET (preserved unchanged)",
+    "track_6_commercial_golive": "0/12 FULL PASS | 1 PARTIAL (COMM-09) | 11 BLOCKED -> COMMERCIAL_GOLIVE_READY = BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (0 VND commercial GMV; Section XXXI 100% PDF: PROHIBITED)",
+    "track_7_data_and_visual_depth": "251/296 (84.80%) roomed, 1,263 rooms, 1,527 beds, 4-state 758/247/258, 18/74 room photos, 171/296 exact covers, 23/23 real TINH_THANH, 1,865 3-way parity, 283/296 exact coords, 100% MapLibre, 0 active non-real photos (preserved unchanged)",
+    "bc179_verified_recommendation_and_implicit_ux_upgrade": {
+      "recommendation_forms_verified_count": "Upgraded from 10/29 -> 19/29 VERIFIED (while honestly keeping long-term history personalization OFF pending Owner PDPL opt-in approval, ML VND price locked CHUA_DU_DU_LIEU, and external commercial gates untouched)",
+      "runtime_models_active": "COMP-01 (Hybrid+Pareto-B&B+7-Persona Service) + COMP-02 (TF-IDF+LSA-64 lambda*=0.25) + COMP-03 (Guarded HAMOS NMF-12, CC BY 4.0); COMP-04..11 strictly quarantined (0 loaded)",
+      "privacy_and_ux_invariants": "0 mandatory AI pages, 0 visible technical jargon, 0 auto-mutated mandatory filters, 0 auto-checked paid services, 0 covert tracking/clickstream, long_term_user_history_personalization_active = false"
+    }
+  }
+}

@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 289,
-  "total_files_read": 289,
+  "total_files_found": 290,
+  "total_files_read": 290,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,16 +56,13 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1189,
+  "total_pdf_pages_read": 1201,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 161
+    ".pdf": 162
   },
-  "bc_range": [
-    1,
-    178
-  ],
+  "bc_range": "1..179",
   "classification_counts": {
     "SUPERSEDED": 2,
     "HISTORICAL_COMPLETED": 27,
@@ -5056,9 +5053,9 @@
       ]
     },
     {
-      "filename": "178B_Autonomous_Swarm_Tim_Kiem_Dataset_Moi_Tien_Xu_Ly_Huan_Luyen_Machine_Learning_Thuc_Nghiem_He_Tu_Van_Gia_Phong_Tien_Nghi_Dich_Vu_Hanh_Vi_Va_Danh_Gia_Tich_Hop_BookingOne.pdf",
-      "rel_path": "178B_Autonomous_Swarm_Tim_Kiem_Dataset_Moi_Tien_Xu_Ly_Huan_Luyen_Machine_Learning_Thuc_Nghiem_He_Tu_Van_Gia_Phong_Tien_Nghi_Dich_Vu_Hanh_Vi_Va_Danh_Gia_Tich_Hop_BookingOne.pdf",
-      "bc_number": 178,
+      "filename": "178B.pdf",
+      "rel_path": "178B.pdf",
+      "bc_number": "178B",
       "ext": ".pdf",
       "bytes": 4881202,
       "mtime": "2026-12-08T13:11:14+07:00",
@@ -5073,18 +5070,34 @@
       "scope": "BC178B Authoritative Dataset Discovery, Anti-Leakage Preprocessing, Machine Learning Training, Recommender Systems Benchmarking & Website Integration Report (100% isolated inside bc178b namespaces; 0 bytes functional code diff vs main@cd520ea; 235/235 pre-existing BookingOne_AI files SHA-256 intact; 81/81 non-heartbeat MariaDB objects 0 diff; DANHGIA=120 with 0 external reviews imported; 142/142 pytest PASS [27 new + 115 baseline]; peak RSS <= 439.33 MB <= 450 MB): Wave 1-2 inventory of 76 physical entries + 100 backup trees + 8 ZIP/RAR5 archives into 23 dataset groups DS-01..DS-23 (forensically proving DưLieuDauvao/data.csv [541,909x8] is UK giftware retail in GBP, quarantined for CF math only; unlocking HAMOS CC BY 4.0 [1,093 VI reviews + 6,358 VI captions, 0 bstatic URLs], TripAdvisor [20,491 dedup EN reviews, academic-only], and Portugal [73,388 chronological stays]); Wave 3-4 leak-free splits & PII scrubbing; Wave 5 Price ML (Portugal EUR XGBRegressor Test MAE=23.5093 EUR, R2=0.6667 beating BC162 26.02 EUR; cross-hotel transfer R2=-0.2579; Vietnam VND dedup N=74 rooms across 17 hotels GroupKFold(5) Ridge R2=+0.3083, HGBR MAE=916,332 VND, MAPE=46.00%, 0/4 prod gates -> keep CHUA_DU_DU_LIEU locked); Wave 6 Hotel/Room/CF/LTR (HAMOS Bilingual TF-IDF 8000-D + LSA 64-D lifts Top-5 Similar-Hotel Same-PropType@5 0.7442 -> 0.9737 in 0.021ms; Hybrid-BC178B-Improved #1 on frozen H01..H14 with CSR=1.0000, NDCG@5 0.9811 -> 0.9902, MRR 0.9259 -> 1.0000, Multi-Room Top-1 Savings +57.04%, BS-07 child-only pairs 2,886 -> 0, 11.57ms mean warm latency; UCI CF Item-KNN NDCG@10=0.0880 [3.32x Pop], cold-start==0.0); Wave 7-8 Context Service & Review NLP (XGBClassifier Parking ROC-AUC=0.8255 [3.48x PR], Meal 0.8084 [3.12x PR]; 7-Persona Service NDCG@2 0.4020 -> 1.0000; TripAdvisor Calibrated LinearSVC Neg-F1 0.0041 -> 0.8809, Macro-F1=0.9281, 3-class LogReg Macro-F1=0.7119, 5-star QWK=0.8109; HAMOS VI NMF K*=12 Topic Diversity=0.8917 across 32/32 TIENNGHI); Section XIII 10-Method x 12-Criteria Matrix (#1 Hybrid-BC178B-Improved 9.72/10); 11-Component Governance (3 PROPOSED_FOR_BC179_INTEGRATION [+8.98 MB heap, p50=8.01ms/p95=32.95ms], 3 ADVISORY_WHEN_DATA_GROWS, 5 RESEARCH_ONLY_DO_NOT_DEPLOY) across 9 Touchpoints TP-01..TP-09. 37-page A4 PDF with 11/11 fitz-verified unique embedded charts (fig01..fig11) + 2 vector SVGs, all 35 Sections + all 25 verbatim Q&As, 18 pages visually inspected via read_file, PII & Secret Guard PASS 0/0.",
       "git_commits": [
         "cd520ea"
-      ]
+      ],
+      "win32_shortened_from": "178B_Autonomous_Swarm_Tim_Kiem_Dataset_Moi_Tien_Xu_Ly_Huan_Luyen_Machine_Learning_Thuc_Nghiem_He_Tu_Van_Gia_Phong_Tien_Nghi_Dich_Vu_Hanh_Vi_Va_Danh_Gia_Tich_Hop_BookingOne.pdf"
+    },
+    {
+      "filename": "179_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_Ngam_Ke_Thua_Model_BC178B_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+      "rel_path": "179_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_Ngam_Ke_Thua_Model_BC178B_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+      "bc_number": 179,
+      "ext": ".pdf",
+      "bytes": 2843477,
+      "mtime": "2026-12-08T18:14:56+07:00",
+      "pages": 12,
+      "embedded_images_count": 11,
+      "sha256": "2eccb543aebb0422cc2ed9dc5eb7ff07a1dfae2c5d1012958976abaa4ac55b84",
+      "read_status": "READ_OK",
+      "classification": "AUTHORITATIVE_BC179_REPORT",
+      "pii_guard": "0_CRITICAL_0_WARNINGS",
+      "summary": "BC179 sole authoritative report: implicit 7-touchpoint recommendation integration (COMP-01/02/03), 10/10 AUD-BC179-01..10 closure, DEF-178A-01..08 & BS-01..08 & DEF-BC179-UI-01/02 closure, Pre/Post-W3B 6-way ablation on sealed NH01..NH24 + NHS01..NHS14, 5-AI independent acceptance (QA_01..QA_05) with 4 charts + 7 Chrome screenshots, preserved 7-track honest scoring."
     }
   ],
-  "updated_at": "2026-12-08T13:16:30+07:00",
-  "last_bc_checked": "BC178B",
+  "updated_at": "2026-12-08T18:15:31+07:00",
+  "last_bc_checked": "BC179",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 289,
+  "disk_total_reports": 290,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -5124,5 +5137,9 @@
   "bc178b_added_reports": [
     "178B_Autonomous_Swarm_Tim_Kiem_Dataset_Moi_Tien_Xu_Ly_Huan_Luyen_Machine_Learning_Thuc_Nghiem_He_Tu_Van_Gia_Phong_Tien_Nghi_Dich_Vu_Hanh_Vi_Va_Danh_Gia_Tich_Hop_BookingOne.pdf"
   ],
-  "note_bc178b": "Published and indexed sole BC178B authoritative dataset discovery, ML training & recommender experiments PDF report (37 pages, 4881202 bytes [4.66 MB], 11/11 fitz-verified unique embedded high-DPI charts fig01..fig11 + 2 vector SVGs, SHA-256 6ffafa149553678f..., locked product baseline cd520ea untouched [0 functional code diff, 0 non-heartbeat DB diff, 235/235 pre-existing BookingOne_AI files intact], 142/142 pytest PASS, PII & Secret Guard PASS 0/0, 18 pages visually inspected via read_file) with all aggregate counts & SHA-256 integrity verified programmatically across files[] (289/289 on disk)."
+  "note_bc178b": "Published and indexed sole BC178B authoritative dataset discovery, ML training & recommender experiments PDF report (37 pages, 4881202 bytes [4.66 MB], 11/11 fitz-verified unique embedded high-DPI charts fig01..fig11 + 2 vector SVGs, SHA-256 6ffafa149553678f..., locked product baseline cd520ea untouched [0 functional code diff, 0 non-heartbeat DB diff, 235/235 pre-existing BookingOne_AI files intact], 142/142 pytest PASS, PII & Secret Guard PASS 0/0, 18 pages visually inspected via read_file) with all aggregate counts & SHA-256 integrity verified programmatically across files[] (289/289 on disk).",
+  "bc179_added_reports": [
+    "179_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_Ngam_Ke_Thua_Model_BC178B_Va_Nghiem_Thu_5_AI_BookingOne.pdf"
+  ],
+  "note_bc179": "BC179 sole authoritative PDF (12 pages, 2,843,477 B, SHA-256 2eccb543aebb0422..., 11/11 embedded raster images + 1 vector SVG, PII Guard 0/0) registered; 178B.pdf on-disk filename/rel_path synced (SHA-256 6ffafa14... preserved); 290/290 exact on-disk SHA-256 match."
 }

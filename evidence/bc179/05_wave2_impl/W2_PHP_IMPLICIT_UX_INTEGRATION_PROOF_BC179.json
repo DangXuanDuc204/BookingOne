@@ -1,0 +1,413 @@
+{
+    "artifact_id": "W2_PHP_IMPLICIT_UX_INTEGRATION_PROOF_BC179",
+    "schema_version": "BC179_WAVE2_WORKER_B_PHP_UX_PROOF_v1.0",
+    "batch": "BC179",
+    "wave": "Wave 2 — PHP Backend, Unified TripContext & Implicit 7-Touchpoint UX",
+    "worker_id": "bc179-w2-php-web-ux",
+    "generated_at": "2026-12-08T17:05:16+07:00",
+    "php_version": "8.0.30",
+    "all_checks_passed": true,
+    "check_1_trip_context": [
+        {
+            "check": "trip_context_carry_fields",
+            "passed": true,
+            "trip_type": "gia_dinh",
+            "budget_scope": "total_stay",
+            "budget_includes_tax": true
+        },
+        {
+            "check": "trip_context_zero_pii",
+            "passed": true,
+            "pii_keys_found": 0,
+            "sanitized_free_text": "yên tĩnh gần biển email sdt không cần hồ bơi"
+        },
+        {
+            "check": "trip_context_optin_service_guard",
+            "passed": true,
+            "unconfirmed": [],
+            "confirmed": [
+                5
+            ]
+        },
+        {
+            "check": "trip_context_ttl_7200s_expiry",
+            "passed": true,
+            "ttl_seconds": 7200
+        },
+        {
+            "check": "trip_context_one_click_reset",
+            "passed": true
+        },
+        {
+            "check": "trip_context_summary_bar_csp_clean",
+            "passed": true,
+            "has_reset_btn": true,
+            "zero_inline_js": true
+        }
+    ],
+    "check_2_configurable_tax_fee": [
+        {
+            "check": "tier1_partner_doitac_rate",
+            "passed": true,
+            "vat_pct": 10,
+            "service_fee_pct": 0,
+            "total_pct": 10,
+            "label": "10",
+            "tax_base_policy": "room_only",
+            "source": "partner_doitac"
+        },
+        {
+            "check": "tier2_non_hardcoded_config_override",
+            "passed": true,
+            "ref_hotel_id": 141,
+            "rate": {
+                "vat_pct": 8,
+                "service_fee_pct": 5,
+                "total_pct": 13,
+                "label": "13",
+                "tax_base_policy": "room_plus_extra_bed",
+                "source": "system_config"
+            }
+        },
+        {
+            "check": "tier1_overrides_tier2_system_config",
+            "passed": true
+        },
+        {
+            "check": "tax_base_policy_room_plus_extra_bed",
+            "passed": true,
+            "computed_vnd": 156000
+        },
+        {
+            "check": "zero_coalesce_10_sql_in_refactored_files",
+            "passed": true,
+            "hits": []
+        }
+    ],
+    "check_3_guest_conservation": {
+        "edge_cases_passed": "15/15",
+        "edge_cases": [
+            {
+                "check": "EC01: 1R (2A,0C) valid",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC02: 1R (2A,1C) valid",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC03: 2x [2A,1C,T=2] for (2A,2C) -> 1A+1C each",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC04: VULN-GC-03 trap: [2A,0C,T=2]+[2A,2C,T=2] for (2A,2C) REJECT",
+                "passed": true,
+                "expected_ok": false,
+                "actual_ok": false,
+                "reason": "guest_conservation_failed"
+            },
+            {
+                "check": "EC05: VULN-GC-03 reversed order: [2A,2C,T=2]+[2A,0C,T=2] REJECT",
+                "passed": true,
+                "expected_ok": false,
+                "actual_ok": false,
+                "reason": "guest_conservation_failed"
+            },
+            {
+                "check": "EC06: VULN-GC-01/04 trap: 2xSolo+1xQuad (3R) for (2A,2C) REJECT",
+                "passed": true,
+                "expected_ok": false,
+                "actual_ok": false,
+                "reason": "guest_conservation_failed"
+            },
+            {
+                "check": "EC07: VULN-GC-05 trap: 2x[2A,1C,T=2] for (1A,2C) REJECT",
+                "passed": true,
+                "expected_ok": false,
+                "actual_ok": false,
+                "reason": "guest_conservation_failed"
+            },
+            {
+                "check": "EC08: Heterogeneous (3A,2C) on [2A,1C,T=2]+[4A,2C,T=4]",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC09: Mixed qty>=2 (5A,3C) on 2x[2A,1C,T=2]+1x[4A,2C,T=4]",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC10: 4x[2A,1C,T=2] for (8A,0C)",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC11: 5x[2A,1C,T=3] for (10A,2C)",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC12: 2x[4A,2C,T=4] for (4A,4C)",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC13: Trap 2x[2A,2C,T=2] for (2A,3C) REJECT (c_tilde=1 each)",
+                "passed": true,
+                "expected_ok": false,
+                "actual_ok": false,
+                "reason": "guest_conservation_failed"
+            },
+            {
+                "check": "EC14: 3x[2A,1C,T=2] for (3A,3C) -> 1A+1C each",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            },
+            {
+                "check": "EC15: Mixed 3-type cart (6A,4C) on 1x[2A,0C,T=2]+1x[2A,2C,T=4]+2x[3A,2C,T=4]",
+                "passed": true,
+                "expected_ok": true,
+                "actual_ok": true,
+                "reason": "ok"
+            }
+        ],
+        "live_db_ordered_pairs_swept": 6371,
+        "live_db_unsupervised_child_rooms_found": 0,
+        "live_db_sweep_check": {
+            "check": "live_db_6371_pairs_zero_unsupervised",
+            "passed": true,
+            "ordered_pairs": 6371,
+            "unsupervised": 0
+        },
+        "vuln_gc_05_check": {
+            "check": "brValidateInput_blocks_rooms_gt_adults",
+            "passed": true,
+            "errors": [
+                "Mỗi phòng lưu trú bắt buộc phải có ít nhất 1 người lớn đi kèm: không thể yêu cầu 2 phòng cho 1 người lớn."
+            ]
+        }
+    },
+    "check_4_kmin_kmax_solver": [
+        {
+            "check": "ks1_8A_auto_finds_K4_cheapest",
+            "passed": true,
+            "best_label": "4 × Phòng Superior Twin",
+            "total_price": 1716120
+        },
+        {
+            "check": "ks4_8A_auto_finds_K4_cheapest",
+            "passed": true,
+            "best_label": "4 × Ocean Deluxe",
+            "total_price": 6400000
+        },
+        {
+            "check": "ks4_10A2C_auto_finds_K5_cheapest",
+            "passed": true,
+            "best_label": "5 × Ocean Deluxe",
+            "total_price": 8000000
+        },
+        {
+            "check": "bs01_ks1_4A_budget_1_5M_picks_2xTwin",
+            "passed": true,
+            "best_label": "2 × Phòng Superior Twin",
+            "display_price": 858060
+        }
+    ],
+    "check_5_services_and_similar_hotels": [
+        {
+            "check": "service_auto_situational_inference_family",
+            "passed": true,
+            "inferred_context": {
+                "trip_type": "gia_dinh",
+                "service_persona": "gia_dinh",
+                "label_vi": "Gia đình có trẻ nhỏ",
+                "inferred": true
+            },
+            "recommended_count": 3
+        },
+        {
+            "check": "service_default_selected_strictly_false",
+            "passed": true
+        },
+        {
+            "check": "service_zero_double_charge_multiroom_cart",
+            "passed": true,
+            "included_count": 2,
+            "selectable_count": 3
+        },
+        {
+            "check": "service_zero_internal_96_jargon",
+            "passed": true
+        },
+        {
+            "check": "similar_hotels_top4_natural_vi",
+            "passed": true,
+            "source": "php_similar_fallback",
+            "count": 4,
+            "sample_reasons": [
+                "Cùng loại hình Resort · Cách 2.3 km",
+                "Cùng loại hình Resort · Cách 9.3 km",
+                "Cùng loại hình Resort · Cách 2.3 km",
+                "Cách 0.6 km · Tiện nghi tương đồng"
+            ]
+        }
+    ],
+    "check_6_customer_ux_hygiene": [
+        {
+            "check": "zero_ai_goi_y_jargon_in_customer_pages",
+            "passed": true,
+            "hits": []
+        }
+    ],
+    "modified_files_count": 25,
+    "php_lint_all_passed": "25/25",
+    "modified_files": {
+        "booking_khach_san/includes/trip-context-functions.php": {
+            "bytes": 43663,
+            "sha256": "84e4251ad622cdc31906c0b70211ce038add846eb312ead34bf08b8c1ecb797c",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/config/config.php": {
+            "bytes": 17085,
+            "sha256": "0857c8013a81accd00c11d552cd2107b19f5882a4dc5f5ef15b310dcf16049b3",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/multiroom-booking-functions.php": {
+            "bytes": 107232,
+            "sha256": "e2787f6a4120672512d6748416efe1cf577faff87a647f877dae69b32d66f9a8",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/capacity-fit-functions.php": {
+            "bytes": 37360,
+            "sha256": "6ec591863eae900fd859aeb0b0c49e9ca5ca38c94b91ee296dc587aea9515236",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/booking-ops-functions.php": {
+            "bytes": 313151,
+            "sha256": "92a7383c8aa54e8f0b7d83072245c1a7db4e753857578c9ca79c912f3244b800",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/booking-request-functions.php": {
+            "bytes": 51675,
+            "sha256": "c05bef28b308c402ed6b90e51aba20979a09e43b41c71fcf0f80db099067b514",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/search-demand-functions.php": {
+            "bytes": 88228,
+            "sha256": "04707898fe3b9a7251cab35f72fd3ef5c220a73ca43715fc795e4db42c80f4ed",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/functions.php": {
+            "bytes": 151087,
+            "sha256": "f47cd28140e0c10cb204c90938c178ee0dc65431d8ae84ab95fe48f9fde8940a",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/commission-functions.php": {
+            "bytes": 83121,
+            "sha256": "fe2bb717eb4eb11ffe75fc6af79c43c4c995334ab324531d88d853b0e57ab695",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/hotel-management-functions.php": {
+            "bytes": 234809,
+            "sha256": "dbd0747fcfe1fafd3171bb084505b710db10d01ddd769a6a78039264050d7f02",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/includes/filter-price-box.php": {
+            "bytes": 8741,
+            "sha256": "4622b69930ff2c9b1dda22b10fe4489f45e3fe89e8b695d4c355890d9fda3459",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/api/service-recommendations.php": {
+            "bytes": 4361,
+            "sha256": "0860f959e1580946ef0a9e7fa759a007678ff346e72caf4f035bc75aa36642d1",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/doi-ngay-dat-phong.php": {
+            "bytes": 33296,
+            "sha256": "7435e6df433b1aaeb21c813102d66d58ca596301ef0fadcef5c62fa58e70996e",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/gia-han-phong.php": {
+            "bytes": 27897,
+            "sha256": "8c80d0b63e37fe24e46c9e9a32d3db064cb6a745725b8bc35fd80feda04f3d40",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/xu-ly-gia-han-phong.php": {
+            "bytes": 24227,
+            "sha256": "db430db194e6782bb926f0bf5dd3ba67ee4ea69f08c3f18d3fa937f4c15b86cd",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/in-phieu-dat-phong.php": {
+            "bytes": 33954,
+            "sha256": "f0f751b86e781f7ac5a959aeee1219d38807142b6ed64a221ffb421173000826",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/xu-ly-dat-phong.php": {
+            "bytes": 51049,
+            "sha256": "338660a72ee656b54be27e7480bd9224195b1815408bb5b2bb93f3cf52c90879",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/index.php": {
+            "bytes": 50755,
+            "sha256": "8084714a649b9aae4257feb003a47359bed3369fb56869a4533ddcefa7c5b029",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/tim-kiem.php": {
+            "bytes": 106028,
+            "sha256": "6df2c2288c7d070762243d5107509e66e2a43f1d930c22a8c391ba70f04d274c",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/khach-san.php": {
+            "bytes": 92240,
+            "sha256": "2acca051a28a27d39c273d9525e4f859b233e6a6f042c67480594423e8d82407",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/chi-tiet-khach-san.php": {
+            "bytes": 217828,
+            "sha256": "5898492f23435a3b7594b699b328132b460cf26fc35918c230030d28f8d8c90c",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/dat-phong.php": {
+            "bytes": 129188,
+            "sha256": "790c3d1ca9934ece944daf787fca358e21e73d4269b195ed50801fa1e0b956f3",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/goi-y-khach-san.php": {
+            "bytes": 142200,
+            "sha256": "7b95b62826cec7fe28f3c06c4be0a787b392216885ac62717b28ee39fcc2b6ea",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/admin/ho-tro-don/index.php": {
+            "bytes": 173257,
+            "sha256": "4528916980f40d91d6086718698a3e1d5ff1c7c29dfbaa0b249de1816917251b",
+            "php_l": "PASS"
+        },
+        "booking_khach_san/admin/yeu-cau-dat-phong/index.php": {
+            "bytes": 52682,
+            "sha256": "9d60ba75b44a306b761cbd14b6ac99a3b23949258bcda1c6130b31505306050f",
+            "php_l": "PASS"
+        }
+    }
+}

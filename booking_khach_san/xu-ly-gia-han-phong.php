@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
 require_once __DIR__ . '/includes/commission-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
 if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
     require_once __DIR__ . '/includes/booking-ops-functions.php';
 }
@@ -116,24 +117,9 @@ try {
     $soNgayGiaHan = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckoutDb)) / 86400));
     $soNgayMoi    = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckinDb)) / 86400));
 
-    // Đọc tỷ lệ thuế VAT & phí dịch vụ theo cấu hình DOITAC của khách sạn (fallback 10% nếu chưa cấu hình)
-    $taxFeePct = 10.0;
-    try {
-        $stHotelTax = $db->prepare("
-            SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS total_tax_pct
-            FROM   KHACHSAN ks
-            LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
-            WHERE  ks.Ma_Khach_San = :hid
-            LIMIT  1
-        ");
-        $stHotelTax->execute([':hid' => (int)$dp['Ma_Khach_San']]);
-        $rawTaxPct = $stHotelTax->fetchColumn();
-        if ($rawTaxPct !== false && is_numeric($rawTaxPct)) {
-            $taxFeePct = max(0.0, min(50.0, (float)$rawTaxPct));
-        }
-    } catch (Throwable $taxErr) {
-        $taxFeePct = 10.0;
-    }
+    // [BC179 AUD-BC179-05] Đọc tỷ lệ thuế VAT & phí dịch vụ qua hàm tập trung boGetHotelTaxFeeRate()
+    $extHotelTaxInfo = boGetHotelTaxFeeRate($db, (int)$dp['Ma_Khach_San']);
+    $taxFeePct       = (float)$extHotelTaxInfo['total_pct'];
 
     // [BC172 Wave 4 / WR-ADM-014] Chế độ gửi yêu cầu nhân viên duyệt thủ công (YEU_CAU_GIA_HAN = cho_duyet)
     if ($extendMode === 'request_review') {

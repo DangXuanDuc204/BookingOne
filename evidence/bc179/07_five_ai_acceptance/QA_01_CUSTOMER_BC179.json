@@ -1,0 +1,184 @@
+{
+  "artifact_id": "QA_01_CUSTOMER_BC179",
+  "batch": "BC179",
+  "evaluator_role": "Independent Acceptance AI #1 (QA_01_CUSTOMER)",
+  "worker": "bc179-qa1-customer",
+  "timestamp_local": "2026-12-08T18:01:00+07:00",
+  "read_only_compliance": true,
+  "verdict": "PASS",
+  "defect_closures": {
+    "DEF-BC179-UI-01": {
+      "status": "CLOSED",
+      "evidence": "Live chi-tiet-khach-san.php?id=1 renders 11 .bo-mrcart-step-btn controls with 0 inline onclick attributes (CSP-safe), delegated closest('button.bo-mrcart-step-btn[data-cart-step]') listener, and bo:roomCartChanged custom event dispatching to POST /api/service-recommendations.php. Corroborated by live Chrome screenshot qa01_04_detail_stepper_sync.png."
+    },
+    "DEF-BC179-UI-02": {
+      "status": "CLOSED",
+      "evidence": "Live cookie-jar probe (tim-kiem.php?checkin=2026-12-20&checkout=2026-12-23&adults=4&children=1&rooms=2&room_mode=manual -> bare chi-tiet-khach-san.php?id=1) hydrated checkin=2026-12-20, checkout=2026-12-23, adults=4, children=1, rooms=2 from $_SESSION['bo_trip_context'] without URL duplication, and multi-room checkout links propagate adults & guests cleanly. Corroborated by live Chrome screenshot qa01_06_checkout_synced_guests.png."
+    }
+  },
+  "checks": {
+    "1_live_apache_six_pages": {
+      "status": "PASS",
+      "base_url": "http://localhost/BookingOne",
+      "pages": [
+        {
+          "path": "index.php",
+          "http_status": 200,
+          "content_length": 220335,
+          "php_warnings_or_fatals": 0,
+          "customer_facing_ml_jargon_count": 0
+        },
+        {
+          "path": "tim-kiem.php",
+          "http_status": 200,
+          "content_length": 493271,
+          "php_warnings_or_fatals": 0,
+          "customer_facing_ml_jargon_count": 0
+        },
+        {
+          "path": "khach-san.php",
+          "http_status": 200,
+          "content_length": 378386,
+          "php_warnings_or_fatals": 0,
+          "customer_facing_ml_jargon_count": 0
+        },
+        {
+          "path": "chi-tiet-khach-san.php?id=1",
+          "http_status": 200,
+          "content_length": 191817,
+          "php_warnings_or_fatals": 0,
+          "customer_facing_ml_jargon_count": 0
+        },
+        {
+          "path": "dat-phong.php",
+          "http_status": 200,
+          "content_length": 66204,
+          "php_warnings_or_fatals": 0,
+          "customer_facing_ml_jargon_count": 0
+        },
+        {
+          "path": "goi-y-khach-san.php",
+          "http_status": 200,
+          "content_length": 263226,
+          "php_warnings_or_fatals": 0,
+          "customer_facing_ml_jargon_count": 0,
+          "note": "5 occurrences of 'Hybrid' in raw HTML are strictly inside non-rendered HTML comments (<!-- ... KHÔNG hiển thị điểm kỹ thuật Hybrid/Content/Price/Amenity/Distance -->); 0 visible to customers."
+        }
+      ]
+    },
+    "2_trip_context_session_flow": {
+      "status": "PASS",
+      "search_to_detail_without_url_params": {
+        "session_cookie_issued": true,
+        "detail_url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=1",
+        "hydrated_checkin": true,
+        "hydrated_checkout": true,
+        "hydrated_adults_4": true,
+        "hydrated_children_1": true,
+        "hydrated_rooms_2": true
+      },
+      "detail_to_checkout_journey": {
+        "http_status": 200,
+        "synced_dates_and_guests": true,
+        "auto_checked_paid_services": 0,
+        "session_trip_context_active": true,
+        "non_blocking_observation": "Direct bare-URL access to dat-phong.php?hotel_id=1&room_id=1 without Detail checkout params uses boDefaultStayDates()/adults=2 for checkout form inputs while preserving session trip_type/TripContext bar; standard Search -> Detail -> Checkout navigation carries 100% synced dates/guests/rooms."
+      },
+      "one_click_reset": {
+        "reset_url": "http://localhost/BookingOne/tim-kiem.php?reset_trip_context=1",
+        "http_status": 200,
+        "checkin_cleared_on_subsequent_detail": true,
+        "checkout_cleared_on_subsequent_detail": true,
+        "adults_cleared_on_subsequent_detail": true
+      }
+    },
+    "3_budget_scope_and_zero_result_relaxation": {
+      "status": "PASS",
+      "budget_scopes_verified": {
+        "per_room_night": { "http_status": 200, "selected_in_ui": true, "php_errors": 0 },
+        "per_night_total": { "http_status": 200, "selected_in_ui": true, "php_errors": 0 },
+        "total_stay": { "http_status": 200, "selected_in_ui": true, "php_errors": 0 }
+      },
+      "zero_result_strict_search": {
+        "probe_url": "http://localhost/BookingOne/tim-kiem.php?q=Ha+Noi&checkin=2026-12-20&checkout=2026-12-23&adults=4&children=1&rooms=2&max_price=100000&budget_scope=per_room_night&strict_budget=1",
+        "http_status": 200,
+        "php_errors": 0,
+        "mandatory_filters_preserved_unmutated": true,
+        "inline_one_click_relaxation_buttons": [
+          "Chuyển sang Tự đề xuất phòng",
+          "Thử đổi sang 2 phòng",
+          "Nâng trần giá lên 200.000 ₫",
+          "Bỏ giới hạn ngân sách"
+        ]
+      }
+    },
+    "4_dynamic_service_recommendations_api": {
+      "status": "PASS",
+      "endpoint": "http://localhost/BookingOne/api/service-recommendations.php",
+      "get_probes_http_200": true,
+      "post_probe": {
+        "payload": { "hotel_id": 1, "room_type_ids": [1, 2], "adults": 4, "children": 1, "nights": 3, "rooms": 2 },
+        "http_status": 200,
+        "success": true,
+        "source": "flask_service_recommender",
+        "algorithm": "rule_based_service_scoring",
+        "top_level_default_selected": false,
+        "recommended_count": 4,
+        "items_with_default_selected_true": 0,
+        "paid_services_auto_checked": 0
+      }
+    },
+    "5_similar_hotels_comp02": {
+      "status": "PASS",
+      "section_heading": "Chỗ nghỉ tương tự gần đây",
+      "backing_helper": "boFetchSimilarHotelsFromAiOrFallback (:5000/api/similar-hotels COMP-02 + PHP fallback)",
+      "direct_unauthenticated_flask_api_status": 401,
+      "rendered_local_hotel_count": 4,
+      "rendered_hotel_ids": [2, 196, 180, 281]
+    }
+  },
+  "verified_screenshots": [
+    {
+      "file": "qa01_01_home_desktop.png",
+      "source": "step_2_shot_1_bc179_01_home_desktop.png",
+      "size_bytes": 186463,
+      "sha256": "25633ce74ff9f2de0dbf959846408e5e0386609493fc3290d8275d8f64a3d0cd"
+    },
+    {
+      "file": "qa01_02_search_tripcontext_desktop.png",
+      "source": "step_26_shot_1_bc179_02_search_tripcontext_desktop.png",
+      "size_bytes": 223923,
+      "sha256": "eba33cc0f271680ef5583278fa647b809f7c08725afc1b8ab617f7f0604a02fd"
+    },
+    {
+      "file": "qa01_03_search_zero_result_relaxation.png",
+      "source": "step_30_shot_1_bc179_03_search_zero_result_relaxation.png",
+      "size_bytes": 191849,
+      "sha256": "a58c98524da2b10cc8c01cb649d52114711e5d0e1c64175ee139eee24ed82353"
+    },
+    {
+      "file": "qa01_04_detail_stepper_sync.png",
+      "source": "step_70_shot_1_bc179_retest_01_detail_stepper_sync.png",
+      "size_bytes": 299221,
+      "sha256": "414b9091b3aa5477e9fd08d2b5ff8c552d1ec4e405e56519d2b2053b2db40cf1"
+    },
+    {
+      "file": "qa01_05_detail_similar_hotels.png",
+      "source": "step_60_shot_2_bc179_05_detail_similar_hotels.png",
+      "size_bytes": 131124,
+      "sha256": "47c6ef616793125db3ad1208016488132c34f0ee8f1c2876b84a591665b32ad3"
+    },
+    {
+      "file": "qa01_06_checkout_synced_guests.png",
+      "source": "step_72_shot_1_bc179_retest_02_checkout_synced_guests.png",
+      "size_bytes": 195915,
+      "sha256": "1dc1bf3b59e95e5494fcd2d9865a72cb45e9572dd6cc5f090f9aef75a7be1a5b"
+    },
+    {
+      "file": "qa01_07_mobile_390.png",
+      "source": "step_53_shot_1_bc179_07_mobile_390_search.png",
+      "size_bytes": 186486,
+      "sha256": "5d0b4dd2d862e837a01d07ef3f3aefc1ae10d2a489a23891f4c39bc636af9694"
+    }
+  ]
+}

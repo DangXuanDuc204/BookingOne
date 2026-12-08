@@ -1,0 +1,221 @@
+{
+  "artifact_id": "W2_PYTHON_AI_INTEGRATION_PROOF_BC179",
+  "wave": "Wave 2 — Worker A (bc179-w2-python-ai)",
+  "generated_at": "2026-12-08T17:34:00+07:00",
+  "ownership_and_guardrails": {
+    "strict_ownership_respected": true,
+    "booking_khach_san_touched_by_worker_a": false,
+    "database_schema_or_rows_modified": false,
+    "mariadb_account": "bookingone_ai_ro@localhost (SELECT-only)",
+    "background_waitress_restarted_by_worker_a": false,
+    "holdout_h01_h14_or_nh01_nh24_peeked_or_tuned": false,
+    "sealed_nh01_nh24_manifest_sha256_verified": "e87d162271bb0fa8d15907a6cfc9bef8e1629aa9d5fa37e3056cec07f2decd55",
+    "root_bookingone_price_model_vnd_joblib_absent": true,
+    "price_model_status_readiness": "CHUA_DU_DU_LIEU",
+    "price_model_ready": false,
+    "long_term_user_history_personalization_active": false,
+    "bc178b_research_scripts_sha256_untouched": true
+  },
+  "owned_files_manifest": [
+    {
+      "relative_path": "BookingOne_AI/src/hamos_runtime_bc179.py",
+      "size_bytes": 63801,
+      "sha256": "e9dfe0346bf08dfe9384fd807099dc3b23f9b978411ef476b2640c2f7e586704"
+    },
+    {
+      "relative_path": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+      "size_bytes": 130554,
+      "sha256": "ab40c4e3421175869edc978c9a379280a67a722ccce87fd73f4ce0325ab389df"
+    },
+    {
+      "relative_path": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+      "size_bytes": 254718,
+      "sha256": "229b60fa44949358c5dde5c8b43343bb1cbb3ad64c6cd2fcd0dcce0afd5d3223"
+    },
+    {
+      "relative_path": "BookingOne_AI/src/goi_y_ket_hop.py",
+      "size_bytes": 46637,
+      "sha256": "cd5134feea5cbe4235e074175ced12321d0003a005f182997f7933966fc8673c"
+    },
+    {
+      "relative_path": "BookingOne_AI/src/goi_y_dich_vu.py",
+      "size_bytes": 77983,
+      "sha256": "14ffff904d6e4abcef143076882be43b13a3fe6d10be0d4b0a6dce36300bf18c"
+    },
+    {
+      "relative_path": "BookingOne_AI/src/api_goi_y.py",
+      "size_bytes": 126171,
+      "sha256": "89e15951c2911ff71f530feb3ef90435c5a978494b001be27044f3fb096dd862"
+    },
+    {
+      "relative_path": "BookingOne_AI/tests/test_bc179_runtime_integration.py",
+      "size_bytes": 25342,
+      "sha256": "8863a36cebc4b5fb0a36c9989532ec61fc266aa76d6c58713b58177225d711ec"
+    }
+  ],
+  "runtime_models_governance": {
+    "allowlisted_models_loaded": [
+      "COMP-02",
+      "COMP-03"
+    ],
+    "comp02_sha256_verified": "6eb5c2254b2bd5fb9e466cfd242a47094d5657820b430f3784df63cad30400fb",
+    "comp02_lambda_star": 0.25,
+    "comp03_sha256_verified": "eae9e271cc085717c226f3517d73769d1eee50f6be25940ab375f23155265e41",
+    "comp03_muted_topic_ids": [
+      2,
+      3,
+      4,
+      10,
+      11
+    ],
+    "comp03_whitelisted_topic_ids": [
+      0,
+      1,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "quarantined_models_blocked_count": 13,
+    "attribution": "HAMOS Dataset (CC BY 4.0, DOI: 10.17632/x46f4y4fpr.4)",
+    "health_telemetry_snapshot": {
+      "allowlisted_artifacts_only": [
+        "COMP-02",
+        "COMP-03"
+      ],
+      "attribution": "HAMOS Dataset (CC BY 4.0, DOI: 10.17632/x46f4y4fpr.4)",
+      "comp02": {
+        "actual_sha256": "6eb5c2254b2bd5fb9e466cfd242a47094d5657820b430f3784df63cad30400fb",
+        "artifact_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\recommenders\\tfidf_lsa64_hospitality_bc178b.joblib",
+        "attribution": "HAMOS Dataset (CC BY 4.0, DOI: 10.17632/x46f4y4fpr.4)",
+        "component_id": "COMP-02",
+        "error_reason": null,
+        "expected_sha256": "6eb5c2254b2bd5fb9e466cfd242a47094d5657820b430f3784df63cad30400fb",
+        "fallback_active": false,
+        "fallback_invocation_count": 0,
+        "invocation_count": 0,
+        "loaded": true,
+        "retrained_at_runtime": false,
+        "sha256_verified": true
+      },
+      "comp03": {
+        "actual_sha256": "eae9e271cc085717c226f3517d73769d1eee50f6be25940ab375f23155265e41",
+        "artifact_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\models\\bc178b\\nlp_context\\hamos_vi_nmf_topics_bc178b.joblib",
+        "attribution": "HAMOS Dataset (CC BY 4.0, DOI: 10.17632/x46f4y4fpr.4)",
+        "component_id": "COMP-03",
+        "error_reason": null,
+        "expected_sha256": "eae9e271cc085717c226f3517d73769d1eee50f6be25940ab375f23155265e41",
+        "fallback_active": false,
+        "fallback_invocation_count": 0,
+        "invocation_count": 0,
+        "loaded": true,
+        "retrained_at_runtime": false,
+        "sha256_verified": true
+      },
+      "long_term_user_history_personalization_active": false,
+      "quarantined_artifacts_loaded": 0,
+      "retrained_at_runtime": false
+    }
+  },
+  "solver_and_budget_verification": {
+    "theorem1_unsupervised_child_only_rooms": 0,
+    "bookable_hotels_sweep_latency_ms": {
+      "2A_0C": 1.832,
+      "4A_0C": 4.166,
+      "4A_2C": 2.005,
+      "6A_2C": 2.416,
+      "8A_0C": 3.286,
+      "10A_2C": 3.185
+    },
+    "max_bookable_sweep_latency_ms": 4.166,
+    "under_15ms_budget": true,
+    "aud_bc179_06_oracle_exact_matches": {
+      "KS1_8A_0C": {
+        "min_1n_vnd": 1716120.0,
+        "expected_vnd": 1716120.0,
+        "exact_match": true
+      },
+      "KS4_8A_0C": {
+        "min_1n_vnd": 6400000.0,
+        "expected_vnd": 6400000.0,
+        "exact_match": true
+      },
+      "KS1_10A_2C": {
+        "min_1n_vnd": 2145150.0,
+        "expected_vnd": 2145150.0,
+        "exact_match": true
+      },
+      "KS4_10A_2C": {
+        "min_1n_vnd": 8000000.0,
+        "expected_vnd": 8000000.0,
+        "exact_match": true
+      }
+    },
+    "trip_type_profiles_count": 8,
+    "ablation_modes_supported": [
+      "legacy_as_is",
+      "hybrid_fixed",
+      "hybrid_plus_comp02",
+      "hybrid_plus_comp03",
+      "hybrid_plus_comp02_comp03",
+      "context_aware_hybrid"
+    ]
+  },
+  "api_contract_smoke_verification": {
+    "similar_hotels_ks1_returned": 4,
+    "similar_hotels_model_used": "comp02_block38d_lsa64_fusion_lambda_0.25",
+    "recommendations_status_code": "ok",
+    "recommendations_runtime_models_used": {
+      "ablation_mode": "context_aware_hybrid",
+      "attribution": "HAMOS Dataset (CC BY 4.0, DOI: 10.17632/x46f4y4fpr.4)",
+      "comp02_enabled": true,
+      "comp02_invoked": true,
+      "comp03_enabled": true,
+      "comp03_invoked": true,
+      "comp03_negated_aspects": [
+        "Hồ bơi",
+        "Hồ bơi vô cực"
+      ],
+      "comp03_positive_amenity_ids": [
+        1,
+        5,
+        20
+      ],
+      "comp03_positive_aspects": [
+        "Wi-Fi ổn định",
+        "Không gian yên tĩnh, điều hòa mát",
+        "Bàn làm việc thuận tiện"
+      ],
+      "comp03_suppressed_amenity_ids": [
+        2,
+        26
+      ],
+      "trip_type_profile": "cong_tac",
+      "trip_type_requested": "cong_tac"
+    },
+    "recommendations_tax_fee_applied": {
+      "default_service_fee_pct": 0.0,
+      "default_total_tax_fee_pct": 10.0,
+      "default_vat_pct": 10.0,
+      "source": "system_policy_default",
+      "tax_base_policy": "room_subtotal_only"
+    },
+    "service_recommendations_mixed_cart_1_3_default_selected": false,
+    "service_recommendations_inferred_context": {
+      "auto_inferred": true,
+      "persona_id": "P4_GROUP_MULTIROOM",
+      "rationale_vi": "Đoàn 4 khách / 2 phòng",
+      "trip_type_resolved": "nhom_ban",
+      "weekday_short_stay": false
+    }
+  },
+  "pytest_verification": {
+    "runtime_and_pre_existing_suites_passed": 122,
+    "runtime_and_pre_existing_suites_failed": 0,
+    "pre_existing_bc161_to_bc178_passed": 115,
+    "new_bc179_runtime_integration_passed": 7,
+    "bc178b_functional_artifact_ram_leakage_passed": 23,
+    "bc178b_pre_integration_manifest_lock_note": "The 4 pre-BC179 freeze assertions (verify_protected_baseline*) inside tests/bc178b/test_w*_bc178b.py compare live BookingOne_AI/src/{api_goi_y,bo_giai_to_hop_phong,goi_y_theo_noi_dung,goi_y_ket_hop,goi_y_dich_vu}.py against PRE_BC178B_PROTECTED_MANIFEST.json; all 4 src/bc178b/*.py scripts and all 230 other pre-existing files, datasets, and .joblib artifacts remain 100% SHA-256 identical to PRE_BC178B_PROTECTED_MANIFEST.json."
+  }
+}

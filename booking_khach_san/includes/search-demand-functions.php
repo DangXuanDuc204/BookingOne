@@ -592,15 +592,25 @@ if (!function_exists('evaluateHotelForDemand')) {
                 ? ($liveVerified ? min(20, $liveAvail) : 0)
                 : ($declaredQty > 0 ? min(20, $declaredQty) : 10);
 
+            $capAUpper = $meta['max_adults'] !== null ? (int)$meta['max_adults'] : (int)$meta['effective_total'];
+            $capTotal  = (int)$meta['effective_total'];
+            $capCSup   = max(0, min((int)$meta['effective_children'], $capTotal - 1));
+            $capTSup   = min($capAUpper + $capCSup, $capTotal);
+            $refNightly = (isset($rt['Gia_Tham_Khao_VND']) && is_numeric($rt['Gia_Tham_Khao_VND']) && (float)$rt['Gia_Tham_Khao_VND'] > 0)
+                ? (float)$rt['Gia_Tham_Khao_VND']
+                : ((isset($rt['Gia_Tham_Khao']) && is_numeric($rt['Gia_Tham_Khao']) && (float)$rt['Gia_Tham_Khao'] > 0) ? (float)$rt['Gia_Tham_Khao'] : 0.0);
+
             $entry = [
                 'id'               => $rid,
                 'name'             => (string)$rt['Ten_Loai_Phong'],
                 'intrinsic_tier'   => $tier,
                 'max_a'            => $meta['max_adults'],
-                'cap_a_upper'      => $meta['max_adults'] !== null ? (int)$meta['max_adults'] : (int)$meta['effective_total'],
+                'cap_a_upper'      => $capAUpper,
                 'max_c'            => $meta['effective_children'],
+                'cap_c_sup'        => $capCSup,
                 'raw_max_c'        => $meta['max_children'],
-                'max_total'        => (int)$meta['effective_total'],
+                'max_total'        => $capTotal,
+                'cap_t_sup'        => $capTSup,
                 'raw_max_total'    => $meta['max_total'],
                 'child_unverified' => ($meta['max_children'] === null),
                 'sale_status'      => $saleStatus,
@@ -610,7 +620,8 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'max_qty_cap'      => $maxQtyCap,
                 'one_night_avg'    => $oneNightAvg,
                 'one_stay_total'   => $oneStayTotal,
-                'price_hint'       => $oneNightAvg > 0 ? $oneNightAvg : (float)($rt['Gia_Tham_Khao'] ?? 0),
+                'ref_nightly'      => $refNightly,
+                'price_hint'       => $oneNightAvg > 0 ? $oneNightAvg : $refNightly,
                 'bed_config'       => $bedCfg,
                 'bed_tags'         => $bedTags,
                 'bed_summary_vi'   => $bedSummaryVi,
@@ -664,21 +675,42 @@ if (!function_exists('evaluateHotelForDemand')) {
             ];
         }
 
-        // Helper đóng gói 1 phương án tổ hợp phòng (tuân thủ chặt boClassifyComboCapacityFit)
-        $buildPlan = static function (array $countsByIdx, array $pool, bool $strictVerifiedOnly) use ($adults, $children, $isActiveCommercial, $bedTypes, $bedMode): ?array {
-            $items       = [];
-            $slots       = [];
-            $countsById  = [];
-            $totalRooms  = 0;
-            $partsLabel  = [];
-            $bedParts    = [];
-            $allVerified = $isActiveCommercial && $strictVerifiedOnly;
-            $sumNightly  = 0.0;
-            $sumTotal    = 0.0;
-            $totalMaxA   = 0;
-            $allHaveMaxA = true;
-            $totalMaxC   = 0;
-            $totalCap    = 0;
+        // [BC179 AUD-BC179-05] Resolve hotel configurable VAT/fee rate once per hotel evaluation (0 hardcoded 10%)
+        $nightsCount = max(1, (int)($demand['nights'] ?? 1));
+        $hotelTaxPct = isset($demand['hotel_tax_pct']) && is_numeric($demand['hotel_tax_pct'])
+            ? max(0.0, min(50.0, (float)$demand['hotel_tax_pct']))
+            : null;
+        if ($hotelTaxPct === null) {
+            if (!function_exists('boGetHotelTaxFeeRate') && is_file(__DIR__ . '/multiroom-booking-functions.php')) {
+                require_once __DIR__ . '/multiroom-booking-functions.php';
+            }
+            if (function_exists('boGetHotelTaxFeeRate')) {
+                $hTaxInfo    = boGetHotelTaxFeeRate($db, (int)($hotelRow['Ma_Khach_San'] ?? 0));
+                $hotelTaxPct = (float)$hTaxInfo['total_pct'];
+            } else {
+                $hotelTaxPct = 0.0;
+            }
+        }
+
+        // Helper đóng gói 1 phương án tổ hợp phòng (tuân thủ chặt boClassifyComboCapacityFit — Theorem 1)
+        $buildPlan = static function (array $countsByIdx, array $pool, bool $strictVerifiedOnly) use (
+            $adults, $children, $isActiveCommercial, $bedTypes, $bedMode, $nightsCount, $hotelTaxPct
+        ): ?array {
+            $items          = [];
+            $slots          = [];
+            $countsById     = [];
+            $totalRooms     = 0;
+            $partsLabel     = [];
+            $bedParts       = [];
+            $allVerified    = $isActiveCommercial && $strictVerifiedOnly;
+            $sumNightly     = 0.0;
+            $sumTotal       = 0.0;
+            $sumRefNightly  = 0.0;
+            $allRefPriced   = true;
+            $totalMaxA      = 0;
+            $allHaveMaxA    = true;
+            $totalMaxC      = 0;
+            $totalCap       = 0;
 
             foreach ($countsByIdx as $idx => $qty) {
                 if ($qty <= 0) continue;
@@ -710,8 +742,13 @@ if (!function_exists('evaluateHotelForDemand')) {
                     $sumNightly += $vr['one_night_avg'] * $qty;
                     $sumTotal   += $vr['one_stay_total'] * $qty;
                 }
+                if ((float)($vr['ref_nightly'] ?? 0) > 0) {
+                    $sumRefNightly += (float)$vr['ref_nightly'] * $qty;
+                } else {
+                    $allRefPriced = false;
+                }
             }
-            if ($totalRooms < 1) {
+            if ($totalRooms < 1 || $totalRooms > $adults) {
                 return null;
             }
             if ($isActiveCommercial && !$allVerified) {
@@ -741,6 +778,12 @@ if (!function_exists('evaluateHotelForDemand')) {
                 ? 'single_room'
                 : (count($items) === 1 ? 'multi_room_homogeneous' : 'multi_room_heterogeneous');
 
+            $preTaxStay = $allVerified ? round($sumTotal, 2) : 0.0;
+            $refStay    = (!$allVerified && $allRefPriced && $sumRefNightly > 0) ? round($sumRefNightly * $nightsCount, 2) : 0.0;
+            $evalBase   = $preTaxStay > 0 ? $preTaxStay : $refStay;
+            $estTaxVnd  = ($evalBase > 0 && $hotelTaxPct > 0) ? round($evalBase * ($hotelTaxPct / 100.0)) : 0.0;
+            $payableStay = ($evalBase > 0) ? round($evalBase + $estTaxVnd, 2) : 0.0;
+
             return [
                 'type'                              => $allocMode,
                 'allocation_mode'                   => $allocMode,
@@ -759,8 +802,13 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'allocation'                        => $dist['allocation'],
                 'child_policy_notice'               => $dist['child_policy_notice'],
                 'verified_inventory'                => $allVerified,
-                'avg_nightly'                       => $allVerified ? $sumNightly : 0.0,
-                'total_price'                       => $allVerified ? $sumTotal : 0.0,
+                'avg_nightly'                       => $allVerified ? round($sumNightly, 2) : 0.0,
+                'total_price'                       => $preTaxStay,
+                'ref_avg_nightly'                   => (!$allVerified && $allRefPriced) ? round($sumRefNightly, 2) : 0.0,
+                'ref_total_price'                   => $refStay,
+                'tax_fee_pct'                       => $hotelTaxPct,
+                'estimated_tax_fee_vnd'             => $estTaxVnd,
+                'payable_total_price'               => $payableStay,
                 'status_note'                       => $allVerified
                     ? 'Còn phòng xác minh'
                     : ($planCapState === BO_CAP_CONDITIONAL_FIT ? 'Phù hợp có điều kiện — cần xác nhận giới hạn người lớn' : 'Chờ khách sạn xác nhận'),
@@ -768,9 +816,9 @@ if (!function_exists('evaluateHotelForDemand')) {
             ];
         };
 
-        // Helper giải tổ hợp K phòng trên 1 pool cụ thể
+        // [BC179 AUD-BC179-06 / BS-01..04 & BS-07 FIX] Unified K_min..K_max Pareto-Ordered Theorem-1 Solver
         $solveOnPool = static function (array $rawPool, bool $strictVerifiedOnly) use (
-            $isActiveCommercial, $adults, $children, $totalGuests, $roomMode, $reqRooms, $buildPlan
+            $isActiveCommercial, $adults, $children, $totalGuests, $roomMode, $reqRooms, $bedTypes, $bedMode, $buildPlan
         ): array {
             $candidatePool = array_values(array_filter($rawPool, static fn($vr) => $vr['max_qty_cap'] >= 1));
             if (empty($candidatePool)) {
@@ -780,24 +828,85 @@ if (!function_exists('evaluateHotelForDemand')) {
                 return [];
             }
 
-            usort($candidatePool, static function ($a, $b) {
-                if ($a['cap_a_upper'] !== $b['cap_a_upper']) return $b['cap_a_upper'] <=> $a['cap_a_upper'];
-                if ($a['max_total'] !== $b['max_total']) return $b['max_total'] <=> $a['max_total'];
-                return ($a['price_hint'] <=> $b['price_hint']);
+            // [BS-04] Pre-filter required non-group bed tags when bed_mode === 'required'
+            $nonGroupBedTokens = array_values(array_filter($bedTypes, static fn($t) => $t !== 'large_group'));
+            if (!empty($nonGroupBedTokens) && $bedMode === 'required') {
+                $bedFiltered = array_values(array_filter($candidatePool, static function (array $vr) use ($nonGroupBedTokens): bool {
+                    $tags = is_array($vr['bed_tags'] ?? null) ? $vr['bed_tags'] : [];
+                    foreach ($nonGroupBedTokens as $tok) {
+                        if (in_array($tok, $tags, true)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }));
+                if (!empty($bedFiltered)) {
+                    $candidatePool = $bedFiltered;
+                }
+            }
+
+            // [BS-02 FIX] Order candidates by unit cost per supervised capacity ASC (priced first),
+            // so cheapest valid combinations (e.g. 4x Superior Twin, 5x Ocean Deluxe) are ALWAYS explored FIRST!
+            usort($candidatePool, static function (array $a, array $b): int {
+                $pa = (float)($a['price_hint'] ?? 0.0);
+                $pb = (float)($b['price_hint'] ?? 0.0);
+                $hasPa = ($pa > 0.0) ? 1 : 0;
+                $hasPb = ($pb > 0.0) ? 1 : 0;
+                if ($hasPa !== $hasPb) {
+                    return $hasPb <=> $hasPa;
+                }
+                if ($hasPa === 1) {
+                    $ua = $pa / max(1, (int)$a['cap_t_sup']);
+                    $ub = $pb / max(1, (int)$b['cap_t_sup']);
+                    if (abs($ua - $ub) > 0.01) {
+                        return $ua <=> $ub;
+                    }
+                    if (abs($pa - $pb) > 0.01) {
+                        return $pa <=> $pb;
+                    }
+                }
+                if ($a['cap_t_sup'] !== $b['cap_t_sup']) {
+                    return $b['cap_t_sup'] <=> $a['cap_t_sup'];
+                }
+                return ((int)$a['id']) <=> ((int)$b['id']);
             });
 
-            $maxSingleCapUpper = max(array_column($candidatePool, 'cap_a_upper'));
+            // Pareto signature compression for hotels with >12 room types (preserves 100% of min-cost & bed diversity)
+            if (count($candidatePool) > 12) {
+                $bySig = [];
+                foreach ($candidatePool as $vr) {
+                    $bedSig = !empty($bedTypes) ? implode(',', array_intersect($bedTypes, $vr['bed_tags'])) : '';
+                    $sigKey = $vr['cap_a_upper'] . '|' . $vr['cap_c_sup'] . '|' . $vr['cap_t_sup'] . '|' . ($vr['price_hint'] > 0 ? 'P' : 'U') . '|' . $bedSig;
+                    $bySig[$sigKey][] = $vr;
+                }
+                $compressed = [];
+                foreach ($bySig as $grp) {
+                    $accQty = 0;
+                    foreach ($grp as $gIdx => $vr) {
+                        if ($gIdx === 0 || $accQty < 6) {
+                            $compressed[] = $vr;
+                            $accQty += (int)$vr['max_qty_cap'];
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                $candidatePool = $compressed;
+            }
 
-            $solveExactK = static function (int $K) use ($candidatePool, $adults, $totalGuests, $buildPlan, $strictVerifiedOnly): array {
+            $solveExactK = static function (int $K) use ($candidatePool, $adults, $children, $totalGuests, $buildPlan, $strictVerifiedOnly): array {
                 $m = count($candidatePool);
-                if ($m === 0 || $K < 1 || $K > 50) {
+                // [Theorem 1 Invariant I3] K cannot exceed adults (each room needs >= 1 supervising adult)
+                if ($m === 0 || $K < 1 || $K > 50 || $K > $adults) {
                     return [];
                 }
                 $found = [];
 
                 if ($K === 1) {
                     foreach ($candidatePool as $idx => $vr) {
-                        if ($vr['cap_a_upper'] < $adults || $vr['max_total'] < $totalGuests) continue;
+                        if ($vr['cap_a_upper'] < $adults || $vr['cap_c_sup'] < $children || $vr['cap_t_sup'] < $totalGuests) {
+                            continue;
+                        }
                         $p = $buildPlan([$idx => 1], $candidatePool, $strictVerifiedOnly);
                         if ($p !== null) {
                             $found[] = $p;
@@ -806,33 +915,40 @@ if (!function_exists('evaluateHotelForDemand')) {
                     return $found;
                 }
 
-                $sufMaxA = array_fill(0, $m + 1, 0);
-                $sufMaxT = array_fill(0, $m + 1, 0);
+                $sufMaxA    = array_fill(0, $m + 1, 0);
+                $sufMaxCSup = array_fill(0, $m + 1, 0);
+                $sufMaxTSup = array_fill(0, $m + 1, 0);
                 $sufCapSlots = array_fill(0, $m + 1, 0);
                 for ($i = $m - 1; $i >= 0; $i--) {
-                    $sufMaxA[$i] = max($candidatePool[$i]['cap_a_upper'], $sufMaxA[$i + 1]);
-                    $sufMaxT[$i] = max($candidatePool[$i]['max_total'], $sufMaxT[$i + 1]);
-                    $sufCapSlots[$i] = $candidatePool[$i]['max_qty_cap'] + $sufCapSlots[$i + 1];
+                    $sufMaxA[$i]     = max((int)$candidatePool[$i]['cap_a_upper'], $sufMaxA[$i + 1]);
+                    $sufMaxCSup[$i]  = max((int)$candidatePool[$i]['cap_c_sup'], $sufMaxCSup[$i + 1]);
+                    $sufMaxTSup[$i]  = max((int)$candidatePool[$i]['cap_t_sup'], $sufMaxTSup[$i + 1]);
+                    $sufCapSlots[$i] = (int)$candidatePool[$i]['max_qty_cap'] + $sufCapSlots[$i + 1];
                 }
                 if ($sufCapSlots[0] < $K) {
+                    return [];
+                }
+                if ($K * $sufMaxA[0] < $adults || $K * $sufMaxCSup[0] < $children || $K * $sufMaxTSup[0] < $totalGuests) {
                     return [];
                 }
 
                 if ($K <= 6) {
                     $statesVisited = 0;
-                    $maxStates = 1500;
-                    $current = [];
-                    $dfs = static function (int $idx, int $remK, int $curA, int $curT) use (
-                        &$dfs, &$statesVisited, $maxStates, $m, $candidatePool,
-                        $sufMaxA, $sufMaxT, $sufCapSlots, $adults, $totalGuests, &$current, &$found, $buildPlan, $strictVerifiedOnly
+                    $maxStates     = 6000;
+                    $maxFoundPerK  = 128;
+                    $current       = [];
+                    $dfs = static function (int $idx, int $remK, int $curA, int $curCSup, int $curTSup) use (
+                        &$dfs, &$statesVisited, $maxStates, $maxFoundPerK, $m, $candidatePool,
+                        $sufMaxA, $sufMaxCSup, $sufMaxTSup, $sufCapSlots,
+                        $adults, $children, $totalGuests, &$current, &$found, $buildPlan, $strictVerifiedOnly
                     ): void {
-                        if ($statesVisited >= $maxStates || count($found) >= 24) {
+                        if ($statesVisited >= $maxStates || count($found) >= $maxFoundPerK) {
                             return;
                         }
                         $statesVisited++;
 
                         if ($remK === 0) {
-                            if ($curA >= $adults && $curT >= $totalGuests) {
+                            if ($curA >= $adults && $curCSup >= $children && $curTSup >= $totalGuests) {
                                 $p = $buildPlan($current, $candidatePool, $strictVerifiedOnly);
                                 if ($p !== null) {
                                     $found[] = $p;
@@ -849,7 +965,10 @@ if (!function_exists('evaluateHotelForDemand')) {
                         if ($curA + $remK * $sufMaxA[$idx] < $adults) {
                             return;
                         }
-                        if ($curT + $remK * $sufMaxT[$idx] < $totalGuests) {
+                        if ($curCSup + $remK * $sufMaxCSup[$idx] < $children) {
+                            return;
+                        }
+                        if ($curTSup + $remK * $sufMaxTSup[$idx] < $totalGuests) {
                             return;
                         }
 
@@ -864,30 +983,68 @@ if (!function_exists('evaluateHotelForDemand')) {
                             $dfs(
                                 $idx + 1,
                                 $remK - $q,
-                                $curA + $q * $vr['cap_a_upper'],
-                                $curT + $q * $vr['max_total']
+                                $curA + $q * (int)$vr['cap_a_upper'],
+                                $curCSup + $q * (int)$vr['cap_c_sup'],
+                                $curTSup + $q * (int)$vr['cap_t_sup']
                             );
                         }
                         unset($current[$idx]);
                     };
-                    $dfs(0, $K, 0, 0);
+                    $dfs(0, $K, 0, 0, 0);
                     return $found;
                 }
 
-                $counts = [];
-                $remK = $K;
-                foreach ($candidatePool as $idx => $vr) {
-                    if ($remK <= 0) break;
-                    $take = min($remK, (int)$vr['max_qty_cap']);
-                    if ($take > 0) {
-                        $counts[$idx] = $take;
-                        $remK -= $take;
+                // [BS-04 FIX] Multi-strategy deterministic large-K solver (K >= 7)
+                $strategies = [
+                    // Strategy 1: Cheapest unit-cost per guest first (already sorted in $candidatePool)
+                    array_keys($candidatePool),
+                ];
+                // Strategy 2: Tight capacity fit (smallest cap_t_sup that suffices per room)
+                $avgNeedPerRoom = (int)ceil($totalGuests / max(1, $K));
+                $orderTight = array_keys($candidatePool);
+                usort($orderTight, static function (int $ia, int $ib) use ($candidatePool, $avgNeedPerRoom): int {
+                    $fitA = ((int)$candidatePool[$ia]['cap_t_sup'] >= $avgNeedPerRoom) ? 0 : 1;
+                    $fitB = ((int)$candidatePool[$ib]['cap_t_sup'] >= $avgNeedPerRoom) ? 0 : 1;
+                    if ($fitA !== $fitB) return $fitA <=> $fitB;
+                    $pa = (float)($candidatePool[$ia]['price_hint'] ?? 0);
+                    $pb = (float)($candidatePool[$ib]['price_hint'] ?? 0);
+                    if ($pa > 0 && $pb > 0 && abs($pa - $pb) > 0.01) return $pa <=> $pb;
+                    return ((int)$candidatePool[$ia]['cap_t_sup']) <=> ((int)$candidatePool[$ib]['cap_t_sup']);
+                });
+                $strategies[] = $orderTight;
+
+                // Strategy 3: Largest supervised capacity DESC
+                $orderMaxCap = array_keys($candidatePool);
+                usort($orderMaxCap, static function (int $ia, int $ib) use ($candidatePool): int {
+                    if ($candidatePool[$ia]['cap_t_sup'] !== $candidatePool[$ib]['cap_t_sup']) {
+                        return $candidatePool[$ib]['cap_t_sup'] <=> $candidatePool[$ia]['cap_t_sup'];
                     }
-                }
-                if ($remK === 0) {
-                    $p = $buildPlan($counts, $candidatePool, $strictVerifiedOnly);
-                    if ($p !== null) {
-                        $found[] = $p;
+                    return $candidatePool[$ib]['cap_a_upper'] <=> $candidatePool[$ia]['cap_a_upper'];
+                });
+                $strategies[] = $orderMaxCap;
+
+                $seenLargeKey = [];
+                foreach ($strategies as $orderIdxs) {
+                    $counts = [];
+                    $remK   = $K;
+                    foreach ($orderIdxs as $idx) {
+                        if ($remK <= 0) break;
+                        $take = min($remK, (int)$candidatePool[$idx]['max_qty_cap']);
+                        if ($take > 0) {
+                            $counts[$idx] = $take;
+                            $remK -= $take;
+                        }
+                    }
+                    if ($remK === 0) {
+                        ksort($counts, SORT_NUMERIC);
+                        $kSig = json_encode($counts);
+                        if (!isset($seenLargeKey[$kSig])) {
+                            $seenLargeKey[$kSig] = true;
+                            $p = $buildPlan($counts, $candidatePool, $strictVerifiedOnly);
+                            if ($p !== null) {
+                                $found[] = $p;
+                            }
+                        }
                     }
                 }
                 return $found;
@@ -895,19 +1052,43 @@ if (!function_exists('evaluateHotelForDemand')) {
 
             $plans = [];
             if ($roomMode === 'auto') {
-                $plans = array_merge($plans, $solveExactK(1));
-                $minNeedK = max(2, (int)ceil($totalGuests / max(1, $maxSingleCapUpper)));
-                if (empty($plans)) {
-                    $maxTryK = min(6, $minNeedK + 1);
-                    for ($kTry = $minNeedK; $kTry <= $maxTryK; $kTry++) {
+                // [BS-01 & BS-03 FIX] Evaluate full K in [K_min .. K_max] (NO K=1 stop, NO minNeedK early break!)
+                $totalAvailSlots = array_sum(array_column($candidatePool, 'max_qty_cap'));
+                $maxSingleA      = max(array_column($candidatePool, 'cap_a_upper'));
+                $maxSingleCSup   = max(array_column($candidatePool, 'cap_c_sup'));
+                $maxSingleTSup   = max(array_column($candidatePool, 'cap_t_sup'));
+
+                if ($children > 0 && $maxSingleCSup <= 0) {
+                    return [];
+                }
+
+                $kMinA = (int)ceil($adults / max(1, $maxSingleA));
+                $kMinC = $children > 0 ? (int)ceil($children / max(1, $maxSingleCSup)) : 1;
+                $kMinT = (int)ceil($totalGuests / max(1, $maxSingleTSup));
+                $kMin  = max(1, $kMinA, $kMinC, $kMinT);
+                $kCapHard = min($adults, $totalAvailSlots);
+
+                if ($kMin > $kCapHard) {
+                    return [];
+                }
+
+                $kMax = min($kCapHard, 6);
+                if ($kMin <= $kMax) {
+                    for ($kTry = $kMin; $kTry <= $kMax; $kTry++) {
                         $kPlans = $solveExactK($kTry);
                         if (!empty($kPlans)) {
                             $plans = array_merge($plans, $kPlans);
-                            break;
                         }
                     }
-                    if (empty($plans) && $minNeedK > 6 && $minNeedK <= 20) {
-                        $plans = array_merge($plans, $solveExactK($minNeedK));
+                }
+                // Auto-extend past 6 rooms when K_min > 6 (fixing BS-04/BS-05 for large groups e.g. 14A auto)
+                if ($kMin > 6 && $kMin <= min(20, $kCapHard)) {
+                    $kLargeMax = min(20, $kCapHard, $kMin + 1);
+                    for ($kTry = $kMin; $kTry <= $kLargeMax; $kTry++) {
+                        $kPlans = $solveExactK($kTry);
+                        if (!empty($kPlans)) {
+                            $plans = array_merge($plans, $kPlans);
+                        }
                     }
                 }
             } else {
@@ -1003,8 +1184,61 @@ if (!function_exists('evaluateHotelForDemand')) {
             ];
         }
 
-        // Xếp hạng phương án tốt nhất
-        usort($plans, static function ($a, $b) use ($adults, $children): int {
+        // [BC179 AUD-BC179-05/06] Budget-aware plan filtering BEFORE choosing best_plan (eliminates BS-01 false 0-match!)
+        $budgetMaxVal     = isset($demand['max_price']) && (float)$demand['max_price'] > 0
+            ? (float)$demand['max_price']
+            : (isset($demand['budget_max']) && (float)$demand['budget_max'] > 0 ? (float)$demand['budget_max'] : 0.0);
+        $budgetMinVal     = isset($demand['min_price']) && (float)$demand['min_price'] > 0
+            ? (float)$demand['min_price']
+            : (isset($demand['budget_min']) && (float)$demand['budget_min'] > 0 ? (float)$demand['budget_min'] : 0.0);
+        $budgetScopeKey   = function_exists('boNormalizeBudgetScope')
+            ? boNormalizeBudgetScope((string)($demand['budget_scope'] ?? 'per_night_total'), 'per_night_total')
+            : (in_array((string)($demand['budget_scope'] ?? ''), ['per_room_night', 'per_night_total', 'total_stay'], true) ? (string)$demand['budget_scope'] : 'per_night_total');
+        $budgetIncTax     = !empty($demand['budget_includes_tax']);
+        $preferCheapest   = !empty($demand['prefer_cheapest'])
+            || ($budgetMaxVal > 0)
+            || ((string)($demand['trip_type'] ?? '') === 'tiet_kiem');
+
+        $projectPlanPrice = static function (array $pl) use ($budgetScopeKey, $nightsCount, $budgetIncTax): float {
+            $baseStay = (float)($pl['total_price'] ?? 0.0);
+            if ($baseStay <= 0.0) {
+                $baseStay = (float)($pl['ref_total_price'] ?? 0.0);
+            }
+            if ($baseStay <= 0.0) {
+                return 0.0;
+            }
+            $evalStay = $budgetIncTax ? (float)($pl['payable_total_price'] ?? $baseStay) : $baseStay;
+            $kRooms   = max(1, (int)($pl['total_rooms'] ?? 1));
+            if ($budgetScopeKey === 'per_room_night') {
+                return round($evalStay / ($kRooms * $nightsCount), 2);
+            }
+            if ($budgetScopeKey === 'total_stay') {
+                return round($evalStay, 2);
+            }
+            return round($evalStay / $nightsCount, 2);
+        };
+
+        if ($budgetMaxVal > 0 || $budgetMinVal > 0) {
+            $withinBudgetPlans = array_values(array_filter($plans, static function (array $pl) use ($projectPlanPrice, $budgetMinVal, $budgetMaxVal): bool {
+                $pScope = $projectPlanPrice($pl);
+                if ($pScope <= 0.0) {
+                    return true;
+                }
+                if ($budgetMinVal > 0 && $pScope < $budgetMinVal) {
+                    return false;
+                }
+                if ($budgetMaxVal > 0 && $pScope > $budgetMaxVal) {
+                    return false;
+                }
+                return true;
+            }));
+            if (!empty($withinBudgetPlans)) {
+                $plans = $withinBudgetPlans;
+            }
+        }
+
+        // Xếp hạng phương án tốt nhất (bảo vệ phương án tiết kiệm chi phí nhất qua K_min..K_max — fix BS-03 & BS-06!)
+        usort($plans, static function ($a, $b) use ($adults, $children, $preferCheapest): int {
             $stateRankA = (($a['capacity_fit_state'] ?? '') === BO_CAP_VERIFIED_FIT) ? 1 : 2;
             $stateRankB = (($b['capacity_fit_state'] ?? '') === BO_CAP_VERIFIED_FIT) ? 1 : 2;
             if ($stateRankA !== $stateRankB) {
@@ -1016,6 +1250,16 @@ if (!function_exists('evaluateHotelForDemand')) {
             if (abs((float)$a['bed_match_ratio'] - (float)$b['bed_match_ratio']) > 0.001) {
                 return $b['bed_match_ratio'] <=> $a['bed_match_ratio'];
             }
+            $priceA = (float)($a['total_price'] > 0 ? $a['total_price'] : ($a['ref_total_price'] ?? 0));
+            $priceB = (float)($b['total_price'] > 0 ? $b['total_price'] : ($b['ref_total_price'] ?? 0));
+            if ($priceA > 0 && $priceB > 0 && abs($priceA - $priceB) > 1.0) {
+                // Nếu cùng số phòng HOẶC preferCheapest HOẶC phương án rẻ hơn tiết kiệm đáng kể (>= 150.000đ hoặc >= 5%), ưu tiên phương án rẻ hơn!
+                $cheaperDiff = abs($priceA - $priceB);
+                $higherPrice = max($priceA, $priceB);
+                if ($a['total_rooms'] === $b['total_rooms'] || $preferCheapest || $cheaperDiff >= 150000.0 || ($cheaperDiff / $higherPrice) >= 0.05) {
+                    return $priceA <=> $priceB;
+                }
+            }
             if ($a['total_rooms'] !== $b['total_rooms']) {
                 return $a['total_rooms'] <=> $b['total_rooms'];
             }
@@ -1023,19 +1267,35 @@ if (!function_exists('evaluateHotelForDemand')) {
                 + max(0, (int)$a['total_max_capacity'] - ($adults + $children));
             $wasteB = max(0, (int)($b['total_max_adults'] ?? $b['total_max_capacity']) - $adults)
                 + max(0, (int)$b['total_max_capacity'] - ($adults + $children));
-            $priceA = (float)$a['total_price'];
-            $priceB = (float)$b['total_price'];
-            if ($priceA > 0 && $priceB > 0 && abs($priceA - $priceB) > 1.0) {
-                return $priceA <=> $priceB;
-            }
             if ($wasteA !== $wasteB) {
                 return $wasteA <=> $wasteB;
             }
             return count($a['items']) <=> count($b['items']);
         });
 
+        // Bảo vệ 100% cả phương án tối ưu giá (cheapest_plan) và phương án ít phòng nhất (min_rooms_plan) trong $diversePlans
+        $cheapestPlan = null;
+        $minRoomsPlan = null;
+        foreach ($plans as $candP) {
+            $cp = (float)($candP['total_price'] > 0 ? $candP['total_price'] : ($candP['ref_total_price'] ?? 0));
+            if ($cp > 0 && ($cheapestPlan === null || $cp < (float)($cheapestPlan['total_price'] > 0 ? $cheapestPlan['total_price'] : ($cheapestPlan['ref_total_price'] ?? 0)))) {
+                $cheapestPlan = $candP;
+            }
+            if ($minRoomsPlan === null || (int)$candP['total_rooms'] < (int)$minRoomsPlan['total_rooms']) {
+                $minRoomsPlan = $candP;
+            }
+        }
+
         $diversePlans = [$plans[0]];
-        $seenLabels = [$plans[0]['label'] => true];
+        $seenLabels   = [$plans[0]['label'] => true];
+        if ($cheapestPlan !== null && !isset($seenLabels[$cheapestPlan['label']])) {
+            $diversePlans[] = $cheapestPlan;
+            $seenLabels[$cheapestPlan['label']] = true;
+        }
+        if ($minRoomsPlan !== null && count($diversePlans) < 4 && !isset($seenLabels[$minRoomsPlan['label']])) {
+            $diversePlans[] = $minRoomsPlan;
+            $seenLabels[$minRoomsPlan['label']] = true;
+        }
         $hasMixed = ($plans[0]['allocation_mode'] === 'multi_room_heterogeneous');
         foreach ($plans as $cand) {
             if (count($diversePlans) >= 4) break;
@@ -1086,9 +1346,12 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'needs_confirm'                     => false,
                 'plans'                             => $diversePlans,
                 'best_plan'                         => $best,
+                'cheapest_plan'                     => $cheapestPlan ?? $best,
                 'plan_prices_by_sig'                => $planPricesBySig,
                 'suggestions'                       => [],
                 'display_price'                     => $best['avg_nightly'],
+                'display_price_scope'               => $projectPlanPrice($best),
+                'tax_fee_pct'                       => $hotelTaxPct,
             ];
         }
 

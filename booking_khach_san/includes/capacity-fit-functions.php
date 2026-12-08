@@ -222,64 +222,100 @@ if (!function_exists('boClassifyRoomCapacityFit')) {
 
         if ($maxAdults !== null) {
             // Explicit adult capacity declared: either VERIFIED_FIT or NOT_FIT.
+            // [BC179 AUD-BC179-06/07 Theorem 1] Every occupied room slot must have >= 1 adult (reqRooms <= reqAdults),
+            // so per-room supervised child capacity is c_tilde = max(0, min(perRoomChildCap, perRoomTotalCap - 1))
+            // and effective joint capacity is t_hat = min(perRoomAdultCap + c_tilde, perRoomTotalCap).
             $perRoomAdultCap = min($maxAdults, (int)$effectiveTotal);
             $perRoomChildCap = min($effectiveChildren, (int)$effectiveTotal);
             $perRoomTotalCap = (int)$effectiveTotal;
+            $perRoomSupChild = max(0, min($perRoomChildCap, $perRoomTotalCap - 1));
+            $perRoomSupTotal = min($perRoomAdultCap + $perRoomSupChild, $perRoomTotalCap);
 
-            $totalAdultCap = $perRoomAdultCap * $reqRooms;
-            $totalChildCap = $perRoomChildCap * $reqRooms;
-            $totalGuestCap = $perRoomTotalCap * $reqRooms;
+            $totalAdultCap    = $perRoomAdultCap * $reqRooms;
+            $totalSupChildCap = $perRoomSupChild * $reqRooms;
+            $totalSupGuestCap = $perRoomSupTotal * $reqRooms;
 
-            // Compute minimum rooms required for VERIFIED_FIT (when feasible)
-            if ($reqChildren === 0 || $perRoomChildCap > 0) {
+            // Compute minimum rooms required for VERIFIED_FIT (when feasible under adult supervision K <= reqAdults)
+            if ($perRoomAdultCap >= 1 && $perRoomTotalCap >= 1 && ($reqChildren === 0 || $perRoomSupChild > 0)) {
                 $rA = (int)ceil($reqAdults / max(1, $perRoomAdultCap));
-                $rC = $reqChildren > 0 ? (int)ceil($reqChildren / max(1, $perRoomChildCap)) : 1;
-                $rT = (int)ceil($reqTotal / max(1, $perRoomTotalCap));
-                $minRoomsVerified = max(1, $rA, $rC, $rT);
+                $rC = $reqChildren > 0 ? (int)ceil($reqChildren / max(1, $perRoomSupChild)) : 1;
+                $rT = (int)ceil($reqTotal / max(1, $perRoomSupTotal));
+                $candMinK = max(1, $rA, $rC, $rT);
+                if ($candMinK <= $reqAdults) {
+                    $minRoomsVerified = $candMinK;
+                }
             }
 
-            if ($totalAdultCap >= $reqAdults && $totalChildCap >= $reqChildren && $totalGuestCap >= $reqTotal) {
+            if (
+                $reqRooms <= $reqAdults
+                && $perRoomAdultCap >= 1
+                && $perRoomTotalCap >= 1
+                && $totalAdultCap >= $reqAdults
+                && $totalSupChildCap >= $reqChildren
+                && $totalSupGuestCap >= $reqTotal
+            ) {
                 $state = BO_CAP_VERIFIED_FIT;
                 $reasonCode = 'verified_fit';
             } else {
                 $state = BO_CAP_NOT_FIT;
-                if (($maxAdults * $reqRooms) < $reqAdults) {
+                if ($reqRooms > $reqAdults) {
+                    $reasonCode = 'excess_rooms_exceed_adults';
+                } elseif ($totalAdultCap < $reqAdults) {
                     $reasonCode = 'adult_limit_exceeded';
-                } elseif (($effectiveChildren * $reqRooms) < $reqChildren) {
+                } elseif (($perRoomChildCap * $reqRooms) < $reqChildren) {
                     $reasonCode = 'child_limit_exceeded';
+                } elseif ($totalSupChildCap < $reqChildren) {
+                    $reasonCode = 'unsupervised_child_room';
                 } else {
                     $reasonCode = 'total_limit_exceeded';
                 }
             }
         } elseif ($maxTotal !== null) {
             // Adult limit NULL, total capacity declared: either CONDITIONAL_FIT or NOT_FIT.
-            $totalGuestCap = $maxTotal * $reqRooms;
-            $childOk = ($maxChildren === null) || ((min($maxChildren, $maxTotal) * $reqRooms) >= $reqChildren);
+            $perRoomTotalCap = (int)$maxTotal;
+            $perRoomChildCap = ($maxChildren !== null) ? min((int)$maxChildren, $perRoomTotalCap) : $perRoomTotalCap;
+            $perRoomSupChild = max(0, min($perRoomChildCap, $perRoomTotalCap - 1));
+            $totalGuestCap   = $perRoomTotalCap * $reqRooms;
+            $childRawOk      = ($maxChildren === null) || (($perRoomChildCap * $reqRooms) >= $reqChildren);
+            $childSupOk      = ($perRoomSupChild * $reqRooms) >= $reqChildren;
 
-            // Compute minimum rooms required for CONDITIONAL_FIT (when feasible)
-            if ($reqChildren === 0 || $maxChildren === null || $maxChildren > 0) {
-                $rT = (int)ceil($reqTotal / max(1, $maxTotal));
-                $rC = ($reqChildren > 0 && $maxChildren !== null)
-                    ? (int)ceil($reqChildren / max(1, min($maxChildren, $maxTotal)))
-                    : 1;
-                $minRoomsConditional = max(1, $rT, $rC);
+            // Compute minimum rooms required for CONDITIONAL_FIT (when feasible under K <= reqAdults)
+            if ($perRoomTotalCap >= 1 && ($reqChildren === 0 || $perRoomSupChild > 0)) {
+                $rT = (int)ceil($reqTotal / max(1, $perRoomTotalCap));
+                $rC = $reqChildren > 0 ? (int)ceil($reqChildren / max(1, $perRoomSupChild)) : 1;
+                $candCondK = max(1, $rT, $rC);
+                if ($candCondK <= $reqAdults) {
+                    $minRoomsConditional = $candCondK;
+                }
             }
 
-            if ($totalGuestCap >= $reqTotal && $childOk) {
+            if ($reqRooms <= $reqAdults && $perRoomTotalCap >= 1 && $totalGuestCap >= $reqTotal && $childRawOk && $childSupOk) {
                 $state = BO_CAP_CONDITIONAL_FIT;
                 $reasonCode = 'conditional_total_only';
             } else {
                 $state = BO_CAP_NOT_FIT;
-                if ($totalGuestCap < $reqTotal) {
-                    $reasonCode = 'total_limit_exceeded';
-                } else {
+                if ($reqRooms > $reqAdults) {
+                    $reasonCode = 'excess_rooms_exceed_adults';
+                } elseif (!$childRawOk) {
                     $reasonCode = 'child_limit_exceeded';
+                } elseif (!$childSupOk) {
+                    $reasonCode = 'unsupervised_child_room';
+                } else {
+                    $reasonCode = 'total_limit_exceeded';
                 }
             }
         } else {
-            // Both max_adults and max_total are NULL: UNKNOWN_CAPACITY.
-            $state = BO_CAP_UNKNOWN_CAPACITY;
-            $reasonCode = 'unknown_both_null';
+            // Both max_adults and max_total are NULL: UNKNOWN_CAPACITY unless reqRooms > reqAdults or explicit child cap exceeded.
+            if ($reqRooms > $reqAdults) {
+                $state = BO_CAP_NOT_FIT;
+                $reasonCode = 'excess_rooms_exceed_adults';
+            } elseif ($maxChildren !== null && ((int)$maxChildren * $reqRooms) < $reqChildren) {
+                $state = BO_CAP_NOT_FIT;
+                $reasonCode = 'child_limit_exceeded';
+            } else {
+                $state = BO_CAP_UNKNOWN_CAPACITY;
+                $reasonCode = 'unknown_both_null';
+            }
         }
 
         $sm = boCapStateMeta($state);
@@ -471,6 +507,36 @@ if (!function_exists('boClassifyComboCapacityFit')) {
         $aggMaxTotal = ($allHaveTotal && !$hasUnknown) ? $sumRawTotal : null;
         $aggEffectiveTotal = !$hasUnknown ? $sumEffectiveTotal : null;
 
+        // [BC179 AUD-BC179-06/07 Invariant I3] Mandatory per-room adult supervision: every occupied room requires >= 1 adult.
+        if ($totalRooms > $reqAdults) {
+            $sm = boCapStateMeta(BO_CAP_NOT_FIT);
+            return [
+                'state' => BO_CAP_NOT_FIT,
+                'rank_priority' => $sm['rank_priority'],
+                'is_verified_fit' => false,
+                'is_conditional_fit' => false,
+                'is_unknown_capacity' => false,
+                'is_not_fit' => true,
+                'allow_instant_booking' => false,
+                'requires_adult_limit_confirmation' => false,
+                'max_adults' => $aggMaxAdults,
+                'max_children' => $aggMaxChildren,
+                'effective_children' => $sumEffectiveChildren,
+                'max_total' => $aggMaxTotal,
+                'effective_total' => $aggEffectiveTotal,
+                'min_rooms_verified' => null,
+                'min_rooms_conditional' => null,
+                'reason_code' => 'excess_rooms_exceed_adults',
+                'badge_vi' => $sm['badge_vi'],
+                'badge_tone' => $sm['badge_tone'],
+                'requested_adults' => $reqAdults,
+                'requested_children' => $reqChildren,
+                'requested_rooms' => $totalRooms,
+                'per_room_states' => $perRoomStates,
+                'allocation_plan' => [],
+            ];
+        }
+
         // Rule 1: Any UNKNOWN_CAPACITY member room prevents VERIFIED_FIT and CONDITIONAL_FIT.
         if ($hasUnknown) {
             // Only mark NOT_FIT if explicit child bounds across ALL rooms make children provably impossible.
@@ -509,83 +575,138 @@ if (!function_exists('boClassifyComboCapacityFit')) {
             ];
         }
 
-        // Exact integer assignment across all known (explicit_adult + total_only) slots
-        $sumCapA = 0;
-        $sumCapC = 0;
-        $sumCapT = 0;
-        $sumFreeA = 0;
+        // [BC179 AUD-BC179-06/07 Theorem 1] Exact O(1) slot-order-invariant supervised integer guest assignment:
+        // For each slot s in 1..K (with 1 <= K <= reqAdults):
+        //   c_tilde_s = max(0, min(c_s, t_s - 1))   [supervised child cap after reserving >= 1 adult in slot s]
+        //   t_hat_s   = min(a_s + c_tilde_s, t_s)   [effective joint cap under supervision]
+        // Supervised allocation (forall s: adult_s >= 1, sum(adult_s)=A, sum(child_s)=C) exists IFF:
+        //   (1) sum(a_s) >= A, (2) sum(c_tilde_s) >= C, and (3) sum(t_hat_s) >= A + C.
+        $sumCapA  = 0;
+        $sumCapC  = 0;
+        $sumCapT  = 0;
+        $sumSupC  = 0;
+        $sumSupT  = 0;
+        $anyZeroAdultSlot = false;
 
-        foreach ($slots as &$slot) {
-            $slot['free_a'] = max(0, min((int)$slot['cap_a'], (int)$slot['cap_t'] - (int)$slot['cap_c']));
-            $slot['shared_a'] = max(0, (int)$slot['cap_a'] - $slot['free_a']);
-            $slot['alloc_a'] = 0;
-            $slot['alloc_c'] = 0;
+        foreach ($slots as $sIdx => &$slot) {
+            $aCap = (int)$slot['cap_a'];
+            $cCap = (int)$slot['cap_c'];
+            $tCap = (int)$slot['cap_t'];
+            if ($aCap < 1 || $tCap < 1) {
+                $anyZeroAdultSlot = true;
+            }
+            $cTilde = max(0, min($cCap, $tCap - 1));
+            $tHat   = min($aCap + $cTilde, $tCap);
 
-            $sumCapA += (int)$slot['cap_a'];
-            $sumCapC += (int)$slot['cap_c'];
-            $sumCapT += (int)$slot['cap_t'];
-            $sumFreeA += $slot['free_a'];
+            $remACap      = max(0, $aCap - 1);
+            $remTCap      = max(0, $tHat - 1);
+            $freeExtraA   = max(0, min($remACap, $remTCap - $cTilde));
+            $sharedExtraA = max(0, $remACap - $freeExtraA);
+
+            $slot['orig_idx']       = $sIdx;
+            $slot['c_tilde']        = $cTilde;
+            $slot['t_hat']          = $tHat;
+            $slot['free_extra_a']   = $freeExtraA;
+            $slot['shared_extra_a'] = $sharedExtraA;
+            $slot['alloc_a']        = 0;
+            $slot['alloc_c']        = 0;
+
+            $sumCapA += $aCap;
+            $sumCapC += $cCap;
+            $sumCapT += $tCap;
+            $sumSupC += $cTilde;
+            $sumSupT += $tHat;
         }
         unset($slot);
 
-        $maxChildrenGivenAdults = $sumCapC - max(0, $reqAdults - $sumFreeA);
         $feasible = (
-            $sumCapA >= $reqAdults
-            && $sumCapC >= $reqChildren
-            && $sumCapT >= $reqTotal
-            && $maxChildrenGivenAdults >= $reqChildren
+            !$anyZeroAdultSlot
+            && $totalRooms <= $reqAdults
+            && $sumCapA >= $reqAdults
+            && $sumSupC >= $reqChildren
+            && $sumSupT >= $reqTotal
         );
 
         $allocationPlan = [];
         if ($feasible) {
-            // Pass 1: assign adults to zero-child-cost slots (free_a)
-            $remAdults = $reqAdults;
-            foreach ($slots as &$slot) {
+            // Canonical slot order (room_id ASC, cap_a ASC, cap_t ASC, orig_idx ASC) guarantees 100% commutativity
+            $sortedOrder = array_keys($slots);
+            usort($sortedOrder, static function (int $ia, int $ib) use ($slots): int {
+                $ra = (int)($slots[$ia]['room_id'] ?? 0);
+                $rb = (int)($slots[$ib]['room_id'] ?? 0);
+                if ($ra !== $rb) return $ra <=> $rb;
+                $aa = (int)$slots[$ia]['cap_a'];
+                $ab = (int)$slots[$ib]['cap_a'];
+                if ($aa !== $ab) return $aa <=> $ab;
+                $ta = (int)$slots[$ia]['cap_t'];
+                $tb = (int)$slots[$ib]['cap_t'];
+                if ($ta !== $tb) return $ta <=> $tb;
+                return $ia <=> $ib;
+            });
+
+            // Pass 0: Reserve 1 mandatory supervising adult in EVERY physical room slot
+            foreach ($sortedOrder as $si) {
+                $slots[$si]['alloc_a'] = 1;
+            }
+            $remAdults = $reqAdults - $totalRooms;
+
+            // Pass 1: Place extra adults into zero-child-tradeoff capacity (free_extra_a)
+            foreach ($sortedOrder as $si) {
                 if ($remAdults <= 0) {
                     break;
                 }
-                $take = min($slot['free_a'], $remAdults);
-                $slot['alloc_a'] += $take;
-                $remAdults -= $take;
+                $take = min((int)$slots[$si]['free_extra_a'], $remAdults);
+                if ($take > 0) {
+                    $slots[$si]['alloc_a'] += $take;
+                    $remAdults -= $take;
+                }
             }
-            unset($slot);
 
-            // Pass 2: assign remaining adults to shared slots (shared_a)
-            foreach ($slots as &$slot) {
+            // Pass 2: Place remaining extra adults into shared capacity (shared_extra_a)
+            foreach ($sortedOrder as $si) {
                 if ($remAdults <= 0) {
                     break;
                 }
-                $take = min($slot['shared_a'], $remAdults);
-                $slot['alloc_a'] += $take;
-                $remAdults -= $take;
+                $take = min((int)$slots[$si]['shared_extra_a'], $remAdults);
+                if ($take > 0) {
+                    $slots[$si]['alloc_a'] += $take;
+                    $remAdults -= $take;
+                }
             }
-            unset($slot);
 
-            // Pass 3: assign children up to min(cap_c, cap_t - alloc_a)
+            // Pass 3: Place children up to min(cap_c, cap_t - alloc_a) (every slot already has alloc_a >= 1!)
             $remChildren = $reqChildren;
-            foreach ($slots as &$slot) {
+            foreach ($sortedOrder as $si) {
                 if ($remChildren <= 0) {
                     break;
                 }
-                $remCapC = min((int)$slot['cap_c'], (int)$slot['cap_t'] - $slot['alloc_a']);
-                $take = min(max(0, $remCapC), $remChildren);
-                $slot['alloc_c'] += $take;
-                $remChildren -= $take;
-            }
-            unset($slot);
-
-            foreach ($slots as $slot) {
-                $allocationPlan[] = [
-                    'slot_no' => $slot['slot_no'],
-                    'room_id' => $slot['room_id'],
-                    'room_name' => $slot['room_name'],
-                    'tier' => $slot['tier'],
-                    'adults' => $slot['alloc_a'],
-                    'children' => $slot['alloc_c'],
-                    'total' => $slot['alloc_a'] + $slot['alloc_c'],
-                ];
+                $remCapC = max(0, min((int)$slots[$si]['cap_c'], (int)$slots[$si]['cap_t'] - (int)$slots[$si]['alloc_a']));
+                $take = min($remCapC, $remChildren);
+                if ($take > 0) {
+                    $slots[$si]['alloc_c'] += $take;
+                    $remChildren -= $take;
+                }
             }
 
+            // Defensive mathematical conservation verification (remAdults === 0 && remChildren === 0)
+            if ($remAdults !== 0 || $remChildren !== 0) {
+                $feasible = false;
+            } else {
+                foreach ($slots as $slot) {
+                    $allocationPlan[] = [
+                        'slot_no' => $slot['slot_no'],
+                        'room_id' => $slot['room_id'],
+                        'room_name' => $slot['room_name'],
+                        'tier' => $slot['tier'],
+                        'adults' => $slot['alloc_a'],
+                        'children' => $slot['alloc_c'],
+                        'total' => $slot['alloc_a'] + $slot['alloc_c'],
+                    ];
+                }
+            }
+        }
+
+        if ($feasible) {
             if ($hasConditional) {
                 $state = BO_CAP_CONDITIONAL_FIT;
                 $reasonCode = 'conditional_combo_total_only';
@@ -595,10 +716,12 @@ if (!function_exists('boClassifyComboCapacityFit')) {
             }
         } else {
             $state = BO_CAP_NOT_FIT;
-            if ($sumCapA < $reqAdults) {
+            if ($anyZeroAdultSlot || $sumCapA < $reqAdults) {
                 $reasonCode = 'adult_limit_exceeded';
             } elseif ($sumCapC < $reqChildren) {
                 $reasonCode = 'child_limit_exceeded';
+            } elseif ($sumSupC < $reqChildren) {
+                $reasonCode = 'unsupervised_child_room';
             } else {
                 $reasonCode = 'total_limit_exceeded';
             }

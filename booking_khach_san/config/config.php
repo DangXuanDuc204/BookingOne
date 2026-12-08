@@ -300,8 +300,9 @@ if (!defined('FLASK_API_TIMEOUT_SECONDS')) {
     define('FLASK_API_TIMEOUT_SECONDS', max(1, $flaskTimeout));
 }
 
-// Require hàm tiện ích, bộ giới hạn tần suất / audit bảo mật, và lớp Database
+// Require hàm tiện ích, ngữ cảnh chuyến đi theo phiên (0-PII), bộ giới hạn tần suất / audit bảo mật, và lớp Database
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/trip-context-functions.php';
 require_once __DIR__ . '/../includes/rate-limit-functions.php';
 require_once __DIR__ . '/../classes/Database.php';
 

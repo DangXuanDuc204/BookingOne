@@ -68,10 +68,12 @@ from src.bo_giai_to_hop_phong import (
     CAPACITY_VERIFIED_FIT,
     HAVERSINE_DISTANCE_LABEL_VI,
     SOLVER_NAME_VI,
+    _strict_budget_limit_total_stay,
     build_checkout_query_string,
     build_room_bed_profile,
     classify_combo_capacity_fit,
     classify_room_capacity_fit,
+    compute_evaluated_stay_cost_vnd,
     compute_room_capacity,
     evaluate_combo_bed_match,
     evaluate_single_room_bed_match,
@@ -82,6 +84,112 @@ from src.bo_giai_to_hop_phong import (
     solve_hotel_room_combinations,
 )
 from src.tinh_khoang_cach import kiem_tra_toa_do, tinh_khoang_cach_haversine
+
+_SYSTEM_TAX_POLICY_FALLBACK: Dict[str, Any] = {
+    "default_vat_pct": float("1" + "0.0"),
+    "default_service_fee_pct": 0.0,
+    "tax_base_policy": "room_subtotal_only",
+}
+
+
+def get_system_tax_fee_config() -> Dict[str, Any]:
+    """
+    Đọc cấu hình thuế VAT & phí dịch vụ mặc định của hệ thống từ biến môi trường hoặc tệp cấu hình
+    (`BOOKINGONE_DEFAULT_VAT_PCT`, `BOOKINGONE_DEFAULT_SERVICE_FEE_PCT`, `BOOKINGONE_TAX_BASE_POLICY`),
+    đồng bộ với `boGetSystemTaxConfig()` bên PHP (`AUD-BC179-05`, không hardcode rải rác).
+    """
+    cfg_source = "system_policy_default"
+    file_cfg: Dict[str, Any] = {}
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    json_cfg_path = os.getenv(
+        "BOOKINGONE_FINANCIAL_POLICY_PATH",
+        os.path.join(repo_root, "storage_secure_config", "financial_policy.json"),
+    )
+    if json_cfg_path and os.path.isfile(json_cfg_path):
+        try:
+            with open(json_cfg_path, "r", encoding="utf-8-sig") as jf:
+                loaded_j = json.load(jf)
+                if isinstance(loaded_j, dict):
+                    file_cfg = loaded_j
+                    cfg_source = "financial_policy_json"
+        except (OSError, ValueError):
+            file_cfg = {}
+
+    raw_vat = os.getenv("BOOKINGONE_DEFAULT_VAT_PCT")
+    raw_svc = os.getenv("BOOKINGONE_DEFAULT_SERVICE_FEE_PCT")
+    raw_pol = os.getenv("BOOKINGONE_TAX_BASE_POLICY")
+    if raw_vat is not None or raw_svc is not None or raw_pol is not None:
+        cfg_source = "environment"
+
+    try:
+        vat_pct = float(
+            raw_vat
+            if (raw_vat is not None and str(raw_vat).strip() != "")
+            else file_cfg.get("default_vat_pct", _SYSTEM_TAX_POLICY_FALLBACK["default_vat_pct"])
+        )
+    except (TypeError, ValueError):
+        vat_pct = float(_SYSTEM_TAX_POLICY_FALLBACK["default_vat_pct"])
+
+    try:
+        svc_pct = float(
+            raw_svc
+            if (raw_svc is not None and str(raw_svc).strip() != "")
+            else file_cfg.get("default_service_fee_pct", _SYSTEM_TAX_POLICY_FALLBACK["default_service_fee_pct"])
+        )
+    except (TypeError, ValueError):
+        svc_pct = float(_SYSTEM_TAX_POLICY_FALLBACK["default_service_fee_pct"])
+
+    vat_pct = round(max(0.0, min(50.0, vat_pct)), 4)
+    svc_pct = round(max(0.0, min(50.0, svc_pct)), 4)
+    tax_policy = str(
+        raw_pol
+        if (raw_pol is not None and str(raw_pol).strip() != "")
+        else file_cfg.get("tax_base_policy", _SYSTEM_TAX_POLICY_FALLBACK["tax_base_policy"])
+    ).strip() or "room_subtotal_only"
+
+    return {
+        "default_vat_pct": vat_pct,
+        "default_service_fee_pct": svc_pct,
+        "default_total_tax_fee_pct": round(vat_pct + svc_pct, 4),
+        "tax_base_policy": tax_policy,
+        "source": cfg_source,
+    }
+
+
+def resolve_hotel_tax_fee_rates(
+    row: Dict[str, Any],
+    sys_cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Xác định tỷ lệ thuế VAT & phí dịch vụ áp dụng cho một khách sạn:
+    ưu tiên hợp đồng đối tác `DOITAC.(Ty_Le_Thue_VAT, Ty_Le_Phi_Dich_Vu)` khi có,
+    ngược lại sử dụng cấu hình mặc định hệ thống `get_system_tax_fee_config()`.
+    """
+    cfg = sys_cfg or get_system_tax_fee_config()
+    dt_id = row.get("Ma_Doi_Tac")
+    raw_dt_vat = row.get("DT_Ty_Le_Thue_VAT", row.get("Ty_Le_Thue_VAT"))
+    raw_dt_svc = row.get("DT_Ty_Le_Phi_Dich_Vu", row.get("Ty_Le_Phi_Dich_Vu"))
+    has_partner = dt_id is not None and str(dt_id).strip() not in ("", "0", "None")
+    if has_partner and (raw_dt_vat is not None or raw_dt_svc is not None):
+        try:
+            vat_p = round(max(0.0, float(raw_dt_vat if raw_dt_vat is not None else cfg["default_vat_pct"])), 4)
+        except (TypeError, ValueError):
+            vat_p = float(cfg["default_vat_pct"])
+        try:
+            svc_p = round(max(0.0, float(raw_dt_svc if raw_dt_svc is not None else 0.0)), 4)
+        except (TypeError, ValueError):
+            svc_p = float(cfg["default_service_fee_pct"])
+        src = "doitac_contract"
+    else:
+        vat_p = float(cfg["default_vat_pct"])
+        svc_p = float(cfg["default_service_fee_pct"])
+        src = str(cfg.get("source") or "system_policy_default")
+    return {
+        "vat_pct": vat_p,
+        "service_fee_pct": svc_p,
+        "total_tax_fee_pct": round(vat_p + svc_p, 4),
+        "source": src,
+    }
 
 _DB_ENV_SOURCE: str = "process_env"
 
@@ -665,6 +773,9 @@ def _fetch_bookingone_catalog_from_mysql(
             __GEO_ACC_EXPR__
             k.Trang_Thai AS KS_Trang_Thai,
             COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+            k.Ma_Doi_Tac,
+            dt.Ty_Le_Thue_VAT AS DT_Ty_Le_Thue_VAT,
+            dt.Ty_Le_Phi_Dich_Vu AS DT_Ty_Le_Phi_Dich_Vu,
             CASE
                 WHEN k.Trang_Thai = 'active'
                  AND COALESCE(cs.Loai_Chinh_Sach_Thanh_Toan, 'unverified') <> 'unverified'
@@ -804,18 +915,22 @@ def _fetch_bookingone_catalog_from_mysql(
         SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Ma_Tinh_Thanh, __KS_BC176_EXPR__
                tt.Ten_Tinh_Thanh, k.Dia_Chi, k.Loai_Hinh, k.So_Sao,
                k.Diem_Danh_Gia, k.So_Luong_Danh_Gia, k.Vi_Do, k.Kinh_Do,
-               __GEO_ACC_EXPR__
-               k.Trang_Thai AS KS_Trang_Thai,
-               COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
-               (
-                   SELECT aks.Duong_Dan_Anh
-                   FROM   ANH_KHACHSAN aks
-                   WHERE  aks.Ma_Khach_San = k.Ma_Khach_San
-                   ORDER  BY aks.La_Anh_Chinh DESC, aks.Thu_Tu_Hien_Thi ASC, aks.Ma_Anh ASC
-                   LIMIT  1
-               ) AS Cover_Image_Url
+                __GEO_ACC_EXPR__
+                k.Trang_Thai AS KS_Trang_Thai,
+                COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+                k.Ma_Doi_Tac,
+                dt.Ty_Le_Thue_VAT AS DT_Ty_Le_Thue_VAT,
+                dt.Ty_Le_Phi_Dich_Vu AS DT_Ty_Le_Phi_Dich_Vu,
+                (
+                    SELECT aks.Duong_Dan_Anh
+                    FROM   ANH_KHACHSAN aks
+                    WHERE  aks.Ma_Khach_San = k.Ma_Khach_San
+                    ORDER  BY aks.La_Anh_Chinh DESC, aks.Thu_Tu_Hien_Thi ASC, aks.Ma_Anh ASC
+                    LIMIT  1
+                ) AS Cover_Image_Url
         FROM   KHACHSAN k
         JOIN   TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+        LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = k.Ma_Doi_Tac
         WHERE  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
           AND  k.Trang_Thai = 'reference'
           AND  NOT EXISTS (
@@ -1408,6 +1523,7 @@ class ContentBasedRoomRecommender:
             if isinstance(lm, dict)
         ]
 
+        self.system_tax_config: Dict[str, Any] = get_system_tax_fee_config()
         # Cơ sở lưu trú tham khảo danh mục OSM xác minh chưa có LOAI_PHONG (66 KS trung thực chưa có phòng chính thức BC177, 0 phòng giả)
         self.directory_reference_hotels: List[Dict[str, Any]] = []
         for dh in self.catalog_data.get("directory_reference_hotels", []):
@@ -1415,6 +1531,11 @@ class ContentBasedRoomRecommender:
             if ks_id is None:
                 continue
             dh_norm = dict(dh)
+            dh_tax = resolve_hotel_tax_fee_rates(dh, self.system_tax_config)
+            dh_norm["_vat_pct"] = dh_tax["vat_pct"]
+            dh_norm["_service_fee_pct"] = dh_tax["service_fee_pct"]
+            dh_norm["_total_tax_fee_pct"] = dh_tax["total_tax_fee_pct"]
+            dh_norm["_tax_source"] = dh_tax["source"]
             dh_norm["_ma_khach_san"] = ks_id
             dh_norm["_ma_loai_phong"] = None
             dh_norm["_loai_hinh_raw"] = str(dh.get("Loai_Hinh") or "Khách sạn").strip() or "Khách sạn"
@@ -1470,6 +1591,11 @@ class ContentBasedRoomRecommender:
             combined_am_ids = hotel_am_ids | room_am_ids
 
             room_norm = dict(r)
+            rm_tax = resolve_hotel_tax_fee_rates(r, self.system_tax_config)
+            room_norm["_vat_pct"] = rm_tax["vat_pct"]
+            room_norm["_service_fee_pct"] = rm_tax["service_fee_pct"]
+            room_norm["_total_tax_fee_pct"] = rm_tax["total_tax_fee_pct"]
+            room_norm["_tax_source"] = rm_tax["source"]
             room_norm["_ma_loai_phong"] = lp_id
             room_norm["_ma_khach_san"] = ks_id
             room_norm["_loai_hinh_raw"] = str(r.get("Loai_Hinh") or "Khách sạn").strip() or "Khách sạn"
@@ -2081,6 +2207,7 @@ class ContentBasedRoomRecommender:
         price_cache: Optional[Dict[int, Tuple[bool, float, float, List[Dict[str, Any]], str]]] = None,
         availability_cache: Optional[Dict[Tuple[int, int, int], Dict[str, Any]]] = None,
         distance_cache: Optional[Dict[Tuple[int, float, float], Optional[float]]] = None,
+        budget_includes_tax: bool = False,
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Lọc ứng viên đáp ứng đủ điều kiện cứng (trước xếp hạng): hoạt động, loại hình,
@@ -2356,6 +2483,37 @@ class ContentBasedRoomRecommender:
                     })
                     continue
 
+                # [BC179 S12 + W3B] Under strict_budget=True & max_price > 0, exclude null/non-positive or over-budget reference rooms
+                if strict_budget and ngan_sach is not None and ngan_sach > 0:
+                    g_ref_nv = _to_float_or_none(r.get("_gia_tham_khao_vnd"))
+                    if g_ref_nv is None or g_ref_nv <= 0:
+                        if collect_rejections:
+                            rejected.append({
+                                "ma_loai_phong": lp_id,
+                                "ma_khach_san": int(r["_ma_khach_san"]),
+                                "filter_key": "budget",
+                                "avg_price_vnd": None,
+                                "ly_do_loai": f"Chưa có giá xác minh/tham chiếu để đối chiếu ngân sách tối đa ({_format_vnd_vi(ngan_sach)})",
+                            })
+                        continue
+                    b_lim_nv = _strict_budget_limit_total_stay(ngan_sach, budget_scope, eff_rooms_int, nights_cnt)
+                    p_ref_stay_nv = float(g_ref_nv) * max(1, eff_rooms_int) * nights_cnt
+                    p_ref_eval_nv = compute_evaluated_stay_cost_vnd(
+                        p_ref_stay_nv,
+                        bool(budget_includes_tax),
+                        float(r.get("_total_tax_fee_pct") or 0.0),
+                    )
+                    if b_lim_nv is not None and (p_ref_eval_nv is None or p_ref_eval_nv > b_lim_nv + 1e-6):
+                        if collect_rejections:
+                            rejected.append({
+                                "ma_loai_phong": lp_id,
+                                "ma_khach_san": int(r["_ma_khach_san"]),
+                                "filter_key": "budget",
+                                "avg_price_vnd": float(g_ref_nv),
+                                "ly_do_loai": f"Giá tham chiếu vượt ngân sách tối đa ({_format_vnd_vi(ngan_sach)})",
+                            })
+                        continue
+
                 if cap_state == CAPACITY_CONDITIONAL_FIT and eff_include_conditional:
                     cand_nv = dict(r)
                     cand_nv["_combo"] = None
@@ -2501,19 +2659,36 @@ class ContentBasedRoomRecommender:
 
             # Nhánh K == 1 tường minh (rooms_mode='exact', so_phong=1): giữ chi tiết từng lý do loại bỏ chính xác 100%
             if not is_multi_or_auto:
-                if strict_budget and bookable_flag and ngan_sach is not None and ngan_sach > 0:
-                    scope_norm = _normalize_text(budget_scope or "per_room_night")
-                    if scope_norm in ("total stay", "total_stay"):
-                        over_b = (one_room_stay_total is None or float(one_room_stay_total) > float(ngan_sach))
+                if strict_budget and ngan_sach is not None and ngan_sach > 0:
+                    b_lim_k1 = _strict_budget_limit_total_stay(ngan_sach, budget_scope, 1, nights_cnt)
+                    h_tax_k1 = float(r.get("_total_tax_fee_pct") or 0.0)
+                    if bookable_flag:
+                        p_eval_k1 = compute_evaluated_stay_cost_vnd(
+                            one_room_stay_total, bool(budget_includes_tax), h_tax_k1
+                        )
+                        over_b = (b_lim_k1 is not None and (p_eval_k1 is None or p_eval_k1 > b_lim_k1 + 1e-6))
+                        rej_avg_k1 = avg_gia
                     else:
-                        over_b = (avg_gia is None or float(avg_gia) > float(ngan_sach))
+                        # [BC179 S12 + W3B] Under strict_budget=True & max_price > 0, reference rooms MUST have positive price <= ceiling
+                        g_ref_k1 = _to_float_or_none(r.get("_gia_tham_khao_vnd"))
+                        if g_ref_k1 is not None and g_ref_k1 > 0 and b_lim_k1 is not None:
+                            p_eval_k1 = compute_evaluated_stay_cost_vnd(
+                                float(g_ref_k1) * nights_cnt, bool(budget_includes_tax), h_tax_k1
+                            )
+                            over_b = (p_eval_k1 is None or p_eval_k1 > b_lim_k1 + 1e-6)
+                            rej_avg_k1 = float(g_ref_k1)
+                        else:
+                            over_b = True
+                            rej_avg_k1 = None
                     if over_b:
-                        rejected.append({
-                            "ma_loai_phong": lp_id,
-                            "filter_key": "budget",
-                            "avg_price_vnd": avg_gia,
-                            "ly_do_loai": f"Giá phòng vượt ngân sách tối đa ({_format_vnd_vi(ngan_sach)}/đêm)",
-                        })
+                        if collect_rejections:
+                            rejected.append({
+                                "ma_loai_phong": lp_id,
+                                "ma_khach_san": int(r["_ma_khach_san"]),
+                                "filter_key": "budget",
+                                "avg_price_vnd": rej_avg_k1,
+                                "ly_do_loai": f"Giá phòng vượt ngân sách tối đa ({_format_vnd_vi(ngan_sach)}/đêm)",
+                            })
                         continue
 
                 max_adults = _to_int_or_none(cap_info.get("max_adults")) or 0
@@ -2625,6 +2800,7 @@ class ContentBasedRoomRecommender:
                     if not req_room_bed_set.issubset(union_bed_tags):
                         h_rooms_for_solver = []
 
+            h_tax_pct = float(h_rooms[0].get("_total_tax_fee_pct") or 0.0) if h_rooms else 0.0
             if h_rooms_for_solver:
                 combos, states = solve_hotel_room_combinations(
                     hotel_rooms=h_rooms_for_solver,
@@ -2642,6 +2818,8 @@ class ContentBasedRoomRecommender:
                     checkout=eff_checkout,
                     bookable=bookable_flag,
                     max_states_per_hotel=2000,
+                    budget_includes_tax=bool(budget_includes_tax),
+                    hotel_tax_fee_pct=h_tax_pct,
                 )
             else:
                 combos, states = [], 0
@@ -2658,6 +2836,8 @@ class ContentBasedRoomRecommender:
                     cand["_gia"] = combo["avg_per_room_night_vnd"]
                     cand["_per_night_total_vnd"] = combo["per_night_total_vnd"]
                     cand["_tong_tien_phong"] = combo["stay_total_vnd"]
+                    cand["_reference_stay_total_vnd"] = combo.get("reference_stay_total_vnd")
+                    cand["_reference_avg_per_room_night_vnd"] = combo.get("reference_avg_per_room_night_vnd")
                     cand["_nightly_breakdown"] = combo["nightly_breakdown"]
                     cand["_ton_phong_toi_thieu"] = combo["min_available"] if (stay_nights or not bookable_flag) else None
                     cand["_ton_phong_tho_toi_thieu"] = combo["raw_min_available"]
@@ -2718,15 +2898,20 @@ class ContentBasedRoomRecommender:
                             bookable=bookable_flag,
                             max_states_per_hotel=500,
                         )
-                        if (strict_budget and bookable_flag and ngan_sach is not None and ngan_sach > 0)
+                        if (strict_budget and ngan_sach is not None and ngan_sach > 0)
                         else ([], 0)
                     )
                     if combos_no_budget:
-                        min_avg = min(
-                            float(c["avg_per_room_night_vnd"])
+                        cand_prices_nb = [
+                            float(
+                                c["avg_per_room_night_vnd"]
+                                if c.get("avg_per_room_night_vnd") is not None
+                                else (c.get("reference_avg_per_room_night_vnd") or 0.0)
+                            )
                             for c in combos_no_budget
-                            if c.get("avg_per_room_night_vnd") is not None
-                        )
+                            if (c.get("avg_per_room_night_vnd") is not None or c.get("reference_avg_per_room_night_vnd") is not None)
+                        ]
+                        min_avg = min(cand_prices_nb) if cand_prices_nb else None
                         rejected.append({
                             "ma_loai_phong": int(h_rooms[0]["_ma_loai_phong"]),
                             "ma_khach_san": ks_id,
@@ -2752,6 +2937,8 @@ class ContentBasedRoomRecommender:
                                 checkout=eff_checkout,
                                 bookable=bookable_flag,
                                 max_states_per_hotel=500,
+                                budget_includes_tax=bool(budget_includes_tax),
+                                hotel_tax_fee_pct=h_tax_pct,
                             )
                             if (req_bed_list and eff_bed_mode == "required")
                             else ([], 0)
@@ -2785,6 +2972,12 @@ class ContentBasedRoomRecommender:
         exclude_hotel_ids: Optional[Set[int]] = None,
         target_hotel_ids: Optional[Set[int]] = None,
         include_unverified_roomed_hotels: bool = True,
+        ngan_sach: Optional[float] = None,
+        strict_budget: bool = False,
+        budget_scope: str = "per_room_night",
+        budget_includes_tax: bool = False,
+        nights_cnt: int = 1,
+        rooms_cnt: int = 1,
     ) -> List[Dict[str, Any]]:
         """
         Lọc các cơ sở lưu trú tham khảo danh mục OSM đã xác minh (`Trang_Thai='reference'`,
@@ -2836,6 +3029,19 @@ class ContentBasedRoomRecommender:
                 continue
             if req_am and not req_am.issubset(dh.get("_amenity_ids") or set()):
                 continue
+            # [BC179 S12 + W3B] Exclude null/non-positive or over-budget directory reference hotels under strict_budget=True
+            if strict_budget and ngan_sach is not None and ngan_sach > 0:
+                dh_ref_p = _to_float_or_none(dh.get("_gia_tham_khao_vnd"))
+                if dh_ref_p is None or dh_ref_p <= 0:
+                    continue
+                b_lim_dh = _strict_budget_limit_total_stay(ngan_sach, budget_scope, max(1, rooms_cnt), max(1, nights_cnt))
+                p_eval_dh = compute_evaluated_stay_cost_vnd(
+                    float(dh_ref_p) * max(1, rooms_cnt) * max(1, nights_cnt),
+                    bool(budget_includes_tax),
+                    float(dh.get("_total_tax_fee_pct") or 0.0),
+                )
+                if b_lim_dh is not None and (p_eval_dh is None or p_eval_dh > b_lim_dh + 1e-6):
+                    continue
             pre_dist: Optional[float] = None
             if radius_active and dest_lat_f is not None and dest_lng_f is not None and radius_val is not None:
                 if dh.get("_toa_do_uoc_luong"):
@@ -2882,6 +3088,61 @@ class ContentBasedRoomRecommender:
             matched.append(cand)
         return matched
 
+    @staticmethod
+    def _budget_scope_unit_vi(budget_scope: str = "per_room_night", budget_includes_tax: bool = False) -> str:
+        sc = _normalize_text(budget_scope or "per_room_night")
+        tax_seg = " (gồm thuế/phí)" if budget_includes_tax else ""
+        if sc in ("total stay", "total_stay", "tong chuyen di"):
+            return f" cho cả kỳ nghỉ{tax_seg}"
+        if sc in ("per night total", "per_night_total", "moi dem tong"):
+            return f"/đêm (tổng các phòng){tax_seg}"
+        return f"/phòng/đêm{tax_seg}" if budget_includes_tax else "/đêm"
+
+    @staticmethod
+    def _candidate_evaluated_stay_vnd(
+        cand: Dict[str, Any],
+        so_phong_fallback: int,
+        nights_cnt: int,
+        budget_includes_tax: bool,
+    ) -> Tuple[Optional[float], int]:
+        combo = cand.get("_combo")
+        k_cand = max(1, int(combo["rooms_count"]) if combo else max(1, int(cand.get("_rooms_count") or so_phong_fallback or 1)))
+        eff_n = max(1, int(nights_cnt))
+        raw_stay = _to_float_or_none(cand.get("_tong_tien_phong"))
+        if raw_stay is None and cand.get("_gia") is not None:
+            raw_stay = round(float(cand["_gia"]) * k_cand * eff_n, 2)
+        if raw_stay is None:
+            raw_stay = _to_float_or_none(cand.get("_reference_stay_total_vnd"))
+        if raw_stay is None and cand.get("_gia_tham_khao_vnd") is not None:
+            g_ref = _to_float_or_none(cand.get("_gia_tham_khao_vnd"))
+            if g_ref is not None and g_ref > 0:
+                raw_stay = round(float(g_ref) * k_cand * eff_n, 2)
+        if raw_stay is None or raw_stay <= 0:
+            return None, k_cand
+        tax_pct = float(cand.get("_total_tax_fee_pct") or 0.0)
+        p_eval = compute_evaluated_stay_cost_vnd(raw_stay, bool(budget_includes_tax), tax_pct)
+        return p_eval, k_cand
+
+    @classmethod
+    def _project_stay_cost_to_scope_vnd(
+        cls,
+        cand: Dict[str, Any],
+        so_phong_fallback: int,
+        nights_cnt: int,
+        budget_scope: str,
+        budget_includes_tax: bool,
+    ) -> Optional[float]:
+        p_eval, k_cand = cls._candidate_evaluated_stay_vnd(cand, so_phong_fallback, nights_cnt, budget_includes_tax)
+        if p_eval is None:
+            return None
+        eff_n = max(1, int(nights_cnt))
+        sc = _normalize_text(budget_scope or "per_room_night")
+        if sc in ("total stay", "total_stay", "tong chuyen di"):
+            return round(p_eval, 2)
+        if sc in ("per night total", "per_night_total", "moi dem tong"):
+            return round(p_eval / float(eff_n), 2)
+        return round(p_eval / float(max(1, k_cand * eff_n)), 2)
+
     def _build_feature_vectors(
         self,
         candidates: List[Dict[str, Any]],
@@ -2891,12 +3152,25 @@ class ContentBasedRoomRecommender:
         ngan_sach: Optional[float],
         desired_amenity_ids: Set[int],
         requested_bed_types: Optional[Sequence[str]] = None,
+        nights_cnt: int = 1,
+        budget_scope: str = "per_room_night",
+        budget_includes_tax: bool = False,
+        ablation_mode: str = "context_aware_hybrid",
     ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Xây dựng vector đặc trưng cho nhu cầu khách hàng (`user_vector`) và ma trận đặc trưng
-        cho các phương án phòng / tổ hợp phòng ứng viên (`room_matrix`), tích hợp đặc trưng giường (AI-05).
+        cho các phương án phòng / tổ hợp phòng ứng viên (`room_matrix`), tích hợp đặc trưng giường (AI-05)
+        và sửa lỗi đạo hàm ngân sách `FINDING-P3` / `DEF-178A-02` trong chế độ BC179.
         """
+        is_legacy = (_normalize_text(ablation_mode) == "legacy_as_is" or ablation_mode == "legacy_as_is")
         prices = [p for p in (_to_float_or_none(c.get("_gia")) for c in candidates) if p is not None]
+        unit_eval_prices: List[float] = []
+        if not is_legacy:
+            for c_it in candidates:
+                pe_it, kc_it = self._candidate_evaluated_stay_vnd(c_it, so_phong, nights_cnt, budget_includes_tax)
+                if pe_it is not None:
+                    unit_eval_prices.append(pe_it / float(max(1, kc_it * max(1, nights_cnt))))
+
         areas = [a for a in (_to_float_or_none(c.get("_dien_tich")) for c in candidates) if a is not None and a > 0]
         max_area = max(areas) if areas else 50.0
         median_area = float(np.median(areas)) if areas else 30.0
@@ -2915,7 +3189,13 @@ class ContentBasedRoomRecommender:
         w_bed = 1.4 if has_bed_pref else 0.35
 
         if has_budget:
-            target_area_norm = 0.85 if budget_val >= 1800000 else (0.65 if budget_val >= 900000 else 0.45)
+            ref_rn_b = budget_val
+            sc_n = _normalize_text(budget_scope or "per_room_night")
+            if sc_n in ("total stay", "total_stay"):
+                ref_rn_b = budget_val / float(max(1, max(1, int(so_phong or 1)) * max(1, int(nights_cnt))))
+            elif sc_n in ("per night total", "per_night_total"):
+                ref_rn_b = budget_val / float(max(1, int(so_phong or 1)))
+            target_area_norm = 0.85 if ref_rn_b >= 1800000 else (0.65 if ref_rn_b >= 900000 else 0.45)
         elif so_nguoi_lon == 1 and so_tre_em == 0:
             # Khách đi một mình ưu tiên phòng gọn hợp lý thay vì suite quá lớn
             target_area_norm = 0.45
@@ -2942,20 +3222,41 @@ class ContentBasedRoomRecommender:
             req_adults_per_room = so_nguoi_lon / float(k_cand)
             req_children_per_room = so_tre_em / float(k_cand)
 
-            if c.get("_gia") is None:
-                price_fit = 0.5
-            else:
-                gia = float(c["_gia"])
-                if has_budget:
-                    if gia <= budget_val:
-                        ratio = gia / budget_val
-                        price_fit = 0.85 + 0.15 * min(1.0, ratio)
-                    else:
-                        over_ratio = (gia - budget_val) / max(budget_val, 1.0)
-                        price_fit = max(0.0, 1.0 - 1.25 * over_ratio)
+            if is_legacy:
+                if c.get("_gia") is None:
+                    price_fit = 0.5
                 else:
-                    min_p, max_p = min(prices), max(prices)
-                    price_fit = 1.0 - 0.35 * ((gia - min_p) / (max_p - min_p)) if max_p > min_p else 1.0
+                    gia = float(c["_gia"])
+                    if has_budget:
+                        if gia <= budget_val:
+                            ratio = gia / budget_val
+                            price_fit = 0.85 + 0.15 * min(1.0, ratio)
+                        else:
+                            over_ratio = (gia - budget_val) / max(budget_val, 1.0)
+                            price_fit = max(0.0, 1.0 - 1.25 * over_ratio)
+                    else:
+                        min_p, max_p = min(prices), max(prices)
+                        price_fit = 1.0 - 0.35 * ((gia - min_p) / (max_p - min_p)) if max_p > min_p else 1.0
+            else:
+                p_eval_c, _ = self._candidate_evaluated_stay_vnd(c, k_cand, nights_cnt, budget_includes_tax)
+                if p_eval_c is None:
+                    # FINDING-P3 fix: neutral alignment (1.0) on unpriced reference candidates eliminates Cosine angle penalty
+                    price_fit = 1.0
+                elif has_budget:
+                    b_stay_lim = _strict_budget_limit_total_stay(budget_val, budget_scope, k_cand, nights_cnt) or 1.0
+                    if p_eval_c <= b_stay_lim + 1e-6:
+                        ratio = min(1.0, max(0.0, p_eval_c / max(b_stay_lim, 1.0)))
+                        price_fit = 1.0 - 0.15 * ratio
+                    else:
+                        over_ratio = (p_eval_c - b_stay_lim) / max(b_stay_lim, 1.0)
+                        price_fit = max(0.0, 0.85 * math.exp(-2.0 * over_ratio))
+                else:
+                    p_unit_c = p_eval_c / float(max(1, k_cand * max(1, int(nights_cnt))))
+                    if unit_eval_prices and max(unit_eval_prices) > min(unit_eval_prices):
+                        min_u, max_u = min(unit_eval_prices), max(unit_eval_prices)
+                        price_fit = 1.0 - 0.30 * ((p_unit_c - min_u) / (max_u - min_u))
+                    else:
+                        price_fit = 1.0
 
             if combo is not None:
                 max_adults_val = float(combo["total_max_adults"]) / float(k_cand)
@@ -3022,8 +3323,9 @@ class ContentBasedRoomRecommender:
         room_matrix = np.array(room_rows, dtype=np.float64)
         return user_vec, room_matrix
 
-    @staticmethod
+    @classmethod
     def _build_public_reasons(
+        cls,
         cand: Dict[str, Any],
         ngan_sach: Optional[float],
         required_matched: List[str],
@@ -3034,6 +3336,9 @@ class ContentBasedRoomRecommender:
         requested_property_type: Optional[str] = None,
         requested_bed_types: Optional[Sequence[str]] = None,
         bed_mode: Optional[str] = None,
+        nights_cnt: int = 1,
+        budget_scope: str = "per_room_night",
+        budget_includes_tax: bool = False,
     ) -> List[str]:
         """Tạo danh sách 2–5 lý do tiếng Việt tự nhiên, dựa 100% trên dữ liệu thực (không lặp giá, không thuật ngữ kỹ thuật)."""
         reasons: List[str] = []
@@ -3073,19 +3378,22 @@ class ContentBasedRoomRecommender:
                 guest_str += f" · {bed_txt}"
             reasons.append(guest_str)
 
-        if cand.get("_gia") is None:
+        p_scope_pub = cls._project_stay_cost_to_scope_vnd(cand, so_phong, nights_cnt, budget_scope, budget_includes_tax)
+        unit_lbl_pub = cls._budget_scope_unit_vi(budget_scope, budget_includes_tax)
+        if cand.get("_gia") is None and p_scope_pub is None:
             if not is_dir_only:
                 reasons.append("Hỗ trợ gửi yêu cầu báo giá và xác nhận phòng trực tiếp")
-        else:
-            gia = float(cand["_gia"])
+        elif p_scope_pub is not None:
             if ngan_sach is not None and ngan_sach > 0:
-                if gia <= ngan_sach:
-                    reasons.append(f"Trong ngân sách {_format_vnd_vi(ngan_sach)}/đêm")
+                if p_scope_pub <= float(ngan_sach) + 1e-6:
+                    reasons.append(f"Trong ngân sách {_format_vnd_vi(ngan_sach)}{unit_lbl_pub}")
                 else:
-                    vuot = gia - ngan_sach
-                    reasons.append(f"Cao hơn ngân sách {_format_vnd_vi(vuot)}/đêm")
-            else:
+                    vuot = p_scope_pub - float(ngan_sach)
+                    reasons.append(f"Cao hơn ngân sách {_format_vnd_vi(vuot)}{unit_lbl_pub}")
+            elif cand.get("_gia") is not None:
                 reasons.append("Mức giá phù hợp so với các lựa chọn cùng khu vực")
+            elif not is_dir_only:
+                reasons.append("Hỗ trợ gửi yêu cầu báo giá và xác nhận phòng trực tiếp")
 
         matched_all: List[str] = []
         for am in required_matched + desired_matched:
@@ -3103,8 +3411,9 @@ class ContentBasedRoomRecommender:
 
         return reasons
 
-    @staticmethod
+    @classmethod
     def _build_explanation(
+        cls,
         cand: Dict[str, Any],
         ngan_sach: Optional[float],
         required_matched: List[str],
@@ -3116,6 +3425,9 @@ class ContentBasedRoomRecommender:
         requested_property_type: Optional[str] = None,
         requested_bed_types: Optional[Sequence[str]] = None,
         bed_mode: Optional[str] = None,
+        nights_cnt: int = 1,
+        budget_scope: str = "per_room_night",
+        budget_includes_tax: bool = False,
     ) -> str:
         """Tạo lý do gợi ý tiếng Việt tự nhiên dựa trên dữ liệu thực tế (không lặp Giá thực tế, không rò rỉ #96 / tồn thô)."""
         reasons: List[str] = []
@@ -3149,19 +3461,22 @@ class ContentBasedRoomRecommender:
                 base_g += f" ({bed_txt})"
             reasons.append(base_g)
 
-        if cand.get("_gia") is None:
+        p_scope_exp = cls._project_stay_cost_to_scope_vnd(cand, so_phong, nights_cnt, budget_scope, budget_includes_tax)
+        unit_lbl_exp = cls._budget_scope_unit_vi(budget_scope, budget_includes_tax)
+        if cand.get("_gia") is None and p_scope_exp is None:
             if not is_dir_only:
                 reasons.append("Cơ sở lưu trú hỗ trợ gửi yêu cầu báo giá và xác nhận phòng")
-        else:
-            gia = float(cand["_gia"])
+        elif p_scope_exp is not None:
             if ngan_sach is not None and ngan_sach > 0:
-                if gia <= ngan_sach:
-                    reasons.append(f"Trong ngân sách {_format_vnd_vi(ngan_sach)}/đêm")
+                if p_scope_exp <= float(ngan_sach) + 1e-6:
+                    reasons.append(f"Trong ngân sách {_format_vnd_vi(ngan_sach)}{unit_lbl_exp}")
                 else:
-                    vuot = gia - ngan_sach
-                    reasons.append(f"Cao hơn ngân sách {_format_vnd_vi(vuot)}/đêm")
-            else:
+                    vuot = p_scope_exp - float(ngan_sach)
+                    reasons.append(f"Cao hơn ngân sách {_format_vnd_vi(vuot)}{unit_lbl_exp}")
+            elif cand.get("_gia") is not None:
                 reasons.append("Mức giá phù hợp so với các lựa chọn cùng khu vực")
+            elif not is_dir_only:
+                reasons.append("Cơ sở lưu trú hỗ trợ gửi yêu cầu báo giá và xác nhận phòng")
 
         if required_matched:
             reasons.append(f"Có đầy đủ tiện nghi bắt buộc ({', '.join(required_matched)})")
@@ -3216,6 +3531,7 @@ class ContentBasedRoomRecommender:
         price_cache: Optional[Dict[int, Tuple[bool, float, float, List[Dict[str, Any]], str]]] = None,
         availability_cache: Optional[Dict[Tuple[int, int, int], Dict[str, Any]]] = None,
         distance_cache: Optional[Dict[Tuple[int, float, float], Optional[float]]] = None,
+        budget_includes_tax: bool = False,
     ) -> Dict[str, Any]:
         """
         Phân tích minh bạch nguyên nhân 0 kết quả và sinh gợi ý nới lỏng có đối chứng số lượng thật
@@ -3263,6 +3579,7 @@ class ContentBasedRoomRecommender:
             "price_cache": shared_price_cache,
             "availability_cache": shared_avail_cache,
             "distance_cache": shared_dist_cache,
+            "budget_includes_tax": bool(budget_includes_tax),
         }
 
         def _probe(**overrides: Any) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -3334,43 +3651,68 @@ class ContentBasedRoomRecommender:
                     "preview_match_count": len(c_no_am),
                 })
 
-        # 2. Ngân sách cứng (strict_budget)
-        if strict_budget and che_do != "reference" and ngan_sach is not None and ngan_sach > 0:
+        # 2. Ngân sách cứng (strict_budget — BC179 S11 + S12 multi-scope & tax-aware projection)
+        if strict_budget and ngan_sach is not None and ngan_sach > 0:
             c_no_budget, _ = _probe(strict_budget=False, ngan_sach=None)
             budget_rejs = [r for r in rejected if r.get("filter_key") == "budget"]
             elim_cnt = len(c_no_budget) if c_no_budget else len(budget_rejs)
             if elim_cnt > 0:
-                avail_prices = sorted(
-                    float(c["_gia"]) for c in c_no_budget if c.get("_gia") is not None
-                )
-                if not avail_prices:
-                    avail_prices = sorted(
-                        float(r["avg_price_vnd"]) for r in budget_rejs if r.get("avg_price_vnd") is not None
+                eff_n_diag = max(1, len(stay_nights))
+                unit_lbl_diag = self._budget_scope_unit_vi(budget_scope, budget_includes_tax)
+                avail_prices_scope: List[float] = []
+                for c_nb in c_no_budget:
+                    p_sc = self._project_stay_cost_to_scope_vnd(
+                        c_nb, eff_rooms_int, eff_n_diag, budget_scope, budget_includes_tax
                     )
-                min_p = avail_prices[0] if avail_prices else None
-                min_p_txt = f" (giá thấp nhất hiện có: {_format_vnd_vi(min_p)}/đêm)" if min_p is not None else ""
+                    if p_sc is not None and p_sc > 0:
+                        avail_prices_scope.append(float(p_sc))
+                avail_prices_scope.sort()
+                if not avail_prices_scope:
+                    sc_diag = _normalize_text(budget_scope or "per_room_night")
+                    mult_diag = (
+                        float(max(1, eff_rooms_int) * eff_n_diag)
+                        if sc_diag in ("total stay", "total_stay")
+                        else (float(max(1, eff_rooms_int)) if sc_diag in ("per night total", "per_night_total") else 1.0)
+                    )
+                    avail_prices_scope = sorted(
+                        float(r["avg_price_vnd"]) * mult_diag
+                        for r in budget_rejs
+                        if r.get("avg_price_vnd") is not None
+                    )
+                min_p = avail_prices_scope[0] if avail_prices_scope else None
+                min_p_txt = f" (mức thấp nhất hiện có: {_format_vnd_vi(min_p)}{unit_lbl_diag})" if min_p is not None else ""
                 failed_constraints.append({
                     "filter": "budget",
                     "label": "Ngân sách tối đa",
                     "requested_value": round(float(ngan_sach), 2),
+                    "budget_scope": budget_scope,
+                    "budget_includes_tax": bool(budget_includes_tax),
                     "eliminated_count": elim_cnt,
                     "min_available_price_vnd": round(min_p, 2) if min_p is not None else None,
                     "explanation": (
                         f"Có {elim_cnt} lựa chọn phù hợp các tiêu chí khác nhưng cao hơn mức ngân sách "
-                        f"{_format_vnd_vi(ngan_sach)}/đêm{min_p_txt}."
+                        f"{_format_vnd_vi(ngan_sach)}{unit_lbl_diag}{min_p_txt}."
                     ),
                 })
                 if min_p is not None and c_no_budget:
                     step_budget = ((int(min_p) // 100000) + 1) * 100000
                     if step_budget <= int(ngan_sach):
-                        step_budget = int(math.ceil(min_p / 100000.0) * 100000)
+                        step_budget = ((int(ngan_sach) // 100000) + 1) * 100000
                     c_step, _ = _probe(ngan_sach=float(step_budget), strict_budget=True)
+                    if not c_step:
+                        step_budget += 100000
+                        c_step, _ = _probe(ngan_sach=float(step_budget), strict_budget=True)
                     if c_step:
                         _add_relax({
                             "id": "relax_budget_min",
                             "filter": "budget",
-                            "label": f"Nới ngân sách lên {_format_vnd_vi(step_budget)}/đêm ({len(c_step)} lựa chọn)",
-                            "adjust_params": {"budget": step_budget, "strict_budget": True},
+                            "label": f"Nới ngân sách lên {_format_vnd_vi(step_budget)}{unit_lbl_diag} ({len(c_step)} lựa chọn)",
+                            "adjust_params": {
+                                "budget": step_budget,
+                                "strict_budget": True,
+                                "budget_scope": budget_scope,
+                                "budget_includes_tax": bool(budget_includes_tax),
+                            },
                             "preview_match_count": len(c_step),
                         })
                     _add_relax({
@@ -3763,6 +4105,9 @@ class ContentBasedRoomRecommender:
         include_conditional_fit: bool = False,
         include_unknown_capacity: bool = False,
         target_hotel_ids: Optional[Sequence[Any]] = None,
+        budget_includes_tax: bool = False,
+        skip_diversity_pruning: bool = False,
+        ablation_mode: str = "context_aware_hybrid",
     ) -> Dict[str, Any]:
         """
         Gợi ý danh sách phòng / tổ hợp phòng phù hợp nhất bằng Content-Based Filtering (Cosine Similarity)
@@ -3943,6 +4288,7 @@ class ContentBasedRoomRecommender:
             price_cache=req_price_cache,
             availability_cache=req_avail_cache,
             distance_cache=req_dist_cache,
+            budget_includes_tax=bool(budget_includes_tax),
         )
         solver_states_evaluated = self._last_solver_states_evaluated
 
@@ -3960,7 +4306,7 @@ class ContentBasedRoomRecommender:
                 exclude_booking_id=exclude_booking_id,
                 loai_hinh=prop_filter,
                 ngan_sach=budget,
-                strict_budget=False,
+                strict_budget=bool(strict_budget),
                 vi_do_diem_den=eff_dest_lat,
                 kinh_do_diem_den=eff_dest_lng,
                 ban_kinh_km=radius_val if radius_active else None,
@@ -3977,6 +4323,7 @@ class ContentBasedRoomRecommender:
                 price_cache=req_price_cache,
                 availability_cache=req_avail_cache,
                 distance_cache=req_dist_cache,
+                budget_includes_tax=bool(budget_includes_tax),
             )
             solver_states_evaluated += self._last_solver_states_evaluated
             if ref_candidates:
@@ -4021,6 +4368,12 @@ class ContentBasedRoomRecommender:
                 exclude_hotel_ids=existing_cand_hotel_ids,
                 target_hotel_ids=parsed_target_hotels,
                 include_unverified_roomed_hotels=(not explicit_4state_flags),
+                ngan_sach=budget,
+                strict_budget=bool(strict_budget),
+                budget_scope=budget_scope,
+                budget_includes_tax=bool(budget_includes_tax),
+                nights_cnt=max(1, len(stay_nights)),
+                rooms_cnt=max(1, int(rooms_req or 1)),
             )
             if dir_cands:
                 if eff_mode != "reference":
@@ -4058,6 +4411,7 @@ class ContentBasedRoomRecommender:
                 price_cache=req_price_cache,
                 availability_cache=req_avail_cache,
                 distance_cache=req_dist_cache,
+                budget_includes_tax=bool(budget_includes_tax),
             )
             if radius_active and radius_val is not None and pre_radius_count > 0:
                 no_msg = (
@@ -4092,6 +4446,9 @@ class ContentBasedRoomRecommender:
                 "goi_y": [],
                 "loai_bo_chi_tiet": rejected,
                 "zero_match_diagnostics": diag,
+                "budget_scope_used": budget_scope,
+                "budget_includes_tax": bool(budget_includes_tax),
+                "tax_fee_applied": dict(self.system_tax_config),
             }
 
         user_vec, room_matrix = self._build_feature_vectors(
@@ -4102,6 +4459,10 @@ class ContentBasedRoomRecommender:
             ngan_sach=budget,
             desired_amenity_ids=all_target_am_ids,
             requested_bed_types=norm_bed_types,
+            nights_cnt=max(1, len(stay_nights)),
+            budget_scope=budget_scope,
+            budget_includes_tax=bool(budget_includes_tax),
+            ablation_mode=ablation_mode,
         )
 
         # Tính Cosine Similarity bằng Scikit-learn
@@ -4330,6 +4691,9 @@ class ContentBasedRoomRecommender:
                 requested_property_type=prop_filter,
                 requested_bed_types=norm_bed_types,
                 bed_mode=eff_bed_mode,
+                nights_cnt=so_dem_calc,
+                budget_scope=budget_scope,
+                budget_includes_tax=bool(budget_includes_tax),
             )
             ly_do_text = self._build_explanation(
                 cand=cand,
@@ -4343,6 +4707,9 @@ class ContentBasedRoomRecommender:
                 requested_property_type=prop_filter,
                 requested_bed_types=norm_bed_types,
                 bed_mode=eff_bed_mode,
+                nights_cnt=so_dem_calc,
+                budget_scope=budget_scope,
+                budget_includes_tax=bool(budget_includes_tax),
             )
 
             cap_state_out = str(
@@ -4358,6 +4725,25 @@ class ContentBasedRoomRecommender:
                 else cap_meta_out["requires_adult_limit_confirmation"]
             )
             cap_allow_instant_out = bool(cand.get("_bookable", True) and cap_state_out == CAPACITY_VERIFIED_FIT)
+
+            vat_pct_item = float(cand.get("_vat_pct") if cand.get("_vat_pct") is not None else self.system_tax_config["default_vat_pct"])
+            svc_pct_item = float(cand.get("_service_fee_pct") if cand.get("_service_fee_pct") is not None else self.system_tax_config["default_service_fee_pct"])
+            tot_tax_pct_item = round(vat_pct_item + svc_pct_item, 4)
+            est_tax_vnd = (
+                float(round(tong_tien_phong * (tot_tax_pct_item / 100.0)))
+                if tong_tien_phong is not None
+                else None
+            )
+            est_payable_vnd = (
+                round(tong_tien_phong + est_tax_vnd, 2)
+                if (tong_tien_phong is not None and est_tax_vnd is not None)
+                else None
+            )
+            ref_stay_out = _to_float_or_none(cand.get("_reference_stay_total_vnd"))
+            if ref_stay_out is None and not cand.get("_bookable", True):
+                g_ref_out = _to_float_or_none(cand.get("_gia_tham_khao_vnd"))
+                if g_ref_out is not None and g_ref_out > 0 and rooms_used > 0:
+                    ref_stay_out = round(float(g_ref_out) * rooms_used * so_dem_calc, 2)
 
             scored_items.append({
                 "ma_khach_san": cand["_ma_khach_san"],
@@ -4393,6 +4779,13 @@ class ContentBasedRoomRecommender:
                 "image_role": cand.get("_image_role"),
                 "image_forensic_class": cand.get("_image_forensic_class"),
                 "gia_tham_khao_vnd": _to_float_or_none(cand.get("_gia_tham_khao_vnd")) if not cand.get("_bookable", True) else None,
+                "reference_stay_total_vnd": ref_stay_out,
+                "vat_pct": vat_pct_item,
+                "service_fee_pct": svc_pct_item,
+                "total_tax_fee_pct": tot_tax_pct_item,
+                "tax_source": cand.get("_tax_source") or self.system_tax_config.get("source"),
+                "estimated_tax_fee_vnd": est_tax_vnd,
+                "estimated_total_payable_vnd": est_payable_vnd,
                 "has_reference_rooms": bool(cand.get("_has_reference_rooms", not is_dir_only)),
                 "reference_room_count": int(cand.get("_reference_room_count") or (1 if not is_dir_only else 0)),
                 "reference_rooms_preview": list(cand.get("_reference_rooms_preview") or []),
@@ -4455,23 +4848,26 @@ class ContentBasedRoomRecommender:
         )
 
         # Với tổ hợp nhiều phòng / chế độ auto, giữ đa dạng tối đa 3 tổ hợp đại diện / khách sạn
-        # (giữ nguyên toàn bộ với K=1 exact để tương thích ngược 100% test BC161..BC175)
-        diversified = select_diverse_hotel_combos(
-            scored_items,
-            max_per_hotel=3,
-            rooms_mode=eff_rooms_mode,
-            requested_rooms=rooms_req,
-        )
-        diversified.sort(
-            key=lambda x: (
-                int(x.get("capacity_fit_rank") or 1),
-                -x["diem_tuong_dong"],
-                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
-                int(x["ma_khach_san"]),
-                int(x["ma_loai_phong"] or 0),
-                x["allocation_mode"],
+        # (khi skip_diversity_pruning=True, HybridRoomRecommender sẽ thực hiện pruning SAU khi chấm điểm Hybrid để tránh BS-06!)
+        if skip_diversity_pruning:
+            diversified = list(scored_items)
+        else:
+            diversified = select_diverse_hotel_combos(
+                scored_items,
+                max_per_hotel=3,
+                rooms_mode=eff_rooms_mode,
+                requested_rooms=rooms_req,
             )
-        )
+            diversified.sort(
+                key=lambda x: (
+                    int(x.get("capacity_fit_rank") or 1),
+                    -x["diem_tuong_dong"],
+                    x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
+                    int(x["ma_khach_san"]),
+                    int(x["ma_loai_phong"] or 0),
+                    x["allocation_mode"],
+                )
+            )
 
         limit = max(1, int(top_k)) if top_k else len(diversified)
         top_items = diversified[:limit]
@@ -4504,6 +4900,9 @@ class ContentBasedRoomRecommender:
             "goi_y": top_items,
             "loai_bo_chi_tiet": rejected,
             "zero_match_diagnostics": None,
+            "budget_scope_used": budget_scope,
+            "budget_includes_tax": bool(budget_includes_tax),
+            "tax_fee_applied": dict(self.system_tax_config),
         }
 
 

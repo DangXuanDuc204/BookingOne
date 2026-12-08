@@ -1752,31 +1752,51 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
     $bedTypesArr = array_values(array_unique(array_filter(array_map('trim', is_array($criteria['bed_types'] ?? null) ? $criteria['bed_types'] : []))));
     $bedModeVal  = !empty($bedTypesArr) ? (in_array(strtolower((string)($criteria['bed_mode'] ?? 'required')), ['required', 'preferred'], true) ? strtolower((string)$criteria['bed_mode']) : 'required') : null;
 
+    $budgetScopeVal = function_exists('boNormalizeBudgetScope')
+        ? boNormalizeBudgetScope((string)($criteria['budget_scope'] ?? 'per_night_total'), 'per_night_total')
+        : (in_array((string)($criteria['budget_scope'] ?? ''), ['per_room_night', 'per_night_total', 'total_stay'], true) ? (string)$criteria['budget_scope'] : 'per_night_total');
+    $budgetIncTax   = !empty($criteria['budget_includes_tax']) || !empty($criteria['include_tax_in_budget']);
+    $tripTypeVal    = function_exists('boNormalizeTripType')
+        ? boNormalizeTripType((string)($criteria['trip_type'] ?? ''))
+        : trim((string)($criteria['trip_type'] ?? ''));
+    $softPrefsVal   = is_array($criteria['soft_preferences'] ?? null)
+        ? array_values(array_filter(array_map('strval', $criteria['soft_preferences'])))
+        : (is_array($criteria['preferred_amenities'] ?? null) ? array_values(array_filter(array_map('strval', $criteria['preferred_amenities']))) : []);
+    $freeTextVal    = function_exists('boSanitizeFreeTextIntent')
+        ? boSanitizeFreeTextIntent((string)($criteria['free_text_intent'] ?? ''))
+        : trim((string)($criteria['free_text_intent'] ?? ''));
+
     $payload = [
-        'checkin'             => (string)(($criteria['checkin'] ?? '') ?: date('Y-m-d', strtotime('+1 day'))),
-        'checkout'            => (string)(($criteria['checkout'] ?? '') ?: date('Y-m-d', strtotime('+2 days'))),
-        'adults'              => max(1, (int)($criteria['adults'] ?? 2)),
-        'children'            => max(0, (int)($criteria['children'] ?? 0)),
-        'rooms'               => $isAutoMode ? null : max(1, min(20, (int)$rawRoomsVal)),
-        'room_mode'           => $isAutoMode ? 'auto' : 'manual',
-        'rooms_mode'          => $isAutoMode ? 'auto' : 'exact',
-        'city'                => trim((string)($criteria['city'] ?? '')) ?: null,
-        'property_type'       => $propType !== '' ? $propType : null,
-        'budget'              => $budgetVal,
-        'strict_budget'       => !empty($criteria['strict_budget']),
-        'dest_lat'            => $criteria['dest_lat'] ?? null,
-        'dest_lng'            => $criteria['dest_lng'] ?? null,
-        'radius_km'           => $radiusVal,
-        'required_amenities'  => $criteria['required_amenities'] ?? [],
-        'preferred_amenities' => $criteria['preferred_amenities'] ?? [],
-        'bed_types'           => $bedTypesArr,
-        'bed_preference'      => $bedTypesArr,
-        'bed_mode'            => $bedModeVal,
-        'landmark_id'         => !empty($criteria['landmark_id']) ? (int)$criteria['landmark_id'] : null,
-        'landmark_slug'       => !empty($criteria['landmark_slug']) ? (string)$criteria['landmark_slug'] : null,
+        'checkin'               => (string)(($criteria['checkin'] ?? '') ?: date('Y-m-d', strtotime('+1 day'))),
+        'checkout'              => (string)(($criteria['checkout'] ?? '') ?: date('Y-m-d', strtotime('+2 days'))),
+        'adults'                => max(1, (int)($criteria['adults'] ?? 2)),
+        'children'              => max(0, (int)($criteria['children'] ?? 0)),
+        'rooms'                 => $isAutoMode ? null : max(1, min(20, (int)$rawRoomsVal)),
+        'room_mode'             => $isAutoMode ? 'auto' : 'manual',
+        'rooms_mode'            => $isAutoMode ? 'auto' : 'exact',
+        'city'                  => trim((string)($criteria['city'] ?? '')) ?: null,
+        'property_type'         => $propType !== '' ? $propType : null,
+        'budget'                => $budgetVal,
+        'budget_scope'          => $budgetScopeVal,
+        'budget_includes_tax'   => $budgetIncTax,
+        'include_tax_in_budget' => $budgetIncTax,
+        'strict_budget'         => !empty($criteria['strict_budget']),
+        'trip_type'             => $tripTypeVal !== '' ? $tripTypeVal : null,
+        'dest_lat'              => $criteria['dest_lat'] ?? null,
+        'dest_lng'              => $criteria['dest_lng'] ?? null,
+        'radius_km'             => $radiusVal,
+        'required_amenities'    => $criteria['required_amenities'] ?? [],
+        'preferred_amenities'   => $softPrefsVal,
+        'soft_preferences'      => $softPrefsVal,
+        'free_text_intent'      => $freeTextVal !== '' ? $freeTextVal : null,
+        'bed_types'             => $bedTypesArr,
+        'bed_preference'        => $bedTypesArr,
+        'bed_mode'              => $bedModeVal,
+        'landmark_id'           => !empty($criteria['landmark_id']) ? (int)$criteria['landmark_id'] : null,
+        'landmark_slug'         => !empty($criteria['landmark_slug']) ? (string)$criteria['landmark_slug'] : null,
         // Yêu cầu toàn bộ kết quả hợp lệ; top_n chỉ giới hạn output API.
-        'top_n'               => 1000,
-        'mode'                => (string)($criteria['mode'] ?? 'auto'),
+        'top_n'                 => 1000,
+        'mode'                  => (string)($criteria['mode'] ?? 'auto'),
     ];
     if (array_key_exists('bookable_only', $criteria)) {
         $payload['bookable_only'] = !empty($criteria['bookable_only']);
@@ -2001,29 +2021,50 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
     $bedTypesArrE = array_values(array_unique(array_filter(array_map('trim', is_array($criteria['bed_types'] ?? null) ? $criteria['bed_types'] : []))));
     $bedModeValE  = !empty($bedTypesArrE) ? (in_array(strtolower((string)($criteria['bed_mode'] ?? 'required')), ['required', 'preferred'], true) ? strtolower((string)$criteria['bed_mode']) : 'required') : null;
 
+    $budgetScopeE = function_exists('boNormalizeBudgetScope')
+        ? boNormalizeBudgetScope((string)($criteria['budget_scope'] ?? 'per_night_total'), 'per_night_total')
+        : (in_array((string)($criteria['budget_scope'] ?? ''), ['per_room_night', 'per_night_total', 'total_stay'], true) ? (string)$criteria['budget_scope'] : 'per_night_total');
+    $budgetIncTaxE = !empty($criteria['budget_includes_tax']) || !empty($criteria['include_tax_in_budget']);
+    $tripTypeE     = function_exists('boNormalizeTripType')
+        ? boNormalizeTripType((string)($criteria['trip_type'] ?? ''))
+        : trim((string)($criteria['trip_type'] ?? ''));
+    $softPrefsE    = is_array($criteria['soft_preferences'] ?? null)
+        ? array_values(array_filter(array_map('strval', $criteria['soft_preferences'])))
+        : (is_array($criteria['preferred_amenities'] ?? null) ? array_values(array_filter(array_map('strval', $criteria['preferred_amenities']))) : []);
+    $freeTextE     = function_exists('boSanitizeFreeTextIntent')
+        ? boSanitizeFreeTextIntent((string)($criteria['free_text_intent'] ?? ''))
+        : trim((string)($criteria['free_text_intent'] ?? ''));
+
     $payload = [
-        'checkin'            => (string)($criteria['checkin'] ?? date('Y-m-d', strtotime('+1 day'))),
-        'checkout'           => (string)($criteria['checkout'] ?? date('Y-m-d', strtotime('+2 days'))),
-        'adults'             => max(1, (int)($criteria['adults'] ?? 2)),
-        'children'           => max(0, (int)($criteria['children'] ?? 0)),
-        'rooms'              => $isAutoModeE ? null : max(1, min(20, (int)$rawRoomsValE)),
-        'room_mode'          => $isAutoModeE ? 'auto' : 'manual',
-        'rooms_mode'         => $isAutoModeE ? 'auto' : 'exact',
-        'budget'             => $maxPriceVal,
-        'strict_budget'      => $strictBudget,
-        'property_type'      => $propType !== '' ? $propType : null,
-        'city'               => trim((string)($criteria['city'] ?? '')),
-        'dest_lat'           => isset($criteria['dest_lat']) ? $criteria['dest_lat'] : null,
-        'dest_lng'           => isset($criteria['dest_lng']) ? $criteria['dest_lng'] : null,
-        'radius_km'          => (!empty($criteria['radius_km']) && (float)$criteria['radius_km'] > 0) ? (float)$criteria['radius_km'] : null,
-        'required_amenities' => !empty($criteria['required_amenities']) && is_array($criteria['required_amenities']) ? array_values($criteria['required_amenities']) : [],
-        'bed_types'          => $bedTypesArrE,
-        'bed_preference'     => $bedTypesArrE,
-        'bed_mode'           => $bedModeValE,
-        'landmark_id'        => !empty($criteria['landmark_id']) ? (int)$criteria['landmark_id'] : null,
-        'landmark_slug'      => !empty($criteria['landmark_slug']) ? (string)$criteria['landmark_slug'] : null,
-        'bookable_only'      => array_key_exists('bookable_only', $criteria) ? !empty($criteria['bookable_only']) : true,
-        'top_n'              => 50,
+        'checkin'               => (string)($criteria['checkin'] ?? date('Y-m-d', strtotime('+1 day'))),
+        'checkout'              => (string)($criteria['checkout'] ?? date('Y-m-d', strtotime('+2 days'))),
+        'adults'                => max(1, (int)($criteria['adults'] ?? 2)),
+        'children'              => max(0, (int)($criteria['children'] ?? 0)),
+        'rooms'                 => $isAutoModeE ? null : max(1, min(20, (int)$rawRoomsValE)),
+        'room_mode'             => $isAutoModeE ? 'auto' : 'manual',
+        'rooms_mode'            => $isAutoModeE ? 'auto' : 'exact',
+        'budget'                => $maxPriceVal,
+        'budget_scope'          => $budgetScopeE,
+        'budget_includes_tax'   => $budgetIncTaxE,
+        'include_tax_in_budget' => $budgetIncTaxE,
+        'strict_budget'         => $strictBudget,
+        'trip_type'             => $tripTypeE !== '' ? $tripTypeE : null,
+        'property_type'         => $propType !== '' ? $propType : null,
+        'city'                  => trim((string)($criteria['city'] ?? '')),
+        'dest_lat'              => isset($criteria['dest_lat']) ? $criteria['dest_lat'] : null,
+        'dest_lng'              => isset($criteria['dest_lng']) ? $criteria['dest_lng'] : null,
+        'radius_km'             => (!empty($criteria['radius_km']) && (float)$criteria['radius_km'] > 0) ? (float)$criteria['radius_km'] : null,
+        'required_amenities'    => !empty($criteria['required_amenities']) && is_array($criteria['required_amenities']) ? array_values($criteria['required_amenities']) : [],
+        'preferred_amenities'   => $softPrefsE,
+        'soft_preferences'      => $softPrefsE,
+        'free_text_intent'      => $freeTextE !== '' ? $freeTextE : null,
+        'bed_types'             => $bedTypesArrE,
+        'bed_preference'        => $bedTypesArrE,
+        'bed_mode'              => $bedModeValE,
+        'landmark_id'           => !empty($criteria['landmark_id']) ? (int)$criteria['landmark_id'] : null,
+        'landmark_slug'         => !empty($criteria['landmark_slug']) ? (string)$criteria['landmark_slug'] : null,
+        'bookable_only'         => array_key_exists('bookable_only', $criteria) ? !empty($criteria['bookable_only']) : true,
+        'top_n'                 => 50,
     ];
 
     $apiRes = $flaskCaller !== null
@@ -2109,7 +2150,356 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
     }
 
     logAiRuntimeEvent('room_search', 'AI', 'flask_hybrid_ranked', ['candidates' => count($hotels), 'matched' => $matchedCount]);
-    return ['hotels' => $hotels, 'source' => 'AI', 'matched_count' => $matchedCount];
+    $apiMeta = is_array($apiRes['data'] ?? null) ? $apiRes['data'] : [];
+    return [
+        'hotels'                 => $hotels,
+        'source'                 => 'AI',
+        'matched_count'          => $matchedCount,
+        'relaxation_suggestions' => is_array($apiMeta['relaxation_suggestions'] ?? null) ? $apiMeta['relaxation_suggestions'] : [],
+        'runtime_models_used'    => is_array($apiMeta['runtime_models_used'] ?? null) ? $apiMeta['runtime_models_used'] : [],
+        'tax_fee_applied'        => $apiMeta['tax_fee_applied'] ?? null,
+        'budget_scope_used'      => (string)($apiMeta['budget_scope_used'] ?? $budgetScopeE),
+    ];
+}
+
+/**
+ * [BC179 Wave 2] Gọi `:5000/api/similar-hotels` (COMP-02 fused similarity + Haversine decay) để hiển thị mục
+ * "Chỗ nghỉ tương tự gần đây" trên chi-tiet-khach-san.php.
+ * Tự động fallback mượt mà về truy vấn MariaDB thuần nếu Flask :5000 tạm không khả dụng (0 lỗi trang, 0 thuật ngữ ML).
+ *
+ * @param array<string, mixed> $opts ['limit'=>4, 'max_distance_km'=>35, 'checkin'=>..., 'checkout'=>..., 'adults'=>..., 'children'=>...]
+ * @return array{source: string, model_used: string, hotels: array<int, array<string, mixed>>}
+ */
+function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts = []): array
+{
+    $limit         = max(1, min(8, (int)($opts['limit'] ?? 4)));
+    $maxDistanceKm = max(5.0, min(200.0, (float)($opts['max_distance_km'] ?? 35.0)));
+    if ($hotelId <= 0) {
+        return ['source' => 'none', 'model_used' => 'none', 'hotels' => []];
+    }
+
+    // 1. Gọi Python Waitress :5000 POST /api/similar-hotels (timeout ngắn 2.0s)
+    $flaskBaseUrl = function_exists('boGetAiApiBaseUrl')
+        ? boGetAiApiBaseUrl()
+        : (defined('FLASK_RECOMMENDATION_API_URL') ? rtrim((string)FLASK_RECOMMENDATION_API_URL, '/') : 'http://127.0.0.1:5000');
+    if (!function_exists('boBuildAiInternalHeaders') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+        require_once __DIR__ . '/ai-recommendation-functions.php';
+    }
+    $reqPayload = [
+        'hotel_id'        => $hotelId,
+        'limit'           => $limit,
+        'max_distance_km' => $maxDistanceKm,
+    ];
+    foreach (['checkin', 'checkout'] as $dk) {
+        if (!empty($opts[$dk]) && is_scalar($opts[$dk])) {
+            $reqPayload[$dk] = trim((string)$opts[$dk]);
+        }
+    }
+    if (isset($opts['adults']))   $reqPayload['adults']   = max(1, (int)$opts['adults']);
+    if (isset($opts['children'])) $reqPayload['children'] = max(0, (int)$opts['children']);
+
+    $jsonBody = json_encode($reqPayload, JSON_UNESCAPED_UNICODE);
+    $raw      = false;
+    $httpCode = 0;
+    try {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($flaskBaseUrl . '/api/similar-hotels');
+            if ($ch !== false) {
+                $hdrs = function_exists('boBuildAiInternalHeaders')
+                    ? boBuildAiInternalHeaders(['Content-Type: application/json; charset=utf-8', 'Accept: application/json'])
+                    : ['Content-Type: application/json; charset=utf-8', 'Accept: application/json'];
+                curl_setopt_array($ch, [
+                    CURLOPT_POST              => true,
+                    CURLOPT_POSTFIELDS        => $jsonBody,
+                    CURLOPT_RETURNTRANSFER    => true,
+                    CURLOPT_HTTPHEADER        => $hdrs,
+                    CURLOPT_CONNECTTIMEOUT_MS => 800,
+                    CURLOPT_TIMEOUT_MS        => 2200,
+                ]);
+                $raw      = curl_exec($ch);
+                $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+            }
+        } else {
+            $hdrStr = function_exists('boBuildAiInternalHeaderString')
+                ? boBuildAiInternalHeaderString(['Content-Type: application/json; charset=utf-8', 'Accept: application/json'])
+                : "Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n";
+            $ctx = stream_context_create([
+                'http' => [
+                    'method'        => 'POST',
+                    'header'        => $hdrStr,
+                    'content'       => $jsonBody,
+                    'timeout'       => 2,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            $raw = @file_get_contents($flaskBaseUrl . '/api/similar-hotels', false, $ctx);
+            if (isset($http_response_header) && is_array($http_response_header)) {
+                foreach ($http_response_header as $hdr) {
+                    if (preg_match('#^HTTP/\S+\s+(\d{3})#', (string)$hdr, $m)) {
+                        $httpCode = (int)$m[1];
+                        break;
+                    }
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $raw = false;
+    }
+
+    $aiItems   = [];
+    $modelUsed = 'php_fallback';
+    if (is_string($raw) && $httpCode === 200) {
+        $dec = json_decode($raw, true);
+        if (is_array($dec) && !empty($dec['similar_hotels']) && is_array($dec['similar_hotels'])) {
+            $aiItems   = $dec['similar_hotels'];
+            $modelUsed = (string)($dec['model_used'] ?? 'similar_hotels_fused');
+        }
+    }
+
+    // Helper nạp ảnh, giá tối thiểu và trạng thái xác minh từ MariaDB cho tập hotel_ids
+    $enrichHotelsById = static function (array $candidateIds) use ($db): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $candidateIds), static fn(int $x): bool => $x > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = $db->prepare("
+            SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Slug, k.Loai_Hinh, k.So_Sao, k.Trang_Thai,
+                   k.Dia_Chi, k.Vi_Do, k.Kinh_Do, tt.Ten_Tinh_Thanh,
+                   (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
+                    WHERE a.Ma_Khach_San = k.Ma_Khach_San
+                    ORDER BY a.La_Anh_Chinh DESC, a.Thu_Tu_Hien_Thi ASC, a.Ma_Anh ASC
+                    LIMIT 1) AS Anh_Chinh,
+                   (SELECT MIN(CASE WHEN gp.Gia_Khuyen_Mai IS NOT NULL AND gp.Gia_Khuyen_Mai > 0 AND gp.Gia_Khuyen_Mai < gp.Gia_Moi_Dem
+                                    THEN gp.Gia_Khuyen_Mai ELSE gp.Gia_Moi_Dem END)
+                    FROM LOAI_PHONG lp
+                    JOIN GIA_PHONG gp ON gp.Ma_Loai_Phong = lp.Ma_Loai_Phong AND gp.Trang_Thai = 'active'
+                         AND gp.Gia_Moi_Dem > 0 AND COALESCE(gp.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed'
+                    WHERE lp.Ma_Khach_San = k.Ma_Khach_San AND lp.Trang_Thai = 'active'
+                      AND COALESCE(lp.Trang_Thai_Mo_Ban, 'mo_ban') = 'mo_ban'
+                      AND gp.Ngay_Ap_Dung >= CURDATE()
+                   ) AS Gia_Tu
+            FROM KHACHSAN k
+            JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            WHERE k.Ma_Khach_San IN ({$ph})
+              AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+        ");
+        $st->execute($ids);
+        $map = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $map[(int)$r['Ma_Khach_San']] = $r;
+        }
+        return $map;
+    };
+
+    if (!empty($aiItems)) {
+        $ids = [];
+        foreach ($aiItems as $it) {
+            $cid = (int)($it['Ma_Khach_San'] ?? $it['hotel_id'] ?? 0);
+            if ($cid > 0 && $cid !== $hotelId) {
+                $ids[] = $cid;
+            }
+        }
+        $dbMap = $enrichHotelsById($ids);
+        $out = [];
+        foreach ($aiItems as $it) {
+            $cid = (int)($it['Ma_Khach_San'] ?? $it['hotel_id'] ?? 0);
+            if ($cid <= 0 || $cid === $hotelId || !isset($dbMap[$cid])) {
+                continue;
+            }
+            $row = $dbMap[$cid];
+            $rawReason = trim((string)($it['reason_vi'] ?? ''));
+            $cleanReason = function_exists('boSanitizeAiPublicClause') ? boSanitizeAiPublicClause($rawReason) : $rawReason;
+            if ($cleanReason === '') {
+                $cleanReason = 'Phong cách lưu trú & tiện nghi tương đồng';
+            }
+            $row['distance_km']      = isset($it['distance_km']) && is_numeric($it['distance_km']) ? round((float)$it['distance_km'], 1) : null;
+            $row['reason_vi']        = $cleanReason;
+            $row['similarity_source'] = 'ai_fused';
+            $out[] = $row;
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+        if (!empty($out)) {
+            return ['source' => 'flask_similar_hotels', 'model_used' => $modelUsed, 'hotels' => $out];
+        }
+    }
+
+    // 2. Fallback PHP sạch từ MariaDB (cùng loại hình + tiện nghi tương đồng + khoảng cách gần)
+    try {
+        $stBase = $db->prepare("
+            SELECT Ma_Khach_San, Ma_Tinh_Thanh, Loai_Hinh, So_Sao, Vi_Do, Kinh_Do
+            FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1
+        ");
+        $stBase->execute([':hid' => $hotelId]);
+        $baseH = $stBase->fetch(PDO::FETCH_ASSOC);
+        if (!$baseH) {
+            return ['source' => 'fallback_empty', 'model_used' => 'php_fallback', 'hotels' => []];
+        }
+
+        $stAmBase = $db->prepare("SELECT Ma_Tien_Nghi FROM KHACHSAN_TIENNGHI WHERE Ma_Khach_San = :hid");
+        $stAmBase->execute([':hid' => $hotelId]);
+        $baseAm = array_flip(array_map('intval', $stAmBase->fetchAll(PDO::FETCH_COLUMN)));
+
+        $stCand = $db->prepare("
+            SELECT k.Ma_Khach_San, k.Ma_Tinh_Thanh, k.Loai_Hinh, k.So_Sao, k.Trang_Thai, k.Vi_Do, k.Kinh_Do
+            FROM KHACHSAN k
+            WHERE k.Ma_Khach_San <> :hid
+              AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San AND lp.Trang_Thai = 'active')
+        ");
+        $stCand->execute([':hid' => $hotelId]);
+        $cands = $stCand->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($cands)) {
+            return ['source' => 'fallback_empty', 'model_used' => 'php_fallback', 'hotels' => []];
+        }
+
+        $amByHotel = [];
+        foreach ($db->query("SELECT Ma_Khach_San, Ma_Tien_Nghi FROM KHACHSAN_TIENNGHI")->fetchAll(PDO::FETCH_ASSOC) as $ar) {
+            $amByHotel[(int)$ar['Ma_Khach_San']][(int)$ar['Ma_Tien_Nghi']] = true;
+        }
+
+        $hasBaseCoords = is_numeric($baseH['Vi_Do'] ?? null) && is_numeric($baseH['Kinh_Do'] ?? null)
+            && ((float)$baseH['Vi_Do'] != 0.0 || (float)$baseH['Kinh_Do'] != 0.0);
+        $baseLat  = $hasBaseCoords ? (float)$baseH['Vi_Do'] : 0.0;
+        $baseLng  = $hasBaseCoords ? (float)$baseH['Kinh_Do'] : 0.0;
+        $baseType = trim((string)($baseH['Loai_Hinh'] ?? ''));
+        $baseStar = (int)($baseH['So_Sao'] ?? 0);
+        $baseTinh = (int)($baseH['Ma_Tinh_Thanh'] ?? 0);
+
+        $scoredLocal = [];
+        $scoredAll   = [];
+        foreach ($cands as $c) {
+            $cid = (int)$c['Ma_Khach_San'];
+            $cAm = $amByHotel[$cid] ?? [];
+            $inter = count(array_intersect_key($baseAm, $cAm));
+            $union = count($baseAm + $cAm);
+            $jacc  = $union > 0 ? ($inter / $union) : 0.0;
+
+            $sameType = ($baseType !== '' && mb_strtolower(trim((string)($c['Loai_Hinh'] ?? '')), 'UTF-8') === mb_strtolower($baseType, 'UTF-8')) ? 1.0 : 0.0;
+            $sameTinh = ((int)$c['Ma_Tinh_Thanh'] === $baseTinh) ? 1.0 : 0.0;
+            $starSim  = ($baseStar > 0 && (int)($c['So_Sao'] ?? 0) > 0)
+                ? max(0.0, 1.0 - abs($baseStar - (int)$c['So_Sao']) * 0.25)
+                : 0.5;
+
+            $distKm = null;
+            if ($hasBaseCoords && is_numeric($c['Vi_Do'] ?? null) && is_numeric($c['Kinh_Do'] ?? null)
+                && ((float)$c['Vi_Do'] != 0.0 || (float)$c['Kinh_Do'] != 0.0)) {
+                $distKm = boGeoHaversineKm($baseLat, $baseLng, (float)$c['Vi_Do'], (float)$c['Kinh_Do']);
+            }
+
+            $geoBoost = $distKm !== null ? exp(-$distKm / 15.0) : ($sameTinh * 0.5);
+            $score = 0.45 * $jacc + 0.25 * $sameType + 0.15 * $starSim + 0.15 * $geoBoost + (($c['Trang_Thai'] === 'active') ? 0.04 : 0.0);
+
+            $tags = [];
+            if ($sameType > 0) $tags[] = 'Cùng loại hình ' . $baseType;
+            if ($distKm !== null && $distKm <= $maxDistanceKm) {
+                $tags[] = 'Cách ' . number_format($distKm, 1, '.', '') . ' km';
+            } elseif ($sameTinh > 0) {
+                $tags[] = 'Cùng khu vực';
+            }
+            if ($inter >= 2) {
+                $tags[] = 'Tiện nghi tương đồng';
+            }
+            if (empty($tags)) {
+                $tags[] = 'Phân khúc tương đương';
+            }
+
+            $entry = [
+                'id'          => $cid,
+                'score'       => $score,
+                'distance_km' => $distKm !== null ? round($distKm, 1) : null,
+                'reason_vi'   => implode(' · ', array_slice($tags, 0, 2)),
+            ];
+            $scoredAll[] = $entry;
+            if (($distKm !== null && $distKm <= $maxDistanceKm) || ($distKm === null && $sameTinh > 0)) {
+                $scoredLocal[] = $entry;
+            }
+        }
+
+        $cmpFn = static fn(array $a, array $b): int => ($b['score'] <=> $a['score']) ?: ($a['id'] <=> $b['id']);
+        usort($scoredLocal, $cmpFn);
+        usort($scoredAll, $cmpFn);
+
+        $picked = array_slice($scoredLocal, 0, $limit);
+        if (count($picked) < $limit) {
+            $pickedIds = array_flip(array_column($picked, 'id'));
+            foreach ($scoredAll as $sa) {
+                if (!isset($pickedIds[$sa['id']])) {
+                    $picked[] = $sa;
+                    $pickedIds[$sa['id']] = true;
+                    if (count($picked) >= $limit) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        $dbMap = $enrichHotelsById(array_column($picked, 'id'));
+        $out   = [];
+        foreach ($picked as $pk) {
+            if (!isset($dbMap[$pk['id']])) continue;
+            $row = $dbMap[$pk['id']];
+            $row['distance_km']       = $pk['distance_km'];
+            $row['reason_vi']         = $pk['reason_vi'];
+            $row['similarity_source'] = 'php_fallback';
+            $out[] = $row;
+        }
+        return ['source' => 'php_similar_fallback', 'model_used' => 'php_structured_geo_fallback', 'hotels' => $out];
+    } catch (Throwable $e) {
+        return ['source' => 'error', 'model_used' => 'none', 'hotels' => []];
+    }
+}
+
+/**
+ * [BC179 Wave 2] Cầu nối thống nhất gọi gợi ý dịch vụ đi kèm (`:5000/api/service-recommendations` có PHP fallback).
+ */
+function boCallAiServiceRecommendations(PDO $db, int $hotelId, array $params = []): array
+{
+    if (!function_exists('brRecommendServicesForCheckout') && is_file(__DIR__ . '/booking-request-functions.php')) {
+        require_once __DIR__ . '/booking-request-functions.php';
+    }
+    if (!function_exists('brRecommendServicesForCheckout')) {
+        return ['source' => 'none', 'recommended' => [], 'other' => [], 'others' => [], 'included' => [], 'all_ranked' => [], 'default_selected' => false];
+    }
+
+    $roomId      = isset($params['room_type_id']) && (int)$params['room_type_id'] > 0 ? (int)$params['room_type_id'] : null;
+    $roomTypeIds = is_array($params['room_type_ids'] ?? null) ? array_map('intval', $params['room_type_ids']) : [];
+    $adults      = max(1, (int)($params['adults'] ?? 2));
+    $children    = max(0, (int)($params['children'] ?? 0));
+    $nights      = max(1, (int)($params['nights'] ?? 1));
+    $rooms       = max(1, (int)($params['rooms'] ?? max(1, count($roomTypeIds))));
+    $tripType    = trim((string)($params['trip_type'] ?? ''));
+    $needs       = is_array($params['service_needs'] ?? null) ? $params['service_needs'] : [];
+    $topK        = max(1, min(20, (int)($params['top_k'] ?? 4)));
+    $svcBudget   = isset($params['service_budget']) && is_numeric($params['service_budget']) && (float)$params['service_budget'] >= 0
+        ? (float)$params['service_budget']
+        : null;
+    $checkin     = isset($params['checkin']) && is_scalar($params['checkin']) ? trim((string)$params['checkin']) : null;
+    $checkout    = isset($params['checkout']) && is_scalar($params['checkout'])
+        ? trim((string)$params['checkout'])
+        : (isset($params['checkout_date']) && is_scalar($params['checkout_date']) ? trim((string)$params['checkout_date']) : null);
+
+    return brRecommendServicesForCheckout(
+        $db,
+        $hotelId,
+        $roomId,
+        $adults,
+        $children,
+        $nights,
+        $tripType,
+        $needs,
+        $topK,
+        $svcBudget,
+        $checkout !== '' ? $checkout : null,
+        $rooms,
+        $roomTypeIds,
+        $checkin !== '' ? $checkin : null
+    );
 }
 
 /**

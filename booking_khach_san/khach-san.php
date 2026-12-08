@@ -12,6 +12,9 @@ require_once __DIR__ . '/includes/rating-functions.php';
 
 $db = (new Database())->getConnection();
 
+// [BC179 Wave 2] Đồng bộ TripContext theo phiên (0 PII, 1-click reset ?reset_trip_context=1)
+$tripCtx = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripContextFromRequest($_GET) : [];
+
 // ── Nhận tham số GET ─────────────────────────────────────────────────────────
 $destState   = resolveCustomerDestination($_GET);
 $todayIso    = function_exists('boToday') ? boToday() : date('Y-m-d');
@@ -84,6 +87,22 @@ $_GET['loai_hinh'] = $catUrlParam;
 
 $minPrice    = max(0, (int)($_GET['min_price'] ?? 0));
 $maxPrice    = max(0, (int)($_GET['max_price'] ?? 0));
+$budgetScope = function_exists('boNormalizeBudgetScope')
+    ? boNormalizeBudgetScope(isset($_GET['budget_scope']) ? (string)$_GET['budget_scope'] : (string)($tripCtx['budget_scope'] ?? 'per_night_total'), 'per_night_total')
+    : 'per_night_total';
+$budgetIncludesTax = array_key_exists('budget_includes_tax', $_GET)
+    ? in_array(strtolower(trim((string)$_GET['budget_includes_tax'])), ['1', 'true', 'yes', 'on'], true)
+    : !empty($tripCtx['budget_includes_tax']);
+$tripType    = array_key_exists('trip_type', $_GET)
+    ? (function_exists('boNormalizeTripType') ? boNormalizeTripType((string)$_GET['trip_type']) : trim((string)$_GET['trip_type']))
+    : (string)($tripCtx['trip_type'] ?? '');
+$rawSoftGetKS = $_GET['soft_preferences'] ?? ($tripCtx['soft_preferences'] ?? []);
+$softPreferences = is_array($rawSoftGetKS)
+    ? array_values(array_unique(array_filter(array_map('trim', array_map('strval', $rawSoftGetKS)))))
+    : array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$rawSoftGetKS)))));
+$freeTextIntent = array_key_exists('free_text_intent', $_GET)
+    ? (function_exists('boSanitizeFreeTextIntent') ? boSanitizeFreeTextIntent((string)$_GET['free_text_intent']) : trim((string)$_GET['free_text_intent']))
+    : (string)($tripCtx['free_text_intent'] ?? '');
 $soSaoFilter = max(0, min(5, (int)($_GET['stars'] ?? ($_GET['so_sao'] ?? 0))));
 $minRating   = max(0.0, min(10.0, (float)($_GET['min_rating'] ?? 0)));
 $datNgayOnly = !empty($_GET['dat_ngay']) || !empty($_GET['co_the_dat']);
@@ -377,6 +396,13 @@ if (!empty($allRows)) {
     $ratingSummariesAll = boFetchHotelRatingSummaries($db, array_column($allRows, 'Ma_Khach_San'));
     $matchedRows = [];
 
+    $demand['min_price']           = $minPrice;
+    $demand['max_price']           = $maxPrice;
+    $demand['budget_scope']        = $budgetScope;
+    $demand['budget_includes_tax'] = $budgetIncludesTax;
+    $demand['trip_type']           = $tripType;
+    $demand['prefer_cheapest']     = ($sortBy === 'gia_tang' || $tripType === 'tiet_kiem' || $maxPrice > 0);
+
     foreach ($allRows as $ksRow) {
         $hidKey = (int)$ksRow['Ma_Khach_San'];
         if (isset($ratingSummariesAll[$hidKey])) {
@@ -389,10 +415,13 @@ if (!empty($allRows)) {
             $excludedGroupD[] = $ksRow;
             continue;
         }
-        if ($minPrice > 0 && ($eval['display_price'] <= 0 || $eval['display_price'] < $minPrice)) {
+        $compareScopePriceKS = isset($eval['display_price_scope']) && (float)$eval['display_price_scope'] > 0
+            ? (float)$eval['display_price_scope']
+            : (float)($eval['display_price'] ?? 0);
+        if ($minPrice > 0 && ($compareScopePriceKS <= 0 || $compareScopePriceKS < $minPrice)) {
             continue;
         }
-        if ($maxPrice > 0 && ($eval['display_price'] <= 0 || $eval['display_price'] > $maxPrice)) {
+        if ($maxPrice > 0 && ($compareScopePriceKS <= 0 || $compareScopePriceKS > $maxPrice)) {
             continue;
         }
         if ($minRating > 0.0) {
@@ -452,22 +481,28 @@ $getEffectiveSortPrice = static function (array $row): float {
 
 if ($sortBy === 'de_xuat' && !empty($allRows)) {
     $hybrid = rankHotelsWithHybrid($allRows, [
-        'checkin'            => $checkin,
-        'checkout'           => $checkout,
-        'adults'             => $guests,
-        'children'           => $children,
-        'rooms'              => $rooms,
-        'room_mode'          => $demand['room_mode'],
-        'bed_types'          => $bedTypes,
-        'bed_mode'           => $bedMode,
-        'landmark_id'        => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
-        'landmark_slug'      => $resolvedLandmark ? (string)$resolvedLandmark['Slug'] : null,
-        'loai_hinh'          => $loaiHinh,
-        'property_type'      => $loaiHinh,
-        'city'               => trim((string)($destState['dest_place'] ?? '')) ?: ($expandDvhc ? '' : ($kwScope['matched_tinh_name'] ?: ($keyword ?: ''))),
-        'dest_lat'           => $destState['dest_lat'] ?? null,
-        'dest_lng'           => $destState['dest_lng'] ?? null,
-        'required_amenities' => $selectedAmenityIds,
+        'checkin'             => $checkin,
+        'checkout'            => $checkout,
+        'adults'              => $guests,
+        'children'            => $children,
+        'rooms'               => $rooms,
+        'room_mode'           => $demand['room_mode'],
+        'bed_types'           => $bedTypes,
+        'bed_mode'            => $bedMode,
+        'landmark_id'         => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
+        'landmark_slug'       => $resolvedLandmark ? (string)$resolvedLandmark['Slug'] : null,
+        'max_price'           => $maxPrice,
+        'budget_scope'        => $budgetScope,
+        'budget_includes_tax' => $budgetIncludesTax,
+        'trip_type'           => $tripType,
+        'soft_preferences'    => $softPreferences,
+        'free_text_intent'    => $freeTextIntent,
+        'loai_hinh'           => $loaiHinh,
+        'property_type'       => $loaiHinh,
+        'city'                => trim((string)($destState['dest_place'] ?? '')) ?: ($expandDvhc ? '' : ($kwScope['matched_tinh_name'] ?: ($keyword ?: ''))),
+        'dest_lat'            => $destState['dest_lat'] ?? null,
+        'dest_lng'            => $destState['dest_lng'] ?? null,
+        'required_amenities'  => $selectedAmenityIds,
     ]);
     if (!empty($hybrid['active']) && is_array($hybrid['hotels'])) {
         $allRows = $hybrid['hotels'];
@@ -1106,6 +1141,19 @@ $sortOptions = [
                     </div>
 
                     <div class="results-sort">
+                        <?php if ($maxPrice > 0):
+                            $raisedMaxPKS = (int)(ceil(($maxPrice * 1.25) / 100000) * 100000);
+                            $relaxBdgKS   = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'max_price' => $raisedMaxPKS, 'page' => 1]);
+                            $clearPriceKS = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'page' => 1]);
+                            unset($clearPriceKS['max_price'], $clearPriceKS['min_price']);
+                        ?>
+                        <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($relaxBdgKS)) ?>" class="bo-btn bo-btn--primary">
+                            <i class="fa-solid fa-wallet" aria-hidden="true"></i> Nâng trần giá lên <?= number_format($raisedMaxPKS, 0, ',', '.') ?> ₫
+                        </a>
+                        <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($clearPriceKS)) ?>" class="bo-btn bo-btn--secondary">
+                            Bỏ giới hạn ngân sách
+                        </a>
+                        <?php endif; ?>
                         <?php if (!empty($activeChips)): ?>
                         <div class="bo-topbar-row2-chips" aria-label="Bộ lọc đang áp dụng">
                             <?php foreach ($activeChips as $chip): ?>
@@ -1188,6 +1236,14 @@ $sortOptions = [
                     <?php endif; ?>
                 </div>
                 <?php endif; ?>
+
+                <?php if (function_exists('boRenderTripContextSummaryBar')) {
+                    echo boRenderTripContextSummaryBar([
+                        'context'       => $tripCtx,
+                        'base_url'      => BASE_URL . 'khach-san.php',
+                        'preserve_keys' => ['loai_hinh', 'tinh_thanh_id', 'keyword'],
+                    ]);
+                } ?>
 
                 <!-- Danh sách kết quả -->
                 <?php if (!empty($ketQua)): ?>
@@ -1293,6 +1349,19 @@ $sortOptions = [
                         </a>
                         <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($clearBedKS)) ?>" class="bo-btn bo-btn--secondary">
                             Nới lỏng bộ lọc giường
+                        </a>
+                        <?php endif; ?>
+                        <?php if ($maxPrice > 0):
+                            $raisedMaxPKS = (int)(ceil(($maxPrice * 1.25) / 100000) * 100000);
+                            $relaxBdgKS   = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'max_price' => $raisedMaxPKS, 'page' => 1]);
+                            $clearPriceKS = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'page' => 1]);
+                            unset($clearPriceKS['max_price'], $clearPriceKS['min_price']);
+                        ?>
+                        <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($relaxBdgKS)) ?>" class="bo-btn bo-btn--primary">
+                            <i class="fa-solid fa-wallet" aria-hidden="true"></i> Nâng trần giá lên <?= number_format($raisedMaxPKS, 0, ',', '.') ?> ₫
+                        </a>
+                        <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($clearPriceKS)) ?>" class="bo-btn bo-btn--secondary">
+                            Bỏ giới hạn ngân sách
                         </a>
                         <?php endif; ?>
                         <?php if (!empty($activeChips)): ?>

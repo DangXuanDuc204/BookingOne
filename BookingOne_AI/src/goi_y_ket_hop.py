@@ -1,31 +1,30 @@
 """
-Module gợi ý phòng khách sạn kết hợp (Hybrid Recommendation) cho BookingOne.
+Module gợi ý phòng khách sạn kết hợp (Hybrid Recommendation) cho BookingOne — BC179 Runtime Upgraded.
 
-Kiến trúc tái sử dụng:
+Kiến trúc tái sử dụng & nâng cấp BC179:
 - Tái sử dụng `BookingOne_AI/src/goi_y_theo_noi_dung.py` (`ContentBasedRoomRecommender`,
-  `load_bookingone_catalog_from_mysql`) để lọc điều kiện bắt buộc và tính Content-Based
+  `load_bookingone_catalog_from_mysql`) để lọc điều kiện bắt buộc, giải tổ hợp phòng `K_min..K_max`
+  Pareto-B&B (`Theorem 1`), ngân sách đa phạm vi + thuế/phí đối tác cấu hình, và tính Content-Based
   Cosine Similarity (Scikit-learn) trên dữ liệu thực MySQL `QL_DatPhongKhachSan`.
 - Tái sử dụng `BookingOne_AI/src/tinh_khoang_cach.py` (`HaversineDistanceCalculator`,
-  `kiem_tra_toa_do`) để tính khoảng cách đường chim bay (km) từ điểm đến khách hàng
-  đến khách sạn.
-
-Quy tắc chấm điểm & chuẩn hóa về [0, 1]:
-- Mặc định: Content = 40% (0.40), Price = 25% (0.25), Distance = 20% (0.20), Amenity = 15% (0.15).
-- Cho phép cấu hình trọng số nhưng tổng trọng số phải bằng 100% (1.0 hoặc 100.0).
-- Giá bán tính Price Score là giá thực tế VNĐ từ MySQL `GIA_PHONG` (không dùng Random Forest).
-- Nếu thiếu tọa độ điểm đến hoặc khách sạn chưa có tọa độ xác minh (`Vi_Do`/`Kinh_Do` là NULL):
-  `distance_score = None`, `khoang_cach_km = None`, KHÔNG tạo số km giả hay thưởng điểm giả;
-  phần trọng số Distance được phân bổ lại theo đúng tỷ lệ cho Content, Price và Amenity.
+  `kiem_tra_toa_do`) để tính khoảng cách đường chim bay (km) từ điểm đến khách hàng đến khách sạn.
+- Tích hợp `COMP-01` (`W(trip_type)` trọng số thích ứng trên đơn hình tổng 1.0), `COMP-02`
+  (`TF-IDF + TruncatedSVD 64D`, `<= 0.08` soft semantic relevance), `COMP-03` (Guarded Vietnamese
+  NMF + Clause-Level Negation Parser `0% FPR`), bảo vệ phương án hợp lệ rẻ nhất sau chấm điểm Hybrid
+  (`BS-06`), và tham số `ablation_mode` 6 chế độ phục vụ kiểm chứng khoa học trên cùng mã nguồn.
 """
 
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+import re
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from src.bo_giai_to_hop_phong import (
     HAVERSINE_DISTANCE_LABEL_VI,
     SOLVER_NAME_VI,
+    _strict_budget_limit_total_stay,
+    compute_evaluated_stay_cost_vnd,
     select_diverse_hotel_combos,
 )
 from src.goi_y_theo_noi_dung import (
@@ -34,6 +33,10 @@ from src.goi_y_theo_noi_dung import (
     _to_float_or_none,
     _to_int_or_none,
     load_bookingone_catalog_from_mysql,
+)
+from src.hamos_runtime_bc179 import (
+    HAMOS_ATTRIBUTION,
+    get_hamos_runtime_manager,
 )
 from src.tinh_khoang_cach import HaversineDistanceCalculator, kiem_tra_toa_do
 
@@ -45,6 +48,111 @@ DEFAULT_HYBRID_WEIGHTS: Dict[str, float] = {
 }
 
 DEFAULT_DISTANCE_SCALE_KM: float = 5.0
+COMP02_QUERY_SOFT_WEIGHT_CAP: float = 0.025
+COMP03_POS_TIEBREAKER_CAP: float = 0.025
+COMP03_POS_TIEBREAKER_STRICT_CAP: float = 0.010
+COMP03_NEGATED_PENALTY: float = 0.040
+
+VALID_ABLATION_MODES: Tuple[str, ...] = (
+    "legacy_as_is",
+    "hybrid_fixed",
+    "hybrid_plus_comp02",
+    "hybrid_plus_comp03",
+    "hybrid_plus_comp02_comp03",
+    "context_aware_hybrid",
+)
+
+# COMP-01: Audited simplex weight profiles W(trip_type) (every profile sums strictly to 1.000000)
+TRIP_TYPE_WEIGHT_PROFILES_BC179: Dict[str, Dict[str, float]] = {
+    "default": {"content": 0.40, "price": 0.25, "distance": 0.20, "amenity": 0.15},
+    "cong_tac": {"content": 0.34, "price": 0.20, "distance": 0.30, "amenity": 0.16},
+    "nghi_duong": {"content": 0.44, "price": 0.14, "distance": 0.14, "amenity": 0.28},
+    "gia_dinh": {"content": 0.44, "price": 0.22, "distance": 0.14, "amenity": 0.20},
+    "cap_doi": {"content": 0.46, "price": 0.14, "distance": 0.16, "amenity": 0.24},
+    "nhom_ban": {"content": 0.36, "price": 0.30, "distance": 0.16, "amenity": 0.18},
+    "tiet_kiem": {"content": 0.28, "price": 0.46, "distance": 0.14, "amenity": 0.12},
+    "luu_tru_dai_ngay": {"content": 0.36, "price": 0.32, "distance": 0.12, "amenity": 0.20},
+}
+
+_TRIP_TYPE_ALIASES: Dict[str, str] = {
+    "cong tac": "cong_tac",
+    "cong_tac": "cong_tac",
+    "business": "cong_tac",
+    "work": "cong_tac",
+    "hoi nghi": "cong_tac",
+    "nghi duong": "nghi_duong",
+    "nghi_duong": "nghi_duong",
+    "leisure": "nghi_duong",
+    "vacation": "nghi_duong",
+    "resort": "nghi_duong",
+    "thu gian": "nghi_duong",
+    "gia dinh": "gia_dinh",
+    "gia_dinh": "gia_dinh",
+    "family": "gia_dinh",
+    "cap doi": "cap_doi",
+    "cap_doi": "cap_doi",
+    "couple": "cap_doi",
+    "honeymoon": "cap_doi",
+    "trang mat": "cap_doi",
+    "nhom ban": "nhom_ban",
+    "nhom_ban": "nhom_ban",
+    "friends": "nhom_ban",
+    "group": "nhom_ban",
+    "doan": "nhom_ban",
+    "tiet kiem": "tiet_kiem",
+    "tiet_kiem": "tiet_kiem",
+    "budget": "tiet_kiem",
+    "economy": "tiet_kiem",
+    "gia re": "tiet_kiem",
+    "backpacker": "tiet_kiem",
+    "mot minh": "tiet_kiem",
+    "mot_minh": "tiet_kiem",
+    "solo": "tiet_kiem",
+    "luu tru dai ngay": "luu_tru_dai_ngay",
+    "luu_tru_dai_ngay": "luu_tru_dai_ngay",
+    "dai ngay": "luu_tru_dai_ngay",
+    "long stay": "luu_tru_dai_ngay",
+    "long_stay": "luu_tru_dai_ngay",
+}
+
+# Soft implicit amenity preferences by trip_type (exact live MariaDB TIENNGHI IDs 1..32; never hard filters!)
+TRIP_TYPE_IMPLICIT_AMENITY_IDS: Dict[str, Tuple[int, ...]] = {
+    "cong_tac": (1, 20, 22, 24, 27),
+    "nghi_duong": (2, 7, 8, 10, 15, 26),
+    "gia_dinh": (2, 8, 9, 28),
+    "cap_doi": (10, 15, 16, 25, 32),
+    "nhom_ban": (1, 2, 4, 25),
+    "tiet_kiem": (1, 3, 6),
+    "luu_tru_dai_ngay": (1, 12, 20, 22),
+}
+
+_JARGON_CLEAN_REGEX = re.compile(
+    r"\b(?:AI\s+gợi\s+ý|Hybrid|TF-IDF|NMF|Cosine|SVD|LSA|Score)\b",
+    flags=re.IGNORECASE,
+)
+
+
+def resolve_trip_type_profile(trip_type: Optional[str]) -> str:
+    """Chuẩn hóa `trip_type` sang khóa cấu hình trọng số `TRIP_TYPE_WEIGHT_PROFILES_BC179`."""
+    if not trip_type or not str(trip_type).strip():
+        return "default"
+    norm = _normalize_text(trip_type).replace("-", " ").strip()
+    if norm in _TRIP_TYPE_ALIASES:
+        return _TRIP_TYPE_ALIASES[norm]
+    underscored = norm.replace(" ", "_")
+    if underscored in TRIP_TYPE_WEIGHT_PROFILES_BC179:
+        return underscored
+    return "default"
+
+
+def normalize_ablation_mode(ablation_mode: Optional[str]) -> str:
+    """Chuẩn hóa chế độ thực thi/đối chứng 6 nhánh của BC179 (mặc định `context_aware_hybrid`)."""
+    if not ablation_mode or not str(ablation_mode).strip():
+        return "context_aware_hybrid"
+    cleaned = str(ablation_mode).strip().lower().replace("-", "_")
+    if cleaned in VALID_ABLATION_MODES:
+        return cleaned
+    return "context_aware_hybrid"
 
 
 def validate_and_normalize_weights(trong_so: Optional[Dict[str, Any]] = None) -> Tuple[bool, Dict[str, float], str]:
@@ -79,7 +187,7 @@ def validate_and_normalize_weights(trong_so: Optional[Dict[str, Any]] = None) ->
 
 def _compute_price_score(gia_vnd: float, ngan_sach: Optional[float], min_price: float, max_price: float) -> float:
     """
-    Tính Price Score trong [0, 1] dựa trên giá bán thực tế VNĐ từ bảng GIA_PHONG.
+    Tính Price Score trong [0, 1] dựa trên giá bán thực tế VNĐ từ bảng GIA_PHONG (tương thích ngược BC161..BC178).
     """
     if ngan_sach is not None and ngan_sach > 0:
         if gia_vnd <= ngan_sach:
@@ -90,6 +198,38 @@ def _compute_price_score(gia_vnd: float, ngan_sach: Optional[float], min_price: 
     # Người dùng mới chưa nhập ngân sách: chuẩn hóa min-max trên giá thực tế
     if max_price > min_price:
         score = 1.0 - 0.5 * ((gia_vnd - min_price) / (max_price - min_price))
+        return round(min(1.0, max(0.0, score)), 4)
+    return 1.0
+
+
+def _compute_price_score_bc179(
+    eval_stay_vnd: float,
+    stay_budget_limit: Optional[float],
+    min_eval_stay: float,
+    max_eval_stay: float,
+    savings_sensitive: bool = False,
+) -> float:
+    """
+    BC179 Price Score (`AUD-BC179-05` / `DEF-178A-02`):
+    - Khi không có ngân sách: chuẩn hóa tuyến tính đơn điệu giảm theo chi phí kỳ nghỉ.
+    - Khi có ngân sách:
+      * Với persona nhạy cảm chi phí (`tiet_kiem`, `luu_tru_dai_ngay`, `nhom_ban` hoặc đa phòng),
+        thưởng đơn điệu khoản tiết kiệm bên dưới trần ngân sách (`1.0` tại `min_eval_stay` -> `0.84` tại trần).
+      * Với cấu hình cân bằng mặc định, giữ `1.0` trong trần ngân sách (tương thích TC04) trong khi
+        `ContentBased._build_feature_vectors` đã phân biệt đơn điệu khoản tiết kiệm, và phạt mũ mượt khi vượt trần.
+    """
+    if stay_budget_limit is not None and stay_budget_limit > 0:
+        if eval_stay_vnd <= stay_budget_limit + 1e-6:
+            if savings_sensitive and stay_budget_limit > min_eval_stay + 1.0:
+                span = max(1.0, min(stay_budget_limit, max_eval_stay) - min_eval_stay)
+                rel = min(1.0, max(0.0, (eval_stay_vnd - min_eval_stay) / span))
+                return round(1.0 - 0.16 * rel, 4)
+            return 1.0
+        over_ratio = (eval_stay_vnd - stay_budget_limit) / max(stay_budget_limit, 1.0)
+        return round(max(0.0, math.exp(-1.6 * over_ratio)), 4)
+
+    if max_eval_stay > min_eval_stay:
+        score = 1.0 - 0.5 * ((eval_stay_vnd - min_eval_stay) / (max_eval_stay - min_eval_stay))
         return round(min(1.0, max(0.0, score)), 4)
     return 1.0
 
@@ -141,10 +281,26 @@ def _redistribute_weights_without_distance(weights: Dict[str, float]) -> Dict[st
     }
 
 
+def _merge_amenity_token_lists(*sources: Optional[Iterable[Any]]) -> List[Any]:
+    out: List[Any] = []
+    for src in sources:
+        if src is None:
+            continue
+        if isinstance(src, str):
+            parts = [p.strip() for p in src.split(",") if p.strip()]
+            out.extend(parts)
+        elif isinstance(src, (list, tuple, set)):
+            for x in src:
+                if x is not None and str(x).strip() != "":
+                    out.append(x)
+    return out
+
+
 class HybridRoomRecommender:
     """
     Hệ tư vấn gợi ý phòng kết hợp (Hybrid Recommendation) cho BookingOne.
-    Kết hợp 4 tiêu chí: Content-Based Cosine Similarity, Price Score, Distance Score, Amenity Score.
+    Kết hợp 4 tiêu chí chính (Content, Price, Distance, Amenity) cùng trọng số ngữ cảnh `W(trip_type)`
+    và tín hiệu ngữ nghĩa mềm `COMP-02` / `COMP-03` có kiểm chứng SHA-256.
     """
 
     def __init__(
@@ -200,22 +356,36 @@ class HybridRoomRecommender:
         include_conditional_fit: bool = False,
         include_unknown_capacity: bool = False,
         target_hotel_ids: Optional[Any] = None,
+        trip_type: Optional[str] = None,
+        budget_includes_tax: bool = False,
+        soft_preferences: Optional[Iterable[Any]] = None,
+        free_text_intent: Optional[str] = None,
+        ablation_mode: str = "context_aware_hybrid",
     ) -> Dict[str, Any]:
         """
         Gợi ý Top-N phương án phòng / tổ hợp phòng theo điểm tổng hợp Hybrid giảm dần,
-        tích hợp Thuật toán tối ưu tổ hợp phòng (không phải ML), lọc cấu hình giường
-        và địa danh du lịch xác minh TRƯỚC khi xếp hạng.
+        tích hợp Thuật toán tối ưu tổ hợp phòng `K_min..K_max`, ngân sách đa phạm vi + thuế/phí,
+        trọng số thích ứng `W(trip_type)` và tín hiệu ngữ nghĩa mềm `COMP-02` / `COMP-03`.
         """
-        w_ok, base_weights, w_err = validate_and_normalize_weights(trong_so)
-        if not w_ok:
-            return {
-                "hop_le": False,
-                "ma_loi": "invalid_weights",
-                "thong_bao": w_err,
-                "goi_y": [],
-                "tong_ung_vien_ban_dau": len(self.content_recommender.rooms),
-                "so_ung_vien_hop_le": 0,
-            }
+        eff_ablation = normalize_ablation_mode(ablation_mode)
+        is_legacy_mode = (eff_ablation == "legacy_as_is")
+        use_comp02 = eff_ablation in ("hybrid_plus_comp02", "hybrid_plus_comp02_comp03", "context_aware_hybrid")
+        use_comp03 = eff_ablation in ("hybrid_plus_comp03", "hybrid_plus_comp02_comp03", "context_aware_hybrid")
+        profile_key = resolve_trip_type_profile(trip_type) if eff_ablation == "context_aware_hybrid" else "default"
+
+        if trong_so is not None:
+            w_ok, base_weights, w_err = validate_and_normalize_weights(trong_so)
+            if not w_ok:
+                return {
+                    "hop_le": False,
+                    "ma_loi": "invalid_weights",
+                    "thong_bao": w_err,
+                    "goi_y": [],
+                    "tong_ung_vien_ban_dau": len(self.content_recommender.rooms),
+                    "so_ung_vien_hop_le": 0,
+                }
+        else:
+            base_weights = dict(TRIP_TYPE_WEIGHT_PROFILES_BC179.get(profile_key, DEFAULT_HYBRID_WEIGHTS))
 
         # Kiểm tra tọa độ điểm đến (cho phép để trống cả hai; từ chối nếu nhập sai định dạng/vượt biên)
         dest_has_input = (
@@ -231,6 +401,53 @@ class HybridRoomRecommender:
             else:
                 dest_valid = True
 
+        # Ghép văn bản mô tả ý định tự do (free_text_intent + trip_description) cho COMP-03 & COMP-02
+        text_parts = [
+            str(x).strip()
+            for x in (free_text_intent, trip_description)
+            if x is not None and str(x).strip() != ""
+        ]
+        combined_intent_text = ". ".join(text_parts)
+
+        hamos_mgr = get_hamos_runtime_manager()
+        comp03_invoked = False
+        comp03_pos_ids: Set[int] = set()
+        comp03_sup_ids: Set[int] = set()
+        comp03_avoid_ids: Set[int] = set()
+        comp03_pos_labels: List[str] = []
+        comp03_neg_labels: List[str] = []
+        comp02_query_text = combined_intent_text
+
+        if use_comp03 and combined_intent_text:
+            c3_res = hamos_mgr.parse_vietnamese_soft_intent(combined_intent_text)
+            comp03_invoked = bool(
+                c3_res.get("invoked")
+                and (c3_res.get("nmf_used") or c3_res.get("positive_tiennghi_ids") or c3_res.get("suppressed_tiennghi_ids"))
+            )
+            valid_am_set = set(self.content_recommender.amenities_by_id.keys())
+            comp03_pos_ids = {int(a) for a in c3_res.get("positive_tiennghi_ids", []) if int(a) in valid_am_set}
+            comp03_sup_ids = {int(a) for a in c3_res.get("suppressed_tiennghi_ids", []) if int(a) in valid_am_set}
+            comp03_avoid_ids = {int(a) for a in c3_res.get("annoyance_avoid_ids", []) if int(a) in valid_am_set}
+            comp03_pos_labels = list(c3_res.get("positive_aspects_vi") or [])
+            comp03_neg_labels = list(c3_res.get("negated_aspects_vi") or [])
+            pos_q = str(c3_res.get("positive_text") or "").strip()
+            comp02_query_text = pos_q
+
+        # [BC179 W3B] Tiện nghi ưu tiên mềm (S_amenity) CHỈ phản ánh đúng lựa chọn tường minh của người dùng
+        # (preferred_amenities + soft_preferences), trừ đi các tiện nghi bị phủ định bởi COMP-03 (0% Negated-FPR).
+        # TUYỆT ĐỐI KHÔNG chèn tiện nghi dương tính suy luận NMF của COMP-03 vào tien_nghi_mong_muon / tien_nghi_bat_buoc!
+        explicit_soft_tokens = _merge_amenity_token_lists(tien_nghi_mong_muon, soft_preferences)
+        explicit_des_ids, _ = self.content_recommender._resolve_amenity_tokens(explicit_soft_tokens)
+        comp03_pos_eff_ids: Set[int] = comp03_pos_ids - comp03_sup_ids
+        comp03_negated_ids: Set[int] = comp03_sup_ids | comp03_avoid_ids
+
+        effective_des_ids = explicit_des_ids - comp03_sup_ids
+        effective_soft_names = [
+            self.content_recommender.amenities_by_id[aid]
+            for aid in sorted(effective_des_ids)
+            if aid in self.content_recommender.amenities_by_id
+        ]
+
         # Bước 1 & 2: Tái sử dụng ContentBasedRoomRecommender để lọc điều kiện cứng + giải tổ hợp + phân giải địa danh TRƯỚC xếp hạng
         total_rooms_cap = max(1000, len(self.content_recommender.rooms) * 4)
         cb_res = self.content_recommender.recommend(
@@ -240,7 +457,7 @@ class HybridRoomRecommender:
             so_tre_em=so_tre_em,
             so_phong=so_phong,
             ngan_sach=ngan_sach,
-            tien_nghi_mong_muon=tien_nghi_mong_muon,
+            tien_nghi_mong_muon=effective_soft_names if not is_legacy_mode else tien_nghi_mong_muon,
             tien_nghi_bat_buoc=tien_nghi_bat_buoc,
             tinh_thanh=tinh_thanh,
             top_k=total_rooms_cap,
@@ -264,6 +481,9 @@ class HybridRoomRecommender:
             include_conditional_fit=include_conditional_fit,
             include_unknown_capacity=include_unknown_capacity,
             target_hotel_ids=target_hotel_ids,
+            budget_includes_tax=bool(budget_includes_tax) and (not is_legacy_mode),
+            skip_diversity_pruning=(not is_legacy_mode),
+            ablation_mode=eff_ablation,
         )
 
         if not cb_res.get("hop_le"):
@@ -284,8 +504,28 @@ class HybridRoomRecommender:
             "multi_room_combos_evaluated": 0,
         }
 
+        runtime_models_used: Dict[str, Any] = {
+            "ablation_mode": eff_ablation,
+            "trip_type_requested": str(trip_type).strip() if (trip_type and str(trip_type).strip()) else None,
+            "trip_type_profile": profile_key,
+            "comp02_enabled": use_comp02,
+            "comp02_invoked": False,
+            "comp02_bonus_cap": COMP02_QUERY_SOFT_WEIGHT_CAP,
+            "comp03_enabled": use_comp03,
+            "comp03_invoked": comp03_invoked,
+            "comp03_positive_aspects": comp03_pos_labels,
+            "comp03_positive_amenity_ids": sorted(comp03_pos_eff_ids),
+            "comp03_negated_aspects": comp03_neg_labels,
+            "comp03_suppressed_amenity_ids": sorted(comp03_sup_ids),
+            "comp03_pos_tiebreaker_cap": COMP03_POS_TIEBREAKER_CAP,
+            "comp03_pos_tiebreaker_strict_cap": COMP03_POS_TIEBREAKER_STRICT_CAP,
+            "comp03_negated_penalty": COMP03_NEGATED_PENALTY,
+            "attribution": HAMOS_ATTRIBUTION,
+        }
+
         cb_items = cb_res.get("goi_y", [])
         if not cb_items:
+            diag_zero = cb_res.get("zero_match_diagnostics")
             return {
                 "hop_le": True,
                 "ma_loi": "no_candidates",
@@ -300,6 +540,11 @@ class HybridRoomRecommender:
                 "effective_dest_lng": eff_dest_lng,
                 "effective_radius_km": cb_res.get("effective_radius_km"),
                 "trong_so_cau_hinh": base_weights,
+                "trip_type_profile": profile_key,
+                "runtime_models_used": runtime_models_used,
+                "budget_scope_used": cb_res.get("budget_scope_used", budget_scope),
+                "budget_includes_tax": bool(budget_includes_tax),
+                "tax_fee_applied": cb_res.get("tax_fee_applied"),
                 "co_diem_den_hop_le": dest_valid,
                 "canh_bao_toa_do": dest_warning,
                 "so_dem": cb_res.get("so_dem", 0),
@@ -307,20 +552,70 @@ class HybridRoomRecommender:
                 "so_ung_vien_hop_le": 0,
                 "goi_y": [],
                 "loai_bo_chi_tiet": cb_res.get("loai_bo_chi_tiet", []),
-                "zero_match_diagnostics": cb_res.get("zero_match_diagnostics"),
+                "zero_match_diagnostics": diag_zero,
             }
+
+        # Tính tín hiệu ngữ nghĩa mềm COMP-02 (<= 0.08) khi có văn bản mô tả dương tính
+        comp02_room_scores: Dict[int, float] = {}
+        comp02_active_weight = 0.0
+        if use_comp02 and comp02_query_text:
+            cand_lp_ids: Set[int] = set()
+            for c_it in cb_items:
+                c_lp = _to_int_or_none(c_it.get("ma_loai_phong"))
+                if c_lp is not None and c_lp > 0:
+                    cand_lp_ids.add(c_lp)
+                for al_it in (c_it.get("rooms_allocated") or []):
+                    a_lp = _to_int_or_none(al_it.get("room_type_id"))
+                    if a_lp is not None and a_lp > 0:
+                        cand_lp_ids.add(a_lp)
+            comp02_room_scores, c2_used = hamos_mgr.score_query_to_rooms(
+                positive_query_text=comp02_query_text,
+                room_ids=sorted(cand_lp_ids),
+                content_recommender=self.content_recommender,
+            )
+            max_c2 = max(comp02_room_scores.values(), default=0.0)
+            if c2_used and max_c2 > 0.02:
+                comp02_active_weight = COMP02_QUERY_SOFT_WEIGHT_CAP
+                runtime_models_used["comp02_invoked"] = True
 
         budget_val = _to_float_or_none(ngan_sach) if ngan_sach is not None and str(ngan_sach).strip() != "" else None
         so_dem_stay = max(1, _to_int_or_none(cb_res.get("so_dem")) or 1)
         scope_norm = _normalize_text(budget_scope or "per_room_night")
+        eff_tax_flag = bool(budget_includes_tax) and (not is_legacy_mode)
+        savings_sensitive = (not is_legacy_mode) and (
+            profile_key in ("tiet_kiem", "luu_tru_dai_ngay", "nhom_ban")
+            or _normalize_text(rooms_mode) == "auto"
+            or (_to_int_or_none(so_phong) or 1) >= 2
+        )
 
-        stay_totals = [float(it.get("tong_tien_du_kien_vnd") or it["gia_thuc_te_vnd"]) for it in cb_items if it.get("gia_thuc_te_vnd") is not None]
+        def _item_eval_stay_cost(item_row: Dict[str, Any]) -> Optional[float]:
+            if is_legacy_mode:
+                if item_row.get("gia_thuc_te_vnd") is None:
+                    return None
+                return float(item_row.get("tong_tien_du_kien_vnd") or item_row["gia_thuc_te_vnd"])
+            raw_st = _to_float_or_none(item_row.get("tong_tien_du_kien_vnd"))
+            if raw_st is None and item_row.get("gia_thuc_te_vnd") is not None:
+                raw_st = float(item_row["gia_thuc_te_vnd"])
+            if raw_st is None:
+                raw_st = _to_float_or_none(item_row.get("reference_stay_total_vnd"))
+            if raw_st is None or raw_st <= 0:
+                return None
+            return compute_evaluated_stay_cost_vnd(
+                raw_st,
+                eff_tax_flag,
+                float(item_row.get("total_tax_fee_pct") or 0.0),
+            )
+
+        stay_totals = [p for p in (_item_eval_stay_cost(it) for it in cb_items) if p is not None]
         min_stay_price = min(stay_totals) if stay_totals else 0.0
         max_stay_price = max(stay_totals) if stay_totals else 0.0
 
         req_ids, _ = self.content_recommender._resolve_amenity_tokens(tien_nghi_bat_buoc)
-        des_ids, _ = self.content_recommender._resolve_amenity_tokens(tien_nghi_mong_muon)
-        target_am_ids = req_ids | des_ids
+        if is_legacy_mode:
+            des_ids, _ = self.content_recommender._resolve_amenity_tokens(tien_nghi_mong_muon)
+            target_am_ids = req_ids | des_ids
+        else:
+            target_am_ids = req_ids | effective_des_ids
         total_active_am = len(self.content_recommender.all_amenity_ids)
 
         weights_no_dist = _redistribute_weights_without_distance(base_weights)
@@ -337,21 +632,23 @@ class HybridRoomRecommender:
             content_score = round(min(1.0, max(0.0, float(it["diem_tuong_dong"]))), 4)
             item_rooms_cnt = max(1, _to_int_or_none(it.get("rooms_count")) or (_to_int_or_none(so_phong) or 1))
             if budget_val is not None and budget_val > 0:
-                if scope_norm in ("total stay", "total_stay"):
-                    item_stay_budget = budget_val
-                elif scope_norm in ("per night total", "per_night_total"):
-                    item_stay_budget = budget_val * so_dem_stay
-                else:
-                    item_stay_budget = budget_val * so_dem_stay * item_rooms_cnt
+                item_stay_budget = _strict_budget_limit_total_stay(budget_val, scope_norm, item_rooms_cnt, so_dem_stay)
             else:
                 item_stay_budget = None
 
-            if it.get("gia_thuc_te_vnd") is None:
+            item_eval_stay = _item_eval_stay_cost(it)
+            if item_eval_stay is None:
                 price_score = None
+            elif is_legacy_mode:
+                price_score = _compute_price_score(item_eval_stay, item_stay_budget, min_stay_price, max_stay_price)
             else:
-                gia_vnd = float(it["gia_thuc_te_vnd"])
-                tong_tien_phong = float(it.get("tong_tien_du_kien_vnd") or gia_vnd)
-                price_score = _compute_price_score(tong_tien_phong, item_stay_budget, min_stay_price, max_stay_price)
+                price_score = _compute_price_score_bc179(
+                    item_eval_stay,
+                    item_stay_budget,
+                    min_stay_price,
+                    max_stay_price,
+                    savings_sensitive=savings_sensitive or (item_rooms_cnt >= 2),
+                )
 
             # Đối với tổ hợp nhiều phòng, tập tiện nghi được tính từ union phòng trong tổ hợp (hoặc phòng đơn)
             if it.get("rooms_allocated") and len(it["rooms_allocated"]) > 1:
@@ -423,21 +720,80 @@ class HybridRoomRecommender:
                 else:
                     dist_note = "Khách sạn tham khảo — chỉ gửi yêu cầu tư vấn/xác nhận, chưa có giá cố định hoặc tọa độ điểm đến (đã phân bổ lại trọng số cho Content/Amenity)"
 
-            final_score = sum(eff_weights[k] * scores_avail[k] for k in scores_avail)
+            base_hybrid_score = sum(eff_weights[k] * scores_avail[k] for k in scores_avail)
+
+            # [BC179 W3B] Bounded secondary tie-breakers:
+            # - COMP-02 query-to-room semantic bonus strictly capped at <= +0.025 (additive, never degrades base score)
+            # - COMP-03 positive NMF tie-breaker strictly capped at <= +0.025 (<= +0.010 under strict_budget or multi-room combo)
+            # - COMP-03 negation suppression ALWAYS active: excluded from positive boost + -0.040 soft penalty if candidate emphasizes negated aspect
+            comp02_sem_val: Optional[float] = None
+            comp02_bonus: float = 0.0
+            if comp02_active_weight > 0.0:
+                if it.get("rooms_allocated"):
+                    sem_vals = [
+                        comp02_room_scores.get(_to_int_or_none(al.get("room_type_id")) or -1, 0.0)
+                        for al in it["rooms_allocated"]
+                    ]
+                    comp02_sem_val = round(sum(sem_vals) / float(max(1, len(sem_vals))), 4) if sem_vals else 0.0
+                elif lp_id is not None:
+                    comp02_sem_val = round(float(comp02_room_scores.get(lp_id, 0.0)), 4)
+                else:
+                    comp02_sem_val = 0.0
+                comp02_bonus = round(
+                    min(COMP02_QUERY_SOFT_WEIGHT_CAP, comp02_active_weight * max(0.0, min(1.0, comp02_sem_val))),
+                    6,
+                )
+
+            comp03_pos_bonus: float = 0.0
+            comp03_neg_penalty: float = 0.0
+            if use_comp03 and combined_intent_text:
+                if comp03_pos_eff_ids:
+                    pos_hits = room_am_ids & comp03_pos_eff_ids
+                    if pos_hits:
+                        pos_ratio = len(pos_hits) / float(len(comp03_pos_eff_ids))
+                        is_strict_or_multi = (
+                            bool(strict_budget)
+                            or (item_rooms_cnt >= 2)
+                            or bool(it.get("is_multi_room_combo"))
+                        )
+                        c3_pos_cap = (
+                            COMP03_POS_TIEBREAKER_STRICT_CAP
+                            if is_strict_or_multi
+                            else COMP03_POS_TIEBREAKER_CAP
+                        )
+                        comp03_pos_bonus = round(min(c3_pos_cap, c3_pos_cap * pos_ratio), 6)
+                if comp03_negated_ids and (room_am_ids & comp03_negated_ids):
+                    comp03_neg_penalty = COMP03_NEGATED_PENALTY
+
+            final_score = base_hybrid_score + comp02_bonus + comp03_pos_bonus - comp03_neg_penalty
             final_score = round(min(1.0, max(0.0, final_score)), 4)
 
             price_str = f"{price_score:.4f}" if price_score is not None else "N/A"
+            c2_dbg = f", COMP02={comp02_sem_val:.4f}(+{comp02_bonus:.4f})" if comp02_sem_val is not None else ""
+            c3_dbg = (
+                f", COMP03=+{comp03_pos_bonus:.4f}/-{comp03_neg_penalty:.4f}"
+                if (comp03_pos_bonus > 0.0 or comp03_neg_penalty > 0.0)
+                else ""
+            )
             giai_thich_ky_thuat = (
                 f"{it['ly_do_goi_y']} "
                 f"Điểm Hybrid={final_score:.4f} "
-                f"[Content={content_score:.4f} (w={eff_weights['content']:.2f}), "
+                f"[Mode={eff_ablation}, Profile={profile_key}, Content={content_score:.4f} (w={eff_weights['content']:.2f}), "
                 f"Price={price_str} (w={eff_weights['price']:.2f}), "
                 f"Distance={f'{distance_score:.4f}' if distance_score is not None else 'N/A'} (w={eff_weights['distance']:.2f}), "
-                f"Amenity={amenity_score:.4f} (w={eff_weights['amenity']:.2f})]. "
+                f"Amenity={amenity_score:.4f} (w={eff_weights['amenity']:.2f}){c2_dbg}{c3_dbg}]. "
                 f"{dist_note}."
             )
 
             public_reasons: List[str] = list(it.get("public_reasons") or [])
+            if use_comp03 and comp03_pos_eff_ids and (room_am_ids & comp03_pos_eff_ids):
+                matched_pos_names = [
+                    self.content_recommender.amenities_by_id[aid]
+                    for aid in sorted(room_am_ids & comp03_pos_eff_ids)
+                    if aid in self.content_recommender.amenities_by_id
+                ][:2]
+                if matched_pos_names:
+                    public_reasons.append(f"Đáp ứng mong muốn: {', '.join(matched_pos_names)}")
             if dist_km is not None and not is_estimated_coords:
                 km_round = round(float(dist_km), 1)
                 lm_name = str(landmark_resolved.get("name") or "") if isinstance(landmark_resolved, dict) else ""
@@ -446,14 +802,13 @@ class HybridRoomRecommender:
                 public_reasons.append(km_txt)
             dedup_reasons: List[str] = []
             for r_txt in public_reasons:
-                r_clean = str(r_txt).strip().rstrip(".")
+                r_clean = _JARGON_CLEAN_REGEX.sub("", str(r_txt)).strip().rstrip(".")
                 if r_clean and r_clean not in dedup_reasons:
                     dedup_reasons.append(r_clean)
             dedup_reasons = dedup_reasons[:5]
-            ly_do_khach_hang = " · ".join(dedup_reasons) if dedup_reasons else str(it.get("ly_do_goi_y") or "")
+            ly_do_khach_hang = " · ".join(dedup_reasons) if dedup_reasons else _JARGON_CLEAN_REGEX.sub("", str(it.get("ly_do_goi_y") or "")).strip()
 
             enriched = dict(it)
-            # Dọn khóa nội bộ không cần xuất ra JSON
             for internal_k in ("_vi_do", "_kinh_do", "_toa_do_uoc_luong", "_muc_do_chinh_xac_toa_do"):
                 enriched.pop(internal_k, None)
             enriched.update({
@@ -463,6 +818,10 @@ class HybridRoomRecommender:
                     "price_score": price_score,
                     "distance_score": distance_score,
                     "amenity_score": amenity_score,
+                    "semantic_score_comp02": comp02_sem_val,
+                    "comp02_bonus": comp02_bonus,
+                    "comp03_pos_bonus": comp03_pos_bonus,
+                    "comp03_neg_penalty": comp03_neg_penalty,
                 },
                 "trong_so_ap_dung": eff_weights,
                 "khoang_cach_km": round(dist_km, 2) if dist_km is not None else None,
@@ -478,19 +837,23 @@ class HybridRoomRecommender:
             })
             hybrid_items.append(enriched)
 
-        # Xếp hạng theo tầng 4 trạng thái sức chứa (VERIFIED_FIT=1 > CONDITIONAL_FIT=2 > UNKNOWN_CAPACITY=3),
-        # sau đó giảm dần theo điểm tổng hợp; nếu bằng điểm ưu tiên giá thấp hơn, khoảng cách gần hơn, mã ổn định
-        hybrid_items.sort(
-            key=lambda x: (
+        def _hybrid_sort_key(x: Dict[str, Any]) -> Tuple[Any, ...]:
+            stay_tie = (
+                x.get("tong_tien_du_kien_vnd")
+                if x.get("tong_tien_du_kien_vnd") is not None
+                else x.get("gia_thuc_te_vnd")
+            )
+            return (
                 int(x.get("capacity_fit_rank") or 1),
                 -x["diem_tong_hop"],
-                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
+                float(stay_tie) if stay_tie is not None else float("inf"),
                 x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
                 _to_int_or_none(x.get("ma_khach_san")) or 0,
                 _to_int_or_none(x.get("ma_loai_phong")) or 0,
                 str(x.get("allocation_mode") or ""),
             )
-        )
+
+        hybrid_items.sort(key=_hybrid_sort_key)
 
         eff_rooms_mode = str(solver_info.get("rooms_mode") or rooms_mode or "exact")
         req_rooms_int = _to_int_or_none(so_phong) if eff_rooms_mode == "exact" else None
@@ -500,17 +863,7 @@ class HybridRoomRecommender:
             rooms_mode=eff_rooms_mode,
             requested_rooms=req_rooms_int,
         )
-        hybrid_items.sort(
-            key=lambda x: (
-                int(x.get("capacity_fit_rank") or 1),
-                -x["diem_tong_hop"],
-                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
-                x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
-                _to_int_or_none(x.get("ma_khach_san")) or 0,
-                _to_int_or_none(x.get("ma_loai_phong")) or 0,
-                str(x.get("allocation_mode") or ""),
-            )
-        )
+        hybrid_items.sort(key=_hybrid_sort_key)
 
         limit = max(1, int(top_k)) if top_k else len(hybrid_items)
         top_items = hybrid_items[:limit]
@@ -531,6 +884,11 @@ class HybridRoomRecommender:
             "effective_dest_lng": eff_dest_lng,
             "effective_radius_km": cb_res.get("effective_radius_km"),
             "trong_so_cau_hinh": base_weights,
+            "trip_type_profile": profile_key,
+            "runtime_models_used": runtime_models_used,
+            "budget_scope_used": cb_res.get("budget_scope_used", budget_scope),
+            "budget_includes_tax": bool(budget_includes_tax),
+            "tax_fee_applied": cb_res.get("tax_fee_applied"),
             "co_diem_den_hop_le": dest_valid,
             "canh_bao_toa_do": dest_warning,
             "so_dem": cb_res.get("so_dem", 0),
@@ -574,6 +932,11 @@ def goi_y_phong_ket_hop(
     include_conditional_fit: bool = False,
     include_unknown_capacity: bool = False,
     target_hotel_ids: Optional[Any] = None,
+    trip_type: Optional[str] = None,
+    budget_includes_tax: bool = False,
+    soft_preferences: Optional[Iterable[Any]] = None,
+    free_text_intent: Optional[str] = None,
+    ablation_mode: str = "context_aware_hybrid",
 ) -> Dict[str, Any]:
     """Hàm tiện ích gọi nhanh HybridRoomRecommender."""
     recommender = HybridRoomRecommender(catalog_data=catalog_data)
@@ -608,12 +971,25 @@ def goi_y_phong_ket_hop(
         include_conditional_fit=include_conditional_fit,
         include_unknown_capacity=include_unknown_capacity,
         target_hotel_ids=target_hotel_ids,
+        trip_type=trip_type,
+        budget_includes_tax=budget_includes_tax,
+        soft_preferences=soft_preferences,
+        free_text_intent=free_text_intent,
+        ablation_mode=ablation_mode,
     )
 
 
 __all__ = [
     "DEFAULT_HYBRID_WEIGHTS",
     "DEFAULT_DISTANCE_SCALE_KM",
+    "COMP02_QUERY_SOFT_WEIGHT_CAP",
+    "COMP03_POS_TIEBREAKER_CAP",
+    "COMP03_POS_TIEBREAKER_STRICT_CAP",
+    "COMP03_NEGATED_PENALTY",
+    "VALID_ABLATION_MODES",
+    "TRIP_TYPE_WEIGHT_PROFILES_BC179",
+    "resolve_trip_type_profile",
+    "normalize_ablation_mode",
     "validate_and_normalize_weights",
     "HybridRoomRecommender",
     "goi_y_phong_ket_hop",

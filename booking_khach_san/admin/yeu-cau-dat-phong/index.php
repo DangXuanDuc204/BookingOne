@@ -623,6 +623,28 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?= e($dateRng) ?> · <?= (int)$r['So_Phong'] ?> phòng ·
                     <?= (int)$r['So_Nguoi_Lon'] ?> người lớn<?= (int)$r['So_Tre_Em'] > 0 ? (', ' . (int)$r['So_Tre_Em'] . ' trẻ em') : '' ?>
                 </div>
+                <?php if ($isOpen && !$isPast):
+                    $reqNightsAdv = max(1, (int)round((strtotime((string)$r['Ngay_Tra']) - strtotime((string)$r['Ngay_Nhan'])) / 86400));
+                    $reqCtxAdv = function_exists('boInferSituationalTripPersona')
+                        ? boInferSituationalTripPersona((int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], $reqNightsAdv, max(1, (int)$r['So_Phong']), substr((string)$r['Ngay_Nhan'], 0, 10), '')
+                        : ['label_vi' => 'Tư vấn lưu trú'];
+                    $reqComboAdv = function_exists('brSuggestMultiRoomCombosForHotel')
+                        ? brSuggestMultiRoomCombosForHotel($db, (int)$r['Ma_Khach_San'], (int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], substr((string)$r['Ngay_Nhan'], 0, 10), substr((string)$r['Ngay_Tra'], 0, 10), 'auto')
+                        : null;
+                    $reqSvcAdv = function_exists('brRecommendServicesForCheckout')
+                        ? brRecommendServicesForCheckout($db, (int)$r['Ma_Khach_San'], !empty($r['Ma_Loai_Phong']) ? (int)$r['Ma_Loai_Phong'] : null, (int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], $reqNightsAdv, '', [], 2, null, substr((string)$r['Ngay_Tra'], 0, 10), max(1, (int)$r['So_Phong']), !empty($r['Ma_Loai_Phong']) ? [(int)$r['Ma_Loai_Phong']] : [], substr((string)$r['Ngay_Nhan'], 0, 10))
+                        : null;
+                ?>
+                <div style="margin-top:8px;padding:7px 9px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;font-size:11.6px;color:#0c4a6e;line-height:1.45">
+                    <div><strong>Ngữ cảnh chuyến đi:</strong> <?= e((string)($reqCtxAdv['label_vi'] ?? 'Tiêu chuẩn')) ?> (<?= $reqNightsAdv ?> đêm)</div>
+                    <?php if (is_array($reqComboAdv) && !empty($reqComboAdv['best_plan'])): ?>
+                    <div><strong>Tổ hợp phòng đề xuất (mỗi phòng ≥ 1 NL):</strong> <?= e((string)$reqComboAdv['best_plan']['label']) ?></div>
+                    <?php endif; ?>
+                    <?php if (is_array($reqSvcAdv) && !empty($reqSvcAdv['recommended'])): ?>
+                    <div><strong>Dịch vụ phù hợp gợi ý tư vấn:</strong> <?= e(implode(', ', array_map(static fn($s) => (string)$s['service_name'], array_slice($reqSvcAdv['recommended'], 0, 2)))) ?></div>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Thông tin liên hệ khách hàng</div>

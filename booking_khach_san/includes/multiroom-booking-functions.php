@@ -149,19 +149,138 @@ function boParseBookingRoomItems(array $source): array
 }
 
 /**
- * Resolve hotel's real VAT & Service Fee rate from LIVE MariaDB DOITAC (never hardcode 10%).
+ * [BC179 AUD-BC179-05] Single authoritative system-wide tax/fee & budget policy configuration reader.
+ * Precedence:
+ *   1. Runtime / OS / Outside-webroot env (`BOOKINGONE_DEFAULT_VAT_PCT`, `BOOKINGONE_DEFAULT_SERVICE_FEE_PCT`,
+ *      `BOOKINGONE_TAX_BASE_POLICY`, `BOOKINGONE_BUDGET_DEFAULT_SCOPE`, `BOOKINGONE_BUDGET_INCLUDES_TAX_DEFAULT`)
+ *   2. Optional outside-webroot policy file `storage_secure_config/financial_policy.json`
+ *   3. Canonical schema defaults (centralized in this single function — ZERO scattered literals in SQL/PHP/JS)
  *
- * @return array{vat_pct: float, service_fee_pct: float, total_pct: float, label: string}
+ * @return array{
+ *   default_vat_pct: float,
+ *   default_service_fee_pct: float,
+ *   default_total_pct: float,
+ *   default_label: string,
+ *   tax_base_policy: string,
+ *   budget_default_scope: string,
+ *   budget_strict_includes_tax_default: bool
+ * }
+ */
+function boGetSystemTaxConfig(): array
+{
+    static $jsonPolicyCache = null;
+    if ($jsonPolicyCache === null) {
+        $jsonPolicyCache = [];
+        $policyPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage_secure_config' . DIRECTORY_SEPARATOR . 'financial_policy.json';
+        if (is_file($policyPath) && is_readable($policyPath)) {
+            $decoded = json_decode((string)@file_get_contents($policyPath), true);
+            if (is_array($decoded)) {
+                $jsonPolicyCache = $decoded;
+            }
+        }
+    }
+
+    $readKey = static function (string $envKey, string $jsonKey, string $fallback) use ($jsonPolicyCache): string {
+        if (isset($_ENV[$envKey]) && is_scalar($_ENV[$envKey]) && trim((string)$_ENV[$envKey]) !== '') {
+            return trim((string)$_ENV[$envKey]);
+        }
+        if (isset($_SERVER[$envKey]) && is_scalar($_SERVER[$envKey]) && trim((string)$_SERVER[$envKey]) !== '') {
+            return trim((string)$_SERVER[$envKey]);
+        }
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            $cliVal = getenv($envKey);
+            if ($cliVal !== false && trim((string)$cliVal) !== '') {
+                return trim((string)$cliVal);
+            }
+        }
+        if (function_exists('boEnv')) {
+            $envVal = boEnv($envKey, '');
+            if ($envVal !== '') {
+                return $envVal;
+            }
+        }
+        if (isset($jsonPolicyCache[$jsonKey]) && is_scalar($jsonPolicyCache[$jsonKey]) && trim((string)$jsonPolicyCache[$jsonKey]) !== '') {
+            return trim((string)$jsonPolicyCache[$jsonKey]);
+        }
+        return $fallback;
+    };
+
+    $rawVat  = $readKey('BOOKINGONE_DEFAULT_VAT_PCT', 'tax.default_vat_pct', '10.0');
+    $rawFee  = $readKey('BOOKINGONE_DEFAULT_SERVICE_FEE_PCT', 'tax.default_service_fee_pct', '0.0');
+    $rawBase = strtolower($readKey('BOOKINGONE_TAX_BASE_POLICY', 'tax.taxable_base_policy', 'room_only'));
+    $rawScp  = strtolower($readKey('BOOKINGONE_BUDGET_DEFAULT_SCOPE', 'budget.default_scope', 'per_night_total'));
+    $rawInc  = strtolower($readKey('BOOKINGONE_BUDGET_INCLUDES_TAX_DEFAULT', 'budget.strict_includes_tax_default', '0'));
+
+    $vatPct = is_numeric($rawVat) ? max(0.0, min(50.0, round((float)$rawVat, 2))) : 10.0;
+    $feePct = is_numeric($rawFee) ? max(0.0, min(50.0, round((float)$rawFee, 2))) : 0.0;
+    $totPct = max(0.0, min(50.0, round($vatPct + $feePct, 2)));
+    $label  = rtrim(rtrim(number_format($totPct, 2, '.', ''), '0'), '.');
+
+    $taxBasePolicy = in_array($rawBase, ['room_only', 'room_plus_extra_bed', 'full_pre_discount_subtotal'], true)
+        ? $rawBase
+        : 'room_only';
+    $budgetScope = in_array($rawScp, ['per_room_night', 'per_night_total', 'total_stay'], true)
+        ? $rawScp
+        : 'per_night_total';
+    $incTaxDefault = in_array($rawInc, ['1', 'true', 'yes', 'on'], true);
+
+    return [
+        'default_vat_pct'                    => $vatPct,
+        'default_service_fee_pct'            => $feePct,
+        'default_total_pct'                  => $totPct,
+        'default_label'                      => $label,
+        'tax_base_policy'                    => $taxBasePolicy,
+        'budget_default_scope'               => $budgetScope,
+        'budget_strict_includes_tax_default' => $incTaxDefault,
+    ];
+}
+
+/**
+ * [BC179 AUD-BC179-05] Compute mandatory VAT + service fee VND amount consistently under configured tax_base_policy.
+ *
+ * @param array<string, mixed> $taxInfo Result from boGetHotelTaxFeeRate() or boGetSystemTaxConfig()
+ */
+function boComputeConfigurableTaxAmount(
+    float $roomSubtotal,
+    float $extraBedSubtotal,
+    float $servicesSubtotal,
+    array $taxInfo
+): float {
+    $totalPct = max(0.0, min(50.0, (float)($taxInfo['total_pct'] ?? $taxInfo['default_total_pct'] ?? 0.0)));
+    if ($totalPct <= 0.0) {
+        return 0.0;
+    }
+    $policy = (string)($taxInfo['tax_base_policy'] ?? 'room_only');
+    if ($policy === 'full_pre_discount_subtotal') {
+        $taxableBase = max(0.0, $roomSubtotal) + max(0.0, $extraBedSubtotal) + max(0.0, $servicesSubtotal);
+    } elseif ($policy === 'room_plus_extra_bed') {
+        $taxableBase = max(0.0, $roomSubtotal) + max(0.0, $extraBedSubtotal);
+    } else {
+        $taxableBase = max(0.0, $roomSubtotal);
+    }
+    return round($taxableBase * ($totalPct / 100.0));
+}
+
+/**
+ * Resolve hotel's real VAT & Service Fee rate via 2-tier authoritative hierarchy:
+ *   Tier 1: Partner contractual rate `DOITAC.(Ty_Le_Thue_VAT, Ty_Le_Phi_Dich_Vu)` when `ks.Ma_Doi_Tac IS NOT NULL`
+ *   Tier 2: Centralized system config `boGetSystemTaxConfig()` (ZERO hardcoded SQL COALESCE 10.00 literals!)
+ *
+ * @return array{vat_pct: float, service_fee_pct: float, total_pct: float, label: string, tax_base_policy: string, source: string}
  */
 function boGetHotelTaxFeeRate(PDO $db, int $hotelId): array
 {
-    $vatPct = 10.0;
-    $feePct = 0.0;
+    $sysCfg = boGetSystemTaxConfig();
+    $vatPct = $sysCfg['default_vat_pct'];
+    $feePct = $sysCfg['default_service_fee_pct'];
+    $source = 'system_config';
+
     if ($hotelId > 0) {
         try {
             $st = $db->prepare("
-                SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) AS vat_pct,
-                       COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS fee_pct
+                SELECT ks.Ma_Doi_Tac,
+                       dt.Ty_Le_Thue_VAT     AS dt_vat_pct,
+                       dt.Ty_Le_Phi_Dich_Vu  AS dt_fee_pct
                 FROM   KHACHSAN ks
                 LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
                 WHERE  ks.Ma_Khach_San = :hid
@@ -169,15 +288,22 @@ function boGetHotelTaxFeeRate(PDO $db, int $hotelId): array
             ");
             $st->execute([':hid' => $hotelId]);
             $row = $st->fetch(PDO::FETCH_ASSOC);
-            if ($row) {
-                $vatPct = max(0.0, min(50.0, (float)($row['vat_pct'] ?? 10.0)));
-                $feePct = max(0.0, min(50.0, (float)($row['fee_pct'] ?? 0.0)));
+            if ($row && !empty($row['Ma_Doi_Tac']) && ($row['dt_vat_pct'] !== null || $row['dt_fee_pct'] !== null)) {
+                $vatPct = ($row['dt_vat_pct'] !== null && is_numeric($row['dt_vat_pct']))
+                    ? max(0.0, min(50.0, round((float)$row['dt_vat_pct'], 2)))
+                    : $sysCfg['default_vat_pct'];
+                $feePct = ($row['dt_fee_pct'] !== null && is_numeric($row['dt_fee_pct']))
+                    ? max(0.0, min(50.0, round((float)$row['dt_fee_pct'], 2)))
+                    : $sysCfg['default_service_fee_pct'];
+                $source = 'partner_doitac';
             }
         } catch (Throwable $e) {
-            $vatPct = 10.0;
-            $feePct = 0.0;
+            $vatPct = $sysCfg['default_vat_pct'];
+            $feePct = $sysCfg['default_service_fee_pct'];
+            $source = 'system_config_fallback';
         }
     }
+
     $totalPct = max(0.0, min(50.0, round($vatPct + $feePct, 2)));
     $label = rtrim(rtrim(number_format($totalPct, 2, '.', ''), '0'), '.');
     return [
@@ -185,6 +311,8 @@ function boGetHotelTaxFeeRate(PDO $db, int $hotelId): array
         'service_fee_pct' => $feePct,
         'total_pct'       => $totalPct,
         'label'           => $label,
+        'tax_base_policy' => $sysCfg['tax_base_policy'],
+        'source'          => $source,
     ];
 }
 
@@ -677,6 +805,14 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
     ];
 
     if ($fitState === BO_CAP_NOT_FIT) {
+        if ($reasonCod === 'excess_rooms_exceed_adults') {
+            $msg = 'Mỗi phòng lưu trú cần có ít nhất 1 người lớn đi kèm: không thể đặt ' . $totalRooms . ' phòng cho ' . $adults . ' người lớn. Vui lòng giảm số phòng xuống tối đa ' . $adults . ' phòng.';
+            return array_merge($base, ['ok' => false, 'reason' => 'excess_rooms_exceed_adults', 'message' => $msg]);
+        }
+        if ($reasonCod === 'unsupervised_child_room') {
+            $msg = 'Mỗi phòng có trẻ em lưu trú bắt buộc phải có ít nhất 1 người lớn đi kèm trong cùng phòng. Tổ hợp ' . $totalRooms . ' phòng đã chọn không đủ chỗ bố trí ' . $children . ' trẻ em đi kèm ' . $adults . ' người lớn — vui lòng chọn hạng phòng gia đình hoặc hạng phòng có sức chứa lớn hơn.';
+            return array_merge($base, ['ok' => false, 'reason' => 'unsupervised_child_room', 'message' => $msg]);
+        }
         if ($reasonCod === 'adult_limit_exceeded') {
             $msg = 'Tổng sức chứa các phòng đã chọn chỉ tối đa ' . (int)$sumAdults . ' người lớn (' . $totalRooms . ' phòng), không đủ cho ' . $adults . ' người lớn. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
             return array_merge($base, ['ok' => false, 'reason' => 'exceed_adults', 'message' => $msg]);
@@ -950,6 +1086,18 @@ function boParseAndValidateBedPreferences(array $roomLines, array $rawBedPrefs):
  * @param array<int, array<string, mixed>> $roomLines
  * @return array<int, array<string, mixed>>
  */
+/**
+ * [BC179 AUD-BC179-07 VULN-GC-03/04 FIX]
+ * Allocate guests deterministically at the PHYSICAL ROOM-SLOT level ($totalRooms = sum(qty), NOT $lineCount!)
+ * enforcing Theorem-1 adult supervision & strict guest conservation:
+ *   - 1 <= adult_s <= max_adults_s for EVERY physical room slot s in 1..K (0 unsupervised child rooms, 0 empty ghost rooms)
+ *   - 0 <= child_s <= max_children_s and adult_s + child_s <= max_total_s for EVERY slot s
+ *   - sum(adult_s) === $totalAdults AND sum(child_s) === $totalChildren (0 silent child drop!)
+ * Aggregates verified physical slots back to room-type lines with `slot_allocations` & `_allocation_valid`.
+ *
+ * @param array<int, array<string, mixed>> $roomLines
+ * @return array<int, array<string, mixed>>
+ */
 function boAllocateGuestsAcrossRooms(array $roomLines, int $totalAdults, int $totalChildren): array
 {
     if (empty($roomLines)) {
@@ -963,107 +1111,285 @@ function boAllocateGuestsAcrossRooms(array $roomLines, int $totalAdults, int $to
         return $ra <=> $rb;
     });
 
-    $remAdults   = max(0, $totalAdults);
-    $remChildren = max(0, $totalChildren);
-    $lineCount   = count($lines);
+    $reqAdults   = max(0, $totalAdults);
+    $reqChildren = max(0, $totalChildren);
+    $reqTotal    = $reqAdults + $reqChildren;
 
-    $allocAdults   = array_fill(0, $lineCount, 0);
-    $allocChildren = array_fill(0, $lineCount, 0);
-    $lineMaxAdults = [];
-    $lineMaxChild  = [];
-    $lineMaxTotal  = [];
+    // 1. Expand room-type lines into K = sum(qty) individual physical room slots
+    $slots = [];
+    $lineQtys = [];
+    $sumCapA = 0;
+    $sumSupC = 0;
+    $sumSupT = 0;
+    $anyZeroAdult = false;
 
     foreach ($lines as $idx => $line) {
-        $qty   = max(1, (int)($line['so_luong_phong'] ?? $line['So_Luong_Phong'] ?? $line['qty'] ?? 1));
-        $maxA  = max(1, (int)($line['max_adults_per_room'] ?? $line['So_Nguoi_Lon_Toi_Da'] ?? 2));
-        $rawC  = $line['max_children_per_room'] ?? $line['So_Tre_Em_Toi_Da'] ?? 0;
-        $maxC  = ($rawC === null || $rawC === '') ? 0 : max(0, (int)$rawC);
-        $rawT  = $line['max_total_per_room'] ?? $line['Tong_Suc_Chua_Toi_Da'] ?? null;
-        $maxT  = ($rawT !== null && $rawT !== '' && is_numeric($rawT) && (int)$rawT > 0)
+        $qty  = max(1, (int)($line['so_luong_phong'] ?? $line['So_Luong_Phong'] ?? $line['qty'] ?? 1));
+        $maxA = max(0, (int)($line['max_adults_per_room'] ?? $line['So_Nguoi_Lon_Toi_Da'] ?? 2));
+        $rawC = $line['max_children_per_room'] ?? $line['So_Tre_Em_Toi_Da'] ?? 0;
+        $maxC = ($rawC === null || $rawC === '') ? 0 : max(0, (int)$rawC);
+        $rawT = $line['max_total_per_room'] ?? $line['Tong_Suc_Chua_Toi_Da'] ?? null;
+        $maxT = ($rawT !== null && $rawT !== '' && is_numeric($rawT) && (int)$rawT > 0)
             ? (int)$rawT
             : ($maxA + $maxC);
-        $maxA  = min($maxA, $maxT);
-        $maxC  = min($maxC, $maxT);
-        $lineMaxAdults[$idx] = $maxA * $qty;
-        $lineMaxChild[$idx]  = $maxC * $qty;
-        $lineMaxTotal[$idx]  = $maxT * $qty;
+        $maxA = min($maxA, $maxT);
+        $maxC = min($maxC, $maxT);
+
+        $lineQtys[$idx] = $qty;
+        if ($maxA < 1 || $maxT < 1) {
+            $anyZeroAdult = true;
+        }
+        $cTilde       = max(0, min($maxC, $maxT - 1));
+        $tHat         = min($maxA + $cTilde, $maxT);
+        $remACap      = max(0, $maxA - 1);
+        $remTCap      = max(0, $tHat - 1);
+        $freeExtraA   = max(0, min($remACap, $remTCap - $cTilde));
+        $sharedExtraA = max(0, $remACap - $freeExtraA);
+
+        for ($q = 0; $q < $qty; $q++) {
+            $slots[] = [
+                'line_idx'       => $idx,
+                'slot_in_line'   => $q + 1,
+                'max_a'          => $maxA,
+                'max_c'          => $maxC,
+                'max_t'          => $maxT,
+                'c_tilde'        => $cTilde,
+                't_hat'          => $tHat,
+                'free_extra_a'   => $freeExtraA,
+                'shared_extra_a' => $sharedExtraA,
+                'alloc_a'        => 0,
+                'alloc_c'        => 0,
+            ];
+            $sumCapA += $maxA;
+            $sumSupC += $cTilde;
+            $sumSupT += $tHat;
+        }
     }
 
-    // Pass 1: Guarantee at least 1 adult per room line if totalAdults >= count(roomLines)
-    if ($remAdults >= $lineCount) {
-        for ($i = 0; $i < $lineCount && $remAdults > 0; $i++) {
-            if ($lineMaxAdults[$i] >= 1 && $lineMaxTotal[$i] >= 1) {
-                $allocAdults[$i] = 1;
-                $remAdults--;
+    $totalRooms = count($slots);
+    $feasible = (
+        $totalRooms >= 1
+        && !$anyZeroAdult
+        && $reqAdults >= $totalRooms
+        && $sumCapA >= $reqAdults
+        && $sumSupC >= $reqChildren
+        && $sumSupT >= $reqTotal
+    );
+
+    $remAdults   = $reqAdults;
+    $remChildren = $reqChildren;
+
+    if ($feasible) {
+        // Pass 0: Reserve 1 mandatory supervising adult in EVERY physical room slot (fixes VULN-GC-04 when qty >= 2)
+        foreach ($slots as &$s) {
+            $s['alloc_a'] = 1;
+        }
+        unset($s);
+        $remAdults = $reqAdults - $totalRooms;
+
+        // Pass 1: Place extra adults into zero-child-cost capacity (free_extra_a)
+        foreach ($slots as &$s) {
+            if ($remAdults <= 0) {
+                break;
+            }
+            $take = min((int)$s['free_extra_a'], $remAdults);
+            if ($take > 0) {
+                $s['alloc_a'] += $take;
+                $remAdults -= $take;
             }
         }
-    }
+        unset($s);
 
-    // Pass 2: Fill remaining adults up to min(lineMaxAdults, lineMaxTotal) in Ma_Loai_Phong ASC order
-    for ($i = 0; $i < $lineCount && $remAdults > 0; $i++) {
-        $capLeft = max(0, min($lineMaxAdults[$i], $lineMaxTotal[$i]) - $allocAdults[$i]);
-        if ($capLeft > 0) {
-            $take = min($remAdults, $capLeft);
-            $allocAdults[$i] += $take;
-            $remAdults -= $take;
-        }
-    }
-
-    // Pass 3: Fill children up to min(lineMaxChild, lineMaxTotal - allocAdults) in Ma_Loai_Phong ASC order
-    for ($i = 0; $i < $lineCount && $remChildren > 0; $i++) {
-        $childLeft = max(0, $lineMaxChild[$i] - $allocChildren[$i]);
-        $totalLeft = max(0, $lineMaxTotal[$i] - $allocAdults[$i] - $allocChildren[$i]);
-        $capLeft   = min($childLeft, $totalLeft);
-        if ($capLeft > 0) {
-            $take = min($remChildren, $capLeft);
-            $allocChildren[$i] += $take;
-            $remChildren -= $take;
-        }
-    }
-
-    // Pass 4: Rebalance adults across lines if a room hit lineMaxTotal while still holding spare child cap
-    $guard = 0;
-    while ($remChildren > 0 && $guard < 64) {
-        $guard++;
-        $moved = false;
-        for ($i = 0; $i < $lineCount && $remChildren > 0; $i++) {
-            $childLeft = $lineMaxChild[$i] - $allocChildren[$i];
-            $totalLeft = $lineMaxTotal[$i] - $allocAdults[$i] - $allocChildren[$i];
-            $minAdultsKeep = ($totalAdults >= $lineCount) ? 1 : 0;
-            if ($childLeft <= 0 || $totalLeft > 0 || $allocAdults[$i] <= $minAdultsKeep) {
-                continue;
+        // Pass 2: Place remaining extra adults into shared capacity (shared_extra_a)
+        foreach ($slots as &$s) {
+            if ($remAdults <= 0) {
+                break;
             }
-            // Look for another line that can absorb 1 adult
-            for ($j = 0; $j < $lineCount; $j++) {
-                if ($j === $i) {
-                    continue;
-                }
-                $jAdultLeft = $lineMaxAdults[$j] - $allocAdults[$j];
-                $jTotalLeft = $lineMaxTotal[$j] - $allocAdults[$j] - $allocChildren[$j];
-                if ($jAdultLeft > 0 && $jTotalLeft > 0) {
-                    $allocAdults[$i]--;
-                    $allocAdults[$j]++;
-                    $allocChildren[$i]++;
-                    $remChildren--;
-                    $moved = true;
-                    break;
-                }
+            $take = min((int)$s['shared_extra_a'], $remAdults);
+            if ($take > 0) {
+                $s['alloc_a'] += $take;
+                $remAdults -= $take;
             }
         }
-        if (!$moved) {
-            break;
+        unset($s);
+
+        // Pass 3: Place children up to min(max_c, max_t - alloc_a)
+        foreach ($slots as &$s) {
+            if ($remChildren <= 0) {
+                break;
+            }
+            $capCLeft = max(0, min((int)$s['max_c'], (int)$s['max_t'] - (int)$s['alloc_a']));
+            $take = min($capCLeft, $remChildren);
+            if ($take > 0) {
+                $s['alloc_c'] += $take;
+                $remChildren -= $take;
+            }
         }
+        unset($s);
+
+        if ($remAdults !== 0 || $remChildren !== 0) {
+            $feasible = false;
+        }
+    }
+
+    // 2. Aggregate verified physical slots back to room-type lines
+    $lineCount     = count($lines);
+    $allocAdults   = array_fill(0, $lineCount, 0);
+    $allocChildren = array_fill(0, $lineCount, 0);
+    $lineSlotsMap  = array_fill(0, $lineCount, []);
+
+    foreach ($slots as $s) {
+        $lIdx = (int)$s['line_idx'];
+        $allocAdults[$lIdx]   += (int)$s['alloc_a'];
+        $allocChildren[$lIdx] += (int)$s['alloc_c'];
+        $lineSlotsMap[$lIdx][] = [
+            'slot'       => (int)$s['slot_in_line'],
+            'adults'     => (int)$s['alloc_a'],
+            'children'   => (int)$s['alloc_c'],
+            'max_adults' => (int)$s['max_a'],
+            'max_children' => (int)$s['max_c'],
+            'max_total'  => (int)$s['max_t'],
+        ];
     }
 
     foreach ($lines as $idx => &$line) {
-        $line['so_nguoi_lon'] = $allocAdults[$idx];
-        $line['so_tre_em']    = $allocChildren[$idx];
-        $line['So_Nguoi_Lon'] = $allocAdults[$idx];
-        $line['So_Tre_Em']    = $allocChildren[$idx];
+        $line['so_nguoi_lon']       = $allocAdults[$idx];
+        $line['so_tre_em']          = $allocChildren[$idx];
+        $line['So_Nguoi_Lon']       = $allocAdults[$idx];
+        $line['So_Tre_Em']          = $allocChildren[$idx];
+        $line['slot_allocations']   = $lineSlotsMap[$idx];
+        $line['_allocation_valid']  = $feasible;
+        $line['_unplaced_adults']   = $feasible ? 0 : $remAdults;
+        $line['_unplaced_children'] = $feasible ? 0 : $remChildren;
     }
     unset($line);
 
     return $lines;
+}
+
+/**
+ * [BC179 AUD-BC179-07] Hard server-side conservation verifier (Invariants I1..I5):
+ * Verifies every physical room slot has 1 <= adult_s <= max_a_s, 0 <= child_s <= max_c_s,
+ * adult_s + child_s <= max_t_s, sum(adult_s) === totalAdults, and sum(child_s) === totalChildren.
+ *
+ * @param array<int, array<string, mixed>> $allocatedLines
+ * @return array{ok: bool, reason: string, message: string, total_adults: int, total_children: int, total_slots: int}
+ */
+function boVerifyAllocatedLinesConservation(array $allocatedLines, int $totalAdults, int $totalChildren): array
+{
+    if (empty($allocatedLines)) {
+        return [
+            'ok'             => false,
+            'reason'         => 'empty_allocated_lines',
+            'message'        => 'Không có dòng phòng nào để phân bổ khách.',
+            'total_adults'   => 0,
+            'total_children' => 0,
+            'total_slots'    => 0,
+        ];
+    }
+
+    $sumAdults   = 0;
+    $sumChildren = 0;
+    $sumSlots    = 0;
+
+    foreach ($allocatedLines as $line) {
+        if (array_key_exists('_allocation_valid', $line) && empty($line['_allocation_valid'])) {
+            return [
+                'ok'             => false,
+                'reason'         => 'guest_conservation_failed',
+                'message'        => 'Không thể phân bổ đủ số người lớn và trẻ em theo yêu cầu (mỗi phòng bắt buộc có ít nhất 1 người lớn đi kèm).',
+                'total_adults'   => $sumAdults,
+                'total_children' => $sumChildren,
+                'total_slots'    => $sumSlots,
+            ];
+        }
+
+        $qty     = max(1, (int)($line['so_luong_phong'] ?? $line['So_Luong_Phong'] ?? $line['qty'] ?? 1));
+        $lineA   = (int)($line['so_nguoi_lon'] ?? $line['So_Nguoi_Lon'] ?? 0);
+        $lineC   = (int)($line['so_tre_em'] ?? $line['So_Tre_Em'] ?? 0);
+        $slots   = is_array($line['slot_allocations'] ?? null) ? $line['slot_allocations'] : [];
+
+        if ($lineA < $qty) {
+            return [
+                'ok'             => false,
+                'reason'         => 'unsupervised_room_slot',
+                'message'        => 'Mỗi phòng lưu trú bắt buộc phải có ít nhất 1 người lớn đi kèm.',
+                'total_adults'   => $sumAdults,
+                'total_children' => $sumChildren,
+                'total_slots'    => $sumSlots,
+            ];
+        }
+
+        if (!empty($slots)) {
+            if (count($slots) !== $qty) {
+                return [
+                    'ok'             => false,
+                    'reason'         => 'slot_count_mismatch',
+                    'message'        => 'Số phòng phân bổ chi tiết không khớp số lượng phòng đã chọn.',
+                    'total_adults'   => $sumAdults,
+                    'total_children' => $sumChildren,
+                    'total_slots'    => $sumSlots,
+                ];
+            }
+            $slotSumA = 0;
+            $slotSumC = 0;
+            foreach ($slots as $s) {
+                $sa   = (int)($s['adults'] ?? 0);
+                $sc   = (int)($s['children'] ?? 0);
+                $maxA = (int)($s['max_adults'] ?? ($line['max_adults_per_room'] ?? 2));
+                $maxC = (int)($s['max_children'] ?? ($line['max_children_per_room'] ?? 0));
+                $maxT = (int)($s['max_total'] ?? ($line['max_total_per_room'] ?? ($maxA + $maxC)));
+                if ($sa < 1 || $sa > $maxA || $sc < 0 || $sc > $maxC || ($sa + $sc) > $maxT) {
+                    return [
+                        'ok'             => false,
+                        'reason'         => 'slot_bounds_violated',
+                        'message'        => 'Phân bổ khách theo từng phòng vượt sức chứa hoặc thiếu người lớn đi kèm trong phòng.',
+                        'total_adults'   => $sumAdults,
+                        'total_children' => $sumChildren,
+                        'total_slots'    => $sumSlots,
+                    ];
+                }
+                $slotSumA += $sa;
+                $slotSumC += $sc;
+                $sumSlots++;
+            }
+            if ($slotSumA !== $lineA || $slotSumC !== $lineC) {
+                return [
+                    'ok'             => false,
+                    'reason'         => 'slot_to_line_sum_mismatch',
+                    'message'        => 'Tổng phân bổ khách theo từng phòng không khớp dòng đặt phòng.',
+                    'total_adults'   => $sumAdults,
+                    'total_children' => $sumChildren,
+                    'total_slots'    => $sumSlots,
+                ];
+            }
+        } else {
+            $sumSlots += $qty;
+        }
+
+        $sumAdults   += $lineA;
+        $sumChildren += $lineC;
+    }
+
+    if ($sumAdults !== $totalAdults || $sumChildren !== $totalChildren) {
+        return [
+            'ok'             => false,
+            'reason'         => 'guest_conservation_mismatch',
+            'message'        => 'Tổng số khách phân bổ (' . $sumAdults . ' người lớn, ' . $sumChildren . ' trẻ em) không bảo toàn đúng số khách yêu cầu (' . $totalAdults . ' người lớn, ' . $totalChildren . ' trẻ em).',
+            'total_adults'   => $sumAdults,
+            'total_children' => $sumChildren,
+            'total_slots'    => $sumSlots,
+        ];
+    }
+
+    return [
+        'ok'             => true,
+        'reason'         => 'ok',
+        'message'        => 'Bảo toàn 100% số khách ở cấp độ từng phòng vật lý.',
+        'total_adults'   => $sumAdults,
+        'total_children' => $sumChildren,
+        'total_slots'    => $sumSlots,
+    ];
 }
 
 /**
@@ -1241,10 +1567,11 @@ function boValidateAndPriceMultiRoomItems(
             'extra_bed_items'             => [],
             'extra_bed_note'              => '',
             'room_plus_extra_bed'         => 0.0,
-            'vat_pct'                     => 10.0,
-            'service_fee_pct'             => 0.0,
-            'tax_fee_pct'                 => 10.0,
-            'tax_fee_label'               => '10',
+            'vat_pct'                     => boGetSystemTaxConfig()['default_vat_pct'],
+            'service_fee_pct'             => boGetSystemTaxConfig()['default_service_fee_pct'],
+            'tax_fee_pct'                 => boGetSystemTaxConfig()['default_total_pct'],
+            'tax_fee_label'               => boGetSystemTaxConfig()['default_label'],
+            'tax_base_policy'             => boGetSystemTaxConfig()['tax_base_policy'],
             'tax_fee_amount'              => 0.0,
             'room_plus_tax'               => 0.0,
             'grand_room_plus_tax'         => 0.0,
@@ -1437,8 +1764,29 @@ function boValidateAndPriceMultiRoomItems(
         ];
     }
 
-    // Allocate guests deterministically across room lines (respecting adult, child, and total caps)
+    // Allocate guests deterministically at the physical room-slot level (Theorem-1 supervised conservation)
     $allocatedLines = boAllocateGuestsAcrossRooms($preLines, $guests, $children);
+    $conservationCheck = boVerifyAllocatedLinesConservation($allocatedLines, $guests, $children);
+    if (empty($conservationCheck['ok'])) {
+        return $emptyResult(
+            (string)($conservationCheck['reason'] ?? 'guest_conservation_failed'),
+            (string)($conservationCheck['message'] ?? 'Không thể phân bổ hợp lệ toàn bộ người lớn và trẻ em vào các phòng đã chọn.'),
+            [
+                'capacity_ok'                 => false,
+                'capacity_fit_state'          => BO_CAP_NOT_FIT,
+                'allow_instant_booking'       => false,
+                'nights'                      => $nights,
+                'total_rooms'                 => $totalRooms,
+                'distinct_room_types'         => count($normalized),
+                'is_multi_room_type'          => (count($normalized) > 1),
+                'total_max_adults'            => $totalMaxAdults,
+                'total_max_children'          => $totalMaxChildren,
+                'total_max_capacity'          => $totalMaxCapacity,
+                'has_unverified_child_policy' => $hasUnverifiedChildPol,
+                'room_items'                  => $normalized,
+            ]
+        );
+    }
 
     // [BC176] Validate optional extra beds (opt-in only; server-authoritative fee from LOAI_PHONG.Phi_Giuong_Phu)
     $extraBedEval = !empty($extraBedSelection)
@@ -1552,7 +1900,7 @@ function boValidateAndPriceMultiRoomItems(
     unset($line);
 
     $taxInfo          = boGetHotelTaxFeeRate($db, $hotelId);
-    $taxFeeAmt        = $pricingOk ? round($roomSubtotal * ($taxInfo['total_pct'] / 100.0)) : 0.0;
+    $taxFeeAmt        = $pricingOk ? boComputeConfigurableTaxAmount($roomSubtotal, $extraBedSubtotal, 0.0, $taxInfo) : 0.0;
     $roomPlusTax      = round($roomSubtotal + $taxFeeAmt, 2);
     $roomPlusExtraBed = round($roomSubtotal + $extraBedSubtotal, 2);
     $grandRoomPlusTax = round($roomPlusExtraBed + $taxFeeAmt, 2);
@@ -1595,6 +1943,8 @@ function boValidateAndPriceMultiRoomItems(
         'service_fee_pct'             => $taxInfo['service_fee_pct'],
         'tax_fee_pct'                 => $taxInfo['total_pct'],
         'tax_fee_label'               => $taxInfo['label'],
+        'tax_base_policy'             => $taxInfo['tax_base_policy'],
+        'tax_source'                  => $taxInfo['source'],
         'tax_fee_amount'              => $taxFeeAmt,
         'room_plus_tax'               => $roomPlusTax,
         'grand_room_plus_tax'         => $grandRoomPlusTax,

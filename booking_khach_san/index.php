@@ -9,24 +9,30 @@ require_once __DIR__ . '/includes/travel-guide-functions.php';
 require_once __DIR__ . '/includes/rating-functions.php';
 
 $db = (new Database())->getConnection();
+$tripCtx = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripContextFromRequest($_GET) : [];
 $destState = resolveCustomerDestination($_GET);
 $pageTitle = 'Trang chủ - Khám phá & đặt phòng khách sạn tại Việt Nam';
 $pageDesc  = 'Tìm kiếm và đặt phòng khách sạn, resort, homestay khắp Việt Nam cùng gợi ý thông minh trên BookingOne.';
 
-$rawCheckin      = is_scalar($_GET['checkin'] ?? null) ? trim((string)$_GET['checkin']) : '';
-$rawCheckout     = is_scalar($_GET['checkout'] ?? null) ? trim((string)$_GET['checkout']) : '';
+$rawCheckin      = is_scalar($_GET['checkin'] ?? null) ? trim((string)$_GET['checkin']) : (string)($tripCtx['checkin'] ?? '');
+$rawCheckout     = is_scalar($_GET['checkout'] ?? null) ? trim((string)$_GET['checkout']) : (string)($tripCtx['checkout'] ?? '');
 $defaultCheckin  = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawCheckin) ? $rawCheckin : date('Y-m-d', strtotime('+1 day'));
 $defaultCheckout = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawCheckout) && $rawCheckout > $defaultCheckin)
     ? $rawCheckout
     : date('Y-m-d', strtotime($defaultCheckin . ' +1 day'));
-$defaultGuests   = max(1, (int)($_GET['guests'] ?? 2));
-$defaultRooms    = max(1, (int)($_GET['rooms']  ?? 1));
-$cardQuerySuffix = http_build_query([
+$defaultGuests   = max(1, (int)($_GET['guests'] ?? ($_GET['adults'] ?? ($tripCtx['adults'] ?? 2))));
+$defaultChildren = max(0, (int)($_GET['children'] ?? ($tripCtx['children'] ?? 0)));
+$defaultRooms    = max(1, (int)($_GET['rooms']  ?? ($tripCtx['rooms'] ?? 1)));
+$homeTripType    = (string)($tripCtx['trip_type'] ?? '');
+$cardQueryParams = [
     'checkin'  => $defaultCheckin,
     'checkout' => $defaultCheckout,
     'guests'   => $defaultGuests,
     'rooms'    => $defaultRooms,
-]);
+];
+if ($defaultChildren > 0) $cardQueryParams['children'] = $defaultChildren;
+if ($homeTripType !== '') $cardQueryParams['trip_type'] = $homeTripType;
+$cardQuerySuffix = http_build_query($cardQueryParams);
 
 // Ưu đãi / Mã giảm giá thật đang có hiệu lực (tự ẩn nếu không có)
 $activePromos = getActivePublicPromotionsForHome($db, 6);
@@ -180,18 +186,28 @@ if (!empty($baseHotels)) {
 
 $danhSachKSAll = $allPublicHotels;
 $homeHybrid = rankHotelsWithHybrid($danhSachKSAll, [
-    'adults' => $defaultGuests, 'children' => 0, 'rooms' => $defaultRooms,
-    'city' => '', 'required_amenities' => [],
+    'checkin'            => $defaultCheckin,
+    'checkout'           => $defaultCheckout,
+    'adults'             => $defaultGuests,
+    'children'           => $defaultChildren,
+    'rooms'              => $defaultRooms,
+    'trip_type'          => $homeTripType,
+    'soft_preferences'   => (array)($tripCtx['soft_preferences'] ?? []),
+    'free_text_intent'   => (string)($tripCtx['free_text_intent'] ?? ''),
+    'city'               => '',
+    'required_amenities' => [],
 ]);
-$aiRecommendedHotels = !empty($homeHybrid['active']) ? array_slice($homeHybrid['hotels'], 0, 4) : [];
-$danhSachKSAll = !empty($homeHybrid['active']) ? array_slice($homeHybrid['hotels'], 0, 8) : array_slice($danhSachKSAll, 0, 8);
+$rankedPublicHotels  = !empty($homeHybrid['active']) && !empty($homeHybrid['hotels']) ? $homeHybrid['hotels'] : $allPublicHotels;
+$aiRecommendedHotels = !empty($homeHybrid['active']) ? array_slice($rankedPublicHotels, 0, 4) : [];
+$danhSachKSAll       = array_slice($rankedPublicHotels, 0, 8);
 
 $hotelsByCity = ['all' => $danhSachKSAll];
 $cityBuckets = [];
 foreach ($cityTabs as $ct) {
     $cityBuckets[(string)$ct['Ma_Tinh_Thanh']] = [];
 }
-foreach ($allPublicHotels as $pubHotel) {
+// [BC179 Wave 2] Áp dụng thống nhất thứ tự xếp hạng Hybrid lên tất cả các tab thành phố nổi bật
+foreach ($rankedPublicHotels as $pubHotel) {
     $tidKey = (string)$pubHotel['Ma_Tinh_Thanh'];
     if (isset($cityBuckets[$tidKey]) && count($cityBuckets[$tidKey]) < 8) {
         $cityBuckets[$tidKey][] = $pubHotel;
@@ -401,6 +417,32 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
                 $keywordInputId = 'keyword';
                 include __DIR__ . '/includes/destination-map-picker.php';
                 ?>
+            </div>
+            <?php
+            // [BC179 Wave 2 — Touchpoint 1] Chip mục đích chuyến đi 1 chạm tích hợp tự nhiên ngay thanh tìm kiếm
+            $homeQuickTripChips = [
+                ['key' => 'cong_tac',   'label' => 'Công tác',             'icon' => 'fa-solid fa-briefcase',     'params' => ['trip_type' => 'cong_tac',   'adults' => 1, 'children' => 0, 'room_mode' => 'auto']],
+                ['key' => 'gia_dinh',   'label' => 'Gia đình có trẻ nhỏ',  'icon' => 'fa-solid fa-children',      'params' => ['trip_type' => 'gia_dinh',   'adults' => 2, 'children' => 1, 'room_mode' => 'auto']],
+                ['key' => 'nghi_duong', 'label' => 'Nghỉ dưỡng',           'icon' => 'fa-solid fa-umbrella-beach','params' => ['trip_type' => 'nghi_duong', 'adults' => 2, 'children' => 0, 'room_mode' => 'auto']],
+                ['key' => 'cap_doi',    'label' => 'Cặp đôi',              'icon' => 'fa-solid fa-heart',         'params' => ['trip_type' => 'cap_doi',    'adults' => 2, 'children' => 0, 'room_mode' => 'auto']],
+                ['key' => 'nhom_ban',   'label' => 'Nhóm đông',            'icon' => 'fa-solid fa-people-group',  'params' => ['trip_type' => 'nhom_ban',   'adults' => 6, 'children' => 0, 'room_mode' => 'auto']],
+            ];
+            ?>
+            <div class="bo-home-trip-chips" role="navigation" aria-label="Chọn nhanh mục đích chuyến đi" style="margin-top:12px;padding-top:11px;border-top:1px dashed #E2E8F0;display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                <span style="font-size:12.5px;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:5px">
+                    <i class="fa-solid fa-compass" style="color:var(--bo-primary,#0064D2)" aria-hidden="true"></i> Bạn đi vì mục đích gì?
+                </span>
+                <?php foreach ($homeQuickTripChips as $qChip):
+                    $chipQuery = array_merge(['checkin' => $defaultCheckin, 'checkout' => $defaultCheckout], $qChip['params']);
+                    $chipHref  = BASE_URL . 'tim-kiem.php?' . http_build_query($chipQuery);
+                    $isChipAct = ($homeTripType === $qChip['key']);
+                ?>
+                <a href="<?= e($chipHref) ?>"
+                   style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;text-decoration:none;border:1.5px solid <?= $isChipAct ? '#0064D2' : '#CBD5E1' ?>;background:<?= $isChipAct ? '#EFF6FF' : '#FFFFFF' ?>;color:<?= $isChipAct ? '#0064D2' : '#1E293B' ?>;transition:all .15s">
+                    <i class="<?= e($qChip['icon']) ?>" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i>
+                    <span><?= e($qChip['label']) ?></span>
+                </a>
+                <?php endforeach; ?>
             </div>
         </div>
 

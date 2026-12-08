@@ -1,0 +1,62 @@
+{
+  "artifact_id": "BC179_FINAL_PUBLISH_PROOF",
+  "schema_version": "BC179_FINAL_INTEGRITY_AND_PUBLISH_LOCK_v1.0",
+  "batch": "BC179",
+  "publisher": "bc179-qa5-dir-pub (QA_05_DIRECTOR)",
+  "generated_at": "2026-12-08T18:17:39+07:00",
+  "overall_status": "LOCKED_AND_VERIFIED",
+  "sole_authoritative_bc179_pdf": {
+    "path": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\179_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_Ngam_Ke_Thua_Model_BC178B_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+    "filename": "179_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_Ngam_Ke_Thua_Model_BC178B_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+    "win32_path_length": 151,
+    "sole_179_pdf_count_in_report_dir": 1,
+    "pages": 12,
+    "blank_pages": 0,
+    "size_bytes": 2843477,
+    "sha256": "2eccb543aebb0422cc2ed9dc5eb7ff07a1dfae2c5d1012958976abaa4ac55b84",
+    "embedded_raster_images_count": 11,
+    "embedded_raster_images_breakdown": "4 charts (fig01..fig04 160 DPI) + 7 live Chrome screenshots (qa01_01..qa01_07)",
+    "embedded_vector_svg_count": 1,
+    "visual_pages_inspected_via_read_file": 12,
+    "temp_html_and_preview_pngs_deleted": true,
+    "pii_and_secret_guard": {
+      "pdf_179_critical_or_warnings": "0/0",
+      "evidence_bc179_real_pii_or_secrets": "0/0 (only SHA-256 hex substrings and synthetic QA_04 probe URL)"
+    }
+  },
+  "integrity_invariants_verified": {
+    "docs_thesis_final_diff_bytes": 0,
+    "docs_thesis_final_status": "PAUSED (0 diff)",
+    "database_dir_diff_bytes": 0,
+    "mariadb_81_of_81_non_heartbeat_objects_zero_diff": true,
+    "mariadb_verification_source": "QA_04_ADMIN_SECURITY_OPS_BC179.json (bookingone_ai_ro@localhost, tx_read_only=1; 79 tables + 3 views; only expected release_expired_holds heartbeat delta)",
+    "joblib_bc178b_10_of_10_sha256_unchanged": true,
+    "joblib_legacy_6_of_6_sha256_unchanged": true,
+    "models_bookingone_price_model_vnd_joblib_absent": true,
+    "vnd_price_model_status": "CHUA_DU_DU_LIEU",
+    "long_term_user_history_personalization_active": false,
+    "pytest_runtime_and_preexisting": "123/123 PASS (0 failed)",
+    "php_lint_all_booking_khach_san": "189/189 PASS (0 syntax errors)",
+    "report_reading_manifest_sync": {
+      "path": "docs/project_control/REPORT_READING_MANIFEST.json",
+      "exact_on_disk_match": "290/290",
+      "178b_filename_synced_to_178B_pdf": true,
+      "sha256": "46c7bd54587120a78286f1a5dd518067a28aabe697eb18e7b48459e474f53a7d"
+    },
+    "handoff_md_sync": {
+      "path": "HANDOFF.md",
+      "line_count": 29,
+      "under_60_lines": true,
+      "sections_count": 5,
+      "sha256": "e7fa7bbadb78adfb0a7dd2d05e39754a1342d5c732fbcc48f4169bf145c668d0"
+    },
+    "qa05_director_acceptance_sha256": "e12dfd2f622fd3f51eede14b63059dd5f78ba974836a212840a38d1ba9260d7f"
+  },
+  "git_governance": {
+    "branch": "main",
+    "remotes_count": 0,
+    "git_push_executed": false,
+    "backups_staged": false,
+    "note": "Commit SHA recorded in board completion report @coordinator [done]; working tree verified clean after commit."
+  }
+}

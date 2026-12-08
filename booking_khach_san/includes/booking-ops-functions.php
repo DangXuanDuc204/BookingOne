@@ -26,6 +26,9 @@ if (is_file(__DIR__ . '/loyalty-functions.php')) {
 if (is_file(__DIR__ . '/physical-room-functions.php')) {
     require_once __DIR__ . '/physical-room-functions.php';
 }
+if (!function_exists('boGetHotelTaxFeeRate') && is_file(__DIR__ . '/multiroom-booking-functions.php')) {
+    require_once __DIR__ . '/multiroom-booking-functions.php';
+}
 
 /**
  * [BC173 WR-BOOK-002] Khóa các dòng PHONG_TON theo đúng thứ tự chuẩn
@@ -565,24 +568,9 @@ function boApproveStayExtensionRequest(
             }
         }
 
-        // Tính thuế VAT & phí động từ DOITAC
-        $taxFeePct = 10.0;
-        try {
-            $stTxPct = $db->prepare("
-                SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00)
-                FROM   KHACHSAN ks
-                LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
-                WHERE  ks.Ma_Khach_San = :hid
-                LIMIT  1
-            ");
-            $stTxPct->execute([':hid' => (int)$dpExt['Ma_Khach_San']]);
-            $rawPct = $stTxPct->fetchColumn();
-            if ($rawPct !== false && is_numeric($rawPct)) {
-                $taxFeePct = max(0.0, min(50.0, (float)$rawPct));
-            }
-        } catch (Throwable $txErr) {
-            $taxFeePct = 10.0;
-        }
+        // [BC179 AUD-BC179-05] Tính thuế VAT & phí động qua hàm tập trung boGetHotelTaxFeeRate() (0 hằng số cứng 10%)
+        $extTaxInfo = boGetHotelTaxFeeRate($db, (int)$dpExt['Ma_Khach_San']);
+        $taxFeePct  = (float)$extTaxInfo['total_pct'];
 
         $hasThuePhiCol    = array_key_exists('Thue_Phi', $dpExt);
         $stSvcExt         = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
@@ -3825,24 +3813,9 @@ if (!function_exists('boCalculateBookingDateChangePricing')) {
         $stSvc->execute([':id' => $bookingId]);
         $tienDichVu = round(max(0.0, (float)$stSvc->fetchColumn()), 2);
 
-        // Thuế VAT & phí dịch vụ động theo DOITAC của khách sạn
-        $taxFeePct = 10.0;
-        try {
-            $stHotelTax = $db->prepare("
-                SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS total_tax_pct
-                FROM   KHACHSAN ks
-                LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
-                WHERE  ks.Ma_Khach_San = :hid
-                LIMIT  1
-            ");
-            $stHotelTax->execute([':hid' => (int)($dp['Ma_Khach_San'] ?? 0)]);
-            $rawTaxPct = $stHotelTax->fetchColumn();
-            if ($rawTaxPct !== false && is_numeric($rawTaxPct)) {
-                $taxFeePct = max(0.0, min(50.0, (float)$rawTaxPct));
-            }
-        } catch (Throwable $taxErr) {
-            $taxFeePct = 10.0;
-        }
+        // [BC179 AUD-BC179-05] Thuế VAT & phí dịch vụ động qua hàm tập trung boGetHotelTaxFeeRate() (0 hằng số cứng 10%)
+        $hotelTaxInfo = boGetHotelTaxFeeRate($db, (int)($dp['Ma_Khach_San'] ?? 0));
+        $taxFeePct    = (float)$hotelTaxInfo['total_pct'];
 
         $tienPhongCu = round(max(0.0, (float)($dp['Tam_Tinh'] ?? 0)), 2);
         $oldTongTien = round(max(0.0, (float)($dp['Tong_Tien'] ?? 0)), 2);

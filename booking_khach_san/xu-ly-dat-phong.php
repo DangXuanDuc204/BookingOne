@@ -214,6 +214,12 @@ if (
 }
 $roomLines     = (array)$multiEval['lines'];
 $rooms         = (int)$multiEval['total_rooms'];
+if (function_exists('boVerifyAllocatedLinesConservation')) {
+    $conservationServerCheck = boVerifyAllocatedLinesConservation($roomLines, $guests, $children);
+    if (empty($conservationServerCheck['ok'])) {
+        $redirectWithError((string)($conservationServerCheck['message'] ?? 'Phân bổ khách theo từng phòng không hợp lệ (mỗi phòng cần ít nhất 1 người lớn đi kèm và bảo toàn đủ số trẻ em).'));
+    }
+}
 $roomId        = (int)($roomLines[0]['ma_loai_phong'] ?? $roomId);
 $tienPhong     = (float)$multiEval['room_subtotal'];
 $tienGiuongPhu = round(max(0.0, (float)($multiEval['extra_bed_subtotal'] ?? 0.0)), 2);

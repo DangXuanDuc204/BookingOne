@@ -1,0 +1,90 @@
+{
+  "artifact_id": "W3B_FIX_PROOF_BC179",
+  "batch": "BC179",
+  "wave": "Wave 3B — Surgical Architectural & UX Defect Fixes",
+  "worker": "bc179-w3b-fixer",
+  "timestamp_local": "2026-12-08T17:55:10+07:00",
+  "waitress_restarted_by_worker": false,
+  "fixes": {
+    "fix_1_comp02_comp03_bounded_tiebreakers": {
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "BookingOne_AI/src/goi_y_ket_hop.py",
+        "BookingOne_AI/src/api_goi_y.py"
+      ],
+      "summary": [
+        "Removed COMP-03 NMF-inferred positive amenities (and implicit persona IDs) from explicit tien_nghi_mong_muon / S_amenity so S_amenity reflects exclusively user-selected explicit amenities (minus COMP-03 suppressed negated IDs).",
+        "Added strictly bounded COMP-03 secondary tie-breaker: positive bonus <= +0.025 (scaled down to <= +0.010 when strict_budget=True or multi-room combo), applied only when free_text_intent/trip_description is non-empty.",
+        "Kept full COMP-03 negation suppression active (0.00% Negated-FPR: excluded from positive boost + -0.040 soft penalty when candidate contains explicitly negated/avoided amenities).",
+        "Bounded COMP-02 query-to-room semantic bonus as strictly additive <= +0.025 (leaving full lambda*=0.25 fusion untouched in /api/similar-hotels).",
+        "Exposed comp02_bonus, comp03_pos_bonus, and comp03_neg_penalty in diem_thanh_phan and /api/recommendations response while keeping all 6 ablation_mode branches intact."
+      ],
+      "constants": {
+        "COMP02_QUERY_SOFT_WEIGHT_CAP": 0.025,
+        "COMP03_POS_TIEBREAKER_CAP": 0.025,
+        "COMP03_POS_TIEBREAKER_STRICT_CAP": 0.010,
+        "COMP03_NEGATED_PENALTY": 0.040
+      }
+    },
+    "fix_2_s12_null_price_strict_budget_guard": {
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py"
+      ],
+      "summary": [
+        "Excluded any room or directory-reference hotel whose effective nightly/stay price (real or Gia_Tham_Khao_VND) is None or <= 0 whenever strict_budget=True and max_price > 0.",
+        "Guarded all 4 candidate evaluation paths: non-verified/conditional reference rooms, K=1 explicit reference branch, _filter_directory_reference_hotels (fixing ks:406 leak), and _combo_passes_strict_budget."
+      ]
+    },
+    "fix_3_def_bc179_ui_01_multiroom_stepper": {
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/chi-tiet-khach-san.php"
+      ],
+      "summary": [
+        "Replaced direct button iteration with a CSP-safe delegated document.addEventListener('click', ...) handler (no inline onclick=) for button.bo-mrcart-step-btn[data-cart-step], guarded against duplicate binding.",
+        "Clamps #boCartQty_* strictly within [min, max] (checking data-cart-max-avail and max fallback), dispatches native bubbling input and change events, updates #boMultiRoomCartBar via syncCartUi(), and emits bo:roomCartChanged (keyed by exact rid:qty pairs) to trigger POST /api/service-recommendations.php."
+      ]
+    },
+    "fix_4_def_bc179_ui_02_session_tripcontext_rooms_sync": {
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/chi-tiet-khach-san.php"
+      ],
+      "summary": [
+        "When chi-tiet-khach-san.php is opened without explicit URL adults/children/rooms/room_mode/checkin/checkout/bed_types parameters, hydrates $detailDemandSrc from boGetTripContext() ($_SESSION['bo_trip_context']) before parseSearchDemand().",
+        "Added explicit 'adults' alongside 'guests' in $multiCartBaseParams so the TripContext banner, #rooms form inputs, and multi-room checkout button URL agree 100%.",
+        "Verified live via Apache session cookie (khach-san.php?adults=4&children=1&rooms=2&room_mode=manual&checkin=2026-12-20&checkout=2026-12-22 -> chi-tiet-khach-san.php?id=1): actCheckin=2026-12-20, actCheckout=2026-12-22, actGuests=4, actChildren=1, actRooms=2, reqAdults=4, reqChildren=1, baseUrl includes checkin=2026-12-20&checkout=2026-12-22&adults=4&guests=4&children=1."
+      ]
+    }
+  },
+  "verification": {
+    "php_lint": {
+      "command": "C:\\xampp\\php\\php.exe -l D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\chi-tiet-khach-san.php",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_runtime_and_preexisting": {
+      "command": "python -m pytest tests/ --ignore=tests/bc178b -q",
+      "passed": 123,
+      "failed": 0,
+      "breakdown": {
+        "test_bc179_runtime_integration.py": 8,
+        "pre_existing_tests": 115
+      },
+      "new_regression_test": "tests/test_bc179_runtime_integration.py::test_bc179_08_w3b_bounded_comp02_comp03_tiebreakers_and_s12_null_price_guard"
+    },
+    "live_apache_tripcontext_sync_probe": {
+      "status_code": 200,
+      "actCheckin": "2026-12-20",
+      "actCheckout": "2026-12-22",
+      "actGuests": "4",
+      "actChildren": "1",
+      "actRooms": "2",
+      "reqAdults": 4,
+      "reqChildren": 1,
+      "checkout_base_url_synced": true
+    }
+  }
+}

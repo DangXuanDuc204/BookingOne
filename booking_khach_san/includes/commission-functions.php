@@ -31,7 +31,7 @@ function getCommissionPol02PolicyMeta(?string $mode = null): array
         COMMISSION_POL02_CASH_BASIS => [
             'mode'                   => COMMISSION_POL02_CASH_BASIS,
             'label'                  => 'POL-02A: Cash-Basis (Ghi nhận theo tỷ lệ thực thu trên cơ sở tính trước thuế VAT)',
-            'recognition_trigger'    => 'Tính trên cơ sở doanh thu trước thuế VAT (Co_So_Tinh = Tiền phòng trước thuế + Dịch vụ − Giảm giá, loại trừ thuế VAT 10%), nhân tỷ lệ thực thu ròng (net_paid / effective_total) trên đơn hợp lệ (chưa hủy / chưa hoàn toàn bộ).',
+            'recognition_trigger'    => 'Tính trên cơ sở doanh thu trước thuế VAT (Co_So_Tinh = Tiền phòng trước thuế + Dịch vụ − Giảm giá, loại trừ thuế VAT & phí dịch vụ theo cấu hình đối tác/hệ thống), nhân tỷ lệ thực thu ròng (net_paid / effective_total) trên đơn hợp lệ (chưa hủy / chưa hoàn toàn bộ).',
             'deposit_treatment'      => 'Ghi nhận một phần trên cơ sở tính trước thuế VAT theo tỷ lệ đặt cọc đã thu thành công (du_kien_dat_coc, loại trừ phần thuế VAT trong tiền cọc); chịu rủi ro điều chỉnh/hoàn trả nếu khách hủy trước check-in.',
             'uncompleted_paid_rule'  => 'Đơn đã thanh toán đủ 100% nhưng chưa trả phòng (da_xac_nhan) được ghi nhận đủ du_dieu_kien trên cơ sở tính trước thuế VAT.',
             'cancelled_order_rule'   => 'Đơn da_huy luôn trả về 0đ dự kiến & 0đ thực nhận (BUG-FIN-02); tiền giữ lại được tách thành nghĩa vụ hoàn trả.',

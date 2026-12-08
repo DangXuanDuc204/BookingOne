@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/booking-request-functions.php';
 require_once __DIR__ . '/includes/listing-ui-helpers.php';
 
 $db        = (new Database())->getConnection();
+$tripCtx   = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripContextFromRequest($_GET) : [];
 $isLogged  = isLoggedIn();
 $destState = resolveCustomerDestination($_GET);
 
@@ -105,6 +106,18 @@ $rawBudget = isset($_GET['budget']) && trim((string)$_GET['budget']) !== ''
     ? trim((string)$_GET['budget'])
     : (isset($_GET['budget_max']) ? trim((string)$_GET['budget_max']) : '');
 $budget    = ($rawBudget !== '' && is_numeric($rawBudget) && (float)$rawBudget > 0) ? (float)$rawBudget : null;
+
+// [BC179 DEF-178A-03/04] Hỗ trợ đủ 3 phạm vi ngân sách + tùy chọn tính gồm thuế/phí (0 hằng số cứng 10%)
+$defaultAiBudgetScope = ($roomMode === 'auto' || ($rooms !== null && $rooms >= 2)) ? 'per_night_total' : 'per_room_night';
+$budgetScope = function_exists('boNormalizeBudgetScope')
+    ? boNormalizeBudgetScope(isset($_GET['budget_scope']) ? (string)$_GET['budget_scope'] : (string)($tripCtx['budget_scope'] ?? $defaultAiBudgetScope), $defaultAiBudgetScope)
+    : $defaultAiBudgetScope;
+$budgetIncludesTax = array_key_exists('budget_includes_tax', $_GET) || array_key_exists('include_tax_in_budget', $_GET)
+    ? in_array(strtolower(trim((string)($_GET['budget_includes_tax'] ?? $_GET['include_tax_in_budget'] ?? '0'))), ['1', 'true', 'yes', 'on'], true)
+    : !empty($tripCtx['budget_includes_tax']);
+$freeTextIntent = array_key_exists('free_text_intent', $_GET)
+    ? (function_exists('boSanitizeFreeTextIntent') ? boSanitizeFreeTextIntent((string)$_GET['free_text_intent']) : trim((string)$_GET['free_text_intent']))
+    : (string)($tripCtx['free_text_intent'] ?? '');
 
 // Mặc định strict_budget = true khi khách nhập ngân sách tối đa (trừ khi khách chủ động tắt strict_budget=0)
 $strictBudget = isset($_GET['strict_budget'])
@@ -395,11 +408,16 @@ $apiPayload = [
     'landmark_slug'         => $aiLandmarkSlug !== '' ? $aiLandmarkSlug : null,
     'landmark_query'        => ($aiResolvedLandmark === null && $tripDescription !== '') ? $tripDescription : null,
     'budget'                => $budget,
+    'budget_scope'          => $budgetScope,
+    'budget_includes_tax'   => $budgetIncludesTax,
+    'include_tax_in_budget' => $budgetIncludesTax,
     'strict_budget'         => ($budget !== null && $strictBudget),
     'property_type'         => $propertyType !== '' ? $propertyType : null,
     'loai_hinh'             => $propertyType !== '' ? $propertyType : null,
     'required_amenities'    => $reqAmenityTokens,
     'preferred_amenities'   => $prefAmenityTokens,
+    'soft_preferences'      => $prefAmenityTokens,
+    'free_text_intent'      => ($freeTextIntent !== '' ? $freeTextIntent : ($tripDescription !== '' ? $tripDescription : null)),
     'dest_lat'              => !empty($destState['has_destination']) ? $destState['dest_lat'] : null,
     'dest_lng'              => !empty($destState['has_destination']) ? $destState['dest_lng'] : null,
     'radius_km'             => $radiusKm,
@@ -452,7 +470,11 @@ if ($aiLandmarkId > 0) $currentQueryParams['landmark_id'] = $aiLandmarkId;
 if (!$bookableOnly && $effectiveMode !== 'bookable') $currentQueryParams['mode'] = $effectiveMode;
 if ($city !== '') $currentQueryParams['city'] = $city;
 if ($propertyType !== '') $currentQueryParams['loai_hinh'] = $propertyType;
-if ($budget !== null) $currentQueryParams['budget'] = (int)$budget;
+if ($budget !== null) {
+    $currentQueryParams['budget']              = (int)$budget;
+    $currentQueryParams['budget_scope']        = $budgetScope;
+    $currentQueryParams['budget_includes_tax'] = $budgetIncludesTax ? '1' : '0';
+}
 if ($radiusKm !== null) $currentQueryParams['radius_km'] = (string)$radiusKm;
 if ($tripType !== '') $currentQueryParams['trip_type'] = $tripType;
 if ($serviceBudget !== null) $currentQueryParams['service_budget'] = (int)$serviceBudget;
@@ -763,6 +785,14 @@ include 'includes/navbar.php';
         </span>
     </nav>
 
+    <?php if (function_exists('boRenderTripContextSummaryBar')) {
+        echo boRenderTripContextSummaryBar([
+            'context'       => $tripCtx,
+            'base_url'      => BASE_URL . 'goi-y-khach-san.php',
+            'preserve_keys' => [],
+        ]);
+    } ?>
+
     <!-- ═══ FORM TÌM PHÒNG 3 BƯỚC ĐẦU (LUÔN HIỂN THỊ CÁC TRƯỜNG CỐT LÕI & NÚT TÌM KIẾM) ═══ -->
     <section class="bo-ai-panel" id="aiCriteriaFormSection" aria-label="Tiêu chí tìm kiếm chỗ nghỉ">
         <form method="GET" action="<?= BASE_URL ?>goi-y-khach-san.php" id="aiRecommendationForm">
@@ -982,13 +1012,29 @@ include 'includes/navbar.php';
                 </div>
                 <?php endif; ?>
 
-                <!-- Ngân sách tối đa + Preset nhanh + Kênh đặt phòng -->
+                <!-- Ngân sách tối đa + Phạm vi ngân sách + Thuế/phí + Kênh đặt phòng -->
+                <?php
+                $aiBudgetScopeOptions = function_exists('boGetBudgetScopeCatalog')
+                    ? boGetBudgetScopeCatalog()
+                    : [
+                        'per_night_total' => ['label' => 'Tổng mỗi đêm (tất cả phòng)', 'unit_vi' => '/đêm'],
+                        'per_room_night'  => ['label' => 'Mỗi phòng / đêm', 'unit_vi' => '/phòng/đêm'],
+                        'total_stay'      => ['label' => 'Cả kỳ nghỉ', 'unit_vi' => ' cả kỳ nghỉ'],
+                    ];
+                ?>
                 <div class="bo-ai-grid" style="align-items:start">
                     <div class="bo-ai-field">
-                        <label for="ai_budget"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Ngân sách tối đa (VNĐ / phòng / đêm)</label>
-                        <input type="number" id="ai_budget" name="budget" min="100000" step="50000"
-                               placeholder="Không giới hạn (VD: 1500000)"
-                               value="<?= $budget !== null ? e((string)(int)$budget) : '' ?>">
+                        <label for="ai_budget"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Ngân sách tối đa (VNĐ)</label>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                            <input type="number" id="ai_budget" name="budget" min="100000" step="50000"
+                                   placeholder="Không giới hạn (VD: 1500000)"
+                                   value="<?= $budget !== null ? e((string)(int)$budget) : '' ?>">
+                            <select id="ai_budget_scope" name="budget_scope" aria-label="Phạm vi ngân sách">
+                                <?php foreach ($aiBudgetScopeOptions as $bsKey => $bsMeta): ?>
+                                <option value="<?= e($bsKey) ?>" <?= $budgetScope === $bsKey ? 'selected' : '' ?>><?= e((string)$bsMeta['label']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
                             <?php foreach ([500000 => '≤ 500k', 1000000 => '≤ 1 triệu', 1500000 => '≤ 1,5 triệu', 2000000 => '≤ 2 triệu', 0 => 'Không giới hạn'] as $bVal => $bLbl):
                                 $isActiveB = ($bVal === 0 && $budget === null) || ($bVal > 0 && $budget !== null && abs($budget - $bVal) < 1);
@@ -1004,6 +1050,10 @@ include 'includes/navbar.php';
                         <label style="display:inline-flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--bo-text,#0F172A);cursor:pointer;font-weight:600">
                             <input type="checkbox" id="aiStrictBudgetCb" <?= $strictBudget ? 'checked' : '' ?> style="margin-top:2px;width:16px;height:16px">
                             <span>Chỉ hiển thị phòng trong mức ngân sách đã nhập</span>
+                        </label>
+                        <label style="display:inline-flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--bo-text,#0F172A);cursor:pointer;font-weight:600">
+                            <input type="checkbox" id="aiBudgetIncTaxCb" name="budget_includes_tax" value="1" <?= $budgetIncludesTax ? 'checked' : '' ?> style="margin-top:2px;width:16px;height:16px">
+                            <span>Ngân sách đã bao gồm thuế VAT &amp; phí dịch vụ theo biểu phí đối tác</span>
                         </label>
                         <label style="display:inline-flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--bo-text,#0F172A);cursor:pointer;font-weight:600">
                             <input type="checkbox" id="aiBookableOnlyCb" <?= $bookableOnly ? 'checked' : '' ?> style="margin-top:2px;width:16px;height:16px">

@@ -1,0 +1,2406 @@
+{
+  "artifact_id": "AUD_BC179_01_02_08_REPORT",
+  "schema_version": "BC179_WAVE1_AUDITS_01_02_08_v1.0",
+  "batch": "BC179",
+  "wave": "Wave 1 — Independent Sealed Holdout Architecture & Price/Service Provenance Forensics",
+  "authored_by": "bc179-w1-holdout-aud (Wave 1 Worker B)",
+  "authored_date": "2026-12-08",
+  "audit_scope": [
+    "AUD-BC179-01",
+    "AUD-BC179-02",
+    "AUD-BC179-08"
+  ],
+  "strict_boundary_attestation": {
+    "product_and_ai_existing_sources_readonly": true,
+    "mariadb_user": "bookingone_ai_ro@localhost",
+    "mariadb_session_mode": "SET SESSION TRANSACTION READ ONLY (@@session.tx_read_only = 1)",
+    "mariadb_writes_executed": 0,
+    "legacy_and_bc178b_joblib_writes_executed": 0,
+    "recommender_or_ml_weights_run_or_tuned_on_nh01_nh24_or_nhs01_nhs14": 0,
+    "credentials_or_tokens_exposed": 0,
+    "written_deliverables_only": [
+      "BookingOne_AI/data/manifests/bc179_independent_holdout_nh01_nh24.json",
+      "evidence/bc179/02_aud01_02_08/AUD_BC179_01_02_08_REPORT.json"
+    ]
+  },
+  "AUD_BC179_01_portugal_eur_apples_to_apples_evaluation": {
+    "audit_verdict": "CROSS_SPLIT_MINUS_9_63_PCT_CLAIM_RETRACTED_AND_REPLACED_WITH_EXACT_SAME_SPLIT_METRICS",
+    "executive_finding": "BC178B compared BC162 XGBoost's MAE = 26.0158 EUR (R² = 0.5815) measured on BC162's N = 17,578 chronological test split (2017-05-22..2017-08-31, which retained duplicate rows and included 6,967 canceled bookings = 39.63% canceled!) against eur_adr_champion_bc178b.joblib's MAE = 23.5093 EUR (R² = 0.6667) measured on BC178B's N = 11,006 realized-stays chronological test split (2017-05-19..2017-08-31, 0% canceled), inflating the apparent MAE reduction to -9.63% across two different test populations. Furthermore, Legacy v1 (bookingone_price_model.joblib, random 80/20 split on N = 87,368 deduplicated rows) had 7,683 rows (79.62% by raw index) and 8,989 / 11,006 rows (81.67% by exact 17-feature + ADR tuple!) of BC178B's chronological test set directly inside its 80% training set. Evaluated strictly apples-to-apples on the EXACT SAME leak-free chronological test set T1 (N = 11,006 realized stays), raw adr_xgboost_bc162.joblib achieves MAE = 25.4999 EUR (RMSE = 33.3747, R² = 0.5874, MedAE = 20.8201) and re-fit Legacy-BC162-17feat XGBoost (trained on the exact same BC178B train N = 51,372) achieves MAE = 25.5608 EUR (RMSE = 33.5251, R² = 0.5836, MedAE = 20.6174), versus eur_adr_champion_bc178b.joblib at MAE = 23.5093 EUR (RMSE = 29.9931, R² = 0.6667, MedAE = 20.5294). Thus, the true leak-free same-split MAE reduction of BC178B over BC162 XGBoost is -7.81% (-1.9906 EUR, 95% CI [-8.66%, -6.99%], ΔR² = +0.0794) against raw BC162 .joblib and -8.03% (-2.0514 EUR, 95% CI [-8.80%, -7.27%], ΔR² = +0.0831) under identical train + identical test.",
+    "retraction_and_replacement_mandate_for_wave5_thesis": {
+      "retracted_claim": "-9.63% MAE reduction (26.0158 -> 23.5093 EUR) comparing BC162 17,578-row canceled-inclusive test set vs BC178B 11,006-row realized-stays test set.",
+      "authoritative_replacement_figures": {
+        "same_test_T1_raw_bc162_vs_bc178b_champion": {
+          "test_set": "T1: BC178B Chronological Realized Stays (N = 11,006, 2017-05-19..2017-08-31, 0 train overlap)",
+          "bc162_raw_joblib_mae_eur": 25.4999,
+          "bc162_raw_joblib_rmse_eur": 33.3747,
+          "bc162_raw_joblib_r2": 0.5874,
+          "bc162_raw_joblib_medae_eur": 20.8201,
+          "bc178b_champion_mae_eur": 23.5093,
+          "bc178b_champion_rmse_eur": 29.9931,
+          "bc178b_champion_r2": 0.6667,
+          "bc178b_champion_medae_eur": 20.5294,
+          "mae_delta_eur": -1.9906,
+          "mae_pct_delta": -7.81,
+          "mae_pct_delta_bootstrap_ci95": [
+            -8.66,
+            -6.99
+          ],
+          "r2_delta": 0.0794
+        },
+        "same_train_51372_and_same_test_T1_refit_bc162_vs_bc178b_champion": {
+          "train_set": "BC178B Chronological Realized Stays Train (N = 51,372, 2015-07-01..2017-01-24)",
+          "test_set": "T1: BC178B Chronological Realized Stays Test (N = 11,006, 2017-05-19..2017-08-31)",
+          "refit_bc162_17feat_mae_eur": 25.5608,
+          "refit_bc162_17feat_rmse_eur": 33.5251,
+          "refit_bc162_17feat_r2": 0.5836,
+          "refit_bc162_17feat_medae_eur": 20.6174,
+          "bc178b_champion_26feat_mae_eur": 23.5093,
+          "mae_delta_eur": -2.0514,
+          "mae_pct_delta": -8.03,
+          "mae_pct_delta_bootstrap_ci95": [
+            -8.8,
+            -7.27
+          ],
+          "r2_delta": 0.0831
+        },
+        "same_train_51372_and_same_test_T1_refit_v1_rf_vs_bc178b_champion": {
+          "refit_v1_rf100_17feat_mae_eur": 26.1016,
+          "refit_v1_rf100_17feat_rmse_eur": 34.6323,
+          "refit_v1_rf100_17feat_r2": 0.5557,
+          "refit_v1_rf100_17feat_medae_eur": 20.9974,
+          "bc178b_champion_26feat_mae_eur": 23.5093,
+          "mae_delta_eur": -2.5923,
+          "mae_pct_delta": -9.93,
+          "mae_pct_delta_bootstrap_ci95": [
+            -10.8,
+            -8.98
+          ],
+          "r2_delta": 0.1111
+        },
+        "same_test_T3_bc162_test_intersect_bc178b_test_10611": {
+          "test_set": "T3: BC162 Test ∩ BC178B Test (N = 10,611 realized stays, 2017-05-22..2017-08-31)",
+          "bc162_raw_joblib_mae_eur": 25.4075,
+          "refit_bc162_17feat_mae_eur": 25.4935,
+          "bc178b_champion_mae_eur": 23.4232,
+          "mae_pct_delta_vs_raw_bc162": -7.81,
+          "mae_pct_delta_vs_refit_bc162": -8.12
+        }
+      }
+    },
+    "bc178b_champion_artifact_verified": {
+      "rel_path": "models/bc178b/price/eur_adr_champion_bc178b.joblib",
+      "size_bytes": 508635,
+      "sha256": "24a7c90de1f46abe1d45dde168ca294a6b1f8eff5811cf627af84da52b8b1fb8",
+      "input_feature_count": 26,
+      "added_pre_booking_features_over_legacy_17": [
+        "reserved_room_type",
+        "country",
+        "deposit_type",
+        "arrival_week",
+        "inferred_trip_persona",
+        "total_nights",
+        "weekend_night_ratio",
+        "party_size",
+        "is_family",
+        "previous_cancellations",
+        "previous_bookings_not_canceled"
+      ],
+      "removed_post_inquiry_request_features_from_legacy_17": [
+        "required_car_parking_spaces",
+        "total_of_special_requests"
+      ]
+    },
+    "three_step_causal_attribution_on_T1_11006": {
+      "step_1_clean_canceled_and_dedup_train_with_fixed_17feat_bc162_xgb": {
+        "from_mae_eur": 25.4999,
+        "to_mae_eur": 25.5608,
+        "mae_pct_delta": 0.24,
+        "r2_delta": -0.0037,
+        "interpretation": "Statistically neutral (95% CI [-0.25%, +0.73%] spans 0); cleaning canceled bookings from training is conceptually required for realized-stay target fidelity rather than the source of the EUR error drop."
+      },
+      "step_2_upgrade_17_legacy_features_to_26_prebooking_features_with_fixed_bc162_xgb": {
+        "from_mae_eur": 25.5608,
+        "to_mae_eur": 24.1832,
+        "mae_pct_delta": -5.39,
+        "r2_delta": 0.0641,
+        "interpretation": "Primary scientific driver (~67% of total MAE gain and ~77% of R² gain), driven by pre-booking reserved_room_type, guest origin country, deposit_type, and arrival_date_week_number."
+      },
+      "step_3_validation_only_xgboost_regularization_and_depth_tuning_on_26feat": {
+        "from_mae_eur": 24.1832,
+        "to_mae_eur": 23.5093,
+        "mae_pct_delta": -2.79,
+        "r2_delta": 0.019,
+        "interpretation": "Secondary genuine gain (~33% of total MAE gain), tuned strictly on chronological val (2017-01-25..2017-05-18)."
+      }
+    },
+    "future_regime_temporal_leakage_note_on_T2": "On T2 (N = 1,868 rows in Legacy v1's 20% random holdout ∩ BC178B chronological test with zero exact 17-feature+ADR train tuple collisions), raw v1_random_forest scores MAE = 18.0443 EUR solely because its random 80% training split contained 7,683 contemporaneous Summer 2017 bookings (2017-05-19..08-31, when Portugal ADR jumped from 95.77 EUR train mean to 140.22 EUR summer peak), leaking future date-rate regime information across booking cohorts. When the exact same v1 RandomForestRegressor(n_estimators=100, max_depth=20, random_state=42) is re-fit honestly on BC178B chronological train (<= 2017-01-24), its T2 MAE degrades from 18.0443 -> 27.9144 EUR (R² = 0.5345), beaten by eur_adr_champion_bc178b.joblib at 24.7055 EUR (R² = 0.6656, -11.50% MAE reduction, 95% CI [-13.74%, -8.93%]).",
+    "detailed_6_legacy_models_and_3_test_sets": {
+      "audit_id": "AUD-BC179-01",
+      "elapsed_sec": 38.139,
+      "peak_rss_mb": 839.48,
+      "legacy_6_joblib_inventory": [
+        {
+          "model_key": "v1_baseline_mean_random80_20",
+          "rel_path": "models/baseline_model.joblib",
+          "size_bytes": 5514,
+          "sha256": "ad1fc4fd594ba811ccdb5492c7e80ebc4004e7536c4c2b096f8398838a8ea3b5",
+          "pipeline_type": "Pipeline",
+          "regressor_class": "DummyRegressor",
+          "input_feature_count": 17,
+          "input_features": [
+            "hotel",
+            "lead_time",
+            "arrival_date_year",
+            "arrival_date_month",
+            "arrival_date_day_of_month",
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "adults",
+            "children",
+            "babies",
+            "meal",
+            "market_segment",
+            "distribution_channel",
+            "is_repeated_guest",
+            "customer_type",
+            "required_car_parking_spaces",
+            "total_of_special_requests"
+          ],
+          "transformed_feature_count": 47,
+          "key_hyperparameters": {
+            "strategy": "mean"
+          }
+        },
+        {
+          "model_key": "v1_random_forest_random80_20",
+          "rel_path": "models/bookingone_price_model.joblib",
+          "size_bytes": 115131651,
+          "sha256": "c62bd701046a7bb4f07c0d1b04f0410944a4cf2ba0a3ab7fa1e0c7967118f7de",
+          "pipeline_type": "Pipeline",
+          "regressor_class": "RandomForestRegressor",
+          "input_feature_count": 17,
+          "input_features": [
+            "hotel",
+            "lead_time",
+            "arrival_date_year",
+            "arrival_date_month",
+            "arrival_date_day_of_month",
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "adults",
+            "children",
+            "babies",
+            "meal",
+            "market_segment",
+            "distribution_channel",
+            "is_repeated_guest",
+            "customer_type",
+            "required_car_parking_spaces",
+            "total_of_special_requests"
+          ],
+          "transformed_feature_count": 47,
+          "key_hyperparameters": {
+            "max_depth": 20,
+            "max_leaf_nodes": null,
+            "min_samples_leaf": 2,
+            "min_samples_split": 5,
+            "n_estimators": 100,
+            "random_state": 42
+          }
+        },
+        {
+          "model_key": "v82_7_baseline_mean_chrono_all",
+          "rel_path": "models/v82_7/adr_baseline_mean_v82_7.joblib",
+          "size_bytes": 5514,
+          "sha256": "f4fece75361eecb0af42099d06f30d18ddad5f44f84cb918908c195afd1b4479",
+          "pipeline_type": "Pipeline",
+          "regressor_class": "DummyRegressor",
+          "input_feature_count": 17,
+          "input_features": [
+            "hotel",
+            "lead_time",
+            "arrival_date_year",
+            "arrival_date_month",
+            "arrival_date_day_of_month",
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "adults",
+            "children",
+            "babies",
+            "meal",
+            "market_segment",
+            "distribution_channel",
+            "is_repeated_guest",
+            "customer_type",
+            "required_car_parking_spaces",
+            "total_of_special_requests"
+          ],
+          "transformed_feature_count": 47,
+          "key_hyperparameters": {
+            "strategy": "mean"
+          }
+        },
+        {
+          "model_key": "v82_7_random_forest_chrono_all",
+          "rel_path": "models/v82_7/adr_random_forest_v82_7.joblib",
+          "size_bytes": 89171795,
+          "sha256": "d3c0652fc8970245c3f8c0f2898438b6cf3abfd405aad5c68f757ace58dc5527",
+          "pipeline_type": "Pipeline",
+          "regressor_class": "RandomForestRegressor",
+          "input_feature_count": 17,
+          "input_features": [
+            "hotel",
+            "lead_time",
+            "arrival_date_year",
+            "arrival_date_month",
+            "arrival_date_day_of_month",
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "adults",
+            "children",
+            "babies",
+            "meal",
+            "market_segment",
+            "distribution_channel",
+            "is_repeated_guest",
+            "customer_type",
+            "required_car_parking_spaces",
+            "total_of_special_requests"
+          ],
+          "transformed_feature_count": 47,
+          "key_hyperparameters": {
+            "max_depth": 20,
+            "max_leaf_nodes": null,
+            "min_samples_leaf": 2,
+            "min_samples_split": 5,
+            "n_estimators": 80,
+            "random_state": 827
+          }
+        },
+        {
+          "model_key": "v82_7_hist_gbdt_chrono_all",
+          "rel_path": "models/v82_7/adr_hist_gradient_boosting_v82_7.joblib",
+          "size_bytes": 667738,
+          "sha256": "23919c303432e43a217466c0c82c324696750c3cefb4efdc9bd4ebeb0b25b231",
+          "pipeline_type": "Pipeline",
+          "regressor_class": "HistGradientBoostingRegressor",
+          "input_feature_count": 17,
+          "input_features": [
+            "hotel",
+            "lead_time",
+            "arrival_date_year",
+            "arrival_date_month",
+            "arrival_date_day_of_month",
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "adults",
+            "children",
+            "babies",
+            "meal",
+            "market_segment",
+            "distribution_channel",
+            "is_repeated_guest",
+            "customer_type",
+            "required_car_parking_spaces",
+            "total_of_special_requests"
+          ],
+          "transformed_feature_count": 47,
+          "key_hyperparameters": {
+            "l2_regularization": 0.2,
+            "learning_rate": 0.07,
+            "max_depth": null,
+            "max_iter": 180,
+            "max_leaf_nodes": 31,
+            "min_samples_leaf": 20,
+            "random_state": 827
+          }
+        },
+        {
+          "model_key": "bc162_xgboost_chrono_all",
+          "rel_path": "models/v162/adr_xgboost_bc162.joblib",
+          "size_bytes": 794016,
+          "sha256": "a44ab1ff3daf2e996450e35086c56b610bbfd48455506fb3d8eddffff836f1d6",
+          "pipeline_type": "Pipeline",
+          "regressor_class": "XGBRegressor",
+          "input_feature_count": 17,
+          "input_features": [
+            "hotel",
+            "lead_time",
+            "arrival_date_year",
+            "arrival_date_month",
+            "arrival_date_day_of_month",
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "adults",
+            "children",
+            "babies",
+            "meal",
+            "market_segment",
+            "distribution_channel",
+            "is_repeated_guest",
+            "customer_type",
+            "required_car_parking_spaces",
+            "total_of_special_requests"
+          ],
+          "transformed_feature_count": 47,
+          "key_hyperparameters": {
+            "colsample_bytree": 0.85,
+            "learning_rate": 0.07,
+            "max_depth": 6,
+            "n_estimators": 180,
+            "random_state": 827,
+            "reg_lambda": 1.0,
+            "subsample": 0.85,
+            "tree_method": "hist"
+          }
+        }
+      ],
+      "overlap_and_leakage_forensics": {
+        "bc178b_test_total_rows": 11006,
+        "bc178b_test_date_window": [
+          "2017-05-19",
+          "2017-08-31"
+        ],
+        "legacy_v1_random_80_20_leakage_into_bc178b_test": {
+          "v1_total_dedup_rows": 87368,
+          "v1_train_rows": 69894,
+          "v1_test_rows": 17474,
+          "bc178b_test_rows_in_v1_train_by_raw_row_index": 7683,
+          "bc178b_test_rows_in_v1_test_by_raw_row_index": 1966,
+          "bc178b_test_duplicate_copies_dropped_before_v1_split": 1357,
+          "bc178b_test_rows_matching_v1_train_exact_17features_plus_adr": 8989,
+          "v1_train_on_test_leakage_rate_by_exact_tuple_pct": 81.67,
+          "v1_train_on_test_leakage_rate_among_dedup_by_index_pct": 79.62
+        },
+        "legacy_bc162_and_v82_7_chrono_70_15_15_alignment_with_bc178b_test": {
+          "bc162_clean_rows_incl_canceled": 117181,
+          "bc162_train_rows_2015_07_01_to_2017_02_12": 82026,
+          "bc162_val_rows_2017_02_12_to_2017_05_22": 17577,
+          "bc162_test_rows_2017_05_22_to_2017_08_31": 17578,
+          "bc162_test_canceled_rows_included": 6967,
+          "bc162_test_canceled_share_pct": 39.63,
+          "bc162_test_realized_non_canceled_rows": 10611,
+          "bc178b_test_rows_in_bc162_train_by_raw_row_index": 0,
+          "bc178b_test_rows_in_bc162_val_by_raw_row_index_2017_05_19_to_05_22": 380,
+          "bc178b_test_rows_in_bc162_test_by_raw_row_index_2017_05_22_to_08_31": 10611,
+          "bc178b_test_rows_matching_bc162_train_exact_17features_plus_adr": 0,
+          "why_bc178b_cross_split_minus_9_63pct_was_not_apples_to_apples": "BC178B compared BC162 XGBoost's MAE=26.0158 EUR on BC162's N=17,578 test set (2017-05-22..2017-08-31, which includes 6967 canceled bookings = 39.63% canceled!) against BC178B XGBoost's MAE=23.5093 EUR on BC178B's N=11,006 realized-stays test set (2017-05-19..2017-08-31, 0% canceled)."
+        }
+      },
+      "same_test_set_T1_bc178b_chronological_11006": {
+        "n_rows": 11006,
+        "date_window": [
+          "2017-05-19",
+          "2017-08-31"
+        ],
+        "models": {
+          "raw_joblib__v1_baseline_mean_random80_20": {
+            "n_rows": 11006,
+            "mae_eur": 44.6026,
+            "rmse_eur": 62.0895,
+            "r2": -0.4282,
+            "medae_eur": 31.2201,
+            "mape_pct": 32.21,
+            "leakage_warning": "INVALID_LEAKED_ON_T1: 8989/11006 rows (81.67%) of T1 were inside v1's random 80% training set!"
+          },
+          "raw_joblib__v1_random_forest_random80_20": {
+            "n_rows": 11006,
+            "mae_eur": 11.4166,
+            "rmse_eur": 17.7397,
+            "r2": 0.8834,
+            "medae_eur": 7.1286,
+            "mape_pct": 11.24,
+            "leakage_warning": "INVALID_LEAKED_ON_T1: 8989/11006 rows (81.67%) of T1 were inside v1's random 80% training set!"
+          },
+          "raw_joblib__v82_7_baseline_mean_chrono_all": {
+            "n_rows": 11006,
+            "mae_eur": 50.5494,
+            "rmse_eur": 68.4196,
+            "r2": -0.7342,
+            "medae_eur": 34.8017,
+            "mape_pct": 34.64,
+            "leakage_warning": "0 chronological train-date overlap (BC162/v82_7 train ended 2017-02-12 < T1 start 2017-05-19; 0 cross-year exact value collisions); trained with canceled bookings included."
+          },
+          "raw_joblib__v82_7_random_forest_chrono_all": {
+            "n_rows": 11006,
+            "mae_eur": 26.4364,
+            "rmse_eur": 34.8311,
+            "r2": 0.5505,
+            "medae_eur": 21.1894,
+            "mape_pct": 23.05,
+            "leakage_warning": "0 chronological train-date overlap (BC162/v82_7 train ended 2017-02-12 < T1 start 2017-05-19; 0 cross-year exact value collisions); trained with canceled bookings included."
+          },
+          "raw_joblib__v82_7_hist_gbdt_chrono_all": {
+            "n_rows": 11006,
+            "mae_eur": 25.9992,
+            "rmse_eur": 33.924,
+            "r2": 0.5737,
+            "medae_eur": 21.2012,
+            "mape_pct": 21.57,
+            "leakage_warning": "0 chronological train-date overlap (BC162/v82_7 train ended 2017-02-12 < T1 start 2017-05-19; 0 cross-year exact value collisions); trained with canceled bookings included."
+          },
+          "raw_joblib__bc162_xgboost_chrono_all": {
+            "n_rows": 11006,
+            "mae_eur": 25.4999,
+            "rmse_eur": 33.3747,
+            "r2": 0.5874,
+            "medae_eur": 20.8201,
+            "mape_pct": 20.76,
+            "leakage_warning": "0 chronological train-date overlap (BC162/v82_7 train ended 2017-02-12 < T1 start 2017-05-19; 0 cross-year exact value collisions); trained with canceled bookings included."
+          },
+          "refit_legacy_dummy_mean_17feat": {
+            "n_rows": 11006,
+            "mae_eur": 50.5018,
+            "rmse_eur": 68.3708,
+            "r2": -0.7318,
+            "medae_eur": 34.7267,
+            "mape_pct": 34.62
+          },
+          "refit_legacy_v1_rf100_17feat": {
+            "n_rows": 11006,
+            "mae_eur": 26.1016,
+            "rmse_eur": 34.6323,
+            "r2": 0.5557,
+            "medae_eur": 20.9974,
+            "mape_pct": 22.75
+          },
+          "refit_legacy_v82_7_rf80_17feat": {
+            "n_rows": 11006,
+            "mae_eur": 26.0907,
+            "rmse_eur": 34.638,
+            "r2": 0.5555,
+            "medae_eur": 20.7531,
+            "mape_pct": 22.73
+          },
+          "refit_legacy_v82_7_histgbdt_17feat": {
+            "n_rows": 11006,
+            "mae_eur": 26.1649,
+            "rmse_eur": 34.072,
+            "r2": 0.5699,
+            "medae_eur": 21.4343,
+            "mape_pct": 21.39
+          },
+          "refit_legacy_bc162_xgb_17feat": {
+            "n_rows": 11006,
+            "mae_eur": 25.5608,
+            "rmse_eur": 33.5251,
+            "r2": 0.5836,
+            "medae_eur": 20.6174,
+            "mape_pct": 20.63
+          },
+          "bridge_bc178b_xgb_hyperparams_on_legacy_17feat": {
+            "n_rows": 11006,
+            "mae_eur": 25.8766,
+            "rmse_eur": 33.8741,
+            "r2": 0.5749,
+            "medae_eur": 20.9955,
+            "mape_pct": 20.87
+          },
+          "bridge_bc162_xgb_hyperparams_on_bc178b_26feat": {
+            "n_rows": 11006,
+            "mae_eur": 24.1832,
+            "rmse_eur": 30.8384,
+            "r2": 0.6477,
+            "medae_eur": 20.9273,
+            "mape_pct": 19.75
+          },
+          "raw_joblib__bc178b_dummy_mean_26feat": {
+            "n_rows": 11006,
+            "mae_eur": 50.5018,
+            "rmse_eur": 68.3708,
+            "r2": -0.7318,
+            "medae_eur": 34.7267,
+            "mape_pct": 34.62
+          },
+          "raw_joblib__eur_adr_champion_bc178b_26feat": {
+            "n_rows": 11006,
+            "mae_eur": 23.5093,
+            "rmse_eur": 29.9931,
+            "r2": 0.6667,
+            "medae_eur": 20.5294,
+            "mape_pct": 19.52
+          }
+        },
+        "paired_comparisons": {
+          "bc178b_champion_vs_raw_bc162_xgb_on_T1_11006": {
+            "old_mae_eur": 25.4999,
+            "new_mae_eur": 23.5093,
+            "mae_delta_eur_new_minus_old": -1.9906,
+            "mae_pct_delta_new_vs_old": -7.81,
+            "mae_pct_reduction_old_to_new": 7.81,
+            "mae_delta_eur_ci95": [
+              -2.2246,
+              -1.7676
+            ],
+            "mae_pct_delta_ci95": [
+              -8.66,
+              -6.99
+            ],
+            "old_r2": 0.5874,
+            "new_r2": 0.6667,
+            "r2_delta_new_minus_old": 0.0794
+          },
+          "bc178b_champion_vs_refit_bc162_xgb_17feat_on_T1_11006": {
+            "old_mae_eur": 25.5608,
+            "new_mae_eur": 23.5093,
+            "mae_delta_eur_new_minus_old": -2.0514,
+            "mae_pct_delta_new_vs_old": -8.03,
+            "mae_pct_reduction_old_to_new": 8.03,
+            "mae_delta_eur_ci95": [
+              -2.2652,
+              -1.8473
+            ],
+            "mae_pct_delta_ci95": [
+              -8.8,
+              -7.27
+            ],
+            "old_r2": 0.5836,
+            "new_r2": 0.6667,
+            "r2_delta_new_minus_old": 0.0831
+          },
+          "bc178b_champion_vs_refit_v82_7_histgbdt_17feat_on_T1_11006": {
+            "old_mae_eur": 26.1649,
+            "new_mae_eur": 23.5093,
+            "mae_delta_eur_new_minus_old": -2.6555,
+            "mae_pct_delta_new_vs_old": -10.15,
+            "mae_pct_reduction_old_to_new": 10.15,
+            "mae_delta_eur_ci95": [
+              -2.8793,
+              -2.4372
+            ],
+            "mae_pct_delta_ci95": [
+              -10.92,
+              -9.39
+            ],
+            "old_r2": 0.5699,
+            "new_r2": 0.6667,
+            "r2_delta_new_minus_old": 0.0968
+          },
+          "bc178b_champion_vs_refit_v1_rf100_17feat_on_T1_11006": {
+            "old_mae_eur": 26.1016,
+            "new_mae_eur": 23.5093,
+            "mae_delta_eur_new_minus_old": -2.5923,
+            "mae_pct_delta_new_vs_old": -9.93,
+            "mae_pct_reduction_old_to_new": 9.93,
+            "mae_delta_eur_ci95": [
+              -2.8635,
+              -2.3214
+            ],
+            "mae_pct_delta_ci95": [
+              -10.8,
+              -8.98
+            ],
+            "old_r2": 0.5557,
+            "new_r2": 0.6667,
+            "r2_delta_new_minus_old": 0.1111
+          },
+          "ablation_step1_remove_canceled_from_bc162_train_on_T1": {
+            "old_mae_eur": 25.4999,
+            "new_mae_eur": 25.5608,
+            "mae_delta_eur_new_minus_old": 0.0608,
+            "mae_pct_delta_new_vs_old": 0.24,
+            "mae_pct_reduction_old_to_new": -0.24,
+            "mae_delta_eur_ci95": [
+              -0.0648,
+              0.1864
+            ],
+            "mae_pct_delta_ci95": [
+              -0.25,
+              0.73
+            ],
+            "old_r2": 0.5874,
+            "new_r2": 0.5836,
+            "r2_delta_new_minus_old": -0.0037
+          },
+          "ablation_step2_upgrade_17feat_to_26feat_with_fixed_bc162_xgb_on_T1": {
+            "old_mae_eur": 25.5608,
+            "new_mae_eur": 24.1832,
+            "mae_delta_eur_new_minus_old": -1.3775,
+            "mae_pct_delta_new_vs_old": -5.39,
+            "mae_pct_reduction_old_to_new": 5.39,
+            "mae_delta_eur_ci95": [
+              -1.5988,
+              -1.1698
+            ],
+            "mae_pct_delta_ci95": [
+              -6.22,
+              -4.59
+            ],
+            "old_r2": 0.5836,
+            "new_r2": 0.6477,
+            "r2_delta_new_minus_old": 0.0641
+          },
+          "ablation_step3_tune_xgb_hyperparams_on_26feat_on_T1": {
+            "old_mae_eur": 24.1832,
+            "new_mae_eur": 23.5093,
+            "mae_delta_eur_new_minus_old": -0.6739,
+            "mae_pct_delta_new_vs_old": -2.79,
+            "mae_pct_reduction_old_to_new": 2.79,
+            "mae_delta_eur_ci95": [
+              -0.7642,
+              -0.5917
+            ],
+            "mae_pct_delta_ci95": [
+              -3.15,
+              -2.45
+            ],
+            "old_r2": 0.6477,
+            "new_r2": 0.6667,
+            "r2_delta_new_minus_old": 0.019
+          }
+        }
+      },
+      "same_test_set_T2_v1_holdout_intersect_bc178b_test_leakfree": {
+        "subset_definition": "Intersection of Legacy v1 20% random holdout (N=17,474) ∩ BC178B chronological realized test (N=11,006), additionally excluding any row whose exact (17-feature + ADR) tuple appeared in v1's 80% training set.",
+        "n_rows_by_raw_row_index_intersection": 1966,
+        "n_rows_strictly_zero_17feat_adr_train_collision": 1868,
+        "models": {
+          "raw_joblib__v1_baseline_mean_random80_20": {
+            "n_rows": 1868,
+            "mae_eur": 49.8206,
+            "rmse_eur": 67.5146,
+            "r2": -0.514,
+            "medae_eur": 34.3799,
+            "mape_pct": 37.81
+          },
+          "raw_joblib__v1_random_forest_random80_20": {
+            "n_rows": 1868,
+            "mae_eur": 18.0443,
+            "rmse_eur": 27.1408,
+            "r2": 0.7553,
+            "medae_eur": 11.7145,
+            "mape_pct": 21.73
+          },
+          "raw_joblib__bc162_xgboost_chrono_all": {
+            "n_rows": 1868,
+            "mae_eur": 26.8981,
+            "rmse_eur": 35.7371,
+            "r2": 0.5758,
+            "medae_eur": 21.1147,
+            "mape_pct": 22.96
+          },
+          "refit_legacy_v1_rf100_17feat_on_bc178b_train": {
+            "n_rows": 1868,
+            "mae_eur": 27.9144,
+            "rmse_eur": 37.4373,
+            "r2": 0.5345,
+            "medae_eur": 21.5671,
+            "mape_pct": 29.68
+          },
+          "refit_legacy_bc162_xgb_17feat_on_bc178b_train": {
+            "n_rows": 1868,
+            "mae_eur": 27.1066,
+            "rmse_eur": 36.0382,
+            "r2": 0.5686,
+            "medae_eur": 21.2955,
+            "mape_pct": 23.24
+          },
+          "raw_joblib__eur_adr_champion_bc178b_26feat": {
+            "n_rows": 1868,
+            "mae_eur": 24.7055,
+            "rmse_eur": 31.7277,
+            "r2": 0.6656,
+            "medae_eur": 21.1538,
+            "mape_pct": 21.35
+          }
+        },
+        "paired_comparisons_on_T2": {
+          "bc178b_champion_vs_raw_v1_rf_on_leakfree_T2": {
+            "old_mae_eur": 18.0443,
+            "new_mae_eur": 24.7055,
+            "mae_delta_eur_new_minus_old": 6.6612,
+            "mae_pct_delta_new_vs_old": 36.92,
+            "mae_pct_reduction_old_to_new": -36.92,
+            "mae_delta_eur_ci95": [
+              5.6928,
+              7.7065
+            ],
+            "mae_pct_delta_ci95": [
+              30.54,
+              44.14
+            ],
+            "old_r2": 0.7553,
+            "new_r2": 0.6656,
+            "r2_delta_new_minus_old": -0.0897
+          },
+          "bc178b_champion_vs_refit_v1_rf_on_leakfree_T2": {
+            "old_mae_eur": 27.9144,
+            "new_mae_eur": 24.7055,
+            "mae_delta_eur_new_minus_old": -3.2089,
+            "mae_pct_delta_new_vs_old": -11.5,
+            "mae_pct_reduction_old_to_new": 11.5,
+            "mae_delta_eur_ci95": [
+              -3.9456,
+              -2.4135
+            ],
+            "mae_pct_delta_ci95": [
+              -13.74,
+              -8.93
+            ],
+            "old_r2": 0.5345,
+            "new_r2": 0.6656,
+            "r2_delta_new_minus_old": 0.1312
+          },
+          "bc178b_champion_vs_raw_bc162_xgb_on_leakfree_T2": {
+            "old_mae_eur": 26.8981,
+            "new_mae_eur": 24.7055,
+            "mae_delta_eur_new_minus_old": -2.1926,
+            "mae_pct_delta_new_vs_old": -8.15,
+            "mae_pct_reduction_old_to_new": 8.15,
+            "mae_delta_eur_ci95": [
+              -2.8337,
+              -1.5675
+            ],
+            "mae_pct_delta_ci95": [
+              -10.32,
+              -6.01
+            ],
+            "old_r2": 0.5758,
+            "new_r2": 0.6656,
+            "r2_delta_new_minus_old": 0.0898
+          },
+          "bc178b_champion_vs_refit_bc162_xgb_on_leakfree_T2": {
+            "old_mae_eur": 27.1066,
+            "new_mae_eur": 24.7055,
+            "mae_delta_eur_new_minus_old": -2.4012,
+            "mae_pct_delta_new_vs_old": -8.86,
+            "mae_pct_reduction_old_to_new": 8.86,
+            "mae_delta_eur_ci95": [
+              -2.978,
+              -1.7927
+            ],
+            "mae_pct_delta_ci95": [
+              -10.82,
+              -6.79
+            ],
+            "old_r2": 0.5686,
+            "new_r2": 0.6656,
+            "r2_delta_new_minus_old": 0.097
+          }
+        }
+      },
+      "same_test_set_T3_bc162_test_intersect_bc178b_test": {
+        "subset_definition": "Exact intersection of BC162 chronological 15% test set (N=17,578, 2017-05-22..2017-08-31) ∩ BC178B chronological realized-stays test set (N=11,006, 2017-05-19..2017-08-31).",
+        "n_rows": 10611,
+        "models": {
+          "raw_joblib__v82_7_baseline_mean_chrono_all": {
+            "n_rows": 10611,
+            "mae_eur": 50.8148,
+            "rmse_eur": 68.8998,
+            "r2": -0.7437,
+            "medae_eur": 34.8017,
+            "mape_pct": 34.54
+          },
+          "raw_joblib__v82_7_random_forest_chrono_all": {
+            "n_rows": 10611,
+            "mae_eur": 26.3886,
+            "rmse_eur": 34.7598,
+            "r2": 0.5562,
+            "medae_eur": 21.1016,
+            "mape_pct": 22.89
+          },
+          "raw_joblib__v82_7_hist_gbdt_chrono_all": {
+            "n_rows": 10611,
+            "mae_eur": 25.9632,
+            "rmse_eur": 33.8533,
+            "r2": 0.579,
+            "medae_eur": 21.2012,
+            "mape_pct": 21.36
+          },
+          "raw_joblib__bc162_xgboost_chrono_all": {
+            "n_rows": 10611,
+            "mae_eur": 25.4075,
+            "rmse_eur": 33.2416,
+            "r2": 0.5941,
+            "medae_eur": 20.7692,
+            "mape_pct": 20.53
+          },
+          "refit_legacy_bc162_xgb_17feat_on_bc178b_train": {
+            "n_rows": 10611,
+            "mae_eur": 25.4935,
+            "rmse_eur": 33.4607,
+            "r2": 0.5887,
+            "medae_eur": 20.5624,
+            "mape_pct": 20.56
+          },
+          "raw_joblib__eur_adr_champion_bc178b_26feat": {
+            "n_rows": 10611,
+            "mae_eur": 23.4232,
+            "rmse_eur": 29.9369,
+            "r2": 0.6708,
+            "medae_eur": 20.3979,
+            "mape_pct": 19.39
+          }
+        },
+        "paired_comparisons_on_T3": {
+          "bc178b_champion_vs_raw_bc162_xgb_on_T3": {
+            "old_mae_eur": 25.4075,
+            "new_mae_eur": 23.4232,
+            "mae_delta_eur_new_minus_old": -1.9843,
+            "mae_pct_delta_new_vs_old": -7.81,
+            "mae_pct_reduction_old_to_new": 7.81,
+            "mae_delta_eur_ci95": [
+              -2.2072,
+              -1.77
+            ],
+            "mae_pct_delta_ci95": [
+              -8.62,
+              -7.01
+            ],
+            "old_r2": 0.5941,
+            "new_r2": 0.6708,
+            "r2_delta_new_minus_old": 0.0767
+          },
+          "bc178b_champion_vs_refit_bc162_xgb_on_T3": {
+            "old_mae_eur": 25.4935,
+            "new_mae_eur": 23.4232,
+            "mae_delta_eur_new_minus_old": -2.0703,
+            "mae_pct_delta_new_vs_old": -8.12,
+            "mae_pct_reduction_old_to_new": 8.12,
+            "mae_delta_eur_ci95": [
+              -2.3049,
+              -1.8393
+            ],
+            "mae_pct_delta_ci95": [
+              -8.95,
+              -7.28
+            ],
+            "old_r2": 0.5887,
+            "new_r2": 0.6708,
+            "r2_delta_new_minus_old": 0.0821
+          }
+        }
+      }
+    }
+  },
+  "AUD_BC179_02_sealed_independent_holdout_specification": {
+    "audit_verdict": "SEALED_24_ROOM_SCENARIOS_AND_14_SERVICE_SCENARIOS_CRYPTOGRAPHICALLY_LOCKED",
+    "sealed_manifest_lock": {
+      "manifest_rel_path": "BookingOne_AI/data/manifests/bc179_independent_holdout_nh01_nh24.json",
+      "manifest_abs_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\manifests\\bc179_independent_holdout_nh01_nh24.json",
+      "size_bytes": 78080,
+      "sha256_locked": "e87d162271bb0fa8d15907a6cfc9bef8e1629aa9d5fa37e3056cec07f2decd55",
+      "schema_version": "bc179_sealed_independent_holdout_v1",
+      "nh01_nh24_scenarios_count": 24,
+      "nhs01_nhs14_service_scenarios_count": 14,
+      "closed_world_nh_scenarios_count": 21,
+      "open_world_nh_scenarios_count": 3,
+      "zero_match_counterfactual_scenarios_count": 3
+    },
+    "mandatory_blind_governance_protocol": {
+      "rule_1_zero_wave2_peeking_or_tuning": "Wave 2 engineers MUST NOT read NH01..NH24 or NHS01..NHS14 to fit LTR models, tune hybrid/service simplex weights, add scenario-ID branches, or calibrate thresholds. All model fitting and weight selection in Wave 2 MUST use strictly pre-existing dev splits (S01..S23 / HAMOS train+dev / Portugal train+val).",
+      "rule_2_wave3_cryptographic_verification": "Before Wave 3 runs blind evaluation, Wave 3 MUST compute SHA-256 of BookingOne_AI/data/manifests/bc179_independent_holdout_nh01_nh24.json and assert exact equality with 'e87d162271bb0fa8d15907a6cfc9bef8e1629aa9d5fa37e3056cec07f2decd55'. Any byte mismatch invalidates the blind holdout gate.",
+      "rule_3_provenance_honesty_in_thesis": "Wave 5 thesis & reports MUST describe NH01..NH24 and NHS01..NHS14 truthfully as a pre-Wave-2 cryptographically sealed, model-independent domain-specification holdout authored against live read-only MariaDB constraints (0 external human annotators, 0 production click/purchase telemetry)."
+    },
+    "coverage_and_disjointness_proof": {
+      "provinces_13_covered": [
+        "Cần Thơ",
+        "Huế",
+        "Hà Nội",
+        "Hạ Long",
+        "Hội An",
+        "Nha Trang",
+        "Phú Quốc",
+        "Quy Nhơn",
+        "Sa Pa",
+        "TP. Hồ Chí Minh",
+        "Vũng Tàu",
+        "Đà Lạt",
+        "Đà Nẵng"
+      ],
+      "unseen_landmarks_covered": [
+        "LM #4 Landmark 81 (TP.HCM)",
+        "LM #5 Sân bay Quốc tế Tân Sơn Nhất (TP.HCM)",
+        "LM #15 Bãi Sau Thùy Vân (Vũng Tàu)",
+        "LM #19 Khu du lịch Hồ Tràm (Vũng Tàu)",
+        "LM #27 Văn Miếu - Quốc Tử Giám (Hà Nội)",
+        "LM #32 Hồ Tuyền Lâm (Đà Lạt)",
+        "LM #38 Danh thắng Ngũ Hành Sơn (Đà Nẵng)"
+      ],
+      "multi_room_and_supervision_cases": [
+        "NH03 (6A/2R Nha Trang group)",
+        "NH06 (2A+2C/2R Sa Pa child supervision C=0 trap)",
+        "NH15 (8A auto-rooms K=4 > K_min+1=3 budget feasibility proof)",
+        "NH16 (3A+3C/3R TP.HCM child supervision + VAT boundary)",
+        "NH21 (7A/3R Đà Nẵng heterogeneous 2xLP#5 + 1xLP#6 split)",
+        "NH23 (4A+2C/2R 3-night zero-match total_stay counterfactual)"
+      ],
+      "budget_scopes_and_tax_traps": {
+        "per_room_night": [
+          "NH05 (<=2.0M rack)",
+          "NH09 (<=1.1M rack)",
+          "NH17 (<=1.6M 6-night 10% VAT trap on LP #606)"
+        ],
+        "per_night_total": [
+          "NH15 (<=2.1M K=4 auto)",
+          "NH16 (<=3.5M 10% VAT trap on lp1+lp2+lp607)",
+          "NH21 (<=7.5M 10% VAT trap on lp5x2+lp610)"
+        ],
+        "total_stay": [
+          "NH13 (<=4.2M 3-night Hà Nội)",
+          "NH14 (<=4.5M 4-night TP.HCM 10% VAT trap on LP #2)",
+          "NH23 (<=2.4M 3-night zero-match)"
+        ]
+      },
+      "vietnamese_negation_scenarios": [
+        "NH01",
+        "NH03",
+        "NH05",
+        "NH07",
+        "NH11",
+        "NH17",
+        "NH20"
+      ],
+      "personas_explicit_7_of_7": [
+        "P1_gia_dinh",
+        "P2_cong_tac",
+        "P3_nghi_duong",
+        "P4_di_theo_nhom",
+        "P5_uu_tien_tiet_kiem",
+        "P6_uu_tien_tien_nghi",
+        "P7_luu_tru_dai_ngay"
+      ],
+      "personas_omitted_7_of_7": [
+        "P1_gia_dinh",
+        "P2_cong_tac",
+        "P3_nghi_duong",
+        "P4_di_theo_nhom",
+        "P5_uu_tien_tiet_kiem",
+        "P6_uu_tien_tien_nghi",
+        "P7_luu_tru_dai_ngay"
+      ],
+      "zero_match_counterfactual_ids": [
+        "NH22",
+        "NH23",
+        "NH24"
+      ],
+      "service_holdout_distinct_hotels_covered": [
+        1,
+        2,
+        4,
+        143,
+        149,
+        155,
+        168,
+        195,
+        202,
+        204,
+        206,
+        211,
+        239,
+        262
+      ],
+      "service_holdout_unscored_in_bc178b_hotels_covered": [
+        143,
+        149,
+        155,
+        168,
+        195,
+        202,
+        204,
+        206,
+        211,
+        239,
+        262
+      ],
+      "disjoint_from_s01_s23_dev": true,
+      "disjoint_from_h01_h14_bc178a_holdout": true,
+      "disjoint_from_bc178b_28_persona_service_dev_tuples": true,
+      "prior_s01_s23_h01_h14_count": 37,
+      "nh01_nh24_count": 24,
+      "nhs01_nhs14_count": 14,
+      "query_signature_overlap_count": 0,
+      "service_hotel_room_tuple_overlap_count": 0
+    }
+  },
+  "AUD_BC179_08_service_labels_29_rules_and_ndcg_forensic_audit": {
+    "audit_verdict": "SERVICE_NDCG_1_0000_PROVEN_SELF_REFERENTIAL_ZERO_ML_GAIN_AND_29_RULES_QUARANTINED_TO_SOFT_TIE_BREAKER",
+    "self_referential_ndcg_at_2_forensic_proof": {
+      "empirical_vn_purchase_rows_in_mariadb": {
+        "total_rows_all_db": 6,
+        "public_hotel_qa_rows": 6,
+        "distinct_qa_users": 1,
+        "real_commercial_vietnamese_guest_purchases": 0
+      },
+      "why_bc178b_ndcg_at_2_reached_1_0000": [
+        "1. Zero Empirical VN Labels: MariaDB DATPHONG_DICHVU has only 6 internal QA rows from 1 QA user and 0 commercial Vietnamese guest service purchases.",
+        "2. Single-Author Co-Authored Rubric & Scorer: In BookingOne_AI/src/bc178b/train_review_nlp_and_context_bc178b.py, PERSONAS_7_META['ideal_service_ids'] (lines 2052-2137) and ContextAwareServiceScorerBC178B's p_need lookup table (lines 2410-2487) were written by the same agent in the same file encoding identical persona->service priorities.",
+        "3. Tiny Candidate Pool & High Ideal Density on 4 Partner Hotels: Only 4 of 15 verified service hotels (KS #1..#4, 28 cases) were evaluated, leaving 11 verified service hotels unscored. After room-included #97 Breakfast (and LP #3 #96 Late Check-out) move to dich_vu_da_bao_gom, mean eligible pool size is just 4.25 items while 1.93 items (45.36%!) are marked binary ideal=1.0, giving even uniform random shuffling Expected Random NDCG@2 = 0.4975 (up to 0.7500 on P2 & P7).",
+        "4. Zero Marginal ML Contribution: Setting all Portugal XGBClassifier ML priors (parking/special/meal) to 0.0 across all 28 benchmark cases yields exact NDCG@2 = 1.0000 (marginal ML contribution = 0.0000), proving NDCG@2 = 1.0000 was 100% determined by hand-coded p_need alignment with hand-coded ideal_service_ids.",
+        "5. Synthetic Service-Budget Hint in BC178B 'Omitted trip_type' Test: At line 2702 of train_review_nlp_and_context_bc178b.py, BC178B's omitted-trip_type evaluation still passed persona['service_budget'] (150,000 VND for P5, 1,200,000 VND for P6), allowing infer_situational_persona() (lines 2307-2310) to reverse-engineer P5 and P6. Under true natural UI flow (trip_type=None AND service_budget=None), P5 collapses to P3_nghi_duong and NDCG@2 drops from 1.0000 -> 0.8571 (0.0000 on all 4 P5 cases)."
+      ],
+      "quantitative_ablation_summary": {
+        "evaluated_dev_cases": 28,
+        "hotels_scored_in_bc178b": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "verified_service_hotels_unscored_in_bc178b": [
+          143,
+          149,
+          155,
+          168,
+          195,
+          202,
+          204,
+          206,
+          211,
+          239,
+          262
+        ],
+        "mean_eligible_services_per_case": 4.25,
+        "mean_ideal_services_per_case": 1.93,
+        "mean_ideal_density_pct": 45.36,
+        "uniform_random_expected_ndcg_at_2": 0.4975,
+        "bc178b_full_scorer_ndcg_at_2": 1.0,
+        "ablation_zero_ml_priors_handcoded_rules_only_ndcg_at_2": 1.0,
+        "marginal_ml_prior_gain_on_dev_ndcg_at_2": 0.0,
+        "true_natural_ui_flow_no_triptype_no_svc_budget_ndcg_at_2": 0.8571
+      },
+      "per_case_diagnostics_28": [
+        {
+          "persona_id": "P1_gia_dinh",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P1_gia_dinh"
+        },
+        {
+          "persona_id": "P1_gia_dinh",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P1_gia_dinh"
+        },
+        {
+          "persona_id": "P1_gia_dinh",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P1_gia_dinh"
+        },
+        {
+          "persona_id": "P1_gia_dinh",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 40.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.4,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P1_gia_dinh"
+        },
+        {
+          "persona_id": "P2_cong_tac",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 3,
+          "ideal_density_pct": 75.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            94,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.75,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P2_cong_tac"
+        },
+        {
+          "persona_id": "P2_cong_tac",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P2_cong_tac"
+        },
+        {
+          "persona_id": "P2_cong_tac",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 3,
+          "ideal_density_pct": 75.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            94,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.75,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P2_cong_tac"
+        },
+        {
+          "persona_id": "P2_cong_tac",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 3,
+          "ideal_density_pct": 60.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            94,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.6,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P2_cong_tac"
+        },
+        {
+          "persona_id": "P3_nghi_duong",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P3_nghi_duong",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            98
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P3_nghi_duong",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P3_nghi_duong",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 40.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            96,
+            98
+          ],
+          "expected_random_ndcg_at_2": 0.4,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P4_di_theo_nhom",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P4_di_theo_nhom"
+        },
+        {
+          "persona_id": "P4_di_theo_nhom",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            93
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P4_di_theo_nhom"
+        },
+        {
+          "persona_id": "P4_di_theo_nhom",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P4_di_theo_nhom"
+        },
+        {
+          "persona_id": "P4_di_theo_nhom",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 40.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.4,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P4_di_theo_nhom"
+        },
+        {
+          "persona_id": "P5_uu_tien_tiet_kiem",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 0.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P5_uu_tien_tiet_kiem",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 0.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P5_uu_tien_tiet_kiem",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 25.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.4077,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 0.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P5_uu_tien_tiet_kiem",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 1,
+          "ideal_density_pct": 20.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.3262,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 0.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P6_uu_tien_tien_nghi",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P6_uu_tien_tien_nghi",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            98
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P6_uu_tien_tien_nghi",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            96
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P6_uu_tien_tien_nghi",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 3,
+          "ideal_density_pct": 60.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            96,
+            98
+          ],
+          "expected_random_ndcg_at_2": 0.6,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P3_nghi_duong"
+        },
+        {
+          "persona_id": "P7_luu_tru_dai_ngay",
+          "ma_khach_san": 1,
+          "ma_loai_phong": 2,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P7_luu_tru_dai_ngay"
+        },
+        {
+          "persona_id": "P7_luu_tru_dai_ngay",
+          "ma_khach_san": 2,
+          "ma_loai_phong": 3,
+          "eligible_count": 4,
+          "ideal_avail_count": 3,
+          "ideal_density_pct": 75.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            94,
+            98
+          ],
+          "expected_random_ndcg_at_2": 0.75,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P7_luu_tru_dai_ngay"
+        },
+        {
+          "persona_id": "P7_luu_tru_dai_ngay",
+          "ma_khach_san": 3,
+          "ma_loai_phong": 4,
+          "eligible_count": 4,
+          "ideal_avail_count": 2,
+          "ideal_density_pct": 50.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96
+          ],
+          "ideal_avail_ids": [
+            93,
+            94
+          ],
+          "expected_random_ndcg_at_2": 0.5,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P7_luu_tru_dai_ngay"
+        },
+        {
+          "persona_id": "P7_luu_tru_dai_ngay",
+          "ma_khach_san": 4,
+          "ma_loai_phong": 5,
+          "eligible_count": 5,
+          "ideal_avail_count": 3,
+          "ideal_density_pct": 60.0,
+          "eligible_ids": [
+            93,
+            94,
+            95,
+            96,
+            98
+          ],
+          "ideal_avail_ids": [
+            93,
+            94,
+            98
+          ],
+          "expected_random_ndcg_at_2": 0.6,
+          "bc178b_full_ndcg_at_2": 1.0,
+          "bc178b_zero_ml_rules_only_ndcg_at_2": 1.0,
+          "bc178b_true_natural_no_svc_budget_ndcg_at_2": 1.0,
+          "true_natural_inferred_persona": "P7_luu_tru_dai_ngay"
+        }
+      ]
+    },
+    "association_rules_29_forensic_audit": {
+      "total_rules_audited": 29,
+      "portugal_rules_count": 21,
+      "hamos_rules_count": 8,
+      "summary_statistics": {
+        "support_min_median_max": [
+          0.0021,
+          0.0403,
+          0.1597
+        ],
+        "confidence_min_median_max": [
+          0.0614,
+          0.2173,
+          0.6889
+        ],
+        "lift_min_median_max": [
+          0.4658,
+          1.2089,
+          4.1864
+        ],
+        "rules_with_lift_lt_1_negative_association": 7,
+        "rules_with_lift_le_1_05_negative_or_null": 9,
+        "rules_with_support_lt_0_01": 3,
+        "classification_breakdown": {
+          "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY": 16,
+          "REJECT_NEGATIVE_OR_NULL_LIFT": 10,
+          "LOW_SUPPORT_ROOM_AMENITY_HINT_ONLY": 1,
+          "REJECT_CONFOUNDED_PROXY_RULE": 2
+        }
+      },
+      "audited_29_rules": [
+        {
+          "rule_index": 1,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "1. Gia đình (children+babies > 0)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 3909,
+          "co_occurrence_count": 774,
+          "antecedent_support": 0.0761,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0151,
+          "confidence": 0.198,
+          "lift": 1.874,
+          "leverage": 0.007,
+          "chi2_stat": 380.2999,
+          "p_value_fisher_exact": 3.147e-71,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 2,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "1. Gia đình (children+babies > 0)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 3909,
+          "co_occurrence_count": 2693,
+          "antecedent_support": 0.0761,
+          "consequent_base_rate": 0.4852,
+          "support": 0.0524,
+          "confidence": 0.6889,
+          "lift": 1.42,
+          "leverage": 0.0155,
+          "chi2_stat": 702.0799,
+          "p_value_fisher_exact": 9.8272e-158,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 3,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "1. Gia đình (children+babies > 0)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 3909,
+          "co_occurrence_count": 574,
+          "antecedent_support": 0.0761,
+          "consequent_base_rate": 0.1319,
+          "support": 0.0112,
+          "confidence": 0.1468,
+          "lift": 1.1131,
+          "leverage": 0.0011,
+          "chi2_stat": 8.1068,
+          "p_value_fisher_exact": 0.004676,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 4,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "2. Công tác (Corporate/Aviation or 1A weekday)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 7795,
+          "co_occurrence_count": 778,
+          "antecedent_support": 0.1517,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0151,
+          "confidence": 0.0998,
+          "lift": 0.9446,
+          "leverage": -0.0009,
+          "chi2_stat": 3.3018,
+          "p_value_fisher_exact": 0.068738,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.9446 < 1.0: persona actually lowers consequent rate vs base rate 0.1057)",
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 5,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "2. Công tác (Corporate/Aviation or 1A weekday)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 7795,
+          "co_occurrence_count": 1768,
+          "antecedent_support": 0.1517,
+          "consequent_base_rate": 0.4852,
+          "support": 0.0344,
+          "confidence": 0.2268,
+          "lift": 0.4675,
+          "leverage": -0.0392,
+          "chi2_stat": 2455.1298,
+          "p_value_fisher_exact": 0.0,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.4675 < 1.0: persona actually lowers consequent rate vs base rate 0.4852)",
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 6,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "2. Công tác (Corporate/Aviation or 1A weekday)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 7795,
+          "co_occurrence_count": 479,
+          "antecedent_support": 0.1517,
+          "consequent_base_rate": 0.1319,
+          "support": 0.0093,
+          "confidence": 0.0614,
+          "lift": 0.4658,
+          "leverage": -0.0107,
+          "chi2_stat": 397.6052,
+          "p_value_fisher_exact": 8.6634e-104,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.4658 < 1.0: persona actually lowers consequent rate vs base rate 0.1319)",
+            "ULTRA_LOW_SUPPORT (support=0.0093 < 1.0%, co_occurrence=479/51372)",
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 7,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "3. Nghỉ dưỡng (Resort Hotel, >=2 nights, non-corp)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 14920,
+          "co_occurrence_count": 2753,
+          "antecedent_support": 0.2904,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0536,
+          "confidence": 0.1845,
+          "lift": 1.7463,
+          "leverage": 0.0229,
+          "chi2_stat": 1380.6915,
+          "p_value_fisher_exact": 2.3768e-277,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 8,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "3. Nghỉ dưỡng (Resort Hotel, >=2 nights, non-corp)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 14920,
+          "co_occurrence_count": 7388,
+          "antecedent_support": 0.2904,
+          "consequent_base_rate": 0.4852,
+          "support": 0.1438,
+          "confidence": 0.4952,
+          "lift": 1.0206,
+          "leverage": 0.0029,
+          "chi2_stat": 8.3087,
+          "p_value_fisher_exact": 0.0038794,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NULL_OR_WEAK_LIFT (lift=1.0206, p_fisher=0.003879: near statistical independence)",
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 9,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "3. Nghỉ dưỡng (Resort Hotel, >=2 nights, non-corp)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 14920,
+          "co_occurrence_count": 3676,
+          "antecedent_support": 0.2904,
+          "consequent_base_rate": 0.1319,
+          "support": 0.0716,
+          "confidence": 0.2464,
+          "lift": 1.8677,
+          "leverage": 0.0332,
+          "chi2_stat": 2405.2648,
+          "p_value_fisher_exact": 0.0,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 10,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "4. Đi theo nhóm (adults >= 3 or Groups)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 7882,
+          "co_occurrence_count": 527,
+          "antecedent_support": 0.1534,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0103,
+          "confidence": 0.0669,
+          "lift": 0.6328,
+          "leverage": -0.006,
+          "chi2_stat": 148.0879,
+          "p_value_fisher_exact": 1.3572e-37,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.6328 < 1.0: persona actually lowers consequent rate vs base rate 0.1057)",
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 11,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "4. Đi theo nhóm (adults >= 3 or Groups)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 7882,
+          "co_occurrence_count": 2541,
+          "antecedent_support": 0.1534,
+          "consequent_base_rate": 0.4852,
+          "support": 0.0495,
+          "confidence": 0.3224,
+          "lift": 0.6645,
+          "leverage": -0.025,
+          "chi2_stat": 987.4658,
+          "p_value_fisher_exact": 2.2687e-221,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.6645 < 1.0: persona actually lowers consequent rate vs base rate 0.4852)",
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 12,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "4. Đi theo nhóm (adults >= 3 or Groups)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 7882,
+          "co_occurrence_count": 1484,
+          "antecedent_support": 0.1534,
+          "consequent_base_rate": 0.1319,
+          "support": 0.0289,
+          "confidence": 0.1883,
+          "lift": 1.4272,
+          "leverage": 0.0086,
+          "chi2_stat": 257.8544,
+          "p_value_fisher_exact": 1.3336e-53,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 13,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "5. Ưu tiên tiết kiệm (Standard Room A, TA/TO, <=2 nights)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 12242,
+          "co_occurrence_count": 956,
+          "antecedent_support": 0.2383,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0186,
+          "confidence": 0.0781,
+          "lift": 0.7391,
+          "leverage": -0.0066,
+          "chi2_stat": 129.208,
+          "p_value_fisher_exact": 1.0601e-31,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.7391 < 1.0: persona actually lowers consequent rate vs base rate 0.1057)",
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 14,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "5. Ưu tiên tiết kiệm (Standard Room A, TA/TO, <=2 nights)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 12242,
+          "co_occurrence_count": 5810,
+          "antecedent_support": 0.2383,
+          "consequent_base_rate": 0.4852,
+          "support": 0.1131,
+          "confidence": 0.4746,
+          "lift": 0.9782,
+          "leverage": -0.0025,
+          "chi2_stat": 7.1881,
+          "p_value_fisher_exact": 0.0072882,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NEGATIVE_ASSOCIATION_LIFT_LT_1 (lift=0.9782 < 1.0: persona actually lowers consequent rate vs base rate 0.4852)",
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 15,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "5. Ưu tiên tiết kiệm (Standard Room A, TA/TO, <=2 nights)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 12242,
+          "co_occurrence_count": 2150,
+          "antecedent_support": 0.2383,
+          "consequent_base_rate": 0.1319,
+          "support": 0.0419,
+          "confidence": 0.1756,
+          "lift": 1.3313,
+          "leverage": 0.0104,
+          "chi2_stat": 267.8463,
+          "p_value_fisher_exact": 3.4768e-57,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 16,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "6. Ưu tiên tiện nghi (Upgraded Room D/E/F/G/H/C)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 13988,
+          "co_occurrence_count": 2419,
+          "antecedent_support": 0.2723,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0471,
+          "confidence": 0.1729,
+          "lift": 1.6367,
+          "leverage": 0.0183,
+          "chi2_stat": 918.2479,
+          "p_value_fisher_exact": 1.8501e-185,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 17,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "6. Ưu tiên tiện nghi (Upgraded Room D/E/F/G/H/C)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 13988,
+          "co_occurrence_count": 8204,
+          "antecedent_support": 0.2723,
+          "consequent_base_rate": 0.4852,
+          "support": 0.1597,
+          "confidence": 0.5865,
+          "lift": 1.2089,
+          "leverage": 0.0276,
+          "chi2_stat": 789.0805,
+          "p_value_fisher_exact": 3.5715e-174,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 18,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "6. Ưu tiên tiện nghi (Upgraded Room D/E/F/G/H/C)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 13988,
+          "co_occurrence_count": 2068,
+          "antecedent_support": 0.2723,
+          "consequent_base_rate": 0.1319,
+          "support": 0.0403,
+          "confidence": 0.1478,
+          "lift": 1.1207,
+          "leverage": 0.0043,
+          "chi2_stat": 42.4645,
+          "p_value_fisher_exact": 1.0341e-10,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 19,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "7. Lưu trú dài ngày (total_nights >= 5)",
+          "consequent": "target_parking_needed",
+          "bookingone_mapping": "TIENNGHI #3 Bãi đỗ xe / Thuê xe (#23)",
+          "antecedent_count": 11121,
+          "co_occurrence_count": 1176,
+          "antecedent_support": 0.2165,
+          "consequent_base_rate": 0.1057,
+          "support": 0.0229,
+          "confidence": 0.1057,
+          "lift": 1.0008,
+          "leverage": 0.0,
+          "chi2_stat": 0.0,
+          "p_value_fisher_exact": 0.9861,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NULL_OR_WEAK_LIFT (lift=1.0008, p_fisher=0.9861: near statistical independence)",
+            "DOMAIN_SHIFT_PORTUGAL_CAR_VS_VN_MOTORBIKE_TAXI: European drive-to-resort car parking (Algarve/Lisbon 2015-2017) differs structurally from Vietnamese domestic OTA guests (airport transfer/Grab/motorbike) and maps to free TIENNGHI #3 rather than a paid KHACHSAN_DICHVU item on most BookingOne hotels."
+          ]
+        },
+        {
+          "rule_index": 20,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "7. Lưu trú dài ngày (total_nights >= 5)",
+          "consequent": "target_special_requests",
+          "bookingone_mapping": "DICHVU Phụ trợ / Giường phụ / Trả phòng muộn (#96)",
+          "antecedent_count": 11121,
+          "co_occurrence_count": 6065,
+          "antecedent_support": 0.2165,
+          "consequent_base_rate": 0.4852,
+          "support": 0.1181,
+          "confidence": 0.5454,
+          "lift": 1.1241,
+          "leverage": 0.013,
+          "chi2_stat": 205.3436,
+          "p_value_fisher_exact": 1.3733e-46,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "GENERIC_REQUEST_PROXY: Portugal total_of_special_requests > 0 (base rate 48.52%) aggregates free high-floor/twin-bed notes, not paid Late Check-out (#96) purchase probability."
+          ]
+        },
+        {
+          "rule_index": 21,
+          "source_dataset": "portugal_train_51372",
+          "n_dataset_rows": 51372,
+          "persona_or_antecedent": "7. Lưu trú dài ngày (total_nights >= 5)",
+          "consequent": "target_meal_upgrade",
+          "bookingone_mapping": "DICHVU #97 Bữa sáng Buffet / Nhà hàng & F&B",
+          "antecedent_count": 11121,
+          "co_occurrence_count": 2417,
+          "antecedent_support": 0.2165,
+          "consequent_base_rate": 0.1319,
+          "support": 0.047,
+          "confidence": 0.2173,
+          "lift": 1.6475,
+          "leverage": 0.0185,
+          "chi2_stat": 903.8599,
+          "p_value_fisher_exact": 1.137e-179,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "BREAKFAST_ALREADY_INCLUDED_ON_PARTNER_HOTELS: Portugal HB/FB half/full-board upgrade differs from BookingOne where DICHVU #97 Bữa sáng Buffet is already room-included (Bao_Gom_Trong_Gia_Phong=1) on KS#1..#4."
+          ]
+        },
+        {
+          "rule_index": 22,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "1. Gia đình (aspect_family_kids > 0)",
+          "consequent": "aspect_pool_spa > 0",
+          "bookingone_mapping": "TIENNGHI #2,#28 Hồ bơi & Khu vui chơi trẻ em + DICHVU #98 Spa",
+          "antecedent_count": 188,
+          "co_occurrence_count": 66,
+          "antecedent_support": 0.0305,
+          "consequent_base_rate": 0.2999,
+          "support": 0.0107,
+          "confidence": 0.3511,
+          "lift": 1.1707,
+          "leverage": 0.0016,
+          "chi2_stat": 2.1758,
+          "p_value_fisher_exact": 0.12477,
+          "governance_transfer_classification": "REJECT_NEGATIVE_OR_NULL_LIFT",
+          "forensic_notes": [
+            "NULL_OR_WEAK_LIFT (lift=1.1707, p_fisher=0.1248: near statistical independence)",
+            "REVIEW_MENTION_COOCCURRENCE_NOT_PURCHASE_LOG: measures aspect co-mention in HAMOS review text, not paid checkout conversion."
+          ]
+        },
+        {
+          "rule_index": 23,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "1. Gia đình (aspect_family_kids > 0)",
+          "consequent": "aspect_breakfast_food > 0",
+          "bookingone_mapping": "TIENNGHI #8,#9 Phòng gia đình & Bữa sáng + DICHVU #97",
+          "antecedent_count": 188,
+          "co_occurrence_count": 57,
+          "antecedent_support": 0.0305,
+          "consequent_base_rate": 0.1347,
+          "support": 0.0093,
+          "confidence": 0.3032,
+          "lift": 2.2514,
+          "leverage": 0.0051,
+          "chi2_stat": 45.7831,
+          "p_value_fisher_exact": 1.2851e-09,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "ULTRA_LOW_SUPPORT (support=0.0093 < 1.0%, co_occurrence=57/6156)",
+            "REVIEW_MENTION_COOCCURRENCE_NOT_PURCHASE_LOG: measures aspect co-mention in HAMOS review text, not paid checkout conversion."
+          ]
+        },
+        {
+          "rule_index": 24,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "2. Công tác (aspect_wifi_business > 0)",
+          "consequent": "aspect_noise_sleep > 0",
+          "bookingone_mapping": "TIENNGHI #1,#20,#27 Wi-Fi, Bàn làm việc, Cách âm phòng ngủ",
+          "antecedent_count": 105,
+          "co_occurrence_count": 13,
+          "antecedent_support": 0.0171,
+          "consequent_base_rate": 0.0476,
+          "support": 0.0021,
+          "confidence": 0.1238,
+          "lift": 2.6013,
+          "leverage": 0.0013,
+          "chi2_stat": 12.0309,
+          "p_value_fisher_exact": 0.0013286,
+          "governance_transfer_classification": "LOW_SUPPORT_ROOM_AMENITY_HINT_ONLY",
+          "forensic_notes": [
+            "ULTRA_LOW_SUPPORT (support=0.0021 < 1.0%, co_occurrence=13/6156)",
+            "COMPLAINT_ASPECT_NOT_PAID_SERVICE: aspect_noise_sleep > 0 (13/105 reviews) reflects noise/soundproofing complaints in reviews, relevant to room quietness filtering (TIENNGHI) rather than paid ancillary service add-ons."
+          ]
+        },
+        {
+          "rule_index": 25,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "3. Nghỉ dưỡng (aspect_pool_spa > 0)",
+          "consequent": "aspect_breakfast_food > 0",
+          "bookingone_mapping": "TIENNGHI #2,#10,#31 Hồ bơi/Spa/Biển + DICHVU #97,#98",
+          "antecedent_count": 1846,
+          "co_occurrence_count": 300,
+          "antecedent_support": 0.2999,
+          "consequent_base_rate": 0.1347,
+          "support": 0.0487,
+          "confidence": 0.1625,
+          "lift": 1.2068,
+          "leverage": 0.0084,
+          "chi2_stat": 17.2075,
+          "p_value_fisher_exact": 3.783e-05,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "REVIEW_MENTION_COOCCURRENCE_NOT_PURCHASE_LOG: measures aspect co-mention in HAMOS review text, not paid checkout conversion."
+          ]
+        },
+        {
+          "rule_index": 26,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "4. Đi theo nhóm (inferred nhom/location)",
+          "consequent": "aspect_service_staff > 0",
+          "bookingone_mapping": "DICHVU #93 Đưa đón sân bay nhóm & Tour (#83,#86)",
+          "antecedent_count": 391,
+          "co_occurrence_count": 255,
+          "antecedent_support": 0.0635,
+          "consequent_base_rate": 0.1558,
+          "support": 0.0414,
+          "confidence": 0.6522,
+          "lift": 4.1864,
+          "leverage": 0.0315,
+          "chi2_stat": 778.2321,
+          "p_value_fisher_exact": 1.0377e-119,
+          "governance_transfer_classification": "REJECT_CONFOUNDED_PROXY_RULE",
+          "forensic_notes": [
+            "REVIEW_LENGTH_CONFOUNDER: code line 2230 defines antecedent as (word_count >= 40) & (aspect_location > 0), NOT actual group bookings; longer reviews mention staff more often regardless of party size, and aspect_service_staff is general reception praise rather than DICHVU #93 airport shuttle purchase."
+          ]
+        },
+        {
+          "rule_index": 27,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "5. Ưu tiên tiết kiệm (aspect_price_value > 0)",
+          "consequent": "aspect_cleanliness > 0",
+          "bookingone_mapping": "Phòng tiêu chuẩn sạch sẽ giá hợp lý + DICHVU #94 Giặt ủi 65-85k",
+          "antecedent_count": 286,
+          "co_occurrence_count": 141,
+          "antecedent_support": 0.0465,
+          "consequent_base_rate": 0.2113,
+          "support": 0.0229,
+          "confidence": 0.493,
+          "lift": 2.3328,
+          "leverage": 0.0131,
+          "chi2_stat": 141.0022,
+          "p_value_fisher_exact": 2.0806e-27,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "REVIEW_MENTION_COOCCURRENCE_NOT_PURCHASE_LOG: measures aspect co-mention in HAMOS review text, not paid checkout conversion."
+          ]
+        },
+        {
+          "rule_index": 28,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "6. Ưu tiên tiện nghi (room_bed & pool_spa)",
+          "consequent": "aspect_service_staff > 0",
+          "bookingone_mapping": "Suite/Deluxe + DICHVU #98 Spa 60p & #96 Trả phòng muộn 15:00",
+          "antecedent_count": 676,
+          "co_occurrence_count": 186,
+          "antecedent_support": 0.1098,
+          "consequent_base_rate": 0.1558,
+          "support": 0.0302,
+          "confidence": 0.2751,
+          "lift": 1.7662,
+          "leverage": 0.0131,
+          "chi2_stat": 81.2541,
+          "p_value_fisher_exact": 3.0736e-17,
+          "governance_transfer_classification": "SOFT_TIE_BREAKER_PRIOR_ONLY_NEVER_EMPIRICAL_VN_PROBABILITY",
+          "forensic_notes": [
+            "REVIEW_MENTION_COOCCURRENCE_NOT_PURCHASE_LOG: measures aspect co-mention in HAMOS review text, not paid checkout conversion."
+          ]
+        },
+        {
+          "rule_index": 29,
+          "source_dataset": "hamos_train_6156",
+          "n_dataset_rows": 6156,
+          "persona_or_antecedent": "7. Lưu trú dài ngày (laundry/dichvu & room_bed)",
+          "consequent": "aspect_room_bed > 0",
+          "bookingone_mapping": "TIENNGHI #22 Giặt là + DICHVU #94 Giặt ủi nhanh trong ngày",
+          "antecedent_count": 559,
+          "co_occurrence_count": 360,
+          "antecedent_support": 0.0908,
+          "consequent_base_rate": 0.4586,
+          "support": 0.0585,
+          "confidence": 0.644,
+          "lift": 1.4044,
+          "leverage": 0.0168,
+          "chi2_stat": 84.3271,
+          "p_value_fisher_exact": 2.9818e-20,
+          "governance_transfer_classification": "REJECT_CONFOUNDED_PROXY_RULE",
+          "forensic_notes": [
+            "PROXY_ANTECEDENT_CONFOUNDER: code line 2233 defines antecedent as (mapped_dichvu_count > 0), NOT verified stay length >= 5 nights; aspect_room_bed > 0 reflects room description mentions rather than paid laundry purchase."
+          ]
+        }
+      ]
+    },
+    "binding_anti_conflation_governance_rules_for_wave2_and_wave5": {
+      "GOV_SVC_01_verified_inventory_gate": "Ancillary service recommendations for hotel H and room R MUST strictly filter to active rows in KHACHSAN_DICHVU (merged with LOAI_PHONG_DICHVU overrides for room R). Cross-domain priors MUST NEVER fabricate, inject, or display unverified services that hotel H does not offer.",
+      "GOV_SVC_02_soft_tie_breaker_cap": "International inferred demand priors (Portugal 2015-2017 parking/special-requests/meal-board proxies and HAMOS review co-mentions) may ONLY act as a bounded soft ordering tie-breaker (combined weight <= 0.15 of total service suitability score) AFTER verified room-inclusion exclusion, #96 turnover capacity gating, explicit user service_needs matching, and complimentary/price-tier rules. The 12 rejected rules (10 with lift <= 1.05 or p_fisher >= 0.01, plus 2 confounded HAMOS proxy rules #26 word_count>=40 and #29 mapped_dichvu_count>0) MUST NOT be given positive scoring weight.",
+      "GOV_SVC_03_zero_empirical_vn_probability_conflation": "Neither the Python API JSON, the PHP UI (chi-tiet-khach-san.php / dat-phong.php), nor the Wave 5 thesis PDF may label or present Portugal/HAMOS prior scores as 'xác suất mua thực nghiệm của khách Việt Nam' or 'tỷ lệ chuyển đổi thực tế'. UI/API provenance labels MUST distinguish verified catalog compatibility ('Gợi ý theo ngữ cảnh chuyến đi & danh mục dịch vụ xác minh của khách sạn') from international research priors.",
+      "GOV_SVC_04_never_auto_select_paid_services": "Every paid ancillary service (is_paid=true / Mien_Phi=0 and Bao_Gom_Trong_Gia_Phong=0) MUST render unchecked by default (default_selected=false) in PHP booking flows so total checkout payable VND never increases without explicit user opt-in; room-included services (Bao_Gom_Trong_Gia_Phong=1 at hotel or LOAI_PHONG_DICHVU level, e.g. #97 Breakfast and Suite #96 on LP #3 / LP #6) MUST be isolated in included_services with 0 upsell double-charge.",
+      "GOV_SVC_05_blind_multi_hotel_holdout_evaluation": "Wave 2/3 service ranking evaluation MUST report blind graded NDCG@2, NDCG@3, MRR, anti-double-charge rate, non-auto-select compliance, and #96 turnover safety across all 14 sealed multi-hotel holdout scenarios NHS01..NHS14 (covering all 11 previously unscored verified service hotels plus 3 operational edge cases), and Wave 5 MUST explicitly disclose why BC178B's 4-hotel dev NDCG@2 = 1.0000 was self-referential."
+    }
+  }
+}
