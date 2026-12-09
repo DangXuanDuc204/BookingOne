@@ -1,0 +1,173 @@
+{
+  "auditor": "QA_03_OPERATOR_BC182",
+  "agent_name": "bc182-qa3-operator",
+  "role": "Independent Acceptance AI QA_03 (Operator / CONDITIONAL_FIT PHP==Python Parity & OBS-QA03-01 Closure Auditor)",
+  "release": "BC182",
+  "audited_at": "2026-12-09T08:45:00+07:00",
+  "verdict": "PASS",
+  "summary": "All 4 BC182 acceptance pillars PASS against live Flask API (http://127.0.0.1:5000), live PHP 8 CLI runtime, and read-only MariaDB catalog: (1) OBS-QA03-01 is CLOSED in search-demand-functions.php#L652-L655 ($rawChildUpper handles tier==='total_only' && max_children===null), restoring 8/8 hotel-query CONDITIONAL_FIT matches on KS#355/#405/#410/#433 for 2A+1C & 3A+1C with 0 over-pruning and 0 lost guests, matching live Python :5000 (18/18 + 10/10 recs, 0 lost guests); (2) PHP==Python conditional_extra_bed parity is 100% across LP#610 (5A+2C), LP#607 (3A+2C & 4A+1C), negative guards LP#6 & LP#606 (5A+2C -> NOT_FIT), and strict include_conditional_fit=false rejection; (3) BF17 explicit avoid on live :5000 (adaptive_hybrid) achieves 0 avoid-violating rooms in Top-3 (Top-4 all clean Muong Thanh LP#471..474; Saigon Morin LP#184/183 demoted to ranks 8-9); (4) FE05 per_room_night max-per-room enforcement and 6/6 required-bed parity show 0 regressions.",
+  "environment": {
+    "flask_api_url": "http://127.0.0.1:5000",
+    "flask_health": {
+      "authenticated": false,
+      "service": "BookingOne Hybrid Recommendation API",
+      "status": "healthy",
+      "version": "bc173"
+    },
+    "php_binary": "C:\\xampp\\php\\php.exe",
+    "python_binary": "C:\\Users\\dangx\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "mariadb_session_read_only": true,
+    "production_code_or_db_modified": false
+  },
+  "checks": {
+    "1_obs_qa03_01_closure": {
+      "status": "PASS",
+      "observation_id": "OBS-QA03-01",
+      "disposition": "CLOSED",
+      "code_verification": {
+        "file": "booking_khach_san/includes/search-demand-functions.php",
+        "lines": "652-655",
+        "verified_logic": "$rawChildUpper = ($tier === 'total_only' && $meta['max_children'] === null) ? $capTotal : (int)$meta['effective_children']; $capCSup = max(0, min($rawChildUpper, $capTotal - 1));"
+      },
+      "target_hotels": [355, 405, 410, 433],
+      "php_live_evaluateHotelForDemand": {
+        "2A+1C_K1": {
+          "355": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 4, "best_plan_counts": { "614": 1 }, "conserved": true, "lost_guests": 0 },
+          "405": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 4, "best_plan_counts": { "775": 1 }, "conserved": true, "lost_guests": 0 },
+          "410": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 4, "best_plan_counts": { "800": 1 }, "conserved": true, "lost_guests": 0 },
+          "433": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 3, "best_plan_counts": { "897": 1 }, "conserved": true, "lost_guests": 0 }
+        },
+        "3A+1C_K1": {
+          "355": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 2, "best_plan_counts": { "616": 1 }, "conserved": true, "lost_guests": 0 },
+          "405": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 2, "best_plan_counts": { "779": 1 }, "conserved": true, "lost_guests": 0 },
+          "410": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 3, "best_plan_counts": { "801": 1 }, "conserved": true, "lost_guests": 0 },
+          "433": { "is_match": true, "capacity_fit_state": "CONDITIONAL_FIT", "allow_instant_booking": false, "requires_adult_limit_confirmation": true, "plans_count": 3, "best_plan_counts": { "897": 1 }, "conserved": true, "lost_guests": 0 }
+        },
+        "over_pruned_hotels": 0,
+        "lost_guests_total": 0
+      },
+      "python_live_api": {
+        "2A+1C_K1": { "hotels_returned": [355, 405, 410, 433], "total_recs": 18, "by_hotel_counts": { "355": 5, "405": 6, "410": 4, "433": 3 }, "all_conditional_fit": true, "lost_guests": 0 },
+        "3A+1C_K1": { "hotels_returned": [355, 405, 410, 433], "total_recs": 10, "by_hotel_counts": { "355": 2, "405": 2, "410": 3, "433": 3 }, "all_conditional_fit": true, "lost_guests": 0 }
+      },
+      "php_python_hotel_parity": true
+    },
+    "2_php_python_conditional_extra_bed_parity": {
+      "status": "PASS",
+      "positive_cases": {
+        "LP610_5A2C_1R_DaNang": {
+          "php_boClassifyRoomCapacityFit": { "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 500000, "effective_total_with_extra_bed": 7, "requires_adult_limit_confirmation": false },
+          "php_evaluateHotelForDemand_icf_true": { "is_match": true, "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "room_ids": [610], "conserved": true, "guests": "5A+2C" },
+          "python_classify_room_capacity_fit": { "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 500000.0, "effective_total_with_extra_bed": 7, "requires_adult_limit_confirmation": false },
+          "python_live_api_icf_true": { "count": 1, "room_id": 610, "hotel_id": 4, "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 500000.0, "conserved": true, "guests": "5A+2C" },
+          "parity": true
+        },
+        "LP607_3A2C_1R_TPHCM": {
+          "php_boClassifyRoomCapacityFit": { "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 350000, "effective_total_with_extra_bed": 5 },
+          "php_evaluateHotelForDemand_icf_true": { "is_match": true, "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "room_ids": [607], "conserved": true, "guests": "3A+2C" },
+          "python_classify_room_capacity_fit": { "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 350000.0, "effective_total_with_extra_bed": 5 },
+          "python_live_api_icf_true": { "count": 1, "room_id": 607, "hotel_id": 1, "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 350000.0, "conserved": true, "guests": "3A+2C" },
+          "parity": true
+        },
+        "LP607_4A1C_1R_TPHCM": {
+          "php_boClassifyRoomCapacityFit": { "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 350000, "effective_total_with_extra_bed": 5 },
+          "php_evaluateHotelForDemand_icf_true": { "is_match": true, "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "room_ids": [607], "conserved": true, "guests": "4A+1C" },
+          "python_classify_room_capacity_fit": { "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 350000.0, "effective_total_with_extra_bed": 5 },
+          "python_live_api_icf_true": { "count": 1, "room_id": 607, "hotel_id": 1, "state": "CONDITIONAL_FIT", "reason_code": "conditional_extra_bed", "allow_instant_booking": false, "extra_bed_required": true, "extra_bed_fee_vnd": 350000.0, "conserved": true, "guests": "4A+1C" },
+          "parity": true
+        }
+      },
+      "negative_guards": {
+        "LP6_5A2C_1R": {
+          "php_classifier": { "state": "NOT_FIT", "reason_code": "adult_limit_exceeded" },
+          "php_eval_isolated_icf_true": { "is_match": false, "state": "NOT_FIT", "plans_count": 0 },
+          "python_classifier": { "state": "NOT_FIT", "reason_code": "adult_limit_exceeded" },
+          "python_live_api_absent": true,
+          "parity": true
+        },
+        "LP606_5A2C_1R": {
+          "php_classifier": { "state": "NOT_FIT", "reason_code": "adult_limit_exceeded" },
+          "php_eval_isolated_icf_true": { "is_match": false, "state": "NOT_FIT", "plans_count": 0 },
+          "python_classifier": { "state": "NOT_FIT", "reason_code": "adult_limit_exceeded" },
+          "python_live_api_ks1_5a2c_count": 0,
+          "parity": true
+        },
+        "strict_include_conditional_fit_false": {
+          "LP610_5A2C": { "php_plans": 0, "php_state": "NOT_FIT", "python_live_count": 0, "rejected_in_both": true },
+          "LP607_3A2C": { "php_plans": 0, "php_state": "NOT_FIT", "python_live_count": 0, "rejected_in_both": true },
+          "LP607_4A1C": { "php_plans": 0, "php_state": "NOT_FIT", "python_live_count": 0, "rejected_in_both": true }
+        }
+      }
+    },
+    "3_bf17_explicit_avoid_closure": {
+      "status": "PASS",
+      "endpoint": "POST http://127.0.0.1:5000/api/recommendations",
+      "method": "adaptive_hybrid",
+      "query": "Hue 2A+1C/1R (P1_gia_dinh, mode=reference): gia dinh nghi duong yen tinh o Hue tranh quay bar va tranh ho boi on ao",
+      "total_returned": 9,
+      "avoid_violations_in_top3": 0,
+      "top4_all_clean_muong_thanh": true,
+      "muong_thanh_ranks": [1, 2, 3, 4],
+      "indochine_palace_ranks": [5, 6, 7],
+      "saigon_morin_ranks": [8, 9],
+      "saigon_morin_demoted_below_muong_thanh": true,
+      "ranking_evidence": [
+        { "rank": 1, "hotel_id": 280, "hotel_name": "Mường Thanh Holiday Huế", "room_id": 471, "score": 0.7491, "comp03_neg_penalty": 0.0, "avoid_violation": false },
+        { "rank": 2, "hotel_id": 280, "hotel_name": "Mường Thanh Holiday Huế", "room_id": 473, "score": 0.7491, "comp03_neg_penalty": 0.0, "avoid_violation": false },
+        { "rank": 3, "hotel_id": 280, "hotel_name": "Mường Thanh Holiday Huế", "room_id": 472, "score": 0.7471, "comp03_neg_penalty": 0.0, "avoid_violation": false },
+        { "rank": 4, "hotel_id": 280, "hotel_name": "Mường Thanh Holiday Huế", "room_id": 474, "score": 0.7471, "comp03_neg_penalty": 0.0, "avoid_violation": false },
+        { "rank": 5, "hotel_id": 301, "hotel_name": "Indochine Palace Hue", "room_id": 509, "score": 0.6731, "comp03_neg_penalty": 0.06, "avoid_violation": true },
+        { "rank": 6, "hotel_id": 301, "hotel_name": "Indochine Palace Hue", "room_id": 510, "score": 0.6731, "comp03_neg_penalty": 0.06, "avoid_violation": true },
+        { "rank": 7, "hotel_id": 301, "hotel_name": "Indochine Palace Hue", "room_id": 511, "score": 0.6731, "comp03_neg_penalty": 0.06, "avoid_violation": true },
+        { "rank": 8, "hotel_id": 195, "hotel_name": "Khách sạn Saigon Morin", "room_id": 184, "score": 0.6718, "comp03_neg_penalty": 0.09, "avoid_violation": true },
+        { "rank": 9, "hotel_id": 195, "hotel_name": "Khách sạn Saigon Morin", "room_id": 183, "score": 0.6699, "comp03_neg_penalty": 0.09, "avoid_violation": true }
+      ]
+    },
+    "4_fe05_and_required_bed_regression_check": {
+      "status": "PASS",
+      "regressions": 0,
+      "fe05_per_room_night_max_per_room": {
+        "scenario": "KS#1 4A, rooms=2, budget=1,100,000, budget_scope=per_room_night, strict_budget=true (2026-12-20 -> 2026-12-21)",
+        "python_live_api": {
+          "uncapped_count": 3,
+          "capped_1_1m_combos": [
+            { "name": "2 × Phòng Superior Twin", "checkout_items": { "1": 2 }, "max_individual_room_night_vnd": 429030.0 }
+          ],
+          "lp1_plus_lp606_rejected": true
+        },
+        "php_live_solver": {
+          "uncapped_plans_count": 4,
+          "capped_1_1m_plans": [
+            { "counts_by_id": { "1": 2 }, "max_room_night_price": 429030 },
+            { "counts_by_id": { "1": 1, "2": 1 }, "max_room_night_price": 1050000 },
+            { "counts_by_id": { "2": 2 }, "max_room_night_price": 1050000 }
+          ],
+          "capped_1_0m_plans": [
+            { "counts_by_id": { "1": 2 }, "max_room_night_price": 429030 }
+          ],
+          "lp1_plus_lp606_rejected": true
+        }
+      },
+      "required_bed_6_of_6_parity": {
+        "scope": "Active commercial bookable hotels (adults=2, rooms_mode=auto, bed_mode=required, 2026-12-20 -> 2026-12-21)",
+        "score": "6/6",
+        "matrix": [
+          { "bed_token": "single", "php_hotel_ids": [1, 2], "python_hotel_ids": [1, 2], "match": true },
+          { "bed_token": "double", "php_hotel_ids": [1, 3], "python_hotel_ids": [1, 3], "match": true },
+          { "bed_token": "queen", "php_hotel_ids": [4], "python_hotel_ids": [4], "match": true },
+          { "bed_token": "king", "php_hotel_ids": [2, 3, 4], "python_hotel_ids": [2, 3, 4], "match": true },
+          { "bed_token": "twin", "php_hotel_ids": [1, 2], "python_hotel_ids": [1, 2], "match": true },
+          { "bed_token": "bunk", "php_hotel_ids": [3], "python_hotel_ids": [3], "match": true }
+        ]
+      }
+    }
+  },
+  "defects": [],
+  "closed_observations": [
+    {
+      "id": "OBS-QA03-01",
+      "status": "CLOSED",
+      "verified_in": "booking_khach_san/includes/search-demand-functions.php#L652-L655"
+    }
+  ]
+}

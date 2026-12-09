@@ -790,7 +790,13 @@ class HybridRoomRecommender:
                 room_am_ids = combo_am_ids if combo_am_ids else room_raw.get("_amenity_ids", set())
             else:
                 room_am_ids = room_raw.get("_amenity_ids", set())
-            amenity_score = _compute_amenity_score(room_am_ids, target_am_ids, total_active_am)
+            # [BC182 RCA-2] Exclude explicitly avoided amenities from amenity_score so avoided amenities never inflate S_amenity
+            clean_room_am_ids = (
+                room_am_ids - comp03_negated_ids
+                if (use_comp03 and comp03_negated_ids)
+                else room_am_ids
+            )
+            amenity_score = _compute_amenity_score(clean_room_am_ids, target_am_ids, total_active_am)
 
             # [BC173 Priority 6 Geo Honesty] Không tính khoảng cách Haversine giả 0.0 km cho khách sạn có tọa độ ước lượng tâm tỉnh/thành (Toa_Do_Uoc_Luong = 1)
             is_estimated_coords = bool(
@@ -900,8 +906,11 @@ class HybridRoomRecommender:
                         comp03_pos_raw = round(min(c3_pos_cap, c3_pos_cap * pos_ratio), 6)
                         if not is_adaptive_mode:
                             comp03_pos_bonus = comp03_pos_raw
-                if comp03_negated_ids and (room_am_ids & comp03_negated_ids):
-                    comp03_neg_penalty = COMP03_NEGATED_PENALTY
+                if comp03_negated_ids:
+                    avoid_hits = len(room_am_ids & comp03_negated_ids)
+                    if avoid_hits >= 1:
+                        # [BC182 RCA-2] Scale explicit-avoid penalty by distinct avoided hits: 1->0.06, 2->0.09, 3+->0.12
+                        comp03_neg_penalty = round(min(0.12, 0.06 + 0.03 * (avoid_hits - 1)), 4)
 
             final_score = base_hybrid_score + comp02_bonus + comp03_pos_bonus - comp03_neg_penalty
             final_score = round(min(1.0, max(0.0, final_score)), 4)
@@ -951,6 +960,7 @@ class HybridRoomRecommender:
                 enriched.pop(internal_k, None)
             enriched.update({
                 "_adaptive_base_score": base_hybrid_score,
+                "_adaptive_tie_base": base_hybrid_score - comp03_neg_penalty,
                 "_adaptive_comp03_pos_raw": comp03_pos_raw,
                 "diem_tong_hop": final_score,
                 "diem_thanh_phan": {
@@ -990,13 +1000,15 @@ class HybridRoomRecommender:
                     tier_groups.setdefault(tk, []).append(item)
 
                 for _tk, grp in tier_groups.items():
-                    anchor_item = max(grp, key=lambda x: float(x["_adaptive_base_score"]))
-                    anchor_base = float(anchor_item["_adaptive_base_score"])
+                    # [BC182 RCA-2] Anchor tie-band on post-penalty score (base_hybrid_score - comp03_neg_penalty)
+                    # so avoid-violating rooms NEVER hijack the tie-band anchor and starve clean rooms of positive tie-breakers
+                    anchor_item = max(grp, key=lambda x: float(x["_adaptive_tie_base"]))
+                    anchor_base = float(anchor_item["_adaptive_tie_base"])
                     anchor_price = anchor_item["diem_thanh_phan"].get("price_score")
 
                     in_band: List[Dict[str, Any]] = []
                     for item in grp:
-                        b_val = float(item["_adaptive_base_score"])
+                        b_val = float(item["_adaptive_tie_base"])
                         p_val = item["diem_thanh_phan"].get("price_score")
                         base_ok = (anchor_base - b_val) <= ADAPTIVE_BASE_BAND_EPS + 1e-9
                         price_ok = (
@@ -1046,6 +1058,7 @@ class HybridRoomRecommender:
 
         for item in hybrid_items:
             item.pop("_adaptive_base_score", None)
+            item.pop("_adaptive_tie_base", None)
             item.pop("_adaptive_comp03_pos_raw", None)
 
         def _hybrid_sort_key(x: Dict[str, Any]) -> Tuple[Any, ...]:

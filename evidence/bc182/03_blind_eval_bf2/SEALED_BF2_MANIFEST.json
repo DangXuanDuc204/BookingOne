@@ -1,0 +1,258 @@
+{
+  "artifact_id": "SEALED_BF2_MANIFEST",
+  "schema_version": "bc182_sealed_blind_eval_manifest_v1",
+  "batch": "BC182",
+  "wave": "Wave 1 — Independent Evaluation Worker (Phase A Pre-Wave-2 Seal)",
+  "worker_id": "bc182-w1-seal-bf2",
+  "audit_ids": [
+    "BC182-BLIND-GOV-01",
+    "BC181-BLIND-GOV-01",
+    "AUD-180-04",
+    "Section_XIV"
+  ],
+  "sealed_at": "2026-12-09T08:19:00.734924+07:00",
+  "evaluation_provenance": "Agent-authored domain evaluation (0 external human annotations)",
+  "strict_isolation_attestation": {
+    "zero_peeking_wave2_code": true,
+    "product_and_ai_code_readonly": true,
+    "mariadb_user": "bookingone_ai_ro@localhost",
+    "mariadb_database": "ql_datphongkhachsan",
+    "mariadb_session_tx_read_only": 1,
+    "mariadb_writes_executed": 0,
+    "models_executed_during_construction": 0,
+    "forbidden_ml_recommender_modules_imported": 0,
+    "only_authorized_files_written": [
+      "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\manifests\\bc182_final_blind_eval_bf2_01_16.json",
+      "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc182\\03_blind_eval_bf2\\SEALED_BF2_MANIFEST.json"
+    ]
+  },
+  "sealed_dataset": {
+    "benchmark_id": "BC182_INDEPENDENT_FINAL_BLIND_EVAL_BF2_01_16_AND_BFS2_01_10",
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI\\data\\manifests\\bc182_final_blind_eval_bf2_01_16.json",
+    "byte_size": 67791,
+    "sha256": "3abd1d5f609117dc7fc4e449dc8d680c5da6f2385f277c9a4583def06f81302d",
+    "hotel_scenarios_count": 16,
+    "hotel_scenario_ids": [
+      "BF2_01",
+      "BF2_02",
+      "BF2_03",
+      "BF2_04",
+      "BF2_05",
+      "BF2_06",
+      "BF2_07",
+      "BF2_08",
+      "BF2_09",
+      "BF2_10",
+      "BF2_11",
+      "BF2_12",
+      "BF2_13",
+      "BF2_14",
+      "BF2_15",
+      "BF2_16"
+    ],
+    "service_scenarios_count": 10,
+    "service_scenario_ids": [
+      "BFS2_01",
+      "BFS2_02",
+      "BFS2_03",
+      "BFS2_04",
+      "BFS2_05",
+      "BFS2_06",
+      "BFS2_07",
+      "BFS2_08",
+      "BFS2_09",
+      "BFS2_10"
+    ]
+  },
+  "prior_benchmark_reclassification": {
+    "audit_id": "BC182-BLIND-GOV-01",
+    "policy_statement": "Honest post-tuning provenance reclassification: because BF01..BF20 & BFS01..BFS12 from BC181 are now used to diagnose and fix BF10/BF17 in BC182, they are permanently downgraded from independent blind holdout to regression_bc181_post_bf10_bf17.",
+    "sets": {
+      "S01..S23": {
+        "source_file": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+        "count": 23,
+        "classification": "dev",
+        "can_be_cited_as_independent_holdout": false
+      },
+      "H01..H14": {
+        "source_file": "evidence/bc178/06_arch_blueprint/bc178_holdout_scenarios.json",
+        "count": 14,
+        "classification": "historical_regression",
+        "can_be_cited_as_independent_holdout": false
+      },
+      "NH01..NH24_and_NHS01..NHS14": {
+        "source_file": "BookingOne_AI/data/manifests/bc179_independent_holdout_nh01_nh24.json",
+        "count_hotel": 24,
+        "count_service": 14,
+        "classification": "validation_regression_bc179_180",
+        "can_be_cited_as_independent_holdout": false
+      },
+      "FE01..FE24_and_FES01..FES14": {
+        "source_file": "BookingOne_AI/data/manifests/bc180_final_blind_eval_fe01_fe24.json",
+        "count_hotel": 24,
+        "count_service": 14,
+        "classification": "validation_regression_bc180_post_fe05_fe09",
+        "can_be_cited_as_independent_holdout": false
+      },
+      "BF01..BF20_and_BFS01..BFS12": {
+        "source_file": "BookingOne_AI/data/manifests/bc181_final_blind_eval_bf01_bf20.json",
+        "count_hotel": 20,
+        "count_service": 12,
+        "classification": "regression_bc181_post_bf10_bf17",
+        "can_be_cited_as_independent_holdout": false,
+        "reason": "Permanently downgraded to regression_bc181_post_bf10_bf17 after using BF10 and BF17 to diagnose and fix bugs in BC182."
+      },
+      "BF2_01..BF2_16_and_BFS2_01..BFS2_10": {
+        "source_file": "BookingOne_AI/data/manifests/bc182_final_blind_eval_bf2_01_16.json",
+        "count_hotel": 16,
+        "count_service": 10,
+        "classification": "independent_final_blind_holdout_bc182",
+        "can_be_cited_as_independent_holdout": true,
+        "reason": "Brand-new 100% disjoint blind holdout constructed strictly read-only from live MariaDB catalog facts BEFORE BC182 Wave 2 code changes and SHA-256 sealed."
+      }
+    }
+  },
+  "disjointness_attestation": {
+    "disjoint_from_s01_s23_dev": true,
+    "disjoint_from_h01_h14_historical_regression": true,
+    "disjoint_from_nh01_nh24_validation_regression_bc179_180": true,
+    "disjoint_from_nhs01_nhs14_validation_regression_bc179_180": true,
+    "disjoint_from_fe01_fe24_validation_regression_bc180_post_fe05_fe09": true,
+    "disjoint_from_fes01_fes14_validation_regression_bc180_post_fe05_fe09": true,
+    "disjoint_from_bf01_bf20_regression_bc181_post_bf10_bf17": true,
+    "disjoint_from_bfs01_bfs12_regression_bc181_post_bf10_bf17": true,
+    "prior_hotel_scenarios_checked": 105,
+    "prior_service_scenarios_checked": 40,
+    "bf2_01_16_count": 16,
+    "bfs2_01_10_count": 10,
+    "hotel_full_signature_overlap_count": 0,
+    "hotel_coarse_signature_overlap_count": 0,
+    "service_signature_overlap_count": 0,
+    "id_overlap_count": 0
+  },
+  "coverage_matrix_summary": {
+    "per_room_night_max_per_room_traps": {
+      "pre_tax": [
+        "BF2_01"
+      ],
+      "tax_inclusive": [
+        "BF2_02"
+      ]
+    },
+    "multi_room_k_min_k_max_groups": {
+      "6A": [
+        "BF2_02"
+      ],
+      "8A": [
+        "BF2_03"
+      ],
+      "4A_2C": [
+        "BF2_01",
+        "BF2_04"
+      ]
+    },
+    "conditional_fit_null_adult_child_caps": [
+      "BF2_07",
+      "BF2_08"
+    ],
+    "required_bed_types": {
+      "or_queen_king": [
+        "BF2_09"
+      ],
+      "and_not_king_no_single": [
+        "BF2_10"
+      ]
+    },
+    "estimated_coord_exclusion": {
+      "ks237_dien_bien_phu": "BF2_11",
+      "ks268_ha_long": "BF2_12"
+    },
+    "explicit_avoid_clauses": {
+      "accented_multi_clause": [
+        "BF2_13",
+        "BF2_15"
+      ],
+      "unaccented_vi": [
+        "BF2_14"
+      ]
+    },
+    "zero_match_traps": [
+      "BF2_16"
+    ],
+    "diverse_scenarios": {
+      "business": [
+        "BF2_05",
+        "BF2_11",
+        "BF2_14"
+      ],
+      "family": [
+        "BF2_01",
+        "BF2_04",
+        "BF2_07",
+        "BF2_08",
+        "BF2_09",
+        "BF2_12",
+        "BF2_15",
+        "BF2_16"
+      ],
+      "couple": [
+        "BF2_06",
+        "BF2_10",
+        "BF2_13"
+      ],
+      "budget": [
+        "BF2_01",
+        "BF2_02",
+        "BF2_03",
+        "BF2_14"
+      ],
+      "long_stay": [
+        "BF2_05",
+        "BF2_06"
+      ],
+      "resort": [
+        "BF2_04",
+        "BF2_06",
+        "BF2_09",
+        "BF2_10",
+        "BF2_12",
+        "BF2_15",
+        "BF2_16"
+      ]
+    },
+    "service_dimension_coverage": {
+      "breakfast_included_zero_double_charge": [
+        "BFS2_01",
+        "BFS2_02",
+        "BFS2_03",
+        "BFS2_04",
+        "BFS2_05"
+      ],
+      "breakfast_non_included_no_demo_fab": [
+        "BFS2_07"
+      ],
+      "parking_free_tn3_no_paid_fab": [
+        "BFS2_05",
+        "BFS2_07",
+        "BFS2_10"
+      ],
+      "suite_room_override_and_partial_inclusion": [
+        "BFS2_02",
+        "BFS2_03"
+      ],
+      "dv96_turnover_guard": [
+        "BFS2_04"
+      ],
+      "service_budget_zero_free_first": [
+        "BFS2_05"
+      ],
+      "php_python_parity_verified_ref_hotels": [
+        "BFS2_06",
+        "BFS2_07",
+        "BFS2_08",
+        "BFS2_09",
+        "BFS2_10"
+      ]
+    }
+  }
+}

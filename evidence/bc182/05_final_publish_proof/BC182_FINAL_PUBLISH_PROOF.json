@@ -1,0 +1,77 @@
+{
+  "artifact_id": "BC182_FINAL_PUBLISH_PROOF",
+  "schema_version": "BC182_FINAL_PUBLISH_AND_INTEGRITY_LOCK_v1.0",
+  "batch": "BC182",
+  "publisher_role": "QA_05_DIRECTOR, Sole Authoritative BC182 PDF Publisher & Recommender v1.0-RC Freeze Candidate Proposer",
+  "agent": "bc182-qa5-dir-pub",
+  "generated_at": "2026-12-09T15:38:00+07:00",
+  "sole_authoritative_pdf": {
+    "filename": "182_Autonomous_Swarm_Chot_He_Tu_Van_BF10_BF17_Parity_AdaptiveHybrid_Va_DeXuat_Freeze_v1_RC_BookingOne.pdf",
+    "path": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\182_Autonomous_Swarm_Chot_He_Tu_Van_BF10_BF17_Parity_AdaptiveHybrid_Va_DeXuat_Freeze_v1_RC_BookingOne.pdf",
+    "path_length_chars": 155,
+    "win32_safe_under_200_chars": true,
+    "sole_182_pdf_count": 1,
+    "pages": 7,
+    "bytes": 1727651,
+    "sha256": "380bad8371b27d3fcd9733f2dd1d96a524f4e9e9b256e3837ef7a524bd9c3a5f",
+    "embedded_images_count": 7,
+    "embedded_images_expected": 7,
+    "pii_and_secret_guard": "PASS (0 leaks)",
+    "visual_inspection_completed": true,
+    "browser_header_footer_removed": true
+  },
+  "qa05_director_acceptance_json": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc182\\04_five_ai_acceptance\\QA_05_DIRECTOR_ACCEPTANCE_BC182.json",
+    "bytes": 22175,
+    "sha256": "211a0f111798f0936dbe1128c9f2c2678b15b04b2b58d85301f3b683adc388d9"
+  },
+  "manifest_sync": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\project_control\\REPORT_READING_MANIFEST.json",
+    "total_files_found": 293,
+    "total_files_read": 293,
+    "coverage_pct": 100.0,
+    "total_pdf_pages_read": 1238,
+    "bc_range": "BC01..BC182"
+  },
+  "handoff_update": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\HANDOFF.md",
+    "line_count": 27,
+    "strictly_under_60_lines": true,
+    "exact_5_vietnamese_headings": [
+      "## 1. Trạng thái",
+      "## 2. Đã xong",
+      "## 3. Bước tiếp theo",
+      "## 4. Chờ tôi quyết định",
+      "## 5. Bẫy đã gặp"
+    ]
+  },
+  "governance_and_invariants": {
+    "owner_accepted": false,
+    "recommender_v1_rc_freeze_status": "PROPOSED_AWAITING_OWNER_APPROVAL",
+    "default_runtime_method": "adaptive_hybrid",
+    "docs_thesis_final_status": "PAUSED",
+    "docs_thesis_final_diff_count": 0,
+    "vnd_ml_status": "CHUA_DU_DU_LIEU",
+    "vnd_price_model_joblib_absent": true,
+    "long_term_personalization": "OFF",
+    "human_eval_fabricated_responses": 0,
+    "joblib_17_sha256_matched": "17/17",
+    "five_ai_acceptance": "5/5 PASS (0 blocking defects; OBS-QA03-01 CLOSED)",
+    "database_mutations_in_bc182": 0
+  },
+  "verification_summary": {
+    "pytest_total_collected": 166,
+    "pytest_breakdown": "139 runtime PASS + 21 research PASS + 6 historical BC178B freeze deselected",
+    "php_lint_webroot": "191/191 PASS",
+    "php_python_room_parity": "1,313/1,313 PASS (0 mismatches)",
+    "blind_bf2_01_16_adaptive_hybrid": "NDCG@5=0.9449, NDCG@10=0.9526, MRR=1.0000, 56/56 guest conservation, 0 estimated-coord leaks, p95=53.86ms",
+    "regression_bf01_bf20_adaptive_hybrid": "CSR=1.0000 (20/20), 0 FP, NDCG@5=0.9824, 0 avoid-in-Top3"
+  },
+  "git_policy": {
+    "branch": "main",
+    "parent_commit_before_bc182": "dd62febe4a42aa5cc50da061b39cc67f049ffdc3",
+    "remotes_count": 0,
+    "git_push_executed": false,
+    "repo_temp_build_files_count": 0
+  }
+}

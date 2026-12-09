@@ -201,10 +201,19 @@ def test_bc178_02_live_1263_room_census_and_php_python_exact_parity():
     assert classify_room_capacity_fit(by_lp[618], 4, 1)["capacity_fit_state"] == CAPACITY_CONDITIONAL_FIT
     for unk_lp in (725, 726, 727, 728):
         assert classify_room_capacity_fit(by_lp[unk_lp], 2, 0)["capacity_fit_state"] == CAPACITY_UNKNOWN_CAPACITY
-    assert classify_room_capacity_fit(by_lp[606], 3, 1)["capacity_fit_state"] == CAPACITY_NOT_FIT
+    # [BC182 RCA-1] Rooms with Cho_Phep_Giuong_Phu=1 (+1 extra bed) reaching eff_t+1 classify as CONDITIONAL_FIT (`conditional_extra_bed`)
+    r606_3a1c = classify_room_capacity_fit(by_lp[606], 3, 1)
+    assert r606_3a1c["capacity_fit_state"] == CAPACITY_CONDITIONAL_FIT
+    assert r606_3a1c["reason_code"] == "conditional_extra_bed"
+    assert r606_3a1c["allow_instant_booking"] is False
+    assert classify_room_capacity_fit(by_lp[606], 4, 1)["capacity_fit_state"] == CAPACITY_NOT_FIT
     assert classify_room_capacity_fit(by_lp[610], 4, 2)["capacity_fit_state"] == CAPACITY_VERIFIED_FIT
-    for tight_lp in (607, 608, 609):
+    for tight_lp in (607, 609):
         assert classify_room_capacity_fit(by_lp[tight_lp], 4, 2)["capacity_fit_state"] == CAPACITY_NOT_FIT
+    r608_4a2c = classify_room_capacity_fit(by_lp[608], 4, 2)
+    assert r608_4a2c["capacity_fit_state"] == CAPACITY_CONDITIONAL_FIT
+    assert r608_4a2c["reason_code"] == "conditional_extra_bed"
+    assert r608_4a2c["allow_instant_booking"] is False
 
     # Exact PHP vs Python cross-language parity across ALL 1,263 live rooms + synthetic edge cases!
     php_contract = REPO_ROOT / "booking_khach_san" / "includes" / "capacity-fit-functions.php"
@@ -225,6 +234,7 @@ def test_bc178_02_live_1263_room_census_and_php_python_exact_parity():
             "So_Nguoi_Lon_Toi_Da": r.get("So_Nguoi_Lon_Toi_Da"),
             "So_Tre_Em_Toi_Da": r.get("So_Tre_Em_Toi_Da"),
             "Tong_Suc_Chua_Toi_Da": r.get("Tong_Suc_Chua_Toi_Da"),
+            "Cho_Phep_Giuong_Phu": r.get("Cho_Phep_Giuong_Phu"),
         }
         for r in rooms
     ] + edge_rooms

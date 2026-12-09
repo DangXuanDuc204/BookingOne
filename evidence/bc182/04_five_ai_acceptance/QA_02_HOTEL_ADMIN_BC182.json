@@ -1,0 +1,163 @@
+{
+  "artifact_id": "QA_02_HOTEL_ADMIN_BC182",
+  "schema_version": "BC182_INDEPENDENT_QA_VERDICT_v1.0",
+  "campaign": "BC182",
+  "auditor_role": "QA_02 (Hotel Admin / PMS / Catalog & Data Integrity Auditor)",
+  "worker_id": "bc182-qa2-hotel-pms",
+  "audited_at_utc": "2026-12-09T08:19:35Z",
+  "audited_at_local": "2026-12-09T15:19:35+07:00",
+  "verdict": "PASS",
+  "production_mutations_performed": 0,
+  "claims_reviewed_as_input": [
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc182\\02_wave2_impl\\W2_PHP_PARITY_PROOF_BC182.json",
+    "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc182\\02_wave2_impl\\W2_PYTHON_FIX_PROOF_BC182.json"
+  ],
+  "independent_checks": {
+    "1_php_syntax_lint": {
+      "status": "PASS",
+      "php_binary": "C:\\xampp\\php\\php.exe",
+      "target_dir": "D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san",
+      "total": 191,
+      "passed": 191,
+      "failed": 0,
+      "pass_rate_pct": 100.0
+    },
+    "2_live_mariadb_ql_datphongkhachsan": {
+      "status": "PASS",
+      "mariadb_version": "10.4.32-MariaDB-log",
+      "database": "ql_datphongkhachsan",
+      "zero_db_mutations_in_bc182": {
+        "verified": true,
+        "max_loai_phong_ngay_cap_nhat": "2026-12-08 23:51:47",
+        "max_khachsan_ngay_cap_nhat": "2026-12-08 23:51:47"
+      },
+      "loai_phong": {
+        "total": 1313,
+        "expected_total": 1313,
+        "tham_khao": 1088,
+        "mo_ban": 12,
+        "tam_dung": 130,
+        "cho_xac_minh": 83,
+        "verified_official": 794,
+        "unauthorized_mo_ban_count": 0,
+        "authorized_mo_ban_ids": [1, 2, 605, 606, 607, 3, 608, 4, 609, 5, 6, 610],
+        "fabricated_prices_count": 0,
+        "tham_khao_gia_phong_rows": 0,
+        "cho_xac_minh_gia_phong_rows": 0,
+        "tham_khao_non_null_gia_tham_khao_all_verified_official": 62,
+        "bc181_10_enriched_hotels_non_null_gia_tham_khao": 0
+      },
+      "public_hotel_coordinates": {
+        "public_filter": "Trang_Thai IN ('active','reference') AND An_Danh_Muc_Chinh = 0",
+        "public_total": 296,
+        "exact_count_by_flag": 294,
+        "estimated_count": 2,
+        "exact_pct": 99.32,
+        "missing_latlng_count": 0,
+        "roomed_public": 261,
+        "roomless_public": 35,
+        "only_estimated_public_hotels": [
+          {
+            "Ma_Khach_San": 237,
+            "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+            "Vi_Do": "21.386000",
+            "Kinh_Do": "103.023000",
+            "Toa_Do_Uoc_Luong": 1,
+            "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh"
+          },
+          {
+            "Ma_Khach_San": 268,
+            "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+            "Vi_Do": "20.959900",
+            "Kinh_Do": "107.042500",
+            "Toa_Do_Uoc_Luong": 1,
+            "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh"
+          }
+        ]
+      },
+      "extra_bed_intact_rows": {
+        "lp_607": {
+          "Ma_Loai_Phong": 607,
+          "Ma_Khach_San": 1,
+          "Ten_Loai_Phong": "Family Quad Room",
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "mo_ban",
+          "Cho_Phep_Giuong_Phu": 1,
+          "Phi_Giuong_Phu": 350000.0,
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4
+        },
+        "lp_610": {
+          "Ma_Loai_Phong": 610,
+          "Ma_Khach_San": 4,
+          "Ten_Loai_Phong": "Two-Bedroom Beach Family Suite",
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "mo_ban",
+          "Cho_Phep_Giuong_Phu": 1,
+          "Phi_Giuong_Phu": 500000.0,
+          "So_Nguoi_Lon_Toi_Da": 5,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 6
+        }
+      },
+      "protected_tables_untouched": {
+        "DATPHONG": 140,
+        "NGUOIDUNG": 14,
+        "DANHGIA": 120,
+        "QUAN_TRI_BAN_QUYEN_ANH": 1865,
+        "LOAI_PHONG_GIUONG": 1577,
+        "LOAI_PHONG_TIENNGHI": 4563,
+        "GIA_PHONG": 4558,
+        "PHONG_TON": 27938
+      },
+      "gia_phong_authority_breakdown": {
+        "mo_ban_room_types": 12,
+        "mo_ban_rows": 4428,
+        "tam_dung_room_types": 130,
+        "tam_dung_rows": 130,
+        "tham_khao_room_types": 0,
+        "tham_khao_rows": 0,
+        "cho_xac_minh_room_types": 0,
+        "cho_xac_minh_rows": 0
+      }
+    },
+    "3_live_ai_cache_invalidate_and_health": {
+      "status": "PASS",
+      "invalidate_endpoint": "POST http://127.0.0.1:5000/api/cache/invalidate",
+      "unauthenticated_negative_test_status": 401,
+      "unauthenticated_error_code": "unauthorized_internal_api",
+      "authenticated_http_status": 200,
+      "authenticated_response": {
+        "success": true,
+        "scope": "all",
+        "invalidated": ["catalog", "service"],
+        "checkout_price_source": "mysql_gia_phong",
+        "server_time": "2026-12-09T15:19:15+07:00"
+      },
+      "post_invalidate_health_check": {
+        "endpoint": "GET http://127.0.0.1:5000/api/health",
+        "unauthenticated_http_status": 200,
+        "authenticated_http_status": 200,
+        "status": "healthy",
+        "database": "connected",
+        "database_name": "ql_datphongkhachsan",
+        "total_room_types": 1313,
+        "total_amenities": 32,
+        "comp02_sha256_verified": true,
+        "comp03_sha256_verified": true,
+        "quarantined_artifacts_loaded": 0,
+        "long_term_user_history_personalization_active": false,
+        "server_time": "2026-12-09T15:19:31+07:00"
+      }
+    }
+  },
+  "defects": [],
+  "warnings": [],
+  "verified_artifact_sha256": {
+    "booking_khach_san/includes/capacity-fit-functions.php": "6231e90a6e82d2703390a01d8ba4c7eb7c02aee8a36486cd19bd27754b3c70be",
+    "booking_khach_san/includes/search-demand-functions.php": "839fb139ddb63ab0f95af72d666f2263397ffe7c806c5787a858a180d9792375",
+    "evidence/bc182/02_wave2_impl/W2_PHP_PARITY_PROOF_BC182.json": "3089a9e39cddbff9c9f377ec73933b815bfef0ff7e4a83cc5fb9832753209f69",
+    "evidence/bc182/02_wave2_impl/W2_PYTHON_FIX_PROOF_BC182.json": "ef315c9739d19f33830cf0f1cf881b0ffd74ae9f5e42c2b49af989c0c3de50d9"
+  }
+}

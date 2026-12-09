@@ -219,9 +219,12 @@ if (!function_exists('boClassifyRoomCapacityFit')) {
 
         $minRoomsVerified = null;
         $minRoomsConditional = null;
+        $extraBedRequired = false;
+        $extraBedFeeVnd = null;
+        $effectiveTotalWithExtraBed = null;
 
         if ($maxAdults !== null) {
-            // Explicit adult capacity declared: either VERIFIED_FIT or NOT_FIT.
+            // Explicit adult capacity declared: VERIFIED_FIT, CONDITIONAL_FIT (extra bed +1), or NOT_FIT.
             // [BC179 AUD-BC179-06/07 Theorem 1] Every occupied room slot must have >= 1 adult (reqRooms <= reqAdults),
             // so per-room supervised child capacity is c_tilde = max(0, min(perRoomChildCap, perRoomTotalCap - 1))
             // and effective joint capacity is t_hat = min(perRoomAdultCap + c_tilde, perRoomTotalCap).
@@ -257,17 +260,71 @@ if (!function_exists('boClassifyRoomCapacityFit')) {
                 $state = BO_CAP_VERIFIED_FIT;
                 $reasonCode = 'verified_fit';
             } else {
-                $state = BO_CAP_NOT_FIT;
-                if ($reqRooms > $reqAdults) {
-                    $reasonCode = 'excess_rooms_exceed_adults';
-                } elseif ($totalAdultCap < $reqAdults) {
-                    $reasonCode = 'adult_limit_exceeded';
-                } elseif (($perRoomChildCap * $reqRooms) < $reqChildren) {
-                    $reasonCode = 'child_limit_exceeded';
-                } elseif ($totalSupChildCap < $reqChildren) {
-                    $reasonCode = 'unsupervised_child_room';
-                } else {
-                    $reasonCode = 'total_limit_exceeded';
+                // [BC182 Parity] Mirror Python conditional_extra_bed (+1 extra bed when Cho_Phep_Giuong_Phu == 1).
+                // Hard constraints remain 100% intact: adults NEVER exceed max_adults, children NEVER exceed eff_c.
+                $rawAllowExtraBed = boCapPickFirstKey($roomRow, [
+                    'Cho_Phep_Giuong_Phu',
+                    'cho_phep_giuong_phu',
+                    'allow_extra_bed',
+                ]);
+                $allowExtraBed = ($rawAllowExtraBed === true)
+                    || ($rawAllowExtraBed !== null && $rawAllowExtraBed !== '' && is_numeric($rawAllowExtraBed) && (int)$rawAllowExtraBed === 1);
+                $extraBedMatched = false;
+
+                if ($allowExtraBed) {
+                    $effTotalEb = $perRoomTotalCap + 1;
+                    $perRoomAdultCapEb = min($maxAdults, $effTotalEb);
+                    $perRoomChildCapEb = min($effectiveChildren, $effTotalEb);
+                    $perRoomSupChildEb = max(0, min($perRoomChildCapEb, $effTotalEb - 1));
+                    $perRoomSupTotalEb = min($perRoomAdultCapEb + $perRoomSupChildEb, $effTotalEb);
+
+                    if ($perRoomAdultCapEb >= 1 && $effTotalEb >= 1 && ($reqChildren === 0 || $perRoomSupChildEb > 0)) {
+                        $rAEb = (int)ceil($reqAdults / max(1, $perRoomAdultCapEb));
+                        $rCEb = $reqChildren > 0 ? (int)ceil($reqChildren / max(1, $perRoomSupChildEb)) : 1;
+                        $rTEb = (int)ceil($reqTotal / max(1, $perRoomSupTotalEb));
+                        $candCondKEb = max(1, $rAEb, $rCEb, $rTEb);
+                        if ($candCondKEb <= $reqAdults) {
+                            $minRoomsConditional = $candCondKEb;
+                        }
+                    }
+
+                    if (
+                        $reqRooms <= $reqAdults
+                        && $perRoomAdultCapEb >= 1
+                        && $effTotalEb >= 1
+                        && ($perRoomAdultCapEb * $reqRooms) >= $reqAdults
+                        && ($perRoomSupChildEb * $reqRooms) >= $reqChildren
+                        && ($perRoomSupTotalEb * $reqRooms) >= $reqTotal
+                    ) {
+                        $extraBedMatched = true;
+                        $state = BO_CAP_CONDITIONAL_FIT;
+                        $reasonCode = 'conditional_extra_bed';
+                        $extraBedRequired = true;
+                        $rawExtraFee = boCapPickFirstKey($roomRow, [
+                            'Phi_Giuong_Phu',
+                            'phi_giuong_phu',
+                            'extra_bed_fee_vnd',
+                        ]);
+                        $extraBedFeeVnd = ($rawExtraFee !== null && $rawExtraFee !== '' && is_numeric($rawExtraFee))
+                            ? (float)$rawExtraFee
+                            : null;
+                        $effectiveTotalWithExtraBed = $effTotalEb;
+                    }
+                }
+
+                if (!$extraBedMatched) {
+                    $state = BO_CAP_NOT_FIT;
+                    if ($reqRooms > $reqAdults) {
+                        $reasonCode = 'excess_rooms_exceed_adults';
+                    } elseif ($totalAdultCap < $reqAdults) {
+                        $reasonCode = 'adult_limit_exceeded';
+                    } elseif (($perRoomChildCap * $reqRooms) < $reqChildren) {
+                        $reasonCode = 'child_limit_exceeded';
+                    } elseif ($totalSupChildCap < $reqChildren) {
+                        $reasonCode = 'unsupervised_child_room';
+                    } else {
+                        $reasonCode = 'total_limit_exceeded';
+                    }
                 }
             }
         } elseif ($maxTotal !== null) {
@@ -319,6 +376,9 @@ if (!function_exists('boClassifyRoomCapacityFit')) {
         }
 
         $sm = boCapStateMeta($state);
+        $badgeVi = ($reasonCode === 'conditional_extra_bed')
+            ? 'Phù hợp có điều kiện — cần kê thêm giường phụ'
+            : $sm['badge_vi'];
 
         return [
             'state' => $state,
@@ -328,7 +388,10 @@ if (!function_exists('boClassifyRoomCapacityFit')) {
             'is_unknown_capacity' => ($state === BO_CAP_UNKNOWN_CAPACITY),
             'is_not_fit' => ($state === BO_CAP_NOT_FIT),
             'allow_instant_booking' => $sm['allow_instant_booking'],
-            'requires_adult_limit_confirmation' => $sm['requires_adult_limit_confirmation'],
+            'requires_adult_limit_confirmation' => ($reasonCode === 'conditional_extra_bed') ? false : $sm['requires_adult_limit_confirmation'],
+            'extra_bed_required' => $extraBedRequired,
+            'extra_bed_fee_vnd' => $extraBedFeeVnd,
+            'effective_total_with_extra_bed' => $effectiveTotalWithExtraBed,
             'max_adults' => $maxAdults,
             'max_children' => $maxChildren,
             'effective_children' => $effectiveChildren,
@@ -337,7 +400,7 @@ if (!function_exists('boClassifyRoomCapacityFit')) {
             'min_rooms_verified' => $minRoomsVerified,
             'min_rooms_conditional' => $minRoomsConditional,
             'reason_code' => $reasonCode,
-            'badge_vi' => $sm['badge_vi'],
+            'badge_vi' => $badgeVi,
             'badge_tone' => $sm['badge_tone'],
             'requested_adults' => $reqAdults,
             'requested_children' => $reqChildren,
@@ -795,6 +858,23 @@ if (!function_exists('boFormatRoomCapacityBadgeVi')) {
         }
 
         if ($state === BO_CAP_CONDITIONAL_FIT) {
+            if (($fitResult['reason_code'] ?? '') === 'conditional_extra_bed') {
+                $ebTotal = isset($fitResult['effective_total_with_extra_bed'])
+                    ? boCapParsePositiveInt($fitResult['effective_total_with_extra_bed'])
+                    : ($effectiveTotal !== null ? $effectiveTotal + 1 : null);
+                if ($showNumbers && $maxAdults !== null && $effectiveTotal !== null) {
+                    $detailVi = 'Tối đa ' . $maxAdults . ' người lớn'
+                        . (($maxChildren !== null && $maxChildren > 0) ? (', ' . $maxChildren . ' trẻ em') : '')
+                        . ' (tổng chuẩn ' . $effectiveTotal . ' khách; +1 giường phụ = ' . ($ebTotal ?? ($effectiveTotal + 1)) . ' khách)';
+                } else {
+                    $detailVi = 'Cần kê thêm giường phụ và xác nhận với khách sạn';
+                }
+                return [
+                    'label_vi' => 'Phù hợp có điều kiện — cần kê thêm giường phụ',
+                    'detail_vi' => $detailVi,
+                    'tone' => 'amber',
+                ];
+            }
             if ($showNumbers && $maxTotal !== null) {
                 if ($maxChildren !== null && $maxChildren > 0) {
                     $detailVi = 'Tối đa ' . $maxTotal . ' khách (tối đa ' . $maxChildren . ' trẻ em; chưa tách giới hạn người lớn)';

@@ -2211,6 +2211,7 @@ class ContentBasedRoomRecommender:
         unknown_bed_types: Optional[Sequence[str]] = None,
         include_conditional_fit: bool = False,
         include_unknown_capacity: bool = False,
+        include_conditional_extra_bed: Optional[bool] = None,
         target_hotel_ids: Optional[Set[int]] = None,
         collect_rejections: bool = True,
         price_cache: Optional[Dict[int, Tuple[bool, float, float, List[Dict[str, Any]], str]]] = None,
@@ -2290,8 +2291,14 @@ class ContentBasedRoomRecommender:
                 eff_checkout = (d_last + timedelta(days=1)).strftime("%Y-%m-%d")
         nights_cnt = max(1, len(stay_nights))
         bookable_flag = (che_do != "reference")
-        # Hợp đồng BC178: chế độ đặt trực tuyến (bookable) TUYỆT ĐỐI chỉ chấp nhận VERIFIED_FIT
+        # Hợp đồng BC178: chế độ đặt trực tuyến (bookable) TUYỆT ĐỐI không bật conditional_total_only hoặc unknown_capacity
+        # [BC182 RCA-1] Riêng conditional_extra_bed (phòng đã xác minh max_adults + Cho_Phep_Giuong_Phu=1) chỉ bật khi include_conditional_fit=True
         eff_include_conditional = bool(include_conditional_fit and not bookable_flag)
+        eff_include_cond_extra_bed = bool(
+            include_conditional_extra_bed
+            if include_conditional_extra_bed is not None
+            else include_conditional_fit
+        )
         eff_include_unknown = bool(include_unknown_capacity and not bookable_flag)
 
         # Giai đoạn 1: Lọc ở cấp khách sạn & mức sẵn sàng cơ bản của từng loại phòng
@@ -2753,6 +2760,67 @@ class ContentBasedRoomRecommender:
                     or eff_max_children < so_tre_em
                     or eff_total_cap < (so_nguoi_lon + so_tre_em)
                 ):
+                    eb_cap_fit: Optional[Dict[str, Any]] = None
+                    if (
+                        eff_include_cond_extra_bed
+                        and bool(_to_int_or_none(r.get("Cho_Phep_Giuong_Phu")) or 0)
+                        and max_adults >= so_nguoi_lon
+                        and eff_max_children >= so_tre_em
+                    ):
+                        cand_eb_fit = classify_room_capacity_fit(
+                            r,
+                            adults=so_nguoi_lon,
+                            children=so_tre_em,
+                            rooms=1,
+                        )
+                        if (
+                            cand_eb_fit.get("capacity_fit_state") == CAPACITY_CONDITIONAL_FIT
+                            and cand_eb_fit.get("reason_code") == "conditional_extra_bed"
+                        ):
+                            eb_cap_fit = cand_eb_fit
+
+                    if eb_cap_fit is not None:
+                        bed_ok_eb, bed_score_eb = evaluate_single_room_bed_match(r.get("_bed_profile") or {}, req_bed_list)
+                        if req_bed_list and eff_bed_mode == "required" and not bed_ok_eb:
+                            rejected.append({
+                                "ma_loai_phong": lp_id,
+                                "filter_key": "bed_type",
+                                "room_bed_tags": (r.get("_bed_profile") or {}).get("bed_tags", []),
+                                "ly_do_loai": f"Cấu hình giường ({(r.get('_bed_profile') or {}).get('bed_summary_vi') or 'chưa rõ'}) không khớp yêu cầu",
+                            })
+                            continue
+                        cand_eb = dict(r)
+                        cand_eb["_combo"] = None
+                        cand_eb["_cap_fit"] = eb_cap_fit
+                        cand_eb["_capacity_fit_state"] = CAPACITY_CONDITIONAL_FIT
+                        cand_eb["_capacity_fit_rank"] = 2
+                        cand_eb["_capacity_fit_badge_vi"] = CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]["capacity_fit_badge_vi"]
+                        cand_eb["_requires_adult_limit_confirmation"] = False
+                        cand_eb["_allow_instant_booking"] = False
+                        cand_eb["_extra_bed_required"] = True
+                        cand_eb["_extra_bed_fee_vnd"] = eb_cap_fit.get("extra_bed_fee_vnd")
+                        cand_eb["_effective_total_with_extra_bed"] = eb_cap_fit.get("effective_total_with_extra_bed")
+                        cand_eb["_allocation_mode"] = "single_room"
+                        cand_eb["_is_multi_room_combo"] = False
+                        cand_eb["_rooms_count"] = 1
+                        cand_eb["_gia"] = avg_gia
+                        cand_eb["_one_room_stay_total"] = one_room_stay_total
+                        cand_eb["_per_night_total_vnd"] = avg_gia
+                        cand_eb["_tong_tien_phong"] = one_room_stay_total
+                        cand_eb["_nightly_breakdown"] = nightly_breakdown
+                        cand_eb["_ton_phong_toi_thieu"] = min_avail if (stay_nights or not bookable_flag) else None
+                        cand_eb["_ton_phong_tho_toi_thieu"] = raw_min_avail
+                        cand_eb["_late_checkout_by_date"] = lc_by_date
+                        cand_eb["_late_checkout_reserved_max"] = max(lc_by_date.values(), default=0) if lc_by_date else 0
+                        cand_eb["_late_checkout_holding_booking_ids"] = lc_holding_ids
+                        cand_eb["_trang_thai_ks"] = ks_status
+                        cand_eb["_bookable"] = bookable_flag
+                        cand_eb["_precomputed_distance_km"] = pre_dist_km
+                        cand_eb["_bed_match_score"] = bed_score_eb
+                        cand_eb["_is_directory_reference_only"] = False
+                        candidates.append(cand_eb)
+                        continue
+
                     rejected.append({
                         "ma_loai_phong": lp_id,
                         "filter_key": "capacity",
@@ -3455,9 +3523,20 @@ class ContentBasedRoomRecommender:
             if requested_bed_types and bed_mode == "preferred" and float(combo.get("bed_match_score") or 0.0) >= 0.8:
                 reasons.append("Đúng cấu hình giường ưu tiên")
         elif cap_state == CAPACITY_CONDITIONAL_FIT:
-            eff_tot = (cand.get("_cap_fit") or {}).get("effective_total")
-            tot_seg = f" (tổng tối đa {int(eff_tot) * max(1, so_phong)} khách)" if eff_tot else ""
-            reasons.append(f"{CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]['capacity_fit_badge_vi']}{tot_seg}")
+            cap_fit_pub = cand.get("_cap_fit") or {}
+            if cap_fit_pub.get("reason_code") == "conditional_extra_bed":
+                eb_tot_pub = cap_fit_pub.get("effective_total_with_extra_bed") or (
+                    (cap_fit_pub.get("effective_total") or (so_nguoi_lon + so_tre_em - 1)) + 1
+                )
+                eb_fee_pub = _to_float_or_none(cap_fit_pub.get("extra_bed_fee_vnd"))
+                fee_seg_pub = f", phụ phí {_format_vnd_vi(eb_fee_pub)}/đêm" if eb_fee_pub is not None and eb_fee_pub > 0 else ""
+                reasons.append(
+                    f"Phù hợp có điều kiện khi kê thêm 1 giường phụ (tối đa {int(eb_tot_pub)} khách{fee_seg_pub}) — cần xác nhận giường phụ trước khi đặt"
+                )
+            else:
+                eff_tot = cap_fit_pub.get("effective_total")
+                tot_seg = f" (tổng tối đa {int(eff_tot) * max(1, so_phong)} khách)" if eff_tot else ""
+                reasons.append(f"{CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]['capacity_fit_badge_vi']}{tot_seg}")
         elif cap_state == CAPACITY_UNKNOWN_CAPACITY:
             reasons.append(f"{CAPACITY_FIT_META[CAPACITY_UNKNOWN_CAPACITY]['capacity_fit_badge_vi']} · liên hệ xác nhận số khách phù hợp")
         else:
@@ -3536,9 +3615,20 @@ class ContentBasedRoomRecommender:
             if requested_bed_types and bed_mode == "preferred" and float(combo.get("bed_match_score") or 0.0) >= 0.8:
                 reasons.append("Đúng cấu hình giường ưu tiên")
         elif cap_state == CAPACITY_CONDITIONAL_FIT:
-            eff_tot = (cand.get("_cap_fit") or {}).get("effective_total")
-            tot_seg = f" (tổng sức chứa tối đa {int(eff_tot) * max(1, so_phong)} khách)" if eff_tot else ""
-            reasons.append(f"{CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]['capacity_fit_badge_vi']}{tot_seg}")
+            cap_fit_exp = cand.get("_cap_fit") or {}
+            if cap_fit_exp.get("reason_code") == "conditional_extra_bed":
+                eb_tot_exp = cap_fit_exp.get("effective_total_with_extra_bed") or (
+                    (cap_fit_exp.get("effective_total") or (so_nguoi_lon + so_tre_em - 1)) + 1
+                )
+                eb_fee_exp = _to_float_or_none(cap_fit_exp.get("extra_bed_fee_vnd"))
+                fee_seg_exp = f", phụ phí dự kiến {_format_vnd_vi(eb_fee_exp)}/đêm" if eb_fee_exp is not None and eb_fee_exp > 0 else ""
+                reasons.append(
+                    f"Phù hợp có điều kiện khi kê thêm 1 giường phụ (tối đa {int(eb_tot_exp)} khách{fee_seg_exp}) — cần xác nhận giường phụ trước khi đặt"
+                )
+            else:
+                eff_tot = cap_fit_exp.get("effective_total")
+                tot_seg = f" (tổng sức chứa tối đa {int(eff_tot) * max(1, so_phong)} khách)" if eff_tot else ""
+                reasons.append(f"{CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]['capacity_fit_badge_vi']}{tot_seg}")
         elif cap_state == CAPACITY_UNKNOWN_CAPACITY:
             reasons.append(f"{CAPACITY_FIT_META[CAPACITY_UNKNOWN_CAPACITY]['capacity_fit_badge_vi']} — vui lòng liên hệ cơ sở lưu trú xác nhận sức chứa")
         else:
@@ -4195,6 +4285,7 @@ class ContentBasedRoomRecommender:
         include_directory_hotels: bool = False,
         include_conditional_fit: bool = False,
         include_unknown_capacity: bool = False,
+        include_conditional_extra_bed: Optional[bool] = None,
         target_hotel_ids: Optional[Sequence[Any]] = None,
         budget_includes_tax: bool = False,
         skip_diversity_pruning: bool = False,
@@ -4340,8 +4431,10 @@ class ContentBasedRoomRecommender:
             if th_set:
                 parsed_target_hotels = th_set
 
-        # Chế độ bookable / bookable_only TUYỆT ĐỐI không bật conditional hoặc unknown capacity
+        # Chế độ bookable / bookable_only TUYỆT ĐỐI không bật conditional_total_only hoặc unknown capacity;
+        # Riêng conditional_extra_bed (phòng đã xác minh max_adults + Cho_Phep_Giuong_Phu=1) chỉ bật khi include_conditional_fit=True
         eff_inc_cond = bool(include_conditional_fit and bookable_only is not True and req_mode != "bookable")
+        eff_inc_cond_extra_bed = bool(include_conditional_fit)
         eff_inc_unk = bool(include_unknown_capacity and bookable_only is not True and req_mode != "bookable")
 
         # [BC178 W3-PERF-01] Bộ nhớ đệm tồn phòng, giá và khoảng cách theo từng request (dùng chung cho lọc chính & mọi counterfactual probe)
@@ -4375,6 +4468,7 @@ class ContentBasedRoomRecommender:
             unknown_bed_types=unknown_beds,
             include_conditional_fit=eff_inc_cond,
             include_unknown_capacity=eff_inc_unk,
+            include_conditional_extra_bed=eff_inc_cond_extra_bed,
             target_hotel_ids=parsed_target_hotels,
             price_cache=req_price_cache,
             availability_cache=req_avail_cache,
@@ -4410,6 +4504,7 @@ class ContentBasedRoomRecommender:
                 unknown_bed_types=unknown_beds,
                 include_conditional_fit=eff_inc_cond,
                 include_unknown_capacity=eff_inc_unk,
+                include_conditional_extra_bed=eff_inc_cond_extra_bed,
                 target_hotel_ids=parsed_target_hotels,
                 price_cache=req_price_cache,
                 availability_cache=req_avail_cache,
@@ -4676,16 +4771,28 @@ class ContentBasedRoomRecommender:
                 room_type_id_out = lp_id_nv
                 raw_rt_name = str(cand.get("Ten_Loai_Phong") or "")
                 room_type_name_out = raw_rt_name if k_rm_nv == 1 else f"{k_rm_nv} × {raw_rt_name}"
-                tot_max_a = None
+                raw_ma_nv = cap_fit_nv.get("max_adults")
+                tot_max_a = (int(raw_ma_nv) * k_rm_nv) if raw_ma_nv is not None else None
                 raw_mc_nv = cap_fit_nv.get("max_children")
                 tot_max_c = (int(raw_mc_nv) * k_rm_nv) if raw_mc_nv is not None else None
-                raw_mt_nv = cap_fit_nv.get("effective_total")
+                is_eb_cond = (cap_fit_nv.get("reason_code") == "conditional_extra_bed")
+                raw_mt_nv = (
+                    cap_fit_nv.get("effective_total_with_extra_bed")
+                    if is_eb_cond and cap_fit_nv.get("effective_total_with_extra_bed") is not None
+                    else cap_fit_nv.get("effective_total")
+                )
                 tot_max_cap = (int(raw_mt_nv) * k_rm_nv) if raw_mt_nv is not None else None
                 bed_match_val = float(cand.get("_bed_match_score") if cand.get("_bed_match_score") is not None else 1.0)
                 flex_opts = prof_nv.get("option_groups") or []
-                extra_bed_ok = bool(prof_nv.get("extra_bed_allowed", False))
-                extra_bed_fee = prof_nv.get("extra_bed_fee_vnd")
+                extra_bed_ok = bool(prof_nv.get("extra_bed_allowed", False) or is_eb_cond)
+                extra_bed_fee = (
+                    cap_fit_nv.get("extra_bed_fee_vnd")
+                    if is_eb_cond and cap_fit_nv.get("extra_bed_fee_vnd") is not None
+                    else prof_nv.get("extra_bed_fee_vnd")
+                )
                 hang_chuan = prof_nv.get("hang_phong_chuan")
+                gia_nv_night = _to_float_or_none(cand.get("_gia"))
+                gia_nv_stay = _to_float_or_none(cand.get("_tong_tien_phong"))
                 rooms_allocated = [{
                     "room_type_id": lp_id_nv,
                     "room_type_name": raw_rt_name,
@@ -4696,17 +4803,18 @@ class ContentBasedRoomRecommender:
                     "flexible_bed_options": flex_opts,
                     "is_flexible_bed": bool(prof_nv.get("is_flexible", False)),
                     "room_category_standard": hang_chuan,
-                    "max_adults": None,
+                    "max_adults": raw_ma_nv,
                     "max_children": raw_mc_nv,
                     "total_cap": raw_mt_nv,
                     "extra_bed_allowed": extra_bed_ok,
+                    "extra_bed_required": is_eb_cond,
                     "extra_bed_fee_vnd": extra_bed_fee,
-                    "min_available": None,
-                    "nightly_price": None,
-                    "nightly_price_vnd": None,
-                    "subtotal_price": None,
-                    "stay_total_vnd": None,
-                    "reference_price_vnd": _to_float_or_none(cand.get("_gia_tham_khao_vnd")),
+                    "min_available": cand.get("_ton_phong_toi_thieu"),
+                    "nightly_price": gia_nv_night,
+                    "nightly_price_vnd": gia_nv_night,
+                    "subtotal_price": gia_nv_stay,
+                    "stay_total_vnd": gia_nv_stay,
+                    "reference_price_vnd": _to_float_or_none(cand.get("_gia_tham_khao_vnd")) if not cand.get("_bookable", False) else None,
                     "image_url": cand.get("_image_url"),
                     "image_role": cand.get("_image_role"),
                     "image_forensic_class": cand.get("_image_forensic_class"),
@@ -4719,12 +4827,12 @@ class ContentBasedRoomRecommender:
                     "beds": prof_nv.get("primary_beds") or [],
                     "flexible_bed_options": flex_opts,
                     "bed_summary_vi": bed_summary,
-                    "max_adults": None,
+                    "max_adults": raw_ma_nv,
                     "max_children": raw_mc_nv,
                     "total_cap": raw_mt_nv,
-                    "min_available": None,
-                    "nightly_price_vnd": None,
-                    "stay_total_vnd": None,
+                    "min_available": cand.get("_ton_phong_toi_thieu"),
+                    "nightly_price_vnd": gia_nv_night,
+                    "stay_total_vnd": gia_nv_stay,
                 }]
                 provisional_rooms_nv: List[Dict[str, Any]] = []
                 if cap_state_nv == CAPACITY_CONDITIONAL_FIT and k_rm_nv >= 1 and int(adults) >= k_rm_nv:
@@ -4735,7 +4843,10 @@ class ContentBasedRoomRecommender:
                             "room_type_name": raw_rt_name,
                             "adults": int(adults),
                             "children": int(children),
-                            "provisional_adult_limit_unverified": True,
+                            "adults_assigned": int(adults),
+                            "children_assigned": int(children),
+                            "extra_bed_used": is_eb_cond,
+                            "provisional_adult_limit_unverified": (not is_eb_cond),
                         }]
                     else:
                         base_a, rem_a = divmod(int(adults), k_rm_nv)
@@ -4764,7 +4875,10 @@ class ContentBasedRoomRecommender:
                                 "room_type_name": raw_rt_name,
                                 "adults": a_slots[idx_r],
                                 "children": c_slots[idx_r],
-                                "provisional_adult_limit_unverified": True,
+                                "adults_assigned": a_slots[idx_r],
+                                "children_assigned": c_slots[idx_r],
+                                "extra_bed_used": is_eb_cond,
+                                "provisional_adult_limit_unverified": (not is_eb_cond),
                             }
                             for idx_r in range(k_rm_nv)
                         ]
@@ -4772,19 +4886,30 @@ class ContentBasedRoomRecommender:
                     "adults": adults,
                     "children": children,
                     "total_guests": adults + children,
-                    "total_capacity_adults": None,
+                    "total_capacity_adults": tot_max_a,
                     "total_capacity_children": tot_max_c,
                     "total_capacity_total": tot_max_cap,
+                    "extra_bed_used": is_eb_cond,
                     "rooms": provisional_rooms_nv,
                 }
                 checkout_items = {}
                 checkout_qs = ""
                 bed_seg_nv = f" ({bed_summary})" if bed_summary else ""
                 if cap_state_nv == CAPACITY_CONDITIONAL_FIT:
-                    exp_vi = (
-                        f"{room_type_name_out}{bed_seg_nv} · tổng sức chứa tối đa {tot_max_cap} khách · "
-                        f"{CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]['capacity_fit_badge_vi']}"
-                    )
+                    if is_eb_cond:
+                        eb_fee_f = _to_float_or_none(extra_bed_fee)
+                        fee_seg_nv = f", phụ phí dự kiến {_format_vnd_vi(eb_fee_f)}/đêm" if eb_fee_f is not None and eb_fee_f > 0 else ""
+                        std_cap_nv = cap_fit_nv.get("effective_total")
+                        exp_vi = (
+                            f"{room_type_name_out}{bed_seg_nv} · sức chứa tiêu chuẩn {std_cap_nv} khách, "
+                            f"phù hợp {adults} người lớn" + (f", {children} trẻ em" if children > 0 else "") +
+                            f" khi kê thêm 1 giường phụ (tối đa {tot_max_cap} khách{fee_seg_nv}) — cần xác nhận giường phụ trước khi đặt"
+                        )
+                    else:
+                        exp_vi = (
+                            f"{room_type_name_out}{bed_seg_nv} · tổng sức chứa tối đa {tot_max_cap} khách · "
+                            f"{CAPACITY_FIT_META[CAPACITY_CONDITIONAL_FIT]['capacity_fit_badge_vi']}"
+                        )
                 else:
                     exp_vi = (
                         f"{room_type_name_out}{bed_seg_nv} · "
@@ -4893,8 +5018,10 @@ class ContentBasedRoomRecommender:
                 "capacity_fit_state": cap_state_out,
                 "capacity_fit_rank": cap_rank_out,
                 "capacity_fit_badge_vi": cap_badge_out,
+                "capacity_fit_reason_code": (cand.get("_cap_fit") or {}).get("reason_code"),
                 "requires_adult_limit_confirmation": cap_req_confirm_out,
                 "allow_instant_booking": cap_allow_instant_out,
+                "extra_bed_required": bool(cand.get("_extra_bed_required", False)),
                 "allocation_mode": alloc_mode,
                 "is_multi_room_combo": bool(rooms_used > 1),
                 "rooms_count": rooms_used,

@@ -1,0 +1,383 @@
+{
+  "artifact_id": "W1_BACKUP_AND_RCA_BC182",
+  "schema_version": "BC182_W1_BACKUP_AND_RCA_v1.0",
+  "batch": "BC182",
+  "wave": "Wave 1",
+  "worker_id": "bc182-w1-backup-rca",
+  "generated_at": "2026-12-09T08:14:00+07:00",
+  "production_code_or_db_modified": false,
+  "pre_bc182_backup": {
+    "backup_dir": "D:\\Do_An_Tot_Nghiep\\BookingOne\\backups\\bc182_before_recommender_freeze",
+    "manifest_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\backups\\bc182_before_recommender_freeze\\BACKUP_MANIFEST_BC182.json",
+    "database_dump": {
+      "database_name": "ql_datphongkhachsan",
+      "tool": "C:\\xampp\\mysql\\bin\\mysqldump.exe",
+      "flags": "--single-transaction --routines --triggers ql_datphongkhachsan",
+      "sql_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\backups\\bc182_before_recommender_freeze\\ql_datphongkhachsan_pre_bc182.sql",
+      "sha256_sidecar_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\backups\\bc182_before_recommender_freeze\\ql_datphongkhachsan_pre_bc182.sql.sha256",
+      "bytes": 7902318,
+      "sha256": "d6ec7430d0bf605fc30dd5aeec778185243358cc46e2a775108b41b121eadc10",
+      "create_table_statements_verified": 79,
+      "dump_completed_trailer_verified": true,
+      "sidecar_sha256_match": true,
+      "readback_verified": true,
+      "live_restore_executed": false
+    },
+    "code_snapshot": {
+      "snapshot_dir": "D:\\Do_An_Tot_Nghiep\\BookingOne\\backups\\bc182_before_recommender_freeze\\code_snapshot",
+      "files_count": 236,
+      "total_bytes": 9940428
+    }
+  },
+  "rca_1_bf10_missing_lp610_and_bf09_lp607": {
+    "defect_id": "RCA-1",
+    "title": "BF10 returns 0 results (misses LP#610) and BF09 misses LP#607 under include_conditional_fit=True",
+    "severity": "HIGH",
+    "blind_eval_evidence": {
+      "manifest_file": "BookingOne_AI/data/manifests/bc181_final_blind_eval_bf01_bf20.json",
+      "bf10": {
+        "request": {
+          "adults": 5,
+          "children": 2,
+          "rooms": 1,
+          "total_guests": 7,
+          "city": "Đà Nẵng",
+          "checkin": "2027-02-10",
+          "checkout": "2027-02-12",
+          "bookable_only": true,
+          "include_conditional_fit": true,
+          "trip_description": "gia đình đông người 5 người lớn 2 trẻ em tìm 1 phòng lớn tại Đà Nẵng có thể kê thêm giường phụ"
+        },
+        "expected_relevant": ["lp:610"],
+        "expected_4state": {"lp:610": "CONDITIONAL_FIT"},
+        "forbidden_keys": ["lp:5", "lp:6"],
+        "observed_bc181": {"n_returned": 0, "csr": 0.0, "ndcg5": 0.0, "missed_relevant": ["lp:610"]},
+        "live_rejection_trace": {
+          "ma_loai_phong": 610,
+          "filter_key": "capacity",
+          "max_adults": 5,
+          "max_children": 2,
+          "eff_max_children": 2,
+          "eff_total_cap": 6,
+          "ly_do_loai": "Không đủ sức chứa (5 người lớn, 2 trẻ em, tổng tối đa 6 khách)"
+        }
+      },
+      "bf09": {
+        "request": {
+          "adults": 4,
+          "children": 1,
+          "rooms": 1,
+          "total_guests": 5,
+          "city": "TP. Hồ Chí Minh",
+          "bookable_only": true,
+          "include_conditional_fit": true
+        },
+        "expected_relevant": ["lp:608", "lp:607"],
+        "expected_4state": {"lp:608": "VERIFIED_FIT", "lp:607": "CONDITIONAL_FIT"},
+        "observed_bc181": {"n_returned": 1, "top5": ["lp:608"], "ndcg5": 0.7872, "recall10": 0.5, "missed_relevant": ["lp:607"]},
+        "live_rejection_trace": {
+          "ma_loai_phong": 607,
+          "filter_key": "capacity",
+          "max_adults": 4,
+          "max_children": 2,
+          "eff_max_children": 2,
+          "eff_total_cap": 4,
+          "ly_do_loai": "Không đủ sức chứa (4 người lớn, 2 trẻ em, tổng tối đa 4 khách)"
+        }
+      }
+    },
+    "mariadb_ground_truth": {
+      "lp_610": {
+        "Ma_Loai_Phong": 610,
+        "Ma_Khach_San": 4,
+        "Ten_Khach_San": "Danang Beach Resort",
+        "Ten_Loai_Phong": "Two-Bedroom Beach Family Suite",
+        "So_Nguoi_Lon_Toi_Da": 5,
+        "So_Tre_Em_Toi_Da": 2,
+        "Tong_Suc_Chua_Toi_Da": 6,
+        "Cho_Phep_Giuong_Phu": 1,
+        "Phi_Giuong_Phu": 500000.0,
+        "So_Luong_Phong": 2,
+        "Trang_Thai": "active",
+        "Trang_Thai_Mo_Ban": "mo_ban"
+      },
+      "lp_607": {
+        "Ma_Loai_Phong": 607,
+        "Ma_Khach_San": 1,
+        "Ten_Khach_San": "Saigon Central Hotel",
+        "Ten_Loai_Phong": "Family Quad Room",
+        "So_Nguoi_Lon_Toi_Da": 4,
+        "So_Tre_Em_Toi_Da": 2,
+        "Tong_Suc_Chua_Toi_Da": 4,
+        "Cho_Phep_Giuong_Phu": 1,
+        "Phi_Giuong_Phu": 350000.0,
+        "So_Luong_Phong": 4,
+        "Trang_Thai": "active",
+        "Trang_Thai_Mo_Ban": "mo_ban"
+      },
+      "lp_608": {
+        "Ma_Loai_Phong": 608,
+        "Ma_Khach_San": 2,
+        "Ten_Khach_San": "Saigon Luxury Palace",
+        "Ten_Loai_Phong": "Executive Family Suite",
+        "So_Nguoi_Lon_Toi_Da": 4,
+        "So_Tre_Em_Toi_Da": 2,
+        "Tong_Suc_Chua_Toi_Da": 5,
+        "Cho_Phep_Giuong_Phu": 1,
+        "Phi_Giuong_Phu": 450000.0,
+        "So_Luong_Phong": 3,
+        "Trang_Thai": "active",
+        "Trang_Thai_Mo_Ban": "mo_ban"
+      }
+    },
+    "exact_root_cause": [
+      "Both LP#610 (5A, 2C, 6T, Cho_Phep_Giuong_Phu=1) and LP#607 (4A, 2C, 4T, Cho_Phep_Giuong_Phu=1) have explicit So_Nguoi_Lon_Toi_Da IS NOT NULL, so compute_room_capacity() (bo_giai_to_hop_phong.py#L318-L362) returns valid=True with eff_total_cap = Tong_Suc_Chua_Toi_Da (6 and 4 respectively).",
+      "In bo_giai_to_hop_phong.py#L488-L541, classify_room_capacity_fit() only supports CONDITIONAL_FIT on the max_adults IS NULL branch (L543-L570); it NEVER checks Cho_Phep_Giuong_Phu == 1 (+1 extra bed total capacity) when max_adults >= adults and eff_max_children >= children but eff_total_cap < adults + children <= eff_total_cap + 1.",
+      "In goi_y_theo_noi_dung.py#L2748-L2768, the K=1 capacity filter checks `eff_total_cap < (so_nguoi_lon + so_tre_em)` (6 < 7 for LP#610; 4 < 5 for LP#607) and hard-rejects both rooms with filter_key='capacity' even when include_conditional_fit=True and Cho_Phep_Giuong_Phu=1."
+    ],
+    "prescribed_surgical_fix": {
+      "files": [
+        "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py"
+      ],
+      "steps": [
+        "1. In bo_giai_to_hop_phong.py::classify_room_capacity_fit() (L488-L541): When max_adults is not None and standard VERIFIED_FIT fails, check if bool(_to_int(room.get('Cho_Phep_Giuong_Phu')) or 0) is True. Compute extra-bed bounds: eff_t_eb = eff_t + 1, per_room_a_eb = min(max_adults, eff_t_eb), sup_c_eb = min(eff_c, max(0, eff_t_eb - 1)), sup_t_eb = min(per_room_a_eb + sup_c_eb, eff_t_eb). If req_r <= req_a AND per_room_a_eb * req_r >= req_a AND sup_c_eb * req_r >= req_c AND sup_t_eb * req_r >= req_t, return CAPACITY_CONDITIONAL_FIT with reason_code='conditional_extra_bed', allow_instant_booking=False, extra={'extra_bed_required': True, 'extra_bed_fee_vnd': _to_float(room.get('Phi_Giuong_Phu')), 'effective_total_with_extra_bed': eff_t_eb}. Hard constraints remain 100% intact: adults NEVER exceed max_adults, children NEVER exceed eff_c, and LP#6 (3A,2C,4T,eb=1 -> max 5<7) and LP#606 (max_a=3<4) remain strictly NOT_FIT.",
+        "2. In goi_y_theo_noi_dung.py (L2748-L2768): Before appending capacity rejection when eff_total_cap < (so_nguoi_lon + so_tre_em), if eff_include_conditional is True and bool(r.get('Cho_Phep_Giuong_Phu')): call classify_room_capacity_fit(r, adults=so_nguoi_lon, children=so_tre_em, rooms=1). If cap_fit['capacity_fit_state'] == CAPACITY_CONDITIONAL_FIT, build a CONDITIONAL_FIT candidate (capacity_fit_rank=2, allow_instant_booking=False, extra_bed_required=True, extra_bed_fee_vnd=Phi_Giuong_Phu, preserving verified GIA_PHONG price & inventory metadata if bookable, AND populating guest_allocation['rooms'] with exact conservation adults_assigned=so_nguoi_lon, children_assigned=so_tre_em, extra_bed_used=True) and append to candidates (still respecting required_amenities, bed_type required, and strict_budget checks!).",
+        "3. Safety invariant: When include_conditional_fit=False (default strict bookable queries), LP#610 (for 5A+2C) and LP#607 (for 4A+1C) are NOT admitted, guaranteeing 0 regressions and 0 false positives across all existing bookable tests."
+      ],
+      "expected_metric_impact": {
+        "BF10": "n_returned 0->1 (lp:610 CONDITIONAL_FIT), CSR 0.0->1.0, nDCG@5 0.0->1.0, FP=0, guest_conservation=7/7",
+        "BF09": "n_returned 1->2 ([lp:608 VERIFIED_FIT, lp:607 CONDITIONAL_FIT]), nDCG@5 0.7872->1.0000, Recall@10 0.5->1.0, FP=0, guest_conservation=5/5",
+        "overall_bf01_bf20_csr": "0.9500 -> 1.0000"
+      }
+    }
+  },
+  "rca_2_bf17_explicit_avoid_in_top3": {
+    "defect_id": "RCA-2",
+    "title": "BF17 explicit avoid bar/pool leaves 2 avoid-violating rooms (LP#184/183) in Top-3 under adaptive_hybrid",
+    "severity": "HIGH",
+    "blind_eval_evidence": {
+      "scenario_id": "BF17",
+      "request": {
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "city": "Huế",
+        "mode": "reference",
+        "trip_type": "P1_gia_dinh",
+        "trip_description": "gia đình nghỉ dưỡng yên tĩnh ở Huế tránh quầy bar và tránh hồ bơi ồn ào"
+      },
+      "comp03_detected": {
+        "comp03_explicit_avoid_amenity_ids": [2, 25, 26],
+        "comp03_positive_amenity_ids": [5],
+        "comp03_negated_penalty": 0.04
+      },
+      "mariadb_hotel_amenities": {
+        "KS#195_Saigon_Morin_LP183_184": [1, 2, 3, 4, 6, 8, 10, 22, 25, 27],
+        "KS#280_Muong_Thanh_Holiday_Hue_LP471_474": [1, 3, 4, 5, 6],
+        "KS#301_Indochine_Palace_Hue_LP509_511": [1, 2, 3, 4, 5, 6]
+      },
+      "exact_score_trace_adaptive_hybrid": {
+        "weights_applied": {"content": 0.6875, "price": 0.0, "distance": 0.0, "amenity": 0.3125, "profile": "gia_dinh"},
+        "rank_1_LP184_Saigon_Morin_VIOLATES_2_AND_25": {
+          "content_score": 0.9945,
+          "amenity_score": 0.3125,
+          "base_score_before_penalty": 0.7814,
+          "comp02_bonus": 0.0,
+          "comp03_pos_bonus": 0.0,
+          "comp03_neg_penalty": 0.04,
+          "final_score": 0.7414
+        },
+        "rank_2_LP183_Saigon_Morin_VIOLATES_2_AND_25": {
+          "content_score": 0.9916,
+          "amenity_score": 0.3125,
+          "base_score_before_penalty": 0.7794,
+          "comp02_bonus": 0.0,
+          "comp03_pos_bonus": 0.0,
+          "comp03_neg_penalty": 0.04,
+          "final_score": 0.7394
+        },
+        "rank_3_LP471_Muong_Thanh_CLEAN": {
+          "content_score": 0.9968,
+          "amenity_score": 0.1562,
+          "base_score_before_penalty": 0.7341,
+          "comp02_bonus": 0.0,
+          "comp03_pos_bonus": 0.0,
+          "comp03_neg_penalty": 0.0,
+          "final_score": 0.7341
+        },
+        "bf17_ndcg5": 0.5925,
+        "avoid_clause_violations_in_top3": 2
+      },
+      "exact_score_trace_hybrid_plus_both": {
+        "weights_applied": {"content": 0.727273, "price": 0.0, "distance": 0.0, "amenity": 0.272727, "profile": "default"},
+        "rank_1_LP471_Muong_Thanh_CLEAN": {
+          "content_score": 0.9968,
+          "amenity_score": 0.1562,
+          "comp02_bonus": 0.00431,
+          "comp03_pos_bonus": 0.025,
+          "comp03_neg_penalty": 0.0,
+          "final_score": 0.7969
+        },
+        "rank_5_LP184_Saigon_Morin_VIOLATES_2_AND_25": {
+          "content_score": 0.9945,
+          "amenity_score": 0.3125,
+          "comp02_bonus": 0.003468,
+          "comp03_pos_bonus": 0.0,
+          "comp03_neg_penalty": 0.04,
+          "final_score": 0.772
+        },
+        "bf17_ndcg5": 1.0,
+        "avoid_clause_violations_in_top3": 0
+      }
+    },
+    "exact_root_cause": [
+      "Mechanism 1 (Amenity bloat outweighs flat -0.04 penalty): At goi_y_ket_hop.py#L793, _compute_amenity_score(room_am_ids, target_am_ids, total_active_am) counts ALL hotel amenities including explicitly avoided ones (#2 Hồ bơi, #25 Quầy bar). Saigon Morin (10/32=0.3125) beats Mường Thanh (5/32=0.1562) by +0.1563 raw amenity_score. Under adaptive_hybrid gia_dinh profile (w_amenity=0.3125 when price & distance are absent), that produces a +0.04884 amenity bonus — which EXCEEDS the flat COMP03_NEGATED_PENALTY of -0.040 by +0.00884!",
+      "Mechanism 2 (Pre-penalty tie-band anchor starvation): At goi_y_ket_hop.py#L993-L1008, anchor_item is picked by max(_adaptive_base_score) BEFORE subtracting comp03_neg_penalty. Thus avoid-violating LP#184 (base=0.7814) becomes the tie-band anchor, and clean LP#471 (base=0.7341) has anchor_base - b_val = 0.0473 > ADAPTIVE_BASE_BAND_EPS (0.025), kicking all 4 clean Mường Thanh rooms OUT of in_band and depriving them of comp03_pos_bonus (0.0 vs +0.025 in hybrid_plus_both)!",
+      "Mechanism 3 (Flat penalty ignores multiple avoid violations): Saigon Morin violates TWO distinct explicit avoid clauses (#2 Hồ bơi AND #25 Quầy bar), yet goi_y_ket_hop.py#L903-L904 applies only a single flat -0.040 penalty regardless of violation count."
+    ],
+    "objective_9way_config_comparison": {
+      "blind_bf01_bf20": {
+        "adaptive_hybrid_before_fix": {"csr": 0.95, "fp": 0, "ndcg5": 0.9014, "mrr": 0.9167, "avoid_top3": 2, "p50_ms": 17.74},
+        "hybrid_plus_both": {"csr": 0.95, "fp": 0, "ndcg5": 0.9218, "mrr": 0.95, "avoid_top3": 0, "p50_ms": 28.81},
+        "hybrid_plus_comp03": {"csr": 0.95, "fp": 0, "ndcg5": 0.9218, "mrr": 0.95, "avoid_top3": 0, "p50_ms": 17.79}
+      },
+      "regression_nh01_nh24": {
+        "adaptive_hybrid": {"csr": 1.0, "fp": 0, "ndcg5": 0.9439, "ndcg10": 0.9465, "mrr": 0.9583, "p50_ms": 18.74},
+        "hybrid_plus_both": {"csr": 1.0, "fp": 0, "ndcg5": 0.9456, "ndcg10": 0.944, "mrr": 0.9375, "p50_ms": 26.31}
+      },
+      "regression_fe01_fe24": {
+        "adaptive_hybrid": {"csr": 0.9623, "ndcg5": 0.9023, "ndcg10": 0.9285, "mrr": 0.9056, "p50_ms": 26.9},
+        "hybrid_plus_both": {"csr": 0.9623, "ndcg5": 0.9062, "ndcg10": 0.9324, "mrr": 0.9125, "p50_ms": 27.74}
+      },
+      "regression_h01_h14": {
+        "adaptive_hybrid": {"csr": 1.0, "ndcg5": 0.9792, "ndcg10": 0.9784, "mrr": 0.9524, "p50_ms": 18.16},
+        "hybrid_plus_both": {"csr": 1.0, "ndcg5": 0.9792, "ndcg10": 0.9784, "mrr": 0.9524, "p50_ms": 16.84}
+      },
+      "best_config_recommendation": "Keep `adaptive_hybrid` as the default production config WITH the 3 surgical fixes below. Why: adaptive_hybrid preserves structured-query bypass (38% faster p50=17.74ms vs 28.81ms on BF01..20, higher MRR 0.9583 vs 0.9375 on NH01..24, zero semantic drift on pure-filter queries), and after the fix it closes BF17 to avoidTop3=0 & nDCG@5=1.0000 (matching/beating hybrid_plus_both across blind BF01..20 while staying faster)."
+    },
+    "prescribed_surgical_fix": {
+      "files": ["BookingOne_AI/src/goi_y_ket_hop.py"],
+      "steps": [
+        "1. Exclude explicitly avoided amenities from amenity_score (L793): compute `clean_room_am_ids = room_am_ids - comp03_negated_ids` before calling `_compute_amenity_score(clean_room_am_ids, target_am_ids, total_active_am)` so an explicitly avoided amenity NEVER inflates amenity_score.",
+        "2. Scale explicit-avoid penalty proportionally by violation count (L903-L904): `avoid_hits = len(room_am_ids & comp03_negated_ids)`. If `avoid_hits > 0`: `comp03_neg_penalty = round(min(0.12, 0.06 + 0.03 * (avoid_hits - 1)), 4)` (1 hit = -0.06, 2 hits = -0.09, 3+ hits = -0.12). Remains a soft ranking penalty (never empties results when all candidates have the amenity), while reliably overcoming normal amenity-count spread.",
+        "3. Use post-penalty base score for adaptive_hybrid tie-band anchor (L953, L993-L1001): store `_adaptive_tie_base = base_hybrid_score - comp03_neg_penalty` and select `anchor_item = max(grp, key=lambda x: float(x['_adaptive_tie_base']))` and `base_ok = (anchor_base - b_val) <= ADAPTIVE_BASE_BAND_EPS + 1e-9` using `_adaptive_tie_base`. This guarantees avoid-violating candidates NEVER hijack the tie-band anchor or starve clean candidates of positive COMP-02/COMP-03 tie-breakers."
+      ],
+      "expected_metric_impact": {
+        "BF17_adaptive_hybrid": "LP#471..474 rank #1..#4 (clean), LP#184/183 drop to #5..#6; avoid_clause_violations_in_top3 2->0; BF17 nDCG@5 0.5925->1.0000",
+        "overall_bf01_bf20_adaptive_hybrid_ndcg5": "0.9014 -> ~0.9218 (and ~0.97+ combined with RCA-1 BF09/BF10 fix)"
+      }
+    }
+  },
+  "rca_3_obs_qa03_01_php_python_conditional_fit_parity": {
+    "defect_id": "RCA-3",
+    "observation_id": "OBS-QA03-01",
+    "title": "PHP evaluateHotelForDemand() prunes total_only CONDITIONAL_FIT rooms when children > 0 and So_Tre_Em_Toi_Da IS NULL",
+    "severity": "LOW",
+    "source_comparison": {
+      "python_reference": {
+        "file": "BookingOne_AI/src/bo_giai_to_hop_phong.py#L543-L550",
+        "code": "raw_c_cap = max_total if max_children is None else min(max_children, max_total); sup_c_cond = min(raw_c_cap, max(0, max_total - 1))"
+      },
+      "php_capacity_fit_reference": {
+        "file": "booking_khach_san/includes/capacity-fit-functions.php#L273-L278",
+        "code": "$perRoomTotalCap = (int)$maxTotal; $perRoomChildCap = ($maxChildren !== null) ? min((int)$maxChildren, $perRoomTotalCap) : $perRoomTotalCap; $perRoomSupChild = max(0, min($perRoomChildCap, $perRoomTotalCap - 1));"
+      },
+      "php_search_demand_bug": {
+        "file": "booking_khach_san/includes/search-demand-functions.php#L643-L646",
+        "code": "$capCSup = max(0, min((int)$meta['effective_children'], $capTotal - 1));",
+        "why_it_diverges": "For intrinsic_tier === 'total_only' (max_adults === null && max_total !== null) when So_Tre_Em_Toi_Da IS NULL, $meta['effective_children'] is 0, so $capCSup evaluates to 0 instead of $capTotal - 1. All downstream single-room and multi-room solver checks (L962, L990, L1007, L1070, L1141) use $vr['cap_c_sup'], causing PHP search-demand to conservatively prune valid CONDITIONAL_FIT hotels whenever children > 0."
+      }
+    },
+    "prescribed_minimal_php_fix": {
+      "file": "booking_khach_san/includes/search-demand-functions.php",
+      "lines": "643-646",
+      "replacement_php": "$capAUpper = $meta['max_adults'] !== null ? (int)$meta['max_adults'] : (int)$meta['effective_total'];\n$capTotal  = (int)$meta['effective_total'];\n$rawChildUpper = ($tier === 'total_only' && $meta['max_children'] === null)\n    ? $capTotal\n    : (int)$meta['effective_children'];\n$capCSup   = max(0, min($rawChildUpper, $capTotal - 1));\n$capTSup   = min($capAUpper + $capCSup, $capTotal);",
+      "safety_guarantee": "Leaves explicit_adult (VERIFIED_FIT) and unknown rooms 100% unchanged; keeps max_c=$meta['effective_children'] and raw_max_c=$meta['max_children'] untouched; never promotes total_only to VERIFIED_FIT or instant booking; achieves 100% PHP==Python CONDITIONAL_FIT parity for both single-room and multi-room search."
+    }
+  },
+  "rca_4_taxonomy_and_owner_advisor_options": {
+    "defect_id": "RCA-4",
+    "title": "Clean 3-Bucket Taxonomy (Mandatory Word vs Extended Engineering vs Commercial/External) + Decision Options for CP-07, CP-08, CP-09",
+    "source_evidence": "evidence/bc181/07_five_ai_acceptance/QA_05_DIRECTOR_ACCEPTANCE_BC181.json",
+    "three_bucket_taxonomy": {
+      "bucket_1_mandatory_word_requirements": {
+        "label_vi": "Nhóm 1: Yêu cầu BẮT BUỘC theo Đề cương Word gốc",
+        "cp_checkpoints": [
+          "CP-01..CP-06 (Dataset Kaggle Hotel Booking Demand, Random Forest, XGBoost, Cosine Similarity, Content-Based, Haversine) — DA_HOAN_THANH",
+          "CP-10..CP-16 (Tư vấn giá hợp lý, khoảng cách gần, tiện nghi, bữa sáng, chỗ đậu xe, API ML, tích hợp trực tiếp website) — DA_HOAN_THANH",
+          "CP-07 (Google Maps -> MapLibre open-source substitute, CAN_GVHD_XAC_NHAN)",
+          "CP-08 (Haversine / Google Distance API -> Haversine + OSRM opt-in preview, Google Routes v2 PHU_THUOC_BEN_NGOAI)",
+          "CP-09 (Dự đoán giá -> EUR ML đạt chuẩn học thuật, VNĐ ML khóa CHUA_DU_DU_LIEU, CAN_GVHD_XAC_NHAN)",
+          "CP-17 (Thực nghiệm Localhost 100% đạt; VPS production & Human Eval ngoài localhost -> HOAN_THANH_MOT_PHAN)",
+          "CP-18 (Source code, SQL, script đầy đủ; docs/thesis_final/ PAUSED -> CAN_CHU_DU_AN_QUYET_DINH)"
+        ],
+        "forms_29_summary": "19/29 hình thức thuộc Mandatory Word (#1..4, #6..14, #16-session, #17, #22, #24..27, #29): 16 IMPLEMENTED_VERIFIED + 3 IMPLEMENTED_PARTIAL (#3, #11, #25) + 0 NOT_IMPLEMENTED."
+      },
+      "bucket_2_extended_engineering_features": {
+        "label_vi": "Nhóm 2: Tính năng Kỹ thuật MỞ RỘNG vượt đề cương gốc (OTA-grade)",
+        "items": [
+          "4-state capacity governance (VERIFIED_FIT / CONDITIONAL_FIT / UNKNOWN_CAPACITY / NOT_FIT) + Định lý 1 bảo toàn khách xuyên suốt 8 lớp",
+          "Bộ giải tổ hợp đa phòng tối ưu Pareto Branch-and-Bound (K=1..20, auto/manual) + quy tắc trần per_room_night tối đa từng phòng/đêm (FE05)",
+          "Tư vấn & đối sánh cấu hình giường có cấu trúc OR/AND (6/6 parity PHP==Python, Hình thức #5)",
+          "HAMOS CC BY 4.0 Allowlist ML runtime (COMP-02 TF-IDF/LSA-64 + COMP-03 4-way VI/EN negation/avoid/indifferent/hard-hints, Hình thức #15/#16)",
+          "Unified Service Contract 100% PHP==Python parity, khử trùng 0đ, 0% tự tick dịch vụ trả phí",
+          "TripContext theo phiên có cô lập tab_ctx + reset new_trip=1 (Hình thức #19), chip xác nhận không làm phiền (Hình thức #23), OSRM opt-in preview có PDPL gate 403 & cache 24h",
+          "Bộ kiểm định mù đóng niêm phong SHA-256 (BF01..BF20, BFS01..BFS12) + Bộ công cụ khảo sát Human Evaluation trung thực (0 dữ liệu giả)"
+        ]
+      },
+      "bucket_3_commercial_and_external_prerequisites": {
+        "label_vi": "Nhóm 3: Điều kiện THƯƠNG MẠI & NGOẠI VI (cố ý khóa ngoài phạm vi Localhost)",
+        "items": [
+          "Khóa API trả phí bên thứ 3: Google Maps JS API key (CP-07), Google Routes v2 / Distance Matrix API key (CP-08) hoặc VPS Docker OSRM riêng",
+          "Hạ tầng Production: Linux VPS + PHP 8.3 + TLS + systemd + offsite backup + soak test 50-200 CCU (Tier 2)",
+          "Dữ liệu giao dịch thương mại thực & pháp lý: VNĐ ML price model (CHUA_DU_DU_LIEU, 0 đơn thương mại thực), PDPL Opt-In cá nhân hóa lịch sử dài hạn (#20, #21 tắt chủ đích; #18 covert clickstream tắt vĩnh viễn), VNPAY Prod, OAuth, SMTP, MOIT, DPO, hợp đồng bản quyền ảnh đối tác",
+          "Tác vụ do Chủ dự án chủ trì: thu thập 10-20 phiếu Human Evaluation thật và mở khóa docs/thesis_final/ (hiện PAUSED)"
+        ]
+      }
+    },
+    "decision_options_for_owner_and_advisor": {
+      "CP_07_maplibre_vs_google_maps": {
+        "option_a_recommended_academic": {
+          "label": "Giữ 100% MapLibre GL JS v4.7.1 + OSM + Google Maps deep-link chỉ đường (Khuyến nghị bảo vệ đồ án)",
+          "pros": "0 chi phí API, 0 lộ khóa billing, 0 vi phạm CSP maps.googleapis.com, 294/296 tọa độ chính xác hoạt động mượt trên Localhost & mobile 390px.",
+          "required_action": "GVHD xác nhận chấp nhận thay thế tương đương mã nguồn mở trong Chương 3/4 báo cáo."
+        },
+        "option_b_commercial_google_key": {
+          "label": "Chủ dự án cấp Google Maps JS API key trả phí để bật provider toggle",
+          "pros": "Hiển thị lớp bản đồ Google Maps trực tiếp.",
+          "required_action": "Cần thẻ thanh toán Google Cloud, domain restriction và mở CSP maps.googleapis.com (không bắt buộc cho bảo vệ Localhost)."
+        }
+      },
+      "CP_08_haversine_osrm_vs_google_distance_api": {
+        "option_a_recommended_academic": {
+          "label": "Giữ Haversine chính (xếp hạng) + OSRM/OSM opt-in preview (PDPL 403, cache 24h, nhãn kép) & giữ Google Routes v2 dormant (Khuyến nghị bảo vệ đồ án)",
+          "pros": "Khớp đúng vế 'Haversine / Google Distance API' trong đề cương Mục 5.1; 0ms xếp hạng cục bộ; minh bạch đường chim bay vs đường bộ; 0 rò rỉ tọa độ ước lượng (#237/#268).",
+          "required_action": "GVHD xác nhận Haversine + OSRM opt-in preview đáp ứng chuẩn thực nghiệm Localhost."
+        },
+        "option_b_vps_docker_osrm": {
+          "label": "Tự dựng Docker OSRM (bản đồ Việt Nam) trên VPS khi triển khai Production",
+          "pros": "0 phí theo lượt gọi, 0 gửi tọa độ ra bên thứ 3, độ trễ nội mạng thấp.",
+          "required_action": "Cần VPS Linux >= 4GB RAM (ngoài phạm vi Localhost)."
+        },
+        "option_c_commercial_google_routes_v2": {
+          "label": "Chủ dự án cấp khóa Google Routes v2 trả phí",
+          "pros": "Khoảng cách đường bộ thời gian thực theo giao thông.",
+          "required_action": "Cần billing Google Cloud + hạn mức quota + cache server-side."
+        }
+      },
+      "CP_09_eur_ml_vs_vnd_chua_du_du_lieu": {
+        "option_a_recommended_honest": {
+          "label": "Giữ tách bạch 2 nhánh trung thực: ML EUR (RF/XGB + Conformal trên Kaggle) cho nghiên cứu vs GIA_PHONG + thống kê phi-ML cho VNĐ (VNĐ ML khóa CHUA_DU_DU_LIEU) (Khuyến nghị mạnh)",
+          "pros": "100% trung thực khoa học (0 bịa giá VNĐ, 0 quy đổi EUR->VNĐ sai miền), chứng minh đầy đủ RF (MAE 24.50 EUR, R²=0.6254) & XGB (MAE 23.51 EUR, R²=0.6667) nhạy với số khách & số đêm trên localhost.",
+          "required_action": "GVHD xác nhận cách tách bạch học thuật EUR vs vận hành VNĐ là chuẩn mực đạo đức dữ liệu."
+        },
+        "option_b_post_launch_vnd_ml": {
+          "label": "Mở khóa huấn luyện VNĐ ML sau khi có dữ liệu giao dịch thương mại thực tế",
+          "pros": "Mô hình dự đoán giá VNĐ có độ tin cậy thực sự.",
+          "required_action": "Chỉ kích hoạt khi vượt đủ 4 cổng sẵn sàng (>=500 đơn đã thanh toán trên >=30 KS, >=90 ngày mùa vụ, <=15% thiếu trường, cải thiện MAE trên temporal holdout)."
+        }
+      }
+    }
+  }
+}

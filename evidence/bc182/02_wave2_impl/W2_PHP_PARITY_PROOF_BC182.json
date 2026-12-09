@@ -1,0 +1,485 @@
+{
+    "artifact_id": "W2_PHP_PARITY_PROOF_BC182",
+    "schema_version": "BC182_W2_PHP_PARITY_v1.0",
+    "batch": "BC182",
+    "wave": "Wave 2",
+    "worker_id": "bc182-w2-php-parity",
+    "generated_at": "2026-12-09T08:24:36+07:00",
+    "scope_guard": {
+        "php_only": true,
+        "python_files_modified": false,
+        "database_modified": false
+    },
+    "modified_files": [
+        {
+            "path": "booking_khach_san\/includes\/capacity-fit-functions.php",
+            "sha256": "6231e90a6e82d2703390a01d8ba4c7eb7c02aee8a36486cd19bd27754b3c70be",
+            "bytes": 42109,
+            "changes": [
+                "Mirrored Python conditional_extra_bed (+1 extra bed when Cho_Phep_Giuong_Phu == 1) inside boClassifyRoomCapacityFit() while keeping hard adult (max_adults) and child (eff_c) limits 100% intact.",
+                "Enforced allow_instant_booking = false, extra_bed_required = true, extra_bed_fee_vnd, and effective_total_with_extra_bed on conditional_extra_bed results.",
+                "Updated boFormatRoomCapacityBadgeVi() to render honest extra-bed Vietnamese detail text for conditional_extra_bed."
+            ]
+        },
+        {
+            "path": "booking_khach_san\/includes\/search-demand-functions.php",
+            "sha256": "839fb139ddb63ab0f95af72d666f2263397ffe7c806c5787a858a180d9792375",
+            "bytes": 102841,
+            "changes": [
+                "Fixed OBS-QA03-01: set $rawChildUpper = ($tier === 'total_only' && $meta['max_children'] === null) ? $capTotal : (int)$meta['effective_children'] before $capCSup = max(0, min($rawChildUpper, $capTotal - 1)).",
+                "Added Pass 2b conditional_extra_bed support in evaluateHotelForDemand() gated strictly on include_conditional_fit = true with allow_instant_booking = false and can_book_now = false.",
+                "Added explicit allow_instant_booking boolean to all evaluateHotelForDemand() return branches and parsed optional include_conditional_fit in parseSearchDemand()."
+            ]
+        }
+    ],
+    "php_syntax_lint": {
+        "webroot": "D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san",
+        "php_binary": "C:\\xampp\\php\\php.exe",
+        "php_version": "8.0.30",
+        "files_checked": 191,
+        "files_passed": 191,
+        "syntax_errors": 0,
+        "status": "PASS"
+    },
+    "live_php_cli_parity_tests": {
+        "total_assertions": 22,
+        "passed": 22,
+        "failed": 0,
+        "all_passed": true,
+        "assertions": [
+            {
+                "case_id": "ROOM_LP610_5A2C_1R",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 610,
+                    "query": "5A+2C (1R)",
+                    "expected": {
+                        "state": "CONDITIONAL_FIT",
+                        "reason_code": "conditional_extra_bed",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": true
+                    },
+                    "actual": {
+                        "state": "CONDITIONAL_FIT",
+                        "reason_code": "conditional_extra_bed",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": true,
+                        "extra_bed_fee_vnd": 500000,
+                        "effective_total_with_extra_bed": 7,
+                        "badge_vi": "Phù hợp có điều kiện — cần kê thêm giường phụ"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP610_5A1C_1R_BASE_VERIFIED",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 610,
+                    "query": "5A+1C (1R)",
+                    "expected": {
+                        "state": "VERIFIED_FIT",
+                        "reason_code": "verified_fit",
+                        "allow_instant_booking": true,
+                        "extra_bed_required": false
+                    },
+                    "actual": {
+                        "state": "VERIFIED_FIT",
+                        "reason_code": "verified_fit",
+                        "allow_instant_booking": true,
+                        "extra_bed_required": false,
+                        "extra_bed_fee_vnd": null,
+                        "effective_total_with_extra_bed": null,
+                        "badge_vi": "Đáp ứng xác thực sức chứa"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP610_6A1C_1R_ADULT_HARDCAP",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 610,
+                    "query": "6A+1C (1R)",
+                    "expected": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false
+                    },
+                    "actual": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false,
+                        "extra_bed_fee_vnd": null,
+                        "effective_total_with_extra_bed": null,
+                        "badge_vi": "Không đủ sức chứa"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP610_5A3C_1R_CHILD_HARDCAP",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 610,
+                    "query": "5A+3C (1R)",
+                    "expected": {
+                        "state": "NOT_FIT",
+                        "reason_code": "child_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false
+                    },
+                    "actual": {
+                        "state": "NOT_FIT",
+                        "reason_code": "child_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false,
+                        "extra_bed_fee_vnd": null,
+                        "effective_total_with_extra_bed": null,
+                        "badge_vi": "Không đủ sức chứa"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP607_3A2C_1R",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 607,
+                    "query": "3A+2C (1R)",
+                    "expected": {
+                        "state": "CONDITIONAL_FIT",
+                        "reason_code": "conditional_extra_bed",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": true
+                    },
+                    "actual": {
+                        "state": "CONDITIONAL_FIT",
+                        "reason_code": "conditional_extra_bed",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": true,
+                        "extra_bed_fee_vnd": 350000,
+                        "effective_total_with_extra_bed": 5,
+                        "badge_vi": "Phù hợp có điều kiện — cần kê thêm giường phụ"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP607_4A1C_1R_BF09",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 607,
+                    "query": "4A+1C (1R)",
+                    "expected": {
+                        "state": "CONDITIONAL_FIT",
+                        "reason_code": "conditional_extra_bed",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": true
+                    },
+                    "actual": {
+                        "state": "CONDITIONAL_FIT",
+                        "reason_code": "conditional_extra_bed",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": true,
+                        "extra_bed_fee_vnd": 350000,
+                        "effective_total_with_extra_bed": 5,
+                        "badge_vi": "Phù hợp có điều kiện — cần kê thêm giường phụ"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP6_5A2C_1R_STRICT_NOT_FIT",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 6,
+                    "query": "5A+2C (1R)",
+                    "expected": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false
+                    },
+                    "actual": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false,
+                        "extra_bed_fee_vnd": null,
+                        "effective_total_with_extra_bed": null,
+                        "badge_vi": "Không đủ sức chứa"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP606_5A2C_1R_STRICT_NOT_FIT",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 606,
+                    "query": "5A+2C (1R)",
+                    "expected": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false
+                    },
+                    "actual": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false,
+                        "extra_bed_fee_vnd": null,
+                        "effective_total_with_extra_bed": null,
+                        "badge_vi": "Không đủ sức chứa"
+                    }
+                }
+            },
+            {
+                "case_id": "ROOM_LP606_4A0C_1R_ADULT_HARDCAP",
+                "pass": true,
+                "details": {
+                    "ma_loai_phong": 606,
+                    "query": "4A+0C (1R)",
+                    "expected": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false
+                    },
+                    "actual": {
+                        "state": "NOT_FIT",
+                        "reason_code": "adult_limit_exceeded",
+                        "allow_instant_booking": false,
+                        "extra_bed_required": false,
+                        "extra_bed_fee_vnd": null,
+                        "effective_total_with_extra_bed": null,
+                        "badge_vi": "Không đủ sức chứa"
+                    }
+                }
+            },
+            {
+                "case_id": "HOTEL_KS4_5A2C_1R_STRICT_DEFAULT",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 4,
+                    "query": "5A+2C (1R, include_conditional_fit omitted)",
+                    "capacity_fit_state": "NOT_FIT",
+                    "can_book_now": false,
+                    "allow_instant_booking": false
+                }
+            },
+            {
+                "case_id": "HOTEL_KS4_5A2C_1R_INCLUDE_CONDITIONAL_LP610",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 4,
+                    "query": "5A+2C (1R, include_conditional_fit=true)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "extra_bed_required": true,
+                    "extra_bed_fee_vnd": 500000,
+                    "primary_room_id": 610,
+                    "reason_code": "conditional_extra_bed",
+                    "allocation": {
+                        "room_index": 1,
+                        "room_type_id": 610,
+                        "room_type_name": "Two-Bedroom Beach Family Suite",
+                        "adults": 5,
+                        "children": 2,
+                        "max_a": 5,
+                        "max_c": 2,
+                        "max_total": 6,
+                        "intrinsic_tier": "explicit_adult",
+                        "child_unverified": false,
+                        "extra_bed_used": true
+                    },
+                    "plan_room_ids": [
+                        610
+                    ]
+                }
+            },
+            {
+                "case_id": "HOTEL_KS1_3A2C_1R_STRICT_DEFAULT",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 1,
+                    "query": "3A+2C (1R, include_conditional_fit omitted)",
+                    "capacity_fit_state": "NOT_FIT",
+                    "can_book_now": false,
+                    "allow_instant_booking": false
+                }
+            },
+            {
+                "case_id": "HOTEL_KS1_3A2C_1R_INCLUDE_CONDITIONAL_LP607",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 1,
+                    "query": "3A+2C (1R, include_conditional_fit=true)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "primary_room_id": 607,
+                    "reason_code": "conditional_extra_bed",
+                    "plan_room_ids": [
+                        607
+                    ]
+                }
+            },
+            {
+                "case_id": "HOTEL_KS1_4A1C_1R_BF09_INCLUDE_CONDITIONAL_LP607",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 1,
+                    "query": "4A+1C (1R, include_conditional_fit=true)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "primary_room_id": 607,
+                    "reason_code": "conditional_extra_bed"
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS355_2A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 355,
+                    "ten_khach_san": "Khách sạn Sunrise Central",
+                    "query": "2A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × Deluxe Double without window",
+                    "best_plan_primary_room_id": 614,
+                    "allocated_adults": 2,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS355_3A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 355,
+                    "ten_khach_san": "Khách sạn Sunrise Central",
+                    "query": "3A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × Deluxe Triple without window",
+                    "best_plan_primary_room_id": 616,
+                    "allocated_adults": 3,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS405_2A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 405,
+                    "ten_khach_san": "Pullman Vũng Tàu",
+                    "query": "2A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × Superior Room",
+                    "best_plan_primary_room_id": 775,
+                    "allocated_adults": 2,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS405_3A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 405,
+                    "ten_khach_san": "Pullman Vũng Tàu",
+                    "query": "3A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × Family Suite",
+                    "best_plan_primary_room_id": 779,
+                    "allocated_adults": 3,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS410_2A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 410,
+                    "ten_khach_san": "Cap Saint Jacques Hotel",
+                    "query": "2A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × Family Triple Room Sea View",
+                    "best_plan_primary_room_id": 800,
+                    "allocated_adults": 2,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS410_3A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 410,
+                    "ten_khach_san": "Cap Saint Jacques Hotel",
+                    "query": "3A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × Family Quadruple Room",
+                    "best_plan_primary_room_id": 801,
+                    "allocated_adults": 3,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS433_2A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 433,
+                    "ten_khach_san": "Oceanami Villas & Beach Club Long Hải",
+                    "query": "2A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × BIỆT THỰ 3 PHÒNG NGỦ",
+                    "best_plan_primary_room_id": 897,
+                    "allocated_adults": 2,
+                    "allocated_children": 1
+                }
+            },
+            {
+                "case_id": "OBS_QA03_01_KS433_3A1C",
+                "pass": true,
+                "details": {
+                    "ma_khach_san": 433,
+                    "ten_khach_san": "Oceanami Villas & Beach Club Long Hải",
+                    "query": "3A+1C (auto)",
+                    "capacity_fit_state": "CONDITIONAL_FIT",
+                    "tier": "B",
+                    "is_match": true,
+                    "can_book_now": false,
+                    "allow_instant_booking": false,
+                    "best_plan_label": "1 × BIỆT THỰ 3 PHÒNG NGỦ",
+                    "best_plan_primary_room_id": 897,
+                    "allocated_adults": 3,
+                    "allocated_children": 1
+                }
+            }
+        ]
+    }
+}

@@ -444,8 +444,10 @@ def _format_recommendation_item(
         "capacity_fit_state": cap_state,
         "capacity_fit_rank": cap_rank,
         "capacity_fit_badge_vi": cap_badge_vi,
+        "capacity_fit_reason_code": item.get("capacity_fit_reason_code"),
         "requires_adult_limit_confirmation": cap_req_confirm,
         "allow_instant_booking": cap_allow_instant,
+        "extra_bed_required": bool(item.get("extra_bed_required", False)),
         "allocation_mode": item.get("allocation_mode", "single_room"),
         "is_multi_room_combo": bool(item.get("is_multi_room_combo", False)),
         "rooms_count": rooms_count,
@@ -2075,7 +2077,8 @@ def create_app(
                 if req_mode not in ("auto", "bookable", "reference"):
                     req_mode = "auto"
 
-            # Chế độ bookable / bookable_only TUYỆT ĐỐI cấm CONDITIONAL_FIT và UNKNOWN_CAPACITY
+            # Chế độ bookable / bookable_only TUYỆT ĐỐI cấm CONDITIONAL_FIT (total_only) và UNKNOWN_CAPACITY;
+            # [BC182 RCA-1] Riêng conditional_extra_bed (phòng xác minh max_adults + Cho_Phep_Giuong_Phu=1) được xét trong ContentBasedRecommender khi include_conditional_fit=True
             eff_include_conditional = bool(include_conditional_fit and bookable_only is not True and req_mode != "bookable")
             eff_include_unknown = bool(include_unknown_capacity and bookable_only is not True and req_mode != "bookable")
 
@@ -2107,7 +2110,7 @@ def create_app(
                 landmark_query=landmark_query,
                 trip_description=trip_description,
                 include_directory_hotels=include_directory_hotels,
-                include_conditional_fit=eff_include_conditional,
+                include_conditional_fit=bool(include_conditional_fit),
                 include_unknown_capacity=eff_include_unknown,
                 target_hotel_ids=target_hotel_ids_parsed,
                 trip_type=trip_type,

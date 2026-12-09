@@ -1,0 +1,125 @@
+{
+  "auditor": "QA_04_ADMIN_SECURITY_OPS_BC182",
+  "swarm_agent": "bc182-qa4-sec-ops",
+  "role": "Independent Acceptance AI QA_04 (Admin Security, PDPL, Governance & Full Pytest Auditor)",
+  "milestone": "BC182",
+  "audited_at": "2026-12-09T15:21:00+07:00",
+  "mode": "READ_ONLY_PRODUCTION_CODE_AND_DB",
+  "overall_verdict": "PASS",
+  "summary": "All BC182 runtime/research pytest suites (139/139 runtime + 21/21 research, 6 historical BC178B freeze deselected = 166 collected), governance & PDPL privacy locks, COMP-02/COMP-03 SHA-256 allowlist, 17 intact .joblib artifacts (0 new models, bookingone_price_model_vnd.joblib absent), road-distance-preview.php 403/422 gates, thesis_final PAUSED (0 diff), 0 inline on*= CSP violations, Waitress :5000 RSS (229.99 MB <= 450 MB), and protected DB counts (DATPHONG=140, NGUOIDUNG=14, DANHGIA=120) PASSED independently.",
+  "checks": {
+    "pytest_full_audit": {
+      "status": "PASS",
+      "working_dir": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI",
+      "runtime_suite": {
+        "command": "pytest tests --ignore=tests/bc178b -q",
+        "passed": 139,
+        "failed": 0,
+        "expected": "139/139 PASS (0 failures)",
+        "duration_sec": 100.23,
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      "research_suite": {
+        "command": "python -m pytest tests/bc178b/ -k \"not freeze and not sha256 and not protected_baseline\" -q",
+        "passed": 21,
+        "failed": 0,
+        "deselected": 6,
+        "expected": "21/21 PASS (6 historical BC178B freeze deselected)",
+        "duration_sec": 10.58,
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      "total_collected": {
+        "command": "python -m pytest tests --collect-only -q",
+        "collected": 166,
+        "breakdown": "139 runtime + 21 active research + 6 deselected historical BC178B freeze = 166",
+        "expected": 166,
+        "status": "PASS"
+      }
+    },
+    "price_model_status_and_vnd_lock": {
+      "status": "PASS",
+      "endpoint": "http://127.0.0.1:5000/api/price-model-status",
+      "unauthenticated_http_status": 401,
+      "unauthenticated_error_code": "unauthorized_internal_api",
+      "authenticated_http_status": 200,
+      "readiness": "CHUA_DU_DU_LIEU",
+      "status_field": "CHUA_DU_DU_LIEU",
+      "model_ready": false,
+      "is_ml_prediction": false,
+      "checkout_price_source": "mysql_gia_phong",
+      "quarantined_artifacts_loaded": 0,
+      "bookingone_price_model_vnd_joblib_present": false
+    },
+    "model_allowlist_and_artifact_inventory": {
+      "status": "PASS",
+      "allowlisted_artifacts_only": [
+        "COMP-02",
+        "COMP-03"
+      ],
+      "comp02_sha256_verified": true,
+      "comp02_sha256": "6eb5c2254b2bd5fb9e466cfd242a47094d5657820b430f3784df63cad30400fb",
+      "comp03_sha256_verified": true,
+      "comp03_sha256": "eae9e271cc085717c226f3517d73769d1eee50f6be25940ab375f23155265e41",
+      "quarantined_artifacts_loaded": 0,
+      "retrained_at_runtime": false,
+      "joblib_total_count": 17,
+      "expected_joblib_count": 17,
+      "new_models_trained_in_bc182": 0,
+      "git_status_models_dir_clean": true
+    },
+    "privacy_and_pdpl_locks": {
+      "status": "PASS",
+      "long_term_user_history_personalization_active": false,
+      "covert_tracking_active": false,
+      "runtime_cf_ltr_active": false,
+      "road_distance_preview_unconsented_geolocation": {
+        "url": "http://localhost/BookingOne/api/road-distance-preview.php?origin_type=geolocation&origin_lat=10.7769&origin_lng=106.7009&hotel_id=1",
+        "http_status": 403,
+        "expected_http_status": 403,
+        "error_code": "privacy_blocked",
+        "road_available": false,
+        "status": "PASS"
+      },
+      "road_distance_preview_estimated_centroid_237": {
+        "url": "http://localhost/BookingOne/api/road-distance-preview.php?origin_type=landmark&origin_lat=10.7725&origin_lng=106.6980&hotel_id=237",
+        "http_status": 422,
+        "expected_http_status": 422,
+        "error_code": "estimated_centroid_excluded",
+        "road_available": false,
+        "haversine_km": null,
+        "status": "PASS"
+      }
+    },
+    "thesis_csp_ops_and_db_integrity": {
+      "status": "PASS",
+      "thesis_final_git_diff_files": 0,
+      "thesis_final_status": "PAUSED",
+      "modified_php_files_scanned": [
+        "booking_khach_san/includes/capacity-fit-functions.php",
+        "booking_khach_san/includes/search-demand-functions.php"
+      ],
+      "inline_on_event_csp_violations": 0,
+      "waitress_port_5000": {
+        "pid": 22792,
+        "process_name": "python",
+        "rss_mb": 229.99,
+        "limit_mb": 450.0,
+        "status": "PASS"
+      },
+      "protected_db_counts": {
+        "database": "ql_datphongkhachsan",
+        "DATPHONG": 140,
+        "NGUOIDUNG": 14,
+        "DANHGIA": 120,
+        "expected": {
+          "DATPHONG": 140,
+          "NGUOIDUNG": 14,
+          "DANHGIA": 120
+        },
+        "status": "PASS"
+      }
+    }
+  }
+}

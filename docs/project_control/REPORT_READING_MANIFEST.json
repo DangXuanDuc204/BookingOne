@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
+  "generated_at": "2026-12-09T15:32:29+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 292,
-  "total_files_read": 292,
+  "total_files_found": 293,
+  "total_files_read": 293,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,13 +56,13 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1231,
+  "total_pdf_pages_read": 1238,
   "ext_counts": {
     ".md": 127,
     ".json": 1,
-    ".pdf": 164
+    ".pdf": 165
   },
-  "bc_range": "BC01..BC181",
+  "bc_range": "BC01..BC182",
   "classification_counts": {
     "SUPERSEDED": 2,
     "HISTORICAL_COMPLETED": 27,
@@ -116,7 +116,8 @@
     "LATEST_AUTHORITATIVE_BASELINE": 1,
     "AUTHORITATIVE_BC179_REPORT": 1,
     "AUTHORITATIVE_BC180_REPORT": 1,
-    "AUTHORITATIVE_BC181_REPORT": 1
+    "AUTHORITATIVE_BC181_REPORT": 1,
+    "AUTHORITATIVE_BC182_REPORT": 1
   },
   "files": [
     {
@@ -5120,6 +5121,23 @@
       "classification": "AUTHORITATIVE_BC181_REPORT",
       "pii_guard": "0_CRITICAL_0_WARNINGS",
       "summary": "BC181 sole authoritative report (10 mandate sections, 15 pages, 8 embedded images): official FE05 per_room_night max-per-individual-room-per-night PHP==Python parity, FE09 CONDITIONAL_FIT guest conservation 100% (90/90 FE, 52/52 BF), new_trip=1 & q>keyword>location>city sync, verified official data enrichment (294/296 exact coords, 261/296 roomed hotels, +50 tham_khao rooms -> 1,313, 0 fabricated prices/photos), 5-option road routing & privacy-safe opt-in OSRM preview (PDPL 403/422/200), Human Evaluation Kit (6 files, 0 fabricated responses), sealed brand-new blind BF01..BF20 (0 FP) & BFS01..BFS12 (12/12 parity), 5/5 Independent Acceptance AIs PASS (caught & fixed url()->BASE_URL at chi-tiet-khach-san.php:1322), 100% 1-to-1 corrected CP-01..CP-18 (5-way honest classification) & reconciled 22/29 29-Form Matrix."
+    },
+    {
+      "filename": "182_Autonomous_Swarm_Chot_He_Tu_Van_BF10_BF17_Parity_AdaptiveHybrid_Va_DeXuat_Freeze_v1_RC_BookingOne.pdf",
+      "rel_path": "182_Autonomous_Swarm_Chot_He_Tu_Van_BF10_BF17_Parity_AdaptiveHybrid_Va_DeXuat_Freeze_v1_RC_BookingOne.pdf",
+      "bc_number": 182,
+      "ext": ".pdf",
+      "bytes": 1727651,
+      "mtime": "2026-12-09T15:31:49+07:00",
+      "pages": 7,
+      "sha256": "380bad8371b27d3fcd9733f2dd1d96a524f4e9e9b256e3837ef7a524bd9c3a5f",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "era5_bc169_182_swarm",
+      "classification": "AUTHORITATIVE_BC182_REPORT",
+      "scope": "BC182 Autonomous Swarm closure of BF10/BF09/BF17/OBS-QA03-01, sealed BF2_01..16 9-way ablation, PHP==Python parity, 5-AI QA PASS & Recommender v1.0-RC freeze candidate proposal",
+      "git_commits": []
     }
   ],
   "updated_at": "2026-12-09T07:47:25+07:00",
@@ -5182,5 +5200,9 @@
   "bc181_added_reports": [
     "181_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_PerRoomNight_DuLieu_HumanEval_Va_NghiemThu_5_AI_BookingOne.pdf"
   ],
-  "note_bc181": "BC181 sole authoritative PDF published by QA_05 (bc181-qa5-dir-pub): 15 pages, 8 embedded images, PII 0/0, 292/292 coverage."
+  "note_bc181": "BC181 sole authoritative PDF published by QA_05 (bc181-qa5-dir-pub): 15 pages, 8 embedded images, PII 0/0, 292/292 coverage.",
+  "bc182_added_reports": [
+    "182_Autonomous_Swarm_Chot_He_Tu_Van_BF10_BF17_Parity_AdaptiveHybrid_Va_DeXuat_Freeze_v1_RC_BookingOne.pdf"
+  ],
+  "note_bc182": "BC182 sole authoritative PDF published by QA_05 (bc182-qa5-dir-pub): 7 pages, 1727651 bytes, SHA-256 380bad8371b27d3fcd9733f2dd1d96a524f4e9e9b256e3837ef7a524bd9c3a5f, 7/7 embedded images, PII 0/0, 293/293 coverage."
 }

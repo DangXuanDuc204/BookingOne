@@ -1,0 +1,130 @@
+{
+  "audit_id": "QA_01_CUSTOMER_BC182",
+  "role": "Independent Acceptance AI QA_01 (Customer E2E Implicit Journey Search -> Detail -> Service -> Checkout Auditor)",
+  "project": "BookingOne",
+  "release_cycle": "BC182",
+  "audited_at_utc": "2026-12-09T08:18:00Z",
+  "verdict": "PASS",
+  "mode": "read_only_live_verification",
+  "summary": {
+    "e2e_steps_passed": 4,
+    "e2e_steps_total": 4,
+    "console_errors": 0,
+    "overflow_x_issues": 0,
+    "ml_jargon_violations": 0,
+    "auto_checked_paid_services": 0,
+    "mandatory_ai_gate_present": false
+  },
+  "live_chrome_evidence": {
+    "source_session_id": "d475cb52-ddce-40b3-8114-121c5e5f6880",
+    "screenshots_dir": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc182\\04_five_ai_acceptance\\screenshots",
+    "screenshots": [
+      {
+        "step": 1,
+        "name": "qa01_01_implicit_session_a_family_budget.png",
+        "source": "step_2_shot_1_bc182_01_implicit_session_a_family_budget.png",
+        "bytes": 186205,
+        "sha256": "c3374b6d4e55146a54cf64aa5c803df1995513b88cfd77d12b3635ac34051faa",
+        "non_zero_verified": true
+      },
+      {
+        "step": 2,
+        "name": "qa01_02_implicit_session_b_business.png",
+        "source": "step_12_shot_1_bc182_02_implicit_session_b_business.png",
+        "bytes": 250532,
+        "sha256": "033a27b418b26582722632af8fd2ad58b54d0172aafd65482fc122098dab1589",
+        "non_zero_verified": true
+      },
+      {
+        "step": 3,
+        "name": "qa01_03_detail_room_and_services.png",
+        "source": "step_18_shot_1_bc182_03_detail_room_and_services.png",
+        "bytes": 220001,
+        "sha256": "640de471a9fd0e6234c5b3503e50257069d4dd0deae50f09b8a657fdb1ffbcc4",
+        "non_zero_verified": true
+      },
+      {
+        "step": 4,
+        "name": "qa01_04_checkout_continuity.png",
+        "source": "step_24_shot_1_bc182_04_checkout_continuity.png",
+        "bytes": 177873,
+        "sha256": "f0b50a54ec3b2bf9a195f22cff13114d0f82d00320655106bcfdcf22e54cdf21",
+        "non_zero_verified": true
+      }
+    ]
+  },
+  "independent_http_probes": {
+    "base_url": "http://localhost/BookingOne/",
+    "session_a_vs_session_b": {
+      "session_a_url": "http://localhost/BookingOne/tim-kiem.php?new_trip=1&location=TP.HCM&checkin=2026-12-20&checkout=2026-12-22&adults=2&children=2&budget_max=1500000",
+      "session_a_http_status": 200,
+      "session_a_trip_context": "Gia đình có trẻ nhỏ",
+      "session_a_eligible_count": 38,
+      "session_a_top6": [
+        "Saigon Central Hotel",
+        "Saigon Luxury Palace",
+        "Mường Thanh Luxury Sài Gòn",
+        "Khách sạn Eastin Grand Sài Gòn",
+        "Rex Hotel Saigon",
+        "Caravelle Saigon"
+      ],
+      "session_a_reverie_rank": null,
+      "session_b_url": "http://localhost/BookingOne/tim-kiem.php?new_trip=1&location=TP.HCM&checkin=2026-12-20&checkout=2026-12-22&adults=2&children=0&trip_type=cong_tac",
+      "session_b_http_status": 200,
+      "session_b_trip_context": "Công tác",
+      "session_b_eligible_count": 48,
+      "session_b_top6": [
+        "Saigon Central Hotel",
+        "Saigon Luxury Palace",
+        "Mường Thanh Luxury Sài Gòn",
+        "The Reverie Saigon",
+        "Khách sạn Eastin Grand Sài Gòn",
+        "Rex Hotel Saigon"
+      ],
+      "session_b_reverie_rank": 4,
+      "eligible_count_shift": "38 -> 48",
+      "ranking_shift_confirmed": true,
+      "ml_jargon_found": [],
+      "no_mandatory_ai_page": true,
+      "status": "PASS"
+    },
+    "detail_to_checkout_continuity": {
+      "detail_url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=1&checkin=2026-12-20&checkout=2026-12-22&adults=2&children=0&trip_type=cong_tac",
+      "detail_http_status": 200,
+      "detail_ml_jargon_found": [],
+      "detail_checked_paid_service_checkboxes": 0,
+      "detail_included_breakfast_verified": true,
+      "detail_included_breakfast_text": "Đã bao gồm trong giá phòng (0 ₫ — không cần chọn mua thêm) Bữa sáng Buffet tiêu chuẩn (suất/ngày)",
+      "checkout_url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&room_id=1&checkin=2026-12-20&checkout=2026-12-22&adults=2&guests=2&rooms=1&trip_type=cong_tac",
+      "checkout_http_status": 200,
+      "checkout_ml_jargon_found": [],
+      "checkout_real_gia_phong_pricing": {
+        "night_1_2026_12_20": "429.030 ₫",
+        "night_2_2026_12_21": "429.030 ₫",
+        "room_subtotal_2_nights": "858.060 ₫",
+        "tax_and_mandatory_fee_10pct_included_total": "943.866 ₫",
+        "deposit_due_now": "235.967 ₫",
+        "remaining_at_hotel": "707.899 ₫",
+        "paid_services_total_default": "0 ₫"
+      },
+      "checkout_total_service_checkboxes": 5,
+      "checkout_auto_checked_paid_services": 0,
+      "checkout_included_breakfast_verified": true,
+      "checkout_included_breakfast_text": "Đã bao gồm trong giá phòng (0 ₫) Bữa sáng Buffet tiêu chuẩn (suất/ngày)",
+      "status": "PASS"
+    }
+  },
+  "transparent_observations": [
+    "URL parameter `budget_max` on `tim-kiem.php` functions as a contextual soft budget boost (preserving all 38 eligible results without forcibly hiding hotels) unless an explicit hard price filter is applied (`gia_toi_da` / UI `#filterMaxPrice` input `max_price=1500000`, which strictly filters to 1 hotel).",
+    "No ML/algorithmic jargon (`cosine similarity`, `embedding`, `neural network`, `collaborative filtering`, etc.) appears in customer-facing HTML across Search, Detail, or Checkout.",
+    "All paid add-on service checkboxes default to unchecked (`0` auto-checked paid services on both Detail and Checkout); included breakfast (`Bữa sáng Buffet tiêu chuẩn`) is explicitly labeled `0 ₫`."
+  ],
+  "gates": {
+    "screenshots_copied_and_hashed": "PASS",
+    "implicit_trip_context_adaptation": "PASS",
+    "eligible_count_and_ranking_shift": "PASS",
+    "detail_to_checkout_pricing_and_continuity": "PASS",
+    "zero_auto_checked_paid_services": "PASS",
+    "zero_ml_jargon_and_no_mandatory_ai_gate": "PASS"
+  }
+}

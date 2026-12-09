@@ -520,6 +520,57 @@ def classify_room_capacity_fit(
                 min_rooms_verified=min_rooms_v,
                 min_rooms_conditional=None,
             )
+
+        # [BC182 RCA-1] Nhánh conditional_extra_bed (+1 tổng sức chứa khi Cho_Phep_Giuong_Phu == 1):
+        # Giữ nghiêm giới hạn người lớn (adults <= max_adults) và trẻ em (children <= eff_c),
+        # chỉ nâng tổng sức chứa lên eff_t + 1 với allow_instant_booking=False (cần xác nhận giường phụ).
+        raw_eb = room.get("Cho_Phep_Giuong_Phu")
+        if raw_eb is None:
+            raw_eb = room.get("extra_bed_allowed")
+        if raw_eb is None and isinstance(room.get("_bed_profile"), dict):
+            raw_eb = room["_bed_profile"].get("extra_bed_allowed")
+        eb_allowed = raw_eb if isinstance(raw_eb, bool) else bool(_to_int(raw_eb) or 0)
+        if eb_allowed:
+            eff_t_eb = eff_t + 1
+            per_room_a_eb = min(max_adults, eff_t_eb)
+            per_room_c_eb = min(eff_c, eff_t_eb)
+            sup_c_eb = min(per_room_c_eb, max(0, eff_t_eb - 1))
+            sup_t_eb = min(per_room_a_eb + sup_c_eb, eff_t_eb)
+            min_rooms_eb: Optional[int] = None
+            if req_c == 0 or sup_c_eb > 0:
+                r_a_eb = math.ceil(req_a / float(max(1, per_room_a_eb)))
+                r_c_eb = math.ceil(req_c / float(max(1, sup_c_eb))) if req_c > 0 else 1
+                r_t_eb = math.ceil(req_t / float(max(1, sup_t_eb)))
+                cand_m_eb = max(1, r_a_eb, r_c_eb, r_t_eb)
+                if cand_m_eb <= req_a:
+                    min_rooms_eb = cand_m_eb
+            if (
+                req_r <= req_a
+                and per_room_a_eb * req_r >= req_a
+                and sup_c_eb * req_r >= req_c
+                and sup_t_eb * req_r >= req_t
+            ):
+                eb_fee = _to_float(room.get("Phi_Giuong_Phu"))
+                if eb_fee is None and isinstance(room.get("_bed_profile"), dict):
+                    eb_fee = _to_float(room["_bed_profile"].get("extra_bed_fee_vnd"))
+                return _build_capacity_fit_payload(
+                    state=CAPACITY_CONDITIONAL_FIT,
+                    max_adults=max_adults,
+                    max_children=max_children,
+                    effective_children=eff_c,
+                    max_total=max_total,
+                    effective_total=eff_t,
+                    reason_code="conditional_extra_bed",
+                    min_rooms_verified=min_rooms_v,
+                    min_rooms_conditional=min_rooms_eb,
+                    extra={
+                        "requires_adult_limit_confirmation": False,
+                        "extra_bed_required": True,
+                        "extra_bed_fee_vnd": eb_fee,
+                        "effective_total_with_extra_bed": eff_t_eb,
+                    },
+                )
+
         if req_r > req_a:
             reason = "unsupervised_or_excess_rooms"
         elif max_adults * req_r < req_a:

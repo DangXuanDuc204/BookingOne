@@ -258,7 +258,7 @@ if (!function_exists('parseSearchDemand')) {
             $urlParams['bed_mode']  = $bedMode;
         }
 
-        return [
+        $demandOut = [
             'checkin'                => $checkin,
             'checkout'               => $checkout,
             'nights'                 => $nights,
@@ -283,6 +283,13 @@ if (!function_exists('parseSearchDemand')) {
             'warnings'               => $warnings,
             'url_params'             => $urlParams,
         ];
+        if (array_key_exists('include_conditional_fit', $src)) {
+            $rawIcf = $src['include_conditional_fit'];
+            $demandOut['include_conditional_fit'] = is_bool($rawIcf)
+                ? $rawIcf
+                : in_array(strtolower(trim((string)$rawIcf)), ['1', 'true', 'yes', 'on'], true);
+        }
+        return $demandOut;
     }
 }
 
@@ -642,7 +649,10 @@ if (!function_exists('evaluateHotelForDemand')) {
 
             $capAUpper = $meta['max_adults'] !== null ? (int)$meta['max_adults'] : (int)$meta['effective_total'];
             $capTotal  = (int)$meta['effective_total'];
-            $capCSup   = max(0, min((int)$meta['effective_children'], $capTotal - 1));
+            $rawChildUpper = ($tier === 'total_only' && $meta['max_children'] === null)
+                ? $capTotal
+                : (int)$meta['effective_children'];
+            $capCSup   = max(0, min($rawChildUpper, $capTotal - 1));
             $capTSup   = min($capAUpper + $capCSup, $capTotal);
             $refNightly = (isset($rt['Gia_Tham_Khao_VND']) && is_numeric($rt['Gia_Tham_Khao_VND']) && (float)$rt['Gia_Tham_Khao_VND'] > 0)
                 ? (float)$rt['Gia_Tham_Khao_VND']
@@ -693,6 +703,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                     'tier'                              => 'D',
                     'capacity_fit_state'                => BO_CAP_NOT_FIT,
                     'capacity_rank_priority'            => 4,
+                    'allow_instant_booking'             => false,
                     'requires_adult_limit_confirmation' => false,
                     'tier_label'                        => 'Chưa có danh mục phòng đáp ứng bộ lọc hiện tại',
                     'is_match'                          => false,
@@ -712,6 +723,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'tier'                              => 'C',
                 'capacity_fit_state'                => BO_CAP_UNKNOWN_CAPACITY,
                 'capacity_rank_priority'            => 3,
+                'allow_instant_booking'             => false,
                 'requires_adult_limit_confirmation' => true,
                 'tier_label'                        => 'Chưa công bố sức chứa · Liên hệ đối tác',
                 'is_match'                          => true,
@@ -867,6 +879,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'type'                              => $allocMode,
                 'allocation_mode'                   => $allocMode,
                 'capacity_fit_state'                => $planCapState,
+                'allow_instant_booking'             => ($planCapState === BO_CAP_VERIFIED_FIT && $allVerified),
                 'requires_adult_limit_confirmation' => !empty($dist['requires_adult_limit_confirmation']),
                 'total_rooms'                       => $totalRooms,
                 'label'                             => implode(' + ', $partsLabel),
@@ -1180,13 +1193,102 @@ if (!function_exists('evaluateHotelForDemand')) {
             return $plans;
         };
 
+        $hasExplicitConditionalFlag  = array_key_exists('include_conditional_fit', $demand);
+        $includeConditionalTotalOnly = !$hasExplicitConditionalFlag || !empty($demand['include_conditional_fit']);
+        $includeConditionalExtraBed  = !empty($demand['include_conditional_fit']);
+
         // Pass 1: Tìm phương án VERIFIED_FIT trước (ưu tiên tuyệt đối!)
         $plans = !empty($verifiedRooms) ? $solveOnPool($verifiedRooms, true) : [];
         $resolvedFitState = !empty($plans) ? BO_CAP_VERIFIED_FIT : BO_CAP_NOT_FIT;
 
         // Pass 2: Nếu không có VERIFIED_FIT và không phải khách sạn active thương mại, thử CONDITIONAL_FIT (VD: KS #355)
-        if (empty($plans) && !$isActiveCommercial && !empty($conditionalRooms)) {
+        if (empty($plans) && !$isActiveCommercial && $includeConditionalTotalOnly && !empty($conditionalRooms)) {
             $plans = $solveOnPool(array_merge($verifiedRooms, $conditionalRooms), false);
+            if (!empty($plans)) {
+                $resolvedFitState = BO_CAP_CONDITIONAL_FIT;
+            }
+        }
+
+        // Pass 2b [BC182]: Khi include_conditional_fit=true và không có VERIFIED_FIT, xét phòng cho phép kê thêm +1 giường phụ (K=1)
+        if (empty($plans) && $includeConditionalExtraBed && !empty($verifiedRooms) && ($roomMode === 'auto' || (int)$reqRooms === 1)) {
+            foreach ($verifiedRooms as $vr) {
+                if ($isActiveCommercial && (!$vr['live_verified'] || $vr['live_avail'] < 1)) {
+                    continue;
+                }
+                $ebFit = boClassifyRoomCapacityFit($vr['raw'], $adults, $children, 1);
+                if (($ebFit['state'] ?? '') !== BO_CAP_CONDITIONAL_FIT || ($ebFit['reason_code'] ?? '') !== 'conditional_extra_bed') {
+                    continue;
+                }
+                $ebItems = [['room' => $vr, 'qty' => 1]];
+                $bedCheck = boEvaluateComboBedMatch($ebItems, $bedTypes, $bedMode);
+                if (!$bedCheck['ok']) {
+                    continue;
+                }
+                $ebFeeVnd = isset($ebFit['extra_bed_fee_vnd']) && is_numeric($ebFit['extra_bed_fee_vnd'])
+                    ? (float)$ebFit['extra_bed_fee_vnd']
+                    : null;
+                $ebStayPrice = $vr['live_verified'] ? round((float)$vr['one_stay_total'], 2) : 0.0;
+                $ebNightAvg  = $vr['live_verified'] ? round((float)$vr['one_night_avg'], 2) : 0.0;
+                $ebRefNight  = (float)($vr['ref_nightly'] ?? 0.0);
+                $ebRefStay   = ($ebStayPrice <= 0.0 && $ebRefNight > 0.0) ? round($ebRefNight * $nightsCount, 2) : 0.0;
+                $ebEvalBase  = $ebStayPrice > 0.0 ? $ebStayPrice : $ebRefStay;
+                $ebEstTax    = ($ebEvalBase > 0.0 && $hotelTaxPct > 0.0) ? round($ebEvalBase * ($hotelTaxPct / 100.0)) : 0.0;
+                $ebPayable   = $ebEvalBase > 0.0 ? round($ebEvalBase + $ebEstTax, 2) : 0.0;
+                $ebMaxRN     = round((float)($vr['max_night_price'] ?? ($ebNightAvg > 0 ? $ebNightAvg : $ebRefNight)), 2);
+                $ebMinRN     = round((float)($vr['min_night_price'] ?? ($ebNightAvg > 0 ? $ebNightAvg : $ebRefNight)), 2);
+                $ebMaxRNPay  = ($ebMaxRN > 0.0 && $hotelTaxPct > 0.0) ? round($ebMaxRN + round($ebMaxRN * ($hotelTaxPct / 100.0)), 2) : $ebMaxRN;
+                $ebMinRNPay  = ($ebMinRN > 0.0 && $hotelTaxPct > 0.0) ? round($ebMinRN + round($ebMinRN * ($hotelTaxPct / 100.0)), 2) : $ebMinRN;
+
+                $plans[] = [
+                    'type'                              => 'single_room',
+                    'allocation_mode'                   => 'single_room',
+                    'capacity_fit_state'                => BO_CAP_CONDITIONAL_FIT,
+                    'reason_code'                       => 'conditional_extra_bed',
+                    'allow_instant_booking'             => false,
+                    'extra_bed_required'                => true,
+                    'extra_bed_fee_vnd'                 => $ebFeeVnd,
+                    'effective_total_with_extra_bed'    => (int)($ebFit['effective_total_with_extra_bed'] ?? ((int)$vr['max_total'] + 1)),
+                    'requires_adult_limit_confirmation' => false,
+                    'total_rooms'                       => 1,
+                    'label'                             => '1 × ' . $vr['name'],
+                    'bed_summary_vi'                    => (string)$vr['bed_summary_vi'],
+                    'bed_match_ratio'                   => $bedCheck['ratio'],
+                    'items'                             => $ebItems,
+                    'counts_by_id'                      => [$vr['id'] => 1],
+                    'checkout_items'                    => [$vr['id'] => 1],
+                    'total_max_adults'                  => $vr['max_a'],
+                    'total_max_children'                => (int)$vr['max_c'],
+                    'total_max_capacity'                => (int)$vr['max_total'],
+                    'allocation'                        => [[
+                        'room_index'       => 1,
+                        'room_type_id'     => $vr['id'],
+                        'room_type_name'   => $vr['name'],
+                        'adults'           => $adults,
+                        'children'         => $children,
+                        'max_a'            => $vr['max_a'],
+                        'max_c'            => $vr['raw_max_c'],
+                        'max_total'        => $vr['max_total'],
+                        'intrinsic_tier'   => $vr['intrinsic_tier'],
+                        'child_unverified' => $vr['child_unverified'],
+                        'extra_bed_used'   => true,
+                    ]],
+                    'child_policy_notice'               => 'Phù hợp có điều kiện — cần kê thêm giường phụ (xác nhận với khách sạn trước khi đặt).',
+                    'verified_inventory'                => false,
+                    'avg_nightly'                       => $ebNightAvg,
+                    'total_price'                       => $ebStayPrice,
+                    'ref_avg_nightly'                   => $ebStayPrice <= 0.0 ? $ebRefNight : 0.0,
+                    'ref_total_price'                   => $ebRefStay,
+                    'tax_fee_pct'                       => $hotelTaxPct,
+                    'estimated_tax_fee_vnd'             => $ebEstTax,
+                    'payable_total_price'               => $ebPayable,
+                    'max_room_night_price'              => $ebMaxRN,
+                    'min_room_night_price'              => $ebMinRN,
+                    'max_room_night_payable_price'      => $ebMaxRNPay,
+                    'min_room_night_payable_price'      => $ebMinRNPay,
+                    'status_note'                       => 'Phù hợp có điều kiện — cần kê thêm giường phụ',
+                    'primary_room_id'                   => $vr['id'],
+                ];
+            }
             if (!empty($plans)) {
                 $resolvedFitState = BO_CAP_CONDITIONAL_FIT;
             }
@@ -1220,6 +1322,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                         'tier'                              => 'C',
                         'capacity_fit_state'                => BO_CAP_UNKNOWN_CAPACITY,
                         'capacity_rank_priority'            => 3,
+                        'allow_instant_booking'             => false,
                         'requires_adult_limit_confirmation' => true,
                         'tier_label'                        => 'Chưa công bố sức chứa',
                         'is_match'                          => true,
@@ -1253,6 +1356,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'tier'                              => 'D',
                 'capacity_fit_state'                => BO_CAP_NOT_FIT,
                 'capacity_rank_priority'            => 4,
+                'allow_instant_booking'             => false,
                 'requires_adult_limit_confirmation' => false,
                 'tier_label'                        => 'Không đủ sức chứa',
                 'is_match'                          => false,
@@ -1448,6 +1552,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'tier'                              => 'A',
                 'capacity_fit_state'                => BO_CAP_VERIFIED_FIT,
                 'capacity_rank_priority'            => 1,
+                'allow_instant_booking'             => true,
                 'requires_adult_limit_confirmation' => false,
                 'tier_label'                        => 'Đáp ứng xác thực sức chứa · Có phòng xác minh',
                 'is_match'                          => true,
@@ -1468,12 +1573,18 @@ if (!function_exists('evaluateHotelForDemand')) {
         }
 
         if ($resolvedFitState === BO_CAP_CONDITIONAL_FIT) {
+            $isExtraBedCond = (($best['reason_code'] ?? '') === 'conditional_extra_bed') || !empty($best['extra_bed_required']);
             return [
                 'tier'                              => 'B',
                 'capacity_fit_state'                => BO_CAP_CONDITIONAL_FIT,
                 'capacity_rank_priority'            => 2,
-                'requires_adult_limit_confirmation' => true,
-                'tier_label'                        => 'Phù hợp có điều kiện — cần xác nhận giới hạn người lớn',
+                'allow_instant_booking'             => false,
+                'extra_bed_required'                => $isExtraBedCond,
+                'extra_bed_fee_vnd'                 => $best['extra_bed_fee_vnd'] ?? null,
+                'requires_adult_limit_confirmation' => !$isExtraBedCond,
+                'tier_label'                        => $isExtraBedCond
+                    ? 'Phù hợp có điều kiện — cần kê thêm giường phụ'
+                    : 'Phù hợp có điều kiện — cần xác nhận giới hạn người lớn',
                 'is_match'                          => true,
                 'can_book_now'                      => false,
                 'needs_confirm'                     => true,
@@ -1481,7 +1592,7 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'best_plan'                         => $best,
                 'plan_prices_by_sig'                => $planPricesBySig,
                 'suggestions'                       => [],
-                'display_price'                     => 0,
+                'display_price'                     => $isExtraBedCond ? (float)($best['avg_nightly'] ?? 0.0) : 0,
             ];
         }
 
@@ -1489,6 +1600,7 @@ if (!function_exists('evaluateHotelForDemand')) {
             'tier'                              => 'B',
             'capacity_fit_state'                => BO_CAP_VERIFIED_FIT,
             'capacity_rank_priority'            => 1,
+            'allow_instant_booking'             => false,
             'requires_adult_limit_confirmation' => false,
             'tier_label'                        => 'Đáp ứng xác thực sức chứa · Cần xác nhận phòng',
             'is_match'                          => true,
