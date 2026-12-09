@@ -23,6 +23,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 from src.bo_giai_to_hop_phong import (
     HAVERSINE_DISTANCE_LABEL_VI,
     SOLVER_NAME_VI,
+    _is_per_room_night_scope,
     _strict_budget_limit_total_stay,
     compute_evaluated_stay_cost_vnd,
     select_diverse_hotel_combos,
@@ -733,13 +734,51 @@ class HybridRoomRecommender:
             elif is_legacy_mode:
                 price_score = _compute_price_score(item_eval_stay, item_stay_budget, min_stay_price, max_stay_price)
             else:
-                price_score = _compute_price_score_bc179(
-                    item_eval_stay,
-                    item_stay_budget,
-                    min_stay_price,
-                    max_stay_price,
-                    savings_sensitive=savings_sensitive or (item_rooms_cnt >= 2),
-                )
+                # BC181 Official FE05 Rule: under per_room_night, evaluate over-budget compliance against
+                # max_individual_room_night_eval_vnd (max across all rooms and nights) <= B, while retaining
+                # stay_total savings comparison among compliant combos.
+                over_per_rn_eval: Optional[float] = None
+                if budget_val is not None and budget_val > 0 and _is_per_room_night_scope(scope_norm):
+                    raw_max_rn = _to_float_or_none(it.get("max_individual_room_night_vnd"))
+                    if raw_max_rn is None:
+                        alloc_maxes = [
+                            p_val
+                            for p_val in (
+                                _to_float_or_none(a.get("max_night_price_vnd"))
+                                or _to_float_or_none(a.get("nightly_price_vnd"))
+                                or _to_float_or_none(a.get("reference_price_vnd"))
+                                for a in (it.get("rooms_allocated") or [])
+                            )
+                            if p_val is not None and p_val > 0
+                        ]
+                        raw_max_rn = max(alloc_maxes) if alloc_maxes else (
+                            _to_float_or_none(it.get("gia_thuc_te_vnd"))
+                            or _to_float_or_none(it.get("gia_tham_khao_vnd"))
+                        )
+                    if raw_max_rn is not None and raw_max_rn > 0:
+                        eval_max_rn = compute_evaluated_stay_cost_vnd(
+                            raw_max_rn,
+                            eff_tax_flag,
+                            float(it.get("total_tax_fee_pct") or 0.0),
+                        )
+                        if eval_max_rn is not None and eval_max_rn > budget_val + 1e-6:
+                            over_per_rn_eval = eval_max_rn
+                if over_per_rn_eval is not None and budget_val is not None:
+                    price_score = _compute_price_score_bc179(
+                        over_per_rn_eval,
+                        budget_val,
+                        min_stay_price,
+                        max_stay_price,
+                        savings_sensitive=False,
+                    )
+                else:
+                    price_score = _compute_price_score_bc179(
+                        item_eval_stay,
+                        item_stay_budget,
+                        min_stay_price,
+                        max_stay_price,
+                        savings_sensitive=savings_sensitive or (item_rooms_cnt >= 2),
+                    )
 
             # Đối với tổ hợp nhiều phòng, tập tiện nghi được tính từ union phòng trong tổ hợp (hoặc phòng đơn)
             if it.get("rooms_allocated") and len(it["rooms_allocated"]) > 1:

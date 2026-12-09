@@ -1487,6 +1487,75 @@ def _build_combo_explanation_vi(
     return f"{' + '.join(segs)} · tổng sức chứa {total_max_capacity} khách"
 
 
+def _is_per_room_night_scope(budget_scope: Optional[str]) -> bool:
+    """True when budget_scope is canonical `per_room_night` (max cap per individual room per night)."""
+    scope = _norm(budget_scope or "per_room_night")
+    return scope not in (
+        "total stay",
+        "total_stay",
+        "tong chuyen di",
+        "per night total",
+        "per_night_total",
+        "moi dem tong",
+    )
+
+
+def _room_nightly_prices_pre_tax(r: Dict[str, Any], nights: int, bookable: bool) -> List[float]:
+    """Returns individual nightly pre-tax VND prices for room `r` across [checkin, checkout)."""
+    if bookable:
+        nb_list = r.get("_nightly_breakdown") or []
+        prices: List[float] = []
+        for nb in nb_list:
+            p = _to_float(nb.get("gia_thuc_te"))
+            if p is not None and p > 0:
+                prices.append(round(float(p), 2))
+        if prices:
+            return prices
+        g = _to_float(r.get("_gia"))
+        if g is not None and g > 0:
+            return [round(float(g), 2)]
+        one_stay = _to_float(r.get("_one_room_stay_total"))
+        if one_stay is not None and one_stay > 0:
+            return [round(float(one_stay) / float(max(1, int(nights))), 2)]
+        return []
+    g_ref = _to_float(r.get("_gia_tham_khao_vnd") if "_gia_tham_khao_vnd" in r else r.get("Gia_Tham_Khao_VND"))
+    if g_ref is not None and g_ref > 0:
+        return [round(float(g_ref), 2)]
+    return []
+
+
+def _room_max_night_pre_tax(r: Dict[str, Any], nights: int, bookable: bool) -> Optional[float]:
+    """Maximum individual-night pre-tax VND price of room `r` across all stay nights."""
+    prices = _room_nightly_prices_pre_tax(r, nights, bookable)
+    return max(prices) if prices else None
+
+
+def _room_passes_per_room_night_cap(
+    r: Dict[str, Any],
+    budget_val: Optional[float],
+    nights: int,
+    bookable: bool,
+    budget_includes_tax: bool = False,
+    hotel_tax_fee_pct: float = 0.0,
+) -> bool:
+    """
+    BC181 Official FE05 Decision (`per_room_night = MAX CAP PER INDIVIDUAL ROOM PER NIGHT`):
+    Returns True IFF room `r` has positive price(s) AND for EVERY night d in [checkin, checkout),
+    effective_night_price(r, d) <= budget_val + 1e-6 (NEVER average across nights or rooms!).
+    """
+    if budget_val is None or budget_val <= 0:
+        return True
+    prices = _room_nightly_prices_pre_tax(r, nights, bookable)
+    if not prices:
+        return False
+    cap_f = float(budget_val) + 1e-6
+    for p_night in prices:
+        p_eval = compute_evaluated_stay_cost_vnd(p_night, budget_includes_tax, hotel_tax_fee_pct)
+        if p_eval is None or p_eval > cap_f:
+            return False
+    return True
+
+
 def _strict_budget_limit_total_stay(
     budget_val: Optional[float],
     budget_scope: str,
@@ -1494,10 +1563,10 @@ def _strict_budget_limit_total_stay(
     nights: int,
 ) -> Optional[float]:
     """
-    Canonical Total-Stay VND Ceiling B_stay(B, scope, K, N) (AUD-BC179-05):
-      - per_room_night : B * K * N
-      - per_night_total: B * N   (invariant to K!)
-      - total_stay     : B       (invariant to K and N!)
+    Canonical Total-Stay VND Ceiling B_stay(B, scope, K, N) (AUD-BC179-05 / BC181):
+      - per_room_night : B * K * N  (stay-level upper envelope; hard compliance enforces per-room-per-night cap!)
+      - per_night_total: B * N      (invariant to K!)
+      - total_stay     : B          (invariant to K and N!)
     """
     if budget_val is None or budget_val <= 0:
         return None
@@ -1693,9 +1762,11 @@ def _assemble_combo_record(
     reference_stay_total_vnd: Optional[float] = None
     reference_per_night_total_vnd: Optional[float] = None
     reference_avg_per_room_night_vnd: Optional[float] = None
+    max_individual_room_night_vnd: Optional[float] = None
     if bookable:
         stay_total_vnd = 0.0
         nightly_total_vnd = 0.0
+        max_rn_vals: List[float] = []
         for r, qty in ordered_entries:
             one_stay = _to_float(r.get("_one_room_stay_total"))
             one_nightly = _to_float(r.get("_gia"))
@@ -1703,14 +1774,19 @@ def _assemble_combo_record(
                 return None
             stay_total_vnd += one_stay * int(qty)
             nightly_total_vnd += one_nightly * int(qty)
+            r_max_n = _room_max_night_pre_tax(r, nights, True)
+            if r_max_n is not None and r_max_n > 0:
+                max_rn_vals.append(r_max_n)
         stay_total_vnd = round(stay_total_vnd, 2)
         avg_per_room_night = round(nightly_total_vnd / float(total_rooms), 2)
         per_night_total = round(nightly_total_vnd, 2)
+        max_individual_room_night_vnd = round(max(max_rn_vals), 2) if max_rn_vals else avg_per_room_night
     else:
         stay_total_vnd = None
         avg_per_room_night = None
         per_night_total = None
         ref_nightly_acc = 0.0
+        ref_max_rn_vals: List[float] = []
         all_have_ref_price = True
         for r, qty in ordered_entries:
             g_ref = _to_float(r.get("_gia_tham_khao_vnd") if "_gia_tham_khao_vnd" in r else r.get("Gia_Tham_Khao_VND"))
@@ -1718,11 +1794,13 @@ def _assemble_combo_record(
                 all_have_ref_price = False
                 break
             ref_nightly_acc += float(g_ref) * int(qty)
+            ref_max_rn_vals.append(float(g_ref))
         if all_have_ref_price and ref_nightly_acc > 0:
             eff_n = max(1, int(nights))
             reference_per_night_total_vnd = round(ref_nightly_acc, 2)
             reference_stay_total_vnd = round(ref_nightly_acc * eff_n, 2)
             reference_avg_per_room_night_vnd = round(ref_nightly_acc / float(total_rooms), 2)
+            max_individual_room_night_vnd = round(max(ref_max_rn_vals), 2) if ref_max_rn_vals else reference_avg_per_room_night_vnd
 
     if total_rooms == 1:
         allocation_mode = "single_room"
@@ -1791,6 +1869,7 @@ def _assemble_combo_record(
             "min_available": r_min_avail,
             "nightly_price": r_nightly,
             "nightly_price_vnd": r_nightly,
+            "max_night_price_vnd": _room_max_night_pre_tax(r, nights, bookable),
             "subtotal_price": r_sub_stay,
             "stay_total_vnd": r_sub_stay,
             "reference_price_vnd": _to_float(r.get("_gia_tham_khao_vnd")) if not bookable else None,
@@ -1924,6 +2003,7 @@ def _assemble_combo_record(
         "checkout_query_string": checkout_qs,
         "explanation_vi": explanation_vi,
         "avg_per_room_night_vnd": avg_per_room_night,
+        "max_individual_room_night_vnd": max_individual_room_night_vnd,
         "per_night_total_vnd": per_night_total,
         "stay_total_vnd": stay_total_vnd,
         "reference_avg_per_room_night_vnd": reference_avg_per_room_night_vnd,
@@ -2082,16 +2162,34 @@ def _combo_passes_strict_budget(
     bookable: bool,
     budget_includes_tax: bool,
     hotel_tax_fee_pct: float,
+    room_entries: Optional[Sequence[Tuple[Dict[str, Any], int]]] = None,
 ) -> bool:
     """
-    Unified Bijective Multi-Scope + Tax-Inclusive Strict Budget Check (AUD-BC179-05 + S12):
-    - When `bookable=True`: requires valid price AND `P_eval <= B_stay(B, scope, K, N)`.
-    - When `bookable=False` (reference mode, S12): if all member rooms have `Gia_Tham_Khao_VND > 0`,
-      requires `P_ref_eval <= B_stay(B, scope, K, N)`; truly unpriced reference rooms (`Gia_Tham_Khao_VND IS NULL`)
-      pass `strict_budget` (unless `bookable_only=True` already excluded reference hotels).
+    Unified Bijective Multi-Scope + Tax-Inclusive Strict Budget Check (AUD-BC179-05 + S12 + BC181 FE05):
+    - When `budget_scope == 'per_room_night'` and `room_entries` is supplied:
+      Enforces the official MAX CAP PER INDIVIDUAL ROOM PER NIGHT rule:
+      EVERY individual room r in the combo AND EVERY night d in [checkin, checkout) MUST satisfy
+      `effective_night_price(r, d) <= budget_val` (NEVER combo average `(p1 + p2) / K` or stay average!).
+    - For `per_night_total` and `total_stay`: requires `P_eval <= B_stay(B, scope, K, N)`.
     """
     if not strict_budget or budget_val is None or budget_val <= 0:
         return True
+    if _is_per_room_night_scope(budget_scope) and room_entries is not None:
+        any_room = False
+        for r_item, qty in room_entries:
+            if int(qty) <= 0:
+                continue
+            any_room = True
+            if not _room_passes_per_room_night_cap(
+                r_item,
+                budget_val,
+                nights,
+                bookable,
+                budget_includes_tax,
+                hotel_tax_fee_pct,
+            ):
+                return False
+        return any_room
     b_stay = _strict_budget_limit_total_stay(budget_val, budget_scope, k_used, nights)
     if b_stay is None:
         return True
@@ -2174,6 +2272,7 @@ def _solve_multi_k_pareto_bnb(
             if not _combo_passes_strict_budget(
                 tot_p, c0_stay is not None, k_try, nights, strict_budget,
                 budget_val, budget_scope, bookable, budget_includes_tax, hotel_tax_fee_pct,
+                room_entries=[(r0, k_try)],
             ):
                 continue
             rec = _assemble_combo_record(
@@ -2300,6 +2399,7 @@ def _solve_multi_k_pareto_bnb(
                     bookable,
                     budget_includes_tax,
                     hotel_tax_fee_pct,
+                    room_entries=[(ordered[ri], rq) for ri, rq in chosen_idx_qty],
                 ):
                     raw_leaves.append((
                         tuple(chosen_idx_qty),
@@ -2504,6 +2604,13 @@ def _solve_exact_k_branch_and_bound(
     """Exact-K wrapper delegating directly to the BC179 Pareto-Signature Multi-K B&B engine."""
     if not hotel_rooms or k_rooms < 1 or k_rooms > adults:
         return [], 0
+    if strict_budget and budget_val is not None and budget_val > 0 and _is_per_room_night_scope(budget_scope):
+        hotel_rooms = [
+            r for r in hotel_rooms
+            if _room_passes_per_room_night_cap(r, budget_val, nights, bookable, budget_includes_tax, hotel_tax_fee_pct)
+        ]
+        if not hotel_rooms:
+            return [], 0
     comp = _compress_hotel_rooms_pareto_signatures(
         hotel_rooms=hotel_rooms,
         k_upper=k_rooms,
@@ -2581,6 +2688,9 @@ def _solve_large_k_greedy_dp(
                 continue
         if bookable and _room_one_stay_pre_tax(r, nights, True) is None:
             continue
+        if strict_budget and budget_val is not None and budget_val > 0 and _is_per_room_night_scope(budget_scope):
+            if not _room_passes_per_room_night_cap(r, budget_val, nights, bookable, budget_includes_tax, hotel_tax_fee_pct):
+                continue
         pool.append(r)
 
     if not pool:
@@ -2661,6 +2771,7 @@ def _solve_large_k_greedy_dp(
             if _combo_passes_strict_budget(
                 raw_c, raw_c is not None, k_rooms, nights, strict_budget,
                 budget_val, budget_scope, bookable, budget_includes_tax, hotel_tax_fee_pct,
+                room_entries=entries,
             ):
                 found[rec["combo_key"]] = rec
 
@@ -2697,6 +2808,16 @@ def solve_hotel_room_combinations(
     if not hotel_rooms or adults < 1 or children < 0:
         return [], 0
 
+    # BC181 Official FE05 Rule: under per_room_night + strict_budget, pre-filter rooms BEFORE Stage 1/2/3/Greedy-DP
+    # so no individual room or night exceeding budget_val can ever enter any single-room or multi-room combo!
+    if strict_budget and budget_val is not None and budget_val > 0 and _is_per_room_night_scope(budget_scope):
+        hotel_rooms = [
+            r for r in hotel_rooms
+            if _room_passes_per_room_night_cap(r, budget_val, nights, bookable, budget_includes_tax, hotel_tax_fee_pct)
+        ]
+        if not hotel_rooms:
+            return [], 0
+
     if rooms is None or rooms_mode == "auto" or (rooms_mode != "exact" and _norm(rooms_mode or "exact") == "auto"):
         mode_norm = "auto"
     else:
@@ -2719,6 +2840,7 @@ def solve_hotel_room_combinations(
                 if not _combo_passes_strict_budget(
                     c_one, c_one is not None, 1, nights, strict_budget,
                     budget_val, budget_scope, bookable, budget_includes_tax, hotel_tax_fee_pct,
+                    room_entries=[(r, 1)],
                 ):
                     continue
                 rec = _assemble_combo_record(
@@ -2831,6 +2953,7 @@ def solve_hotel_room_combinations(
                 if not _combo_passes_strict_budget(
                     c_one, c_one is not None, 1, nights, strict_budget,
                     budget_val, budget_scope, True, budget_includes_tax, hotel_tax_fee_pct,
+                    room_entries=[(r, 1)],
                 ):
                     continue
                 rec = _assemble_combo_record(

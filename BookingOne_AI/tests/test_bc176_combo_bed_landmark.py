@@ -80,11 +80,11 @@ def test_bc176_01_live_catalog_loads_beds_landmarks_and_flexible_groups():
     cat = load_bookingone_catalog_from_mysql(bypass_cache=True)
     assert cat.get("has_bc176_bed_schema") is True
     assert cat.get("has_bc176_landmarks") is True
-    assert len(cat.get("rooms", [])) == 1263  # BC178: 1,126 -> 1,263 room types (+137 verified official)
+    assert len(cat.get("rooms", [])) == 1313  # BC181: 1,263 -> 1,313 room types (+50 verified official)
     assert len(cat.get("bed_types", [])) == 7
-    assert len(cat.get("room_beds", [])) >= 1527  # BC178: 1,304 -> 1,527 structured bed rows
+    assert len(cat.get("room_beds", [])) >= 1577  # BC181: 1,527 -> 1,577 structured bed rows
     assert len(cat.get("landmarks", [])) == 41
-    assert len(cat.get("directory_reference_hotels", [])) == 45  # BC178: 122 of 167 newly roomed -> 45 honestly empty directory hotels
+    assert len(cat.get("directory_reference_hotels", [])) == 35  # BC181: 45 -> 35 honestly empty directory hotels (+10 newly roomed)
 
     cb = ContentBasedRoomRecommender(catalog_data=cat)
     by_lp = {r["_ma_loai_phong"]: r for r in cb.rooms}
@@ -445,15 +445,24 @@ def test_bc176_07_late_checkout_96_combo_switch_budget_and_stock_drift():
     # Heterogeneous 1x LP #1 + 1x LP #2 MUST be automatically surfaced!
     assert {"1": 1, "2": 1} in checkout_sets
 
-    # Strict budget on 4A/2R (budget=900,000/room/night -> 1x429k + 1x1.05M avg=739.5k PASS, 2x1.05M FAIL)
-    res_b = rec.recommend(
+    # BC181 Official FE05 Decision (`per_room_night = MAX CAP PER INDIVIDUAL ROOM PER NIGHT`):
+    # budget=900,000/room/night -> 1x429k + 1x1.05M is REJECTED because LP #2 (1.05M) > 900k (never combo average!)
+    res_b_strict = rec.recommend(
         ngay_nhan="2026-05-22", ngay_tra="2026-05-24",
         so_nguoi_lon=4, so_tre_em=0, so_phong=2,
         ngan_sach=900000, strict_budget=True, che_do="bookable", top_k=10,
     )
-    assert len(res_b["goi_y"]) == 1
-    assert res_b["goi_y"][0]["checkout_items"] == {"1": 1, "2": 1}
-    assert float(res_b["goi_y"][0]["gia_thuc_te_vnd"]) <= 900000.0
+    assert len(res_b_strict["goi_y"]) == 0
+
+    # At budget=1,100,000/room/night -> both LP #1 (429k) and LP #2 (1.05M) <= 1.1M, so {"1": 1, "2": 1} PASSES!
+    res_b = rec.recommend(
+        ngay_nhan="2026-05-22", ngay_tra="2026-05-24",
+        so_nguoi_lon=4, so_tre_em=0, so_phong=2,
+        ngan_sach=1100000, strict_budget=True, che_do="bookable", top_k=10,
+    )
+    assert len(res_b["goi_y"]) >= 1
+    assert any(c["checkout_items"] == {"1": 1, "2": 1} for c in res_b["goi_y"])
+    assert all(float(c["max_individual_room_night_vnd"]) <= 1100000.0 for c in res_b["goi_y"])
 
     # Stale-stock / price drift simulation: after recommendation, LP #1 sells out & LP #2 doubles price
     state = {"cat": copy.deepcopy(cat)}

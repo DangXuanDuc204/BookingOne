@@ -1,0 +1,103 @@
+{
+  "artifact_id": "W1_HUMAN_EVAL_KIT_PROOF_BC181",
+  "worker": "bc181-w1-human-eval",
+  "generated_at_utc": "2026-12-08T16:41:57.503161+00:00",
+  "status": "PASS",
+  "honesty_and_privacy_audit": {
+    "fabricated_responses": 0,
+    "fabricated_cells_in_csv": 0,
+    "pii_fields": 0,
+    "detected_pii_columns": [],
+    "anonymous_id_range": "P01..P20",
+    "voluntary_consent_and_withdraw_included": true
+  },
+  "csv_template_audit": {
+    "utf8_bom": true,
+    "columns": [
+      "participant_id",
+      "scenario_id",
+      "task_completed",
+      "duration_sec",
+      "relevance_1_5",
+      "usefulness_1_5",
+      "explainability_1_5",
+      "ease_of_use_1_5",
+      "satisfaction_1_5",
+      "used_separate_ai_page",
+      "notes"
+    ],
+    "total_template_rows": 120,
+    "participant_count": 20,
+    "scenario_ids": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ]
+  },
+  "analysis_script_verification": {
+    "render_template_preview_exit_code": 0,
+    "empty_csv_refusal_exit_code": 2,
+    "empty_csv_refusal_verified": true,
+    "watermark_text": "MẪU BIỂU ĐỒ TRỐNG — CHƯA CÓ DỮ LIỆU KHẢO SÁT THẬT"
+  },
+  "mandatory_coverage": {
+    "scenarios_count": 6,
+    "scenarios": [
+      "S1: Tìm khách sạn tiết kiệm (per_room_night / total_stay + tax-inclusive)",
+      "S2: Tìm phòng cho gia đình (2A+2C, child supervision, family rooms/combos)",
+      "S3: Tìm khách sạn đi công tác (near landmark, quiet + wifi, short stay)",
+      "S4: Tìm tổ hợp phòng cho nhóm đông (6-8 adults, K_min..K_max multi-room combo)",
+      "S5: Tìm phòng theo tiện nghi (required vs soft amenities + Vietnamese negation note)",
+      "S6: Tư vấn dịch vụ đi kèm (dynamic refresh, 0 auto-checked paid services, Checkout consistency)"
+    ],
+    "likert_criteria_count": 5,
+    "likert_criteria": [
+      "Mức độ phù hợp (Relevance)",
+      "Mức độ hữu ích (Usefulness)",
+      "Khả năng giải thích (Explainability)",
+      "Mức độ dễ sử dụng (Ease of Use)",
+      "Mức độ hài lòng (Overall Satisfaction)"
+    ]
+  },
+  "deliverables": [
+    {
+      "filename": "01_HUONG_DAN_THUC_NGHIEM_VA_6_KICH_BAN.md",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\human_evaluation_bc181\\01_HUONG_DAN_THUC_NGHIEM_VA_6_KICH_BAN.md",
+      "size_bytes": 20679,
+      "sha256": "01765d8af780a3495db134a5969529342f75372a0a890f20acde5cbfcfef004c"
+    },
+    {
+      "filename": "02_PHIEU_DANH_GIA_THANG_1_5.md",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\human_evaluation_bc181\\02_PHIEU_DANH_GIA_THANG_1_5.md",
+      "size_bytes": 9447,
+      "sha256": "4a2ced103d93484bf723e04081c2bb2a63acf37d4f2af61ffb12420b7e91b9b1"
+    },
+    {
+      "filename": "02_PHIEU_DANH_GIA_PRINTABLE.html",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\human_evaluation_bc181\\02_PHIEU_DANH_GIA_PRINTABLE.html",
+      "size_bytes": 24403,
+      "sha256": "932e89ab3ebba1aebb414f951e800050855d0be6c88dab4d7399905438e5d32c"
+    },
+    {
+      "filename": "03_BANG_TONG_HOP_KET_QUA_MAU.csv",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\human_evaluation_bc181\\03_BANG_TONG_HOP_KET_QUA_MAU.csv",
+      "size_bytes": 2208,
+      "sha256": "4eea45a96c76ac4a1b7a223e8f5d87692f97e427ee1f6ab4c7f83e9ad1fc4bb9"
+    },
+    {
+      "filename": "04_phan_tich_human_eval_bc181.py",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\human_evaluation_bc181\\04_phan_tich_human_eval_bc181.py",
+      "size_bytes": 21855,
+      "sha256": "e2780e11869c37967b33251301ecff28c8c1f57a7de7a4a02d9affdbea60293b"
+    },
+    {
+      "filename": "05_mau_bieu_do_human_eval_template.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\human_evaluation_bc181\\05_mau_bieu_do_human_eval_template.png",
+      "size_bytes": 200493,
+      "sha256": "8f94e037f06b8add5e9689e8f0bc1a844accd859d91c9e5801e7be99b5c4b245"
+    }
+  ]
+}

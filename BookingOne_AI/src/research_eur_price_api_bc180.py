@@ -101,7 +101,45 @@ TRAIN_N51372_DEFAULTS: Dict[str, Any] = {
 VALID_HOTEL_TYPES = {"City Hotel", "Resort Hotel"}
 VALID_ROOM_TYPES = {"A", "B", "C", "D", "E", "F", "G", "H", "L", "P"}
 VALID_MEALS = {"BB", "HB", "SC", "FB", "Undefined"}
-VALID_TRIP_TYPES = {"business_solo", "couple_leisure", "family_kids", "group_friends"}
+CANONICAL_PORTUGAL_TRIP_PERSONAS = {
+    "business_solo",
+    "couple_leisure",
+    "family_kids",
+    "group_friends",
+}
+DECLARED_TRIP_TYPE_TO_PERSONA_HINT: Dict[str, str] = {
+    # 4 canonical Portugal enums
+    "business_solo": "business_solo",
+    "couple_leisure": "couple_leisure",
+    "family_kids": "family_kids",
+    "group_friends": "group_friends",
+    # Short English aliases
+    "business": "business_solo",
+    "solo": "business_solo",
+    "couple": "couple_leisure",
+    "leisure": "couple_leisure",
+    "family": "family_kids",
+    "group": "group_friends",
+    # Vietnamese BookingOne slugs
+    "cong_tac": "business_solo",
+    "mot_minh": "business_solo",
+    "tiet_kiem": "business_solo",
+    "luu_tru_dai_ngay": "business_solo",
+    "cap_doi": "couple_leisure",
+    "nghi_duong": "couple_leisure",
+    "gia_dinh": "family_kids",
+    "nhom_ban": "group_friends",
+}
+VALID_TRIP_TYPES = set(DECLARED_TRIP_TYPE_TO_PERSONA_HINT.keys())
+
+TRIP_PERSONA_HONESTY_NOTE_VI = (
+    "Đặc trưng `inferred_trip_persona` đưa vào mô hình RF/XGBoost được suy luận tất định từ cấu trúc "
+    "(adults, children, babies) theo đúng lược đồ dữ liệu Hotel Booking Demand (Bồ Đào Nha, không có cột "
+    "loại chuyến đi tự khai báo): children+babies > 0 -> family_kids; adults == 1 -> business_solo; "
+    "adults == 2 -> couple_leisure; adults >= 3 -> group_friends. Tham số `declared_trip_type` (hỗ trợ cả "
+    "slug tiếng Việt và tiếng Anh) được ghi nhận để minh bạch giao diện và không tự ý làm lệch đầu vào mô hình "
+    "khi số lượng khách không thay đổi."
+)
 
 # Split-Conformal quantiles calibrated strictly on chronological val (N=11,010)
 CONFORMAL_CALIBRATION_BC180: Dict[str, Dict[str, Any]] = {
@@ -282,9 +320,11 @@ def build_exact_eur_feature_frame(payload: Dict[str, Any]) -> Tuple[pd.DataFrame
         imputed_defaults_applied["previous_bookings_not_canceled"] = 0
 
     declared_trip_type_raw = payload.get("trip_type")
+    if declared_trip_type_raw is None or str(declared_trip_type_raw).strip() == "":
+        declared_trip_type_raw = payload.get("declared_trip_type")
     declared_trip_type: Optional[str] = None
     if declared_trip_type_raw is not None and str(declared_trip_type_raw).strip() != "":
-        declared_trip_type = str(declared_trip_type_raw).strip().lower()
+        declared_trip_type = str(declared_trip_type_raw).strip().lower().replace("-", "_").replace(" ", "_")
         if declared_trip_type not in VALID_TRIP_TYPES:
             raise ValueError(f"trip_type phải thuộc {sorted(VALID_TRIP_TYPES)}.")
 
@@ -365,7 +405,13 @@ def build_exact_eur_feature_frame(payload: Dict[str, Any]) -> Tuple[pd.DataFrame
         "out_of_period_year_clamped": out_of_period_year_clamped,
         "out_of_period_warning": out_of_period_year_clamped,
         "declared_trip_type": declared_trip_type,
+        "declared_trip_type_reference_persona": (
+            DECLARED_TRIP_TYPE_TO_PERSONA_HINT.get(declared_trip_type)
+            if declared_trip_type is not None
+            else None
+        ),
         "model_inferred_trip_persona": model_inferred_trip_persona,
+        "trip_persona_honesty_note_vi": TRIP_PERSONA_HONESTY_NOTE_VI,
         "imputed_defaults_source": "portugal_bookings_clean_bc178b.csv (split=='train', N=51,372)",
         "imputed_defaults_applied": imputed_defaults_applied,
     }
@@ -483,6 +529,9 @@ class IsolatedEurResearchPriceEngine:
                 "categorical_total_count": len(EUR_CATEGORICAL_FEATURES),
             },
             "input_echo": echo,
+            "declared_trip_type": echo["declared_trip_type"],
+            "model_inferred_trip_persona": echo["model_inferred_trip_persona"],
+            "trip_persona_honesty_note_vi": TRIP_PERSONA_HONESTY_NOTE_VI,
             "predictions": {
                 "xgboost_champion_bc178b": xgb_res,
                 "random_forest_chrono_bc178b": rf_res,

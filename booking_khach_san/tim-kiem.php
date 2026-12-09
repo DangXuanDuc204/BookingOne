@@ -70,7 +70,17 @@ if (!$boUsingDefaultDates) {
     $demand['nights'] = boComputeNights($demand['checkin'], $demand['checkout']);
 }
 
-$keyword         = trim((string)($_GET['keyword'] ?? ''));
+// [BC181 #2] Thứ tự ưu tiên điểm đến chuẩn: q= > keyword= > location=/location_query= > city= > tinh_thanh_id=/city_id=
+$keyword = '';
+foreach (['q', 'keyword', 'location', 'location_query'] as $kwKey) {
+    if (array_key_exists($kwKey, $_GET) && is_scalar($_GET[$kwKey])) {
+        $candKw = trim((string)$_GET[$kwKey]);
+        if ($candKw !== '' && !in_array(mb_strtolower($candKw, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
+            $keyword = $candKw;
+            break;
+        }
+    }
+}
 $checkin         = $demand['checkin'];
 $checkout        = $demand['checkout'];
 $displayCheckin  = boParseIsoDate($checkin) ? $checkin : $defaultStay['checkin'];
@@ -84,6 +94,9 @@ $rooms           = $demand['rooms']; // NULL khi room_mode=auto (TUYỆT ĐỐI 
 $bedTypes        = $demand['bed_types'] ?? [];
 $bedMode         = $demand['bed_mode'] ?? 'required';
 $tinhThanhId     = (int)($_GET['tinh_thanh_id'] ?? 0);
+if ($tinhThanhId <= 0 && isset($_GET['city_id']) && is_numeric($_GET['city_id'])) {
+    $tinhThanhId = max(0, (int)$_GET['city_id']);
+}
 $cityParam       = trim((string)($_GET['city'] ?? ''));
 if ($tinhThanhId <= 0 && $cityParam !== '' && !in_array(mb_strtolower($cityParam, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
     $cityScope = resolveDestinationKeywordScope($db, $cityParam);
@@ -91,6 +104,12 @@ if ($tinhThanhId <= 0 && $cityParam !== '' && !in_array(mb_strtolower($cityParam
         $tinhThanhId = (int)$cityScope['matched_tinh_id'];
     } elseif ($keyword === '') {
         $keyword = $cityParam;
+    }
+}
+if ($keyword !== '' && empty($_GET['expand_dvhc'])) {
+    $kwProvSync = resolveDestinationKeywordScope($db, $keyword);
+    if ((int)($kwProvSync['matched_tinh_id'] ?? 0) > 0) {
+        $tinhThanhId = (int)$kwProvSync['matched_tinh_id'];
     }
 }
 
@@ -487,7 +506,10 @@ if (!empty($ketQua)) {
         $compareScopePrice = isset($eval['display_price_scope']) && (float)$eval['display_price_scope'] > 0
             ? (float)$eval['display_price_scope']
             : (float)($eval['display_price'] ?? 0);
-        if ($minPrice > 0 && ($compareScopePrice <= 0 || $compareScopePrice < $minPrice)) {
+        $compareScopeMinPrice = isset($eval['display_price_scope_min']) && (float)$eval['display_price_scope_min'] > 0
+            ? (float)$eval['display_price_scope_min']
+            : $compareScopePrice;
+        if ($minPrice > 0 && ($compareScopeMinPrice <= 0 || $compareScopeMinPrice < $minPrice)) {
             continue;
         }
         if ($maxPrice > 0 && ($compareScopePrice <= 0 || $compareScopePrice > $maxPrice)) {

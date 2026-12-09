@@ -95,9 +95,9 @@ def _make_live_client():
 def test_bc177_01_null_adult_capacity_1126_rooms_never_crash_and_never_leak_bookable():
     cat, _, client, _ = _make_live_client()
     rooms = cat["rooms"]
-    assert len(rooms) == 1263  # BC178: 1,126 -> 1,263 room types (+137 verified official)
+    assert len(rooms) == 1313  # BC181: 1,263 -> 1,313 room types (+50 verified official)
     null_adult_rooms = [r for r in rooms if r.get("So_Nguoi_Lon_Toi_Da") is None]
-    assert len(null_adult_rooms) == 505  # BC178: 431 -> 505 NULL max_adults tham_khao rooms
+    assert len(null_adult_rooms) == 505  # BC178/BC181: 505 NULL max_adults tham_khao rooms
     assert all(str(r.get("Trang_Thai_Mo_Ban") or "").strip().lower() == "tham_khao" for r in null_adult_rooms)
 
     public_roomed_hotels = {
@@ -105,9 +105,9 @@ def test_bc177_01_null_adult_capacity_1126_rooms_never_crash_and_never_leak_book
         for r in rooms
         if int(r.get("An_Danh_Muc_Chinh") or 0) == 0
     }
-    assert len(public_roomed_hotels) == 251  # BC178: 230 -> 251 public roomed hotels
-    assert len(cat.get("directory_reference_hotels", [])) == 45  # BC178: 66 -> 45 honestly empty directory hotels
-    assert len(cat.get("room_beds", [])) == 1527  # BC178: 1,304 -> 1,527 structured bed rows
+    assert len(public_roomed_hotels) == 261  # BC181: 251 -> 261 public roomed hotels (+10 newly roomed)
+    assert len(cat.get("directory_reference_hotels", [])) == 35  # BC181: 45 -> 35 honestly empty directory hotels
+    assert len(cat.get("room_beds", [])) == 1577  # BC181: 1,527 -> 1,577 structured bed rows
 
     # Stress-test NULL / empty / malformed numeric casts across ALL capacity & combo helpers
     bad_room: Dict[str, Any] = {
@@ -235,11 +235,14 @@ def test_bc177_03_zero_drawn_or_ai_or_cgi_image_paths_in_ai_responses():
     all_checked = 0
     seen_classes = set()
 
-    def _assert_clean_photo(url: Any, cls: Any, ctx: str) -> None:
+    def _assert_clean_photo(url: Any, cls: Any, ctx: str, allow_unphotographed_ref: bool = False) -> None:
         nonlocal all_checked
         all_checked += 1
         url_s = str(url or "").strip()
         cls_s = str(cls or "").strip()
+        if allow_unphotographed_ref and url_s == "" and cls_s == "":
+            # BC181: 50 newly inserted official tham_khao rooms without photo table edits (0 AI/CGI/fake photos)
+            return
         assert url_s != "", f"Missing image_url for {ctx}"
         for bad_sub in ("illustrative_covers/", "placeholders/", "data:image/svg", "bc176_cov_"):
             assert bad_sub not in url_s.lower(), f"Forbidden graphic URL '{url_s}' on {ctx}"
@@ -257,12 +260,13 @@ def test_bc177_03_zero_drawn_or_ai_or_cgi_image_paths_in_ai_responses():
         assert resp.status_code == 200
         recs = resp.get_json()["recommendations"]
         assert len(recs) >= 10
+        is_ref_q = payload.get("mode") == "reference"
         for it in recs:
-            _assert_clean_photo(it.get("image_url"), it.get("image_forensic_class"), f"h{it['hotel_id']}_r{it['room_type_id']}")
+            _assert_clean_photo(it.get("image_url"), it.get("image_forensic_class"), f"h{it['hotel_id']}_r{it['room_type_id']}", allow_unphotographed_ref=is_ref_q)
             for ar in (it.get("rooms_allocated") or []):
-                _assert_clean_photo(ar.get("image_url"), ar.get("image_forensic_class"), f"alloc_r{ar.get('room_type_id')}")
+                _assert_clean_photo(ar.get("image_url"), ar.get("image_forensic_class"), f"alloc_r{ar.get('room_type_id')}", allow_unphotographed_ref=is_ref_q)
             for pv in (it.get("reference_rooms_preview") or []):
-                _assert_clean_photo(pv.get("image_url"), pv.get("image_forensic_class"), f"prev_r{pv.get('room_type_id')}")
+                _assert_clean_photo(pv.get("image_url"), pv.get("image_forensic_class"), f"prev_r{pv.get('room_type_id')}", allow_unphotographed_ref=is_ref_q)
 
     assert all_checked >= 600
     assert seen_classes.issubset(ALLOWED_REAL_FORENSIC_CLASSES)
@@ -285,7 +289,7 @@ def test_bc177_04_eleven_remaining_estimated_coords_honesty():
         for h in cat.get("directory_reference_hotels", [])
         if int(h.get("Toa_Do_Uoc_Luong") or 0) == 1
     }
-    assert len(est_roomed_hotels) == 13  # BC178: #257 & #265 honestly reverted to estimated coords (11 -> 13)
+    assert len(est_roomed_hotels) == 2  # BC181: +11 verified exact coords -> 2 remaining estimated (#237, #268)
     assert len(est_dir_hotels) == 0
 
     ci, co = _future_dates(15, 2)
@@ -362,7 +366,8 @@ def test_bc177_05_six_region_landmark_resolution_and_expanded_catalog(
         assert it["bookable"] is False
         assert it["is_estimated_coordinates"] is False
         assert it["distance_km"] is not None and float(it["distance_km"]) <= radius_km
-        assert it["image_forensic_class"] in ALLOWED_REAL_FORENSIC_CLASSES
+        if it["image_forensic_class"] is not None:
+            assert it["image_forensic_class"] in ALLOWED_REAL_FORENSIC_CLASSES
 
 
 # =============================================================================

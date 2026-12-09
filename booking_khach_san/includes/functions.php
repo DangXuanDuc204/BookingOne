@@ -1535,13 +1535,20 @@ function attachAndSortHotelsByDistance(
         $validByRowIdx[$rIdx] = $vItem;
     }
 
-    $routingRes = calculateGoogleRoutesDistances(
-        (float)$destState['dest_lat'],
-        (float)$destState['dest_lng'],
-        $pyResult['danh_sach_hop_le'] ?? [],
-        $options['google_api_key'] ?? null,
-        $options['routing_transport'] ?? null
-    );
+    // [BC181 PDPL Guard] Tuyệt đối không gửi tọa độ GPS cá nhân (dest_source === 'geolocation') ra API định tuyến ngoài nếu chưa có đồng ý tường minh
+    $isPrivateGeoOrigin = strtolower(trim((string)($destState['dest_source'] ?? ''))) === 'geolocation';
+    $allowExternalGeo   = !empty($options['allow_external_geolocation']);
+    if ($isPrivateGeoOrigin && !$allowExternalGeo) {
+        $routingRes = ['ok' => false, 'reason' => 'pdpl_geolocation_blocked', 'distances' => []];
+    } else {
+        $routingRes = calculateGoogleRoutesDistances(
+            (float)$destState['dest_lat'],
+            (float)$destState['dest_lng'],
+            $pyResult['danh_sach_hop_le'] ?? [],
+            $options['google_api_key'] ?? null,
+            $options['routing_transport'] ?? null
+        );
+    }
     $roadByRowIdx = $routingRes['distances'] ?? [];
 
     foreach ($hotels as $idx => &$h) {

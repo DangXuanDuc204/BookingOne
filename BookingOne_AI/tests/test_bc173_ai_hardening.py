@@ -307,9 +307,9 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         if int(r.get("Toa_Do_Uoc_Luong") or 0) == 0
         and str(r.get("Muc_Do_Chinh_Xac_Toa_Do") or "").strip().lower() == "chinh_xac"
     }
-    assert len(flagged_hotels) == 13  # BC178: 2 hotels (#257, #265) honestly reverted to estimated coords (11 -> 13 remaining estimated)
-    assert len({h for h in osm_verified_hotels if h <= 345}) == 41  # BC178: 43 -> 41 legacy roomed exact OSM hotels
-    assert len(osm_verified_hotels) == 163  # BC178: 41 legacy + 122 newly roomed exact OSM hotels = 163
+    assert len(flagged_hotels) == 2  # BC181: +11 verified exact coords -> 2 remaining estimated (#237, #268)
+    assert len({h for h in osm_verified_hotels if h <= 345}) == 52  # BC181: 41 + 11 verified exact OSM hotels = 52
+    assert len(osm_verified_hotels) == 184  # BC181: 163 + 11 verified coords + 10 newly roomed exact OSM hotels = 184
     assert flagged_hotels.isdisjoint(osm_verified_hotels)
     for r in cat["rooms"]:
         if int(r["Ma_Khach_San"]) in osm_verified_hotels:
@@ -329,9 +329,9 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
             "checkout": co,
             "adults": 2,
             "rooms": 1,
-            "city": "Vinh",
-            "dest_lat": 18.6796,
-            "dest_lng": 105.6813,
+            "city": "Điện Biên Phủ",  # BC181: Vinh upgraded to exact coords; #237 in Điện Biên Phủ remains estimated
+            "dest_lat": 21.3860,
+            "dest_lng": 103.0230,
             "mode": "reference",
             "top_n": 20,
         },

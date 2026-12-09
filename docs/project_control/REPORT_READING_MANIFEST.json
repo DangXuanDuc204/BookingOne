@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 291,
-  "total_files_read": 291,
+  "total_files_found": 292,
+  "total_files_read": 292,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,13 +56,13 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1216,
+  "total_pdf_pages_read": 1231,
   "ext_counts": {
     ".md": 127,
     ".json": 1,
-    ".pdf": 163
+    ".pdf": 164
   },
-  "bc_range": "1..180",
+  "bc_range": "BC01..BC181",
   "classification_counts": {
     "SUPERSEDED": 2,
     "HISTORICAL_COMPLETED": 27,
@@ -115,7 +115,8 @@
     "VERIFIED_CURRENT": 1,
     "LATEST_AUTHORITATIVE_BASELINE": 1,
     "AUTHORITATIVE_BC179_REPORT": 1,
-    "AUTHORITATIVE_BC180_REPORT": 1
+    "AUTHORITATIVE_BC180_REPORT": 1,
+    "AUTHORITATIVE_BC181_REPORT": 1
   },
   "files": [
     {
@@ -5104,17 +5105,32 @@
       "classification": "AUTHORITATIVE_BC180_REPORT",
       "pii_guard": "0_CRITICAL_0_WARNINGS",
       "summary": "BC180 sole authoritative report (31 sections + 22 verbatim Q&As): 12/12 AUD-180 closure, Adaptive Hybrid (COMP-02/03), NH01..24 CSR 1.0000 (0 FP), sealed blind FE01..24 CSR 0.9792 / NDCG@5 0.9726, 100% PHP==Python service parity (FES NDCG@2=0.9750), isolated EUR RF+XGBoost API & localhost demo + honest VND CHUA_DU_DU_LIEU lock, 13/13 estimated-coord guard, 5/5 AI QA PASS (booking #774 + teardown, 4 charts + 6 Chrome shots), full 29-Form & 18-Checkpoint Verbatim Thesis matrices, 0 score inflation."
+    },
+    {
+      "filename": "181_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_PerRoomNight_DuLieu_HumanEval_Va_NghiemThu_5_AI_BookingOne.pdf",
+      "rel_path": "181_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_PerRoomNight_DuLieu_HumanEval_Va_NghiemThu_5_AI_BookingOne.pdf",
+      "bc_number": 181,
+      "ext": ".pdf",
+      "bytes": 1897619,
+      "mtime": "2026-12-09T07:47:25+07:00",
+      "pages": 15,
+      "embedded_images_count": 8,
+      "sha256": "ba8aa53de176efd565a03f20903cca22d88fe7b8f3fa8b4eaadfa7a5c5e38164",
+      "read_status": "READ_OK",
+      "classification": "AUTHORITATIVE_BC181_REPORT",
+      "pii_guard": "0_CRITICAL_0_WARNINGS",
+      "summary": "BC181 sole authoritative report (10 mandate sections, 15 pages, 8 embedded images): official FE05 per_room_night max-per-individual-room-per-night PHP==Python parity, FE09 CONDITIONAL_FIT guest conservation 100% (90/90 FE, 52/52 BF), new_trip=1 & q>keyword>location>city sync, verified official data enrichment (294/296 exact coords, 261/296 roomed hotels, +50 tham_khao rooms -> 1,313, 0 fabricated prices/photos), 5-option road routing & privacy-safe opt-in OSRM preview (PDPL 403/422/200), Human Evaluation Kit (6 files, 0 fabricated responses), sealed brand-new blind BF01..BF20 (0 FP) & BFS01..BFS12 (12/12 parity), 5/5 Independent Acceptance AIs PASS (caught & fixed url()->BASE_URL at chi-tiet-khach-san.php:1322), 100% 1-to-1 corrected CP-01..CP-18 (5-way honest classification) & reconciled 22/29 29-Form Matrix."
     }
   ],
-  "updated_at": "2026-12-08T20:08:22+07:00",
-  "last_bc_checked": "BC180",
+  "updated_at": "2026-12-09T07:47:25+07:00",
+  "last_bc_checked": "BC181",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 291,
+  "disk_total_reports": 292,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -5162,5 +5178,9 @@
   "bc180_added_reports": [
     "180_Autonomous_Swarm_Hoan_Thien_Dut_Diem_He_Tu_Van_ML_Gia_Ngam_Va_Nghiem_Thu_BookingOne.pdf"
   ],
-  "note_bc180": "Published and indexed sole BC180 authoritative PDF report (15 pages, 3,086,566 bytes, 10/10 fitz-verified embedded images, SHA-256 77a101f8e76ab5d583ed2eab8fc730eea1fc1447347b9fd395b533ed6b8c1a63, PII/Secret Guard 0/0) with all 291/291 on-disk files SHA-256 verified."
+  "note_bc180": "Published and indexed sole BC180 authoritative PDF report (15 pages, 3,086,566 bytes, 10/10 fitz-verified embedded images, SHA-256 77a101f8e76ab5d583ed2eab8fc730eea1fc1447347b9fd395b533ed6b8c1a63, PII/Secret Guard 0/0) with all 291/291 on-disk files SHA-256 verified.",
+  "bc181_added_reports": [
+    "181_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_PerRoomNight_DuLieu_HumanEval_Va_NghiemThu_5_AI_BookingOne.pdf"
+  ],
+  "note_bc181": "BC181 sole authoritative PDF published by QA_05 (bc181-qa5-dir-pub): 15 pages, 8 embedded images, PII 0/0, 292/292 coverage."
 }

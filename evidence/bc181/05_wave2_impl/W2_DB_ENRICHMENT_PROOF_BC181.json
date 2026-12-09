@@ -1,0 +1,369 @@
+{
+  "campaign": "BC181",
+  "worker": "bc181-w2-db-enrich",
+  "executed_at_utc": "2026-12-08T16:52:06.252265+00:00",
+  "source_manifest": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc181\\03_verified_data_enrichment\\VERIFIED_DATA_ENRICHMENT_MANIFEST_BC181.json",
+  "migration_sql": "D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\bc181_01_verified_coords_and_rooms.sql",
+  "runner_script": "D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_bc181_enrichment.py",
+  "generation_summary": {
+    "verified_coord_updates": 11,
+    "unverified_coords_kept_estimated": [
+      237,
+      268
+    ],
+    "verified_roomless_hotels": 10,
+    "verified_room_types": 50,
+    "verified_bed_rows": 50,
+    "verified_amenity_links": 561
+  },
+  "photo_policy_note": "Skipped QUAN_TRI_BAN_QUYEN_ANH / anh_khachsan / anh_loai_phong writes (manifest contains no downloadable photo entries; preserves 100% 3-way parity intact).",
+  "schema_alignment_notes": {
+    "KHACHSAN.Muc_Do_Chinh_Xac_Toa_Do": "Mapped to valid MariaDB ENUM value 'chinh_xac' (source details recorded in Nguon_Toa_Do & Osm_Id).",
+    "LOAI_PHONG.Trang_Thai": "Uses valid MariaDB ENUM value 'active' (schema ENUM is 'pending','active','inactive').",
+    "LOAI_PHONG.Nguon_Xac_Minh_Du_Lieu": "Mapped to valid MariaDB ENUM value 'verified_official' (official source URL recorded in Url_Nguon_Thong_So & Nguon_Du_Lieu).",
+    "LOAI_PHONG.Hang_Phong_Chuan": "Mapped lowercase manifest values to exact MariaDB ENUM values (e.g. 'deluxe'->'Deluxe', 'family'->'Family Room')."
+  },
+  "before_migration": {
+    "KHACHSAN_PUBLIC_TOTAL": 296,
+    "COORDS_EXACT_PUBLIC": 283,
+    "COORDS_EST_PUBLIC": 13,
+    "ROOMED_PUBLIC": 251,
+    "ROOMLESS_PUBLIC": 45,
+    "LOAI_PHONG_TOTAL": 1263,
+    "LOAI_PHONG_THAM_KHAO": 1038,
+    "LOAI_PHONG_MO_BAN": 12,
+    "LOAI_PHONG_VERIFIED_OFFICIAL": 744,
+    "LOAI_PHONG_GIUONG_TOTAL": 1527,
+    "LOAI_PHONG_TIENNGHI_TOTAL": 4002,
+    "DATPHONG": 140,
+    "NGUOIDUNG": 14,
+    "DANHGIA": 120,
+    "GIA_PHONG": 4546,
+    "PHONG_TON": 27926,
+    "QUAN_TRI_BAN_QUYEN_ANH": 1865,
+    "ANH_KHACHSAN": 699,
+    "ANH_LOAI_PHONG": 1626
+  },
+  "after_run1": {
+    "KHACHSAN_PUBLIC_TOTAL": 296,
+    "COORDS_EXACT_PUBLIC": 294,
+    "COORDS_EST_PUBLIC": 2,
+    "ROOMED_PUBLIC": 261,
+    "ROOMLESS_PUBLIC": 35,
+    "LOAI_PHONG_TOTAL": 1313,
+    "LOAI_PHONG_THAM_KHAO": 1088,
+    "LOAI_PHONG_MO_BAN": 12,
+    "LOAI_PHONG_VERIFIED_OFFICIAL": 794,
+    "LOAI_PHONG_GIUONG_TOTAL": 1577,
+    "LOAI_PHONG_TIENNGHI_TOTAL": 4563,
+    "DATPHONG": 140,
+    "NGUOIDUNG": 14,
+    "DANHGIA": 120,
+    "GIA_PHONG": 4546,
+    "PHONG_TON": 27926,
+    "QUAN_TRI_BAN_QUYEN_ANH": 1865,
+    "ANH_KHACHSAN": 699,
+    "ANH_LOAI_PHONG": 1626
+  },
+  "after_run2_idempotency": {
+    "KHACHSAN_PUBLIC_TOTAL": 296,
+    "COORDS_EXACT_PUBLIC": 294,
+    "COORDS_EST_PUBLIC": 2,
+    "ROOMED_PUBLIC": 261,
+    "ROOMLESS_PUBLIC": 35,
+    "LOAI_PHONG_TOTAL": 1313,
+    "LOAI_PHONG_THAM_KHAO": 1088,
+    "LOAI_PHONG_MO_BAN": 12,
+    "LOAI_PHONG_VERIFIED_OFFICIAL": 794,
+    "LOAI_PHONG_GIUONG_TOTAL": 1577,
+    "LOAI_PHONG_TIENNGHI_TOTAL": 4563,
+    "DATPHONG": 140,
+    "NGUOIDUNG": 14,
+    "DANHGIA": 120,
+    "GIA_PHONG": 4546,
+    "PHONG_TON": 27926,
+    "QUAN_TRI_BAN_QUYEN_ANH": 1865,
+    "ANH_KHACHSAN": 699,
+    "ANH_LOAI_PHONG": 1626
+  },
+  "deltas_before_to_after": {
+    "KHACHSAN_PUBLIC_TOTAL": 0,
+    "COORDS_EXACT_PUBLIC": 11,
+    "COORDS_EST_PUBLIC": -11,
+    "ROOMED_PUBLIC": 10,
+    "ROOMLESS_PUBLIC": -10,
+    "LOAI_PHONG_TOTAL": 50,
+    "LOAI_PHONG_THAM_KHAO": 50,
+    "LOAI_PHONG_MO_BAN": 0,
+    "LOAI_PHONG_VERIFIED_OFFICIAL": 50,
+    "LOAI_PHONG_GIUONG_TOTAL": 50,
+    "LOAI_PHONG_TIENNGHI_TOTAL": 561,
+    "DATPHONG": 0,
+    "NGUOIDUNG": 0,
+    "DANHGIA": 0,
+    "GIA_PHONG": 0,
+    "PHONG_TON": 0,
+    "QUAN_TRI_BAN_QUYEN_ANH": 0,
+    "ANH_KHACHSAN": 0,
+    "ANH_LOAI_PHONG": 0
+  },
+  "computed_ratios": {
+    "exact_coords_public_pct": 99.32,
+    "roomed_public_pct": 88.18
+  },
+  "remaining_estimated_public_hotels": [
+    {
+      "Ma_Khach_San": 237,
+      "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+      "Vi_Do": "21.386000",
+      "Kinh_Do": "103.023000",
+      "Toa_Do_Uoc_Luong": 1,
+      "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh"
+    },
+    {
+      "Ma_Khach_San": 268,
+      "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+      "Vi_Do": "20.959900",
+      "Kinh_Do": "107.042500",
+      "Toa_Do_Uoc_Luong": 1,
+      "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh"
+    }
+  ],
+  "coord_13_audit": [
+    {
+      "Ma_Khach_San": 237,
+      "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+      "Vi_Do": "21.386000",
+      "Kinh_Do": "103.023000",
+      "Toa_Do_Uoc_Luong": 1,
+      "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh",
+      "Osm_Id": "NULL",
+      "Nguon_Toa_Do": "NULL"
+    },
+    {
+      "Ma_Khach_San": 244,
+      "Ten_Khach_San": "Mường Thanh Luxury Xuân Thành",
+      "Vi_Do": "18.629977",
+      "Kinh_Do": "105.808893",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/1031600632",
+      "Nguon_Toa_Do": "BC181 verified (way/1031600632): Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3780m) cross-checked via OpenStreetMap Nominatim reverse ge..."
+    },
+    {
+      "Ma_Khach_San": 246,
+      "Ten_Khach_San": "Mường Thanh Luxury Khánh Hòa",
+      "Vi_Do": "12.258914",
+      "Kinh_Do": "109.198249",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/818325447",
+      "Nguon_Toa_Do": "BC181 verified (way/818325447): Building GPS from Mapy.com (12.2589139, 109.1982489) cross-checked via OSM Nominatim reverse geocoding onto Trần Phú / Cồn Tâ..."
+    },
+    {
+      "Ma_Khach_San": 249,
+      "Ten_Khach_San": "Mường Thanh Lai Châu",
+      "Vi_Do": "22.394530",
+      "Kinh_Do": "103.472811",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/704878114",
+      "Nguon_Toa_Do": "BC181 verified (way/704878114): Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3689m) cross-checked via OSM Nominatim reverse geocoding in..."
+    },
+    {
+      "Ma_Khach_San": 256,
+      "Ten_Khach_San": "Mường Thanh Diễn Châu",
+      "Vi_Do": "18.977800",
+      "Kinh_Do": "105.601100",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "node/4685020090",
+      "Nguon_Toa_Do": "BC181 verified (node/4685020090): Wikimapia building pin (18°58'40\"N 105°36'04\"E) cross-checked via OSM Nominatim reverse geocoding onto Quốc lộ 1, Xã Diễn C..."
+    },
+    {
+      "Ma_Khach_San": 257,
+      "Ten_Khach_San": "Mường Thanh Grand Cửa Lò",
+      "Vi_Do": "18.804539",
+      "Kinh_Do": "105.724974",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/864852617",
+      "Nguon_Toa_Do": "BC181 verified (way/864852617): Maptons exact building GPS for 232 Bình Minh, Cửa Lò (18.804539, 105.724974) cross-checked via OSM Nominatim reverse geocodin..."
+    },
+    {
+      "Ma_Khach_San": 259,
+      "Ten_Khach_San": "Mường Thanh Grand Phương Đông",
+      "Vi_Do": "18.667380",
+      "Kinh_Do": "105.684260",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/208980565",
+      "Nguon_Toa_Do": "BC181 verified (way/208980565): Official booking.muongthanh.com ultra-tight Google Maps embed (1d=1124m) cross-checked via OSM Nominatim reverse geocoding at..."
+    },
+    {
+      "Ma_Khach_San": 265,
+      "Ten_Khach_San": "Mường Thanh Luxury Hà Nam",
+      "Vi_Do": "20.541100",
+      "Kinh_Do": "105.910800",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/167101322",
+      "Nguon_Toa_Do": "BC181 verified (way/167101322): Wikimapia pin (20°32'28\"N 105°54'39\"E) cross-checked via OSM Nominatim reverse geocoding directly onto Cầu Hồng Phú, Phường P..."
+    },
+    {
+      "Ma_Khach_San": 266,
+      "Ten_Khach_San": "Mường Thanh Luxury Ninh Bình",
+      "Vi_Do": "20.284215",
+      "Kinh_Do": "105.965991",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/841697570",
+      "Nguon_Toa_Do": "BC181 verified (way/841697570): Official booking.muongthanh.com tight-zoom Google Maps embed (1d=4478m) cross-checked via OSM Nominatim reverse geocoding in..."
+    },
+    {
+      "Ma_Khach_San": 268,
+      "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+      "Vi_Do": "20.959900",
+      "Kinh_Do": "107.042500",
+      "Toa_Do_Uoc_Luong": 1,
+      "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh",
+      "Osm_Id": "NULL",
+      "Nguon_Toa_Do": "NULL"
+    },
+    {
+      "Ma_Khach_San": 270,
+      "Ten_Khach_San": "Mường Thanh Holiday Suối Mơ",
+      "Vi_Do": "20.957810",
+      "Kinh_Do": "107.047316",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "relation/19730969",
+      "Nguon_Toa_Do": "BC181 verified (relation/19730969): Official booking.muongthanh.com pin-centered Google Maps embed (!1m14!1m8) cross-checked via OSM Nominatim reverse geocod..."
+    },
+    {
+      "Ma_Khach_San": 272,
+      "Ten_Khach_San": "Mường Thanh Luxury Hạ Long Centre II",
+      "Vi_Do": "20.955864",
+      "Kinh_Do": "107.043801",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/231176999",
+      "Nguon_Toa_Do": "BC181 verified (way/231176999): Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3726m) cross-checked via OSM Nominatim reverse geocoding ont..."
+    },
+    {
+      "Ma_Khach_San": 276,
+      "Ten_Khach_San": "Mường Thanh Luxury Nhật Lệ",
+      "Vi_Do": "17.507050",
+      "Kinh_Do": "106.615054",
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+      "Osm_Id": "way/241574879",
+      "Nguon_Toa_Do": "BC181 verified (way/241574879): Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3805m) cross-checked via OSM Nominatim reverse geocoding ont..."
+    }
+  ],
+  "target_10_hotels_rooms": [
+    {
+      "Ma_Khach_San": 362,
+      "room_cnt": 6,
+      "tham_khao_cnt": 6,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 6,
+      "verified_official_cnt": 6
+    },
+    {
+      "Ma_Khach_San": 371,
+      "room_cnt": 6,
+      "tham_khao_cnt": 6,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 6,
+      "verified_official_cnt": 6
+    },
+    {
+      "Ma_Khach_San": 421,
+      "room_cnt": 5,
+      "tham_khao_cnt": 5,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 5,
+      "verified_official_cnt": 5
+    },
+    {
+      "Ma_Khach_San": 435,
+      "room_cnt": 3,
+      "tham_khao_cnt": 3,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 3,
+      "verified_official_cnt": 3
+    },
+    {
+      "Ma_Khach_San": 460,
+      "room_cnt": 6,
+      "tham_khao_cnt": 6,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 6,
+      "verified_official_cnt": 6
+    },
+    {
+      "Ma_Khach_San": 493,
+      "room_cnt": 5,
+      "tham_khao_cnt": 5,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 5,
+      "verified_official_cnt": 5
+    },
+    {
+      "Ma_Khach_San": 494,
+      "room_cnt": 3,
+      "tham_khao_cnt": 3,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 3,
+      "verified_official_cnt": 3
+    },
+    {
+      "Ma_Khach_San": 505,
+      "room_cnt": 7,
+      "tham_khao_cnt": 7,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 7,
+      "verified_official_cnt": 7
+    },
+    {
+      "Ma_Khach_San": 507,
+      "room_cnt": 5,
+      "tham_khao_cnt": 5,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 5,
+      "verified_official_cnt": 5
+    },
+    {
+      "Ma_Khach_San": 517,
+      "room_cnt": 4,
+      "tham_khao_cnt": 4,
+      "mo_ban_cnt": 0,
+      "non_null_price_cnt": 0,
+      "active_cnt": 4,
+      "verified_official_cnt": 4
+    }
+  ],
+  "verification_checks": {
+    "exact_coords_294_of_296": true,
+    "est_coords_2_of_296_only_237_268": true,
+    "target_257_and_265_verified_exact": true,
+    "roomed_public_261_of_296": true,
+    "loai_phong_total_1313": true,
+    "zero_unauthorized_mo_ban": true,
+    "zero_fabricated_prices": true,
+    "all_50_rooms_tham_khao_active_verified": true,
+    "idempotent_rerun_zero_duplicates": true,
+    "protected_tables_untouched": true
+  },
+  "overall_status": "PASS"
+}

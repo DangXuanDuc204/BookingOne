@@ -1301,11 +1301,36 @@ include 'includes/navbar.php';
                             </div>
                             <?php elseif (!empty($destState['has_destination']) && !empty($destState['valid']) && ($ks['Khoang_Cach_Km'] ?? null) !== null && ($ks['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'):
                                 $isRoadLocBox = (($ks['Loai_Khoang_Cach'] ?? 'straight_line') === 'road');
+                                $rawDestSrcBox = strtolower(trim((string)($destState['dest_source'] ?? '')));
+                                $canOptInRoadPreview = !$isEstimatedCoord
+                                    && !$isRoadLocBox
+                                    && in_array($rawDestSrcBox, ['landmark', 'db_landmark', 'map_pin'], true)
+                                    && isset($destState['dest_lat'], $destState['dest_lng'])
+                                    && is_numeric($destState['dest_lat'])
+                                    && is_numeric($destState['dest_lng']);
+                                $optInOriginType = ($rawDestSrcBox === 'map_pin') ? 'map_pin' : 'landmark';
                             ?>
-                            <div id="detailCustomerDestBox" title="<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ') ?>" style="margin-top:8px;padding:7px 11px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;font-size:12.5px;color:#0369a1;display:inline-flex;align-items:center;gap:6px">
+                            <div id="detailCustomerDestBox" title="<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ') ?>" style="margin-top:8px;padding:7px 11px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;font-size:12.5px;color:#0369a1;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
                                 <i class="fa-solid <?= $isRoadLocBox ? 'fa-road' : 'fa-compass' ?>" aria-hidden="true"></i>
-                                <span>Cách <strong><?= e($destState['dest_place']) ?></strong>: <strong><?= e($ks['Nhan_Khoang_Cach']) ?></strong> (<?= $isRoadLocBox ? 'đường bộ' : 'đường chim bay — không phải quãng đường đường bộ' ?>)</span>
+                                <span>Cách <strong><?= e($destState['dest_place']) ?></strong>: <strong><?= e($ks['Nhan_Khoang_Cach']) ?></strong> (<?= $isRoadLocBox ? 'đường bộ' : 'đường chim bay — Haversine' ?>)</span>
                             </div>
+                            <?php if ($canOptInRoadPreview): ?>
+                            <div id="detailRoadPreviewWrap" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                                <button type="button"
+                                        id="btnRoadDistancePreview"
+                                        class="bo-btn bo-btn--outline"
+                                        data-api-url="<?= e(BASE_URL . 'api/road-distance-preview.php') ?>"
+                                        data-hotel-id="<?= (int)$ks['Ma_Khach_San'] ?>"
+                                        data-origin-type="<?= e($optInOriginType) ?>"
+                                        data-origin-lat="<?= e((string)(float)$destState['dest_lat']) ?>"
+                                        data-origin-lng="<?= e((string)(float)$destState['dest_lng']) ?>"
+                                        style="padding:5px 11px;font-size:12.2px;border-radius:8px;border:1px solid #0284c7;background:#fff;color:#0369a1;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+                                    <i class="fa-solid fa-route" aria-hidden="true"></i>
+                                    <span>Xem quãng đường lái xe ước tính</span>
+                                </button>
+                                <span id="roadDistancePreviewResult" aria-live="polite" style="font-size:12.3px;color:#334155"></span>
+                            </div>
+                            <?php endif; ?>
                             <?php endif; ?>
                         </div>
                         <?php
@@ -1350,6 +1375,52 @@ include 'includes/navbar.php';
                                 name: <?= json_encode((string)$ks['Ten_Khach_San'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
                                 address: <?= json_encode((string)($ks['Dia_Chi'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
                                 coordsEstimated: <?= $isEstimatedCoord ? 'true' : 'false' ?>
+                            });
+                        }
+
+                        var roadBtn = document.getElementById('btnRoadDistancePreview');
+                        var roadOut = document.getElementById('roadDistancePreviewResult');
+                        if (roadBtn && roadOut) {
+                            roadBtn.addEventListener('click', function () {
+                                var apiUrl = roadBtn.getAttribute('data-api-url') || '';
+                                var hid = roadBtn.getAttribute('data-hotel-id') || '';
+                                var oType = roadBtn.getAttribute('data-origin-type') || 'landmark';
+                                var oLat = roadBtn.getAttribute('data-origin-lat') || '';
+                                var oLng = roadBtn.getAttribute('data-origin-lng') || '';
+                                if (!apiUrl || !hid || !oLat || !oLng) {
+                                    return;
+                                }
+                                roadBtn.disabled = true;
+                                roadOut.textContent = 'Đang ước tính quãng đường đường bộ...';
+                                var qs = new URLSearchParams({
+                                    hotel_id: hid,
+                                    origin_type: oType,
+                                    origin_lat: oLat,
+                                    origin_lng: oLng
+                                });
+                                fetch(apiUrl + '?' + qs.toString(), { credentials: 'same-origin' })
+                                    .then(function (r) { return r.json(); })
+                                    .then(function (data) {
+                                        if (data && data.road_available && data.road_km !== null) {
+                                            var durTxt = (data.road_duration_min !== null && data.road_duration_min !== undefined)
+                                                ? (' · ~' + Math.max(1, Math.round(Number(data.road_duration_min))) + ' phút lái xe')
+                                                : '';
+                                            roadOut.textContent = 'Đường bộ ước tính (OSRM/OSM): '
+                                                + Number(data.road_km).toFixed(2) + ' km' + durTxt
+                                                + ' (so với đường chim bay ' + Number(data.haversine_km).toFixed(2) + ' km · © OpenStreetMap contributors)';
+                                        } else {
+                                            var havTxt = (data && data.haversine_km !== null && data.haversine_km !== undefined)
+                                                ? (Number(data.haversine_km).toFixed(2) + ' km')
+                                                : '';
+                                            roadOut.textContent = 'Tuyến đường bộ tạm thời không khả dụng — đang hiển thị khoảng cách đường chim bay (Haversine)' + (havTxt ? ': ' + havTxt : '') + '.';
+                                        }
+                                    })
+                                    .catch(function () {
+                                        roadOut.textContent = 'Không thể kết nối máy chủ định tuyến — đang giữ khoảng cách đường chim bay (Haversine).';
+                                    })
+                                    .finally(function () {
+                                        roadBtn.disabled = false;
+                                    });
                             });
                         }
                     });

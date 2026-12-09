@@ -113,10 +113,9 @@ def test_bc163_11_1_zero_hidden_demo_hotels_and_strict_reference_separation():
     )
     assert res_ref["hop_le"] is True
     ref_items = res_ref["goi_y"]
-    # BC180 WP2 (`AUD-180-05`): excluding 83 unverified `cho_xac_minh` rooms from public `reference` mode leaves
-    # 533 verified `tham_khao` 2A reference rooms across 149 hotels (previously 616 across 161 hotels with `cho_xac_minh` leak).
-    assert len(ref_items) == 533
-    assert len({int(x["ma_khach_san"]) for x in ref_items}) == 149
+    # BC181 DB enrichment (+50 verified `tham_khao` 2A rooms across +10 hotels): 533 -> 583 rooms across 149 -> 159 hotels.
+    assert len(ref_items) == 583
+    assert len({int(x["ma_khach_san"]) for x in ref_items}) == 159
     assert all(int(x["ma_khach_san"]) not in hidden_hotel_ids for x in ref_items)
     assert all(
         x["bookable"] is False

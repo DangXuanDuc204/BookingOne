@@ -1,0 +1,205 @@
+{
+  "artifact_id": "W2_PHP_WEB_UX_PROOF_BC181",
+  "schema_version": "BC181_W2_PHP_WEB_UX_v1.0",
+  "batch": "BC181",
+  "wave": "Wave 2",
+  "worker_id": "bc181-w2-php-web-ux",
+  "generated_at": "2026-12-08T23:56:30+07:00",
+  "strict_ownership_and_guardrails": {
+    "owned_scope": [
+      "booking_khach_san/**",
+      "evidence/bc181/05_wave2_impl/W2_PHP_WEB_UX_PROOF_BC181.json"
+    ],
+    "untouched_paths_verified": [
+      "BookingOne_AI/**",
+      "database/**",
+      "docs/**",
+      "MariaDB schema/data (0 writes)"
+    ],
+    "invariants_preserved": {
+      "mandatory_separate_ai_page": 0,
+      "ml_jargon_in_customer_ui": 0,
+      "covert_tracking": 0,
+      "long_term_history_personalization": "OFF",
+      "auto_checked_paid_services": 0,
+      "inline_on_event_csp_violations": 0,
+      "hardcoded_10pct_vat": 0,
+      "unconsented_geolocation_to_external_routing": 0
+    }
+  },
+  "modified_and_created_files": [
+    {
+      "path": "booking_khach_san/includes/search-demand-functions.php",
+      "task": "Task 1 — FE05 per_room_night MAX CAP PER INDIVIDUAL ROOM PER NIGHT",
+      "summary": "Captured per-night breakdown prices from calculateMultiNightRoomPrice(), computed max_room_night_price / min_room_night_price and hotel-configurable VAT/fee payable equivalents on every assembled plan, replaced combo-average division ($evalStay / ($kRooms * $nightsCount)) with strict per-room-per-night max/min cap enforcement, and exposed display_price_scope_min."
+    },
+    {
+      "path": "booking_khach_san/includes/filter-price-box.php",
+      "task": "Task 1 — per_room_night UI Label & Hint",
+      "summary": "Updated per_room_night label to 'Tối đa mỗi phòng / mỗi đêm' and added an explicit hint explaining that the cap applies to every individual room and every night (never combo average)."
+    },
+    {
+      "path": "booking_khach_san/goi-y-khach-san.php",
+      "task": "Task 1 — per_room_night UI Label",
+      "summary": "Synchronized fallback per_room_night label to 'Tối đa mỗi phòng / mỗi đêm'."
+    },
+    {
+      "path": "booking_khach_san/includes/trip-context-functions.php",
+      "task": "Task 1 & Task 2 — UI Label, new_trip=1 Reset+Ingest, q>keyword>location>city Precedence",
+      "summary": "Updated boGetBudgetScopeCatalog() per_room_night label to 'Tối đa mỗi phòng / mỗi đêm'; fixed boUpdateTripContextFromRequest() so new_trip=1 / reset_trip_context=1 with fresh search params wipes stale session first and immediately ingests all fresh URL params into $_SESSION['bo_trip_context'] without early return; implemented strict destination precedence q= > keyword= > location= > location_query= > city=; added location chip to boRenderTripContextSummaryBar()."
+    },
+    {
+      "path": "booking_khach_san/tim-kiem.php",
+      "task": "Task 1 & Task 2 — Destination Precedence Sync & per_room_night min/max Filter",
+      "summary": "Implemented exact destination precedence q= > keyword= > location= > location_query= > city= > tinh_thanh_id=/city_id= with province ID sync via resolveDestinationKeywordScope(), and wired display_price_scope_min for per_room_night min_price filtering."
+    },
+    {
+      "path": "booking_khach_san/khach-san.php",
+      "task": "Task 1 & Task 2 — Destination Precedence Sync & per_room_night min/max Filter",
+      "summary": "Implemented identical destination precedence q= > keyword= > location= > location_query= > city= > tinh_thanh_id=/city_id= with province ID sync and display_price_scope_min check."
+    },
+    {
+      "path": "booking_khach_san/api/road-distance-preview.php",
+      "task": "Task 3 — Opt-In Privacy-Safe Dual-Layer Road-Distance Preview API (NEW)",
+      "summary": "Created read-only JSON endpoint with hard PDPL gate (HTTP 403 privacy_blocked for origin_type=geolocation without consent_external_routing=1), MariaDB Toa_Do_Uoc_Luong===0 exact-coordinate check (HTTP 422 estimated_centroid_excluded), BO_OSRM_BASE_URL env switch (default https://router.project-osrm.org), 24h file cache under booking_khach_san/cache/road_routes/, 2.5s connect/request timeout, circuit breaker, instant Haversine fallback, and explicit dual-layer attribution (Haversine vs OSRM/OSM)."
+    },
+    {
+      "path": "booking_khach_san/cache/road_routes/.gitignore",
+      "task": "Task 3 — Gitignore for 24h Road Route Cache (NEW)",
+      "summary": "Ignores *.json cache and circuit breaker files while keeping directory structure clean."
+    },
+    {
+      "path": "booking_khach_san/chi-tiet-khach-san.php",
+      "task": "Task 3 — CSP-Safe Opt-In Road-Distance Preview Button",
+      "summary": "Added compact opt-in button 'Xem quãng đường lái xe ước tính' (0 inline onclick=, wired inside existing nonce script) next to Haversine distance & Google Maps deep-link, shown ONLY when destination is a public landmark/map_pin and hotel has verified exact coordinates (Toa_Do_Uoc_Luong===0)."
+    },
+    {
+      "path": "booking_khach_san/includes/functions.php",
+      "task": "Task 3 — PDPL Geolocation Guard in attachAndSortHotelsByDistance()",
+      "summary": "Hardened dormant calculateGoogleRoutesDistances() call with PDPL gate blocking dest_source==='geolocation' unless allow_external_geolocation is explicitly true."
+    }
+  ],
+  "verification_results": {
+    "php_syntax_lint_all_non_vendor": {
+      "command": "C:\\xampp\\php\\php.exe -l on all non-vendor *.php under booking_khach_san/",
+      "total_files_checked": 191,
+      "errors": 0,
+      "pass_rate": "100%",
+      "pass": true
+    },
+    "test_a_per_room_night_fe05": {
+      "hotel_tested": "KS#1 (Saigon Central Hotel)",
+      "stay_window": "2026-12-15 to 2026-12-17 (2 nights)",
+      "request": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "room_mode": "manual",
+        "max_price_vnd": 1100000,
+        "budget_scope": "per_room_night",
+        "budget_includes_tax": false
+      },
+      "observed": {
+        "lp1_avg_nightly_vnd": 429030,
+        "lp606_avg_nightly_vnd": 1550000,
+        "combo_lp1_plus_lp606_average_vnd": 989515,
+        "lp1_plus_lp606_rejected": true,
+        "lp1_x2_passed": true,
+        "best_plan_label": "2 × Phòng Superior Twin",
+        "best_plan_max_room_night_vnd": 429030,
+        "display_price_scope_vnd": 429030,
+        "ui_label": "Tối đa mỗi phòng / mỗi đêm",
+        "ui_label_ok": true
+      },
+      "pass": true
+    },
+    "test_b_new_trip_and_location_q_sync": {
+      "stale_session_seeded": {
+        "location_query": "Hà Nội",
+        "trip_type": "gia_dinh",
+        "adults": 4,
+        "children": 2
+      },
+      "fresh_request": "?new_trip=1&location=TP.HCM&trip_type=cong_tac&adults=1",
+      "observed": {
+        "fresh_location_query": "TP.HCM",
+        "fresh_trip_type": "cong_tac",
+        "fresh_adults": 1,
+        "fresh_children": 0,
+        "fresh_has_active_context": true,
+        "summary_bar_rendered_on_load1": true,
+        "hcm_resolved_tinh_id": 1,
+        "hcm_resolved_tinh_name": "TP. Hồ Chí Minh",
+        "precedence_q_over_keyword_location_city": true,
+        "pure_reset_trip_context_clears_session": true
+      },
+      "tim_kiem_php_cgi_e2e": {
+        "rendered_bytes": 344672,
+        "has_hcm": true,
+        "has_cong_tac": true,
+        "has_reset_bar": true,
+        "has_per_room_night_label": true
+      },
+      "pass": true
+    },
+    "test_c_road_distance_preview_api": {
+      "c1_geolocation_privacy_block": {
+        "http_status": 403,
+        "error_code": "privacy_blocked",
+        "road_available": false,
+        "outbound_http_calls": 0,
+        "pass": true
+      },
+      "c2_estimated_coord_excluded": {
+        "tested_hotel_id": 237,
+        "http_status": 422,
+        "error_code": "estimated_centroid_excluded",
+        "pass": true
+      },
+      "c3_landmark_to_ks1_live_and_cache": {
+        "origin": "Chợ Bến Thành (10.7725301, 106.6980365)",
+        "destination": "KS#1 (Saigon Central Hotel)",
+        "first_call": {
+          "http_status": 200,
+          "source": "osrm_live",
+          "road_available": true,
+          "haversine_km": 0.51,
+          "road_km": 0.89,
+          "road_duration_min": 2.1,
+          "latency_ms": 558.51
+        },
+        "second_call": {
+          "http_status": 200,
+          "source": "osrm_cache",
+          "cached": true,
+          "latency_ms": 6.34
+        },
+        "pass": true
+      },
+      "c4_offline_haversine_fallback": {
+        "osrm_base_url_override": "http://127.0.0.1:19999",
+        "http_status": 200,
+        "road_available": false,
+        "source": "haversine_fallback",
+        "haversine_km": 0.51,
+        "road_km": null,
+        "label_vi": "Khoảng cách đường chim bay (Haversine)",
+        "latency_ms": 2209.76,
+        "pass": true
+      },
+      "detail_page_php_cgi_e2e": {
+        "url": "chi-tiet-khach-san.php?id=1&dest_lat=10.7725301&dest_lng=106.6980365&dest_place=Cho+Ben+Thanh&dest_source=db_landmark",
+        "has_optin_button_id": true,
+        "has_haversine_box": true,
+        "inline_onclick_violations": 0
+      },
+      "pass": true
+    },
+    "test_d_csp_inline_event_audit": {
+      "files_scanned": 9,
+      "inline_on_event_violations": 0,
+      "pass": true
+    },
+    "overall_verdict": "PASS"
+  }
+}

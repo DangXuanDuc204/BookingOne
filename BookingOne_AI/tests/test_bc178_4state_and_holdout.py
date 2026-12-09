@@ -170,9 +170,9 @@ def test_bc178_02_live_1263_room_census_and_php_python_exact_parity():
     invalidate_bookingone_catalog_cache()
     cat = load_bookingone_catalog_from_mysql(bypass_cache=True)
     rooms = cat["rooms"]
-    assert len(rooms) == 1263
+    assert len(rooms) == 1313
 
-    # Verify mutually exclusive & collectively exhaustive 3 intrinsic pools across ALL 1,263 live rooms
+    # Verify mutually exclusive & collectively exhaustive 3 intrinsic pools across ALL 1,313 live rooms
     explicit_cnt = sum(1 for r in rooms if r.get("So_Nguoi_Lon_Toi_Da") is not None and int(r["So_Nguoi_Lon_Toi_Da"]) > 0)
     cond_pool_cnt = sum(
         1 for r in rooms
@@ -184,10 +184,10 @@ def test_bc178_02_live_1263_room_census_and_php_python_exact_parity():
         if (r.get("So_Nguoi_Lon_Toi_Da") is None or int(r["So_Nguoi_Lon_Toi_Da"]) <= 0)
         and (r.get("Tong_Suc_Chua_Toi_Da") is None or int(r["Tong_Suc_Chua_Toi_Da"]) <= 0)
     )
-    assert explicit_cnt == 758
+    assert explicit_cnt == 808
     assert cond_pool_cnt == 247
     assert unk_pool_cnt == 258
-    assert explicit_cnt + cond_pool_cnt + unk_pool_cnt == 1263
+    assert explicit_cnt + cond_pool_cnt + unk_pool_cnt == 1313
 
     # Canonical live rooms check
     by_lp = {int(r["Ma_Loai_Phong"]): r for r in rooms}
@@ -423,7 +423,7 @@ def test_bc178_04_cache_controls_and_h13_drift_invalidation():
     assert callable(getattr(app, "warm_caches", None))
 
     warm_info = app.warm_caches()
-    assert warm_info["rooms_loaded"] == 1263
+    assert warm_info["rooms_loaded"] == 1313
     assert warm_info["total_warm_ms"] >= 0.0
 
     client = app.test_client()

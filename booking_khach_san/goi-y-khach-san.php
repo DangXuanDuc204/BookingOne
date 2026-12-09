@@ -1018,7 +1018,7 @@ include 'includes/navbar.php';
                     ? boGetBudgetScopeCatalog()
                     : [
                         'per_night_total' => ['label' => 'Tổng mỗi đêm (tất cả phòng)', 'unit_vi' => '/đêm'],
-                        'per_room_night'  => ['label' => 'Mỗi phòng / đêm', 'unit_vi' => '/phòng/đêm'],
+                        'per_room_night'  => ['label' => 'Tối đa mỗi phòng / mỗi đêm', 'unit_vi' => '/phòng/đêm'],
                         'total_stay'      => ['label' => 'Cả kỳ nghỉ', 'unit_vi' => ' cả kỳ nghỉ'],
                     ];
                 ?>

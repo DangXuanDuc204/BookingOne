@@ -19,7 +19,17 @@ $tripCtx = function_exists('boUpdateTripContextFromRequest') ? boUpdateTripConte
 // ── Nhận tham số GET ─────────────────────────────────────────────────────────
 $destState   = resolveCustomerDestination($_GET);
 $todayIso    = function_exists('boToday') ? boToday() : date('Y-m-d');
-$keyword     = trim((string)($_GET['keyword'] ?? ''));
+// [BC181 #2] Thứ tự ưu tiên điểm đến chuẩn: q= > keyword= > location=/location_query= > city= > tinh_thanh_id=/city_id=
+$keyword     = '';
+foreach (['q', 'keyword', 'location', 'location_query'] as $kwKeyKS) {
+    if (array_key_exists($kwKeyKS, $_GET) && is_scalar($_GET[$kwKeyKS])) {
+        $candKwKS = trim((string)$_GET[$kwKeyKS]);
+        if ($candKwKS !== '' && !in_array(mb_strtolower($candKwKS, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
+            $keyword = $candKwKS;
+            break;
+        }
+    }
+}
 $demand      = parseSearchDemand($_GET);
 $checkin     = $demand['checkin'];
 $checkout    = $demand['checkout'];
@@ -34,6 +44,9 @@ $rooms       = $demand['rooms']; // NULL khi room_mode=auto (TUYỆT ĐỐI khô
 $bedTypes    = $demand['bed_types'] ?? [];
 $bedMode     = $demand['bed_mode'] ?? 'required';
 $tinhThanhId = (int)($_GET['tinh_thanh_id'] ?? 0);
+if ($tinhThanhId <= 0 && isset($_GET['city_id']) && is_numeric($_GET['city_id'])) {
+    $tinhThanhId = max(0, (int)$_GET['city_id']);
+}
 $cityParam   = trim((string)($_GET['city'] ?? ''));
 if ($tinhThanhId <= 0 && $cityParam !== '' && !in_array(mb_strtolower($cityParam, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
     $cityScope = resolveDestinationKeywordScope($db, $cityParam);
@@ -41,6 +54,12 @@ if ($tinhThanhId <= 0 && $cityParam !== '' && !in_array(mb_strtolower($cityParam
         $tinhThanhId = (int)$cityScope['matched_tinh_id'];
     } elseif ($keyword === '') {
         $keyword = $cityParam;
+    }
+}
+if ($keyword !== '' && empty($_GET['expand_dvhc'])) {
+    $kwProvSyncKS = resolveDestinationKeywordScope($db, $keyword);
+    if ((int)($kwProvSyncKS['matched_tinh_id'] ?? 0) > 0) {
+        $tinhThanhId = (int)$kwProvSyncKS['matched_tinh_id'];
     }
 }
 
@@ -419,7 +438,10 @@ if (!empty($allRows)) {
         $compareScopePriceKS = isset($eval['display_price_scope']) && (float)$eval['display_price_scope'] > 0
             ? (float)$eval['display_price_scope']
             : (float)($eval['display_price'] ?? 0);
-        if ($minPrice > 0 && ($compareScopePriceKS <= 0 || $compareScopePriceKS < $minPrice)) {
+        $compareScopeMinPriceKS = isset($eval['display_price_scope_min']) && (float)$eval['display_price_scope_min'] > 0
+            ? (float)$eval['display_price_scope_min']
+            : $compareScopePriceKS;
+        if ($minPrice > 0 && ($compareScopeMinPriceKS <= 0 || $compareScopeMinPriceKS < $minPrice)) {
             continue;
         }
         if ($maxPrice > 0 && ($compareScopePriceKS <= 0 || $compareScopePriceKS > $maxPrice)) {

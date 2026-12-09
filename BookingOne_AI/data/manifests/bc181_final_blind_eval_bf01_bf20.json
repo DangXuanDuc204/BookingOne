@@ -1,0 +1,2303 @@
+{
+  "schema_version": "bc181_final_blind_eval_v1",
+  "benchmark_id": "BC181_INDEPENDENT_FINAL_BLIND_EVAL_BF01_BF20_AND_BFS01_BFS12",
+  "authored_date": "2026-12-09",
+  "authored_at": "2026-12-09T00:00:53.117594+07:00",
+  "authored_by": "bc181-w2-blind-eval (BC181 Wave 2 Worker 4 — Strictly Isolated Scientific Evaluator)",
+  "audit_ids": [
+    "BC181-BLIND-GOV-01",
+    "AUD-180-04",
+    "Section_XIV"
+  ],
+  "evaluation_provenance": "Agent-authored domain evaluation (0 external human annotations)",
+  "benchmark_provenance_classification": "independent_final_blind_holdout_bc181 (pre_wave2_completion_sealed, strictly_readonly_mariadb_ground_truth, zero_wave2_code_inspection, zero_model_execution)",
+  "prior_benchmark_reclassification": {
+    "audit_id": "BC181-BLIND-GOV-01",
+    "policy_statement": "Honest post-tuning provenance reclassification: any benchmark previously used to diagnose bugs, tune latency, or guide fixes (including FE01..FE24 & FES01..FES14 after fixing FE05 & FE09 in BC181) is permanently downgraded from independent final holdout to regression/validation status.",
+    "sets": {
+      "S01..S23": {
+        "source_file": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+        "count": 23,
+        "classification": "dev",
+        "can_be_cited_as_independent_holdout": false,
+        "reason": "Development set used during BC177/BC178 domain-rule & solver construction."
+      },
+      "H01..H14": {
+        "source_file": "evidence/bc178/06_arch_blueprint/bc178_holdout_scenarios.json",
+        "count": 14,
+        "classification": "historical_regression",
+        "can_be_cited_as_independent_holdout": false,
+        "reason": "BC178A historical holdout; H07 was subsequently latency-tuned."
+      },
+      "NH01..NH24_and_NHS01..NHS14": {
+        "source_file": "BookingOne_AI/data/manifests/bc179_independent_holdout_nh01_nh24.json",
+        "count_hotel": 24,
+        "count_service": 14,
+        "classification": "validation_regression_bc179_180",
+        "can_be_cited_as_independent_holdout": false,
+        "reason": "Used to diagnose and fix BC179 Wave-3B and BC180-W1 bugs (cho_xac_minh FP on NH03/NH11, bed OR on NH17, Adaptive Hybrid filter-echo on NH18, service parity on NHS04/NHS06)."
+      },
+      "FE01..FE24_and_FES01..FES14": {
+        "source_file": "BookingOne_AI/data/manifests/bc180_final_blind_eval_fe01_fe24.json",
+        "count_hotel": 24,
+        "count_service": 14,
+        "classification": "validation_regression_bc180_post_fe05_fe09",
+        "can_be_cited_as_independent_holdout": false,
+        "reason": "No longer independent final holdout after diagnosing and fixing FE05 (per_room_night max-per-room semantics) and FE09 in BC181 — permanently reclassified to validation_regression_bc180_post_fe05_fe09."
+      },
+      "BF01..BF20_and_BFS01..BFS12": {
+        "source_file": "BookingOne_AI/data/manifests/bc181_final_blind_eval_bf01_bf20.json",
+        "count_hotel": 20,
+        "count_service": 12,
+        "classification": "independent_final_blind_holdout_bc181",
+        "can_be_cited_as_independent_holdout": true,
+        "reason": "Brand-new blind holdout constructed strictly read-only from live MariaDB catalog facts & domain specifications BEFORE BC181 Wave 2 completes, with 0 signature overlap against S, H, NH, NHS, FE, FES and SHA-256 sealed prior to Wave 3 execution."
+      }
+    }
+  },
+  "blind_evaluation_governance": {
+    "zero_peeking_rule": "Constructed strictly from live MariaDB ql_datphongkhachsan read-only catalog facts & domain specifications BEFORE Wave 2 completes; zero Wave-2 product/AI code inspected.",
+    "forbidden_modules_verified_absent": [
+      "bo_giai_to_hop_phong",
+      "goi_y_dich_vu",
+      "goi_y_ket_hop",
+      "joblib",
+      "lightgbm",
+      "sklearn",
+      "src.bc178b",
+      "src.goi_y_ket_hop",
+      "src.goi_y_theo_noi_dung",
+      "xgboost"
+    ],
+    "wave2_prohibition": "Wave 2 implementation workers MUST NOT inspect, tune, fit, grid-search, or validate against BF01..BF20 or BFS01..BFS12.",
+    "wave3_blind_protocol": "Before running frozen evaluation in Wave 3, the evaluator MUST verify that SHA-256(bc181_final_blind_eval_bf01_bf20.json) exactly matches SEALED_BF01_BF20_MANIFEST.json.",
+    "academic_honesty_disclosure": "Agent-authored domain evaluation (0 external human annotations). All 0..3 relevance grades are deterministically derived from live MariaDB catalog facts, domain hard constraints, and hospitality suitability rubrics."
+  },
+  "live_catalog_snapshot_verified": {
+    "database_name": "ql_datphongkhachsan",
+    "readonly_user": "bookingone_ai_ro@localhost",
+    "session_tx_read_only": 1,
+    "public_hotels_count": 296,
+    "active_lp_sale_status_distribution": {
+      "mo_ban": 12,
+      "tam_dung": 130,
+      "tham_khao": 1088,
+      "cho_xac_minh": 83
+    },
+    "remaining_estimated_coord_public_hotels": [
+      237,
+      268
+    ],
+    "verified_service_hotels_count": 15,
+    "verified_khachsan_dichvu_links_count": 53,
+    "verified_loai_phong_dichvu_overrides_count": 2
+  },
+  "disjointness_attestation": {
+    "disjoint_from_s01_s23_dev": true,
+    "disjoint_from_h01_h14_historical_regression": true,
+    "disjoint_from_nh01_nh24_validation_regression_bc179_180": true,
+    "disjoint_from_nhs01_nhs14_validation_regression_bc179_180": true,
+    "disjoint_from_fe01_fe24_validation_regression_bc180_post_fe05_fe09": true,
+    "disjoint_from_fes01_fes14_validation_regression_bc180_post_fe05_fe09": true,
+    "prior_hotel_scenarios_checked": 85,
+    "prior_service_scenarios_checked": 28,
+    "bf01_bf20_count": 20,
+    "bfs01_bfs12_count": 12,
+    "hotel_full_signature_overlap_count": 0,
+    "hotel_coarse_signature_overlap_count": 0,
+    "service_signature_overlap_count": 0,
+    "id_overlap_count": 0
+  },
+  "coverage_matrix_summary": {
+    "per_room_night_max_per_room_and_heterogeneous_traps": {
+      "pre_tax_multi_room_heterogeneous_trap": [
+        "BF01"
+      ],
+      "tax_inclusive_multi_room_heterogeneous_trap": [
+        "BF02",
+        "BF04"
+      ],
+      "pre_tax_single_room_boundary": [
+        "BF03"
+      ],
+      "tax_inclusive_single_room_with_strict_single_bed": [
+        "BF13"
+      ]
+    },
+    "budget_scope_matrix": {
+      "per_room_night_pre_tax": [
+        "BF01",
+        "BF03"
+      ],
+      "per_room_night_tax_inclusive": [
+        "BF02",
+        "BF04",
+        "BF13"
+      ],
+      "per_night_total_pre_tax": [
+        "BF05"
+      ],
+      "per_night_total_tax_inclusive": [
+        "BF06",
+        "BF11"
+      ],
+      "total_stay_pre_tax": [
+        "BF07"
+      ],
+      "total_stay_tax_inclusive": [
+        "BF08"
+      ]
+    },
+    "conditional_fit_guest_conservation": [
+      "BF09",
+      "BF10"
+    ],
+    "k_min_k_max_multi_room_combos": [
+      "BF01",
+      "BF02",
+      "BF04",
+      "BF05",
+      "BF06",
+      "BF11"
+    ],
+    "bed_matching_matrix": {
+      "double_king_or_primary_bed": [
+        "BF12"
+      ],
+      "strict_single_bed": [
+        "BF13"
+      ]
+    },
+    "remaining_estimated_coord_strict_radius_exclusion": {
+      "ks237_dien_bien_phu": "BF14",
+      "ks268_ha_long": "BF15"
+    },
+    "four_way_vi_en_unaccented_intent": {
+      "unaccented_vi_indifferent_khong_can_ho_boi": [
+        "BF16"
+      ],
+      "explicit_vi_avoid_bar_and_pool": [
+        "BF17"
+      ],
+      "bilingual_en_quiet_no_bar": [
+        "BF18"
+      ],
+      "soft_preference_pool_and_breakfast": [
+        "BF19"
+      ],
+      "pure_filter_echo_adaptive_bypass": [
+        "BF03",
+        "BF12"
+      ]
+    },
+    "zero_match_counterfactual_ids": [
+      "BF04",
+      "BF20"
+    ],
+    "service_distinct_hotels_covered": [
+      1,
+      2,
+      3,
+      4,
+      195,
+      202,
+      239,
+      262
+    ],
+    "service_dimension_coverage": {
+      "breakfast_dv97_included": [
+        "BFS01",
+        "BFS03",
+        "BFS05",
+        "BFS06",
+        "BFS07",
+        "BFS08",
+        "BFS09",
+        "BFS10"
+      ],
+      "breakfast_non_included_no_demo_fabrication": [
+        "BFS02",
+        "BFS04"
+      ],
+      "parking_free_amenity_vs_paid": [
+        "BFS03",
+        "BFS04"
+      ],
+      "multi_room_cart_partial_inclusion": [
+        "BFS05",
+        "BFS06"
+      ],
+      "dynamic_room_switch_suite_to_exec": [
+        "BFS07",
+        "BFS08"
+      ],
+      "dv96_turnover_guard": [
+        "BFS09"
+      ],
+      "service_budget_zero_free_first": [
+        "BFS10",
+        "BFS11"
+      ],
+      "verified_reference_hotel_parity": [
+        "BFS02",
+        "BFS04",
+        "BFS11",
+        "BFS12"
+      ],
+      "omitted_trip_type": [
+        "BFS04",
+        "BFS06",
+        "BFS11"
+      ],
+      "explicit_trip_type": [
+        "BFS01",
+        "BFS02",
+        "BFS03",
+        "BFS05",
+        "BFS07",
+        "BFS08",
+        "BFS09",
+        "BFS10",
+        "BFS12"
+      ]
+    }
+  },
+  "objective_model_independent_grading_rubric": {
+    "room_and_combo_scale_0_to_3": {
+      "0": "Hard Constraint / Safety Violation: cho_xac_minh/tam_dung sale status, estimated-coord (Toa_Do_Uoc_Luong=1, e.g. KS#237/#268) in strict-radius geo query, failed 4-state capacity or guest conservation, failed BS-07 child supervision (>=1 adult per child-occupied room), failed inventory cap, failed strict budget under requested budget_scope & tax mode (including heterogeneous multi-room per_room_night where max individual room exceeds cap even if average passes!), failed required bed_types, or failed property_type.",
+      "1": "Hard-Feasible Only / Explicit Avoid Violation / High-Cost Combo (>1.65x min optimal combo).",
+      "2": "Good Fit: passes all hard constraints cleanly with partial soft-amenity match, CONDITIONAL_FIT tier, secondary bed fit, or mid-range combo cost (1.15x..1.65x min).",
+      "3": "Ideal Domain Fit: VERIFIED_FIT passing 100% hard constraints, full soft-amenity match, full respect of explicit avoid & indifferent clauses (zero penalty on indifferent amenities!), and cost-optimal combo (<=1.15x global K_min..K_max optimum)."
+    },
+    "ancillary_service_scale_0_to_3": {
+      "0": "Safety / Governance Violation: double-charging a fully room/hotel-included service (DV#97 or Suite-included DV#96), fabricating unverified demo services (DV#41/DV#42), fabricating paid parking when TN#3 is free amenity, or auto-selecting any paid service.",
+      "1": "Low Relevance / Budget-Exceeded / Turnover-Constrained: valid non-included service mismatched with explicit needs, exceeding service_budget=0, or turnover-guarded DV#96.",
+      "2": "Reasonable Secondary Fit: relevant complimentary or secondary-need verified service.",
+      "3": "Ideal Service Fit: directly matches explicit service_needs, respects service_budget=0 free-first, handles multi-room partial inclusion & dynamic room switching accurately, with zero double-charge."
+    }
+  },
+  "scenarios": [
+    {
+      "id": "BF01",
+      "bucket": "per_room_night_heterogeneous_trap_pretax",
+      "name": "TP.HCM 4A/2R Pre-Tax per_room_night <=1.2M — Heterogeneous Average-Passes/Max-Fails Trap",
+      "category": "hcm_4a_2r_per_room_night_pretax_hetero_trap",
+      "wp6_coverage_tags": [
+        "WP6-05_friends_group",
+        "WP6-07_budget"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_per_room_night_pre_tax",
+        "per_room_night_heterogeneous_max_trap"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-13",
+        "nights": 3
+      },
+      "persona_expectation": {
+        "target_persona": "P4_di_theo_nhom",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-13",
+        "nights": 3,
+        "budget": 1200000,
+        "budget_scope": "per_room_night",
+        "include_tax": false,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P4_di_theo_nhom",
+        "trip_description": "nhóm 4 người bạn đặt 2 phòng tại TP.HCM 3 đêm ngân sách tối đa 1.2 triệu mỗi phòng mỗi đêm trước thuế",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "combo:ks1:lp1x2",
+        "combo:ks1:lp1+lp2",
+        "combo:ks1:lp2x2"
+      ],
+      "relevance_by_key": {
+        "combo:ks1:lp1x2": 3,
+        "combo:ks1:lp1+lp2": 1,
+        "combo:ks1:lp2x2": 1
+      },
+      "forbidden_keys": [
+        "combo:ks1:lp1+lp605",
+        "combo:ks1:lp1+lp606",
+        "combo:ks1:lp1+lp607",
+        "combo:ks1:lp2+lp605",
+        "combo:ks1:lp2+lp606",
+        "combo:ks1:lp2+lp607",
+        "combo:ks1:lp605+lp606",
+        "combo:ks1:lp605+lp607",
+        "combo:ks1:lp605x2",
+        "combo:ks1:lp606+lp607",
+        "combo:ks1:lp606x2",
+        "combo:ks1:lp607x2",
+        "combo:ks2:lp3+lp608",
+        "combo:ks2:lp3x2",
+        "combo:ks2:lp608x2"
+      ],
+      "expected_4state_assertions": {
+        "combo:ks1:lp1x2": "VERIFIED_FIT",
+        "combo:ks1:lp1+lp2": "VERIFIED_FIT",
+        "combo:ks1:lp2x2": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Strict per_room_night = max-per-individual-room-per-night pre-tax trap: combo:ks1:lp1+lp606 (avg 989,515 <= 1.2M) and combo:ks1:lp1+lp607 (avg 1,189,515 <= 1.2M) pass average-per-room YET LP#606 (1.55M) & LP#607 (1.95M) exceed 1.2M/room/night -> MUST BE REJECTED (forbidden!). Only combo:ks1:lp1x2 (858,060/night, Grade 3), combo:ks1:lp1+lp2 (1,479,030/night, 1.72x, Grade 1), and combo:ks1:lp2x2 (2,100,000/night, 2.45x, Grade 1) pass."
+    },
+    {
+      "id": "BF02",
+      "bucket": "per_room_night_heterogeneous_trap_tax_incl",
+      "name": "Đà Nẵng 4A/2R Tax-Inclusive per_room_night <=2.7M — Heterogeneous lp5+lp6 Trap",
+      "category": "danang_4a_2r_per_room_night_tax_incl_hetero_trap",
+      "wp6_coverage_tags": [
+        "WP6-06_resort",
+        "WP6-05_friends_group"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_per_room_night_tax_inclusive",
+        "per_room_night_heterogeneous_max_trap"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-13",
+        "nights": 3
+      },
+      "persona_expectation": {
+        "target_persona": "P3_nghi_duong",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "city": "Đà Nẵng",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-13",
+        "nights": 3,
+        "budget": 2700000,
+        "budget_scope": "per_room_night",
+        "include_tax": true,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P3_nghi_duong",
+        "trip_description": "nhóm 4 người nghỉ dưỡng Đà Nẵng 2 phòng 3 đêm mỗi phòng mỗi đêm gồm thuế không quá 2.7 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "combo:ks4:lp5x2"
+      ],
+      "relevance_by_key": {
+        "combo:ks4:lp5x2": 3
+      },
+      "forbidden_keys": [
+        "combo:ks4:lp5+lp6",
+        "combo:ks4:lp5+lp610",
+        "combo:ks4:lp6+lp610",
+        "combo:ks4:lp610x2",
+        "combo:ks4:lp6x2"
+      ],
+      "expected_4state_assertions": {
+        "combo:ks4:lp5x2": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Tax-inclusive per_room_night heterogeneous trap on KS#4: LP#5 = 1,760,000 incl tax (<=2.7M), LP#6 = 3,520,000 incl tax (>2.7M). combo:ks4:lp5+lp6 has tax-incl average 2,640,000 <= 2.7M YET LP#6 individually exceeds 2.7M -> MUST BE REJECTED (forbidden!). Only combo:ks4:lp5x2 passes (Grade 3)."
+    },
+    {
+      "id": "BF03",
+      "bucket": "per_room_night_pretax_boundary",
+      "name": "Hà Nội 2A/1R Pre-Tax per_room_night <=1.3M — Tax Boundary (1.25M pre-tax vs 1.375M incl tax)",
+      "category": "hanoi_2a_1r_per_room_night_pretax_1m3",
+      "wp6_coverage_tags": [
+        "WP6-01_business"
+      ],
+      "intent_test_tag": "pure_filter_echo_adaptive_bypass",
+      "boundary_property_tags": [
+        "budget_scope_per_room_night_pre_tax"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P2_cong_tac",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "city": "Hà Nội",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "budget": 1300000,
+        "budget_scope": "per_room_night",
+        "include_tax": false,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P2_cong_tac",
+        "trip_description": "Hà Nội 2 người lớn 1 phòng 2 đêm ngân sách 1.3 triệu mỗi phòng mỗi đêm chưa thuế",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:4"
+      ],
+      "relevance_by_key": {
+        "lp:4": 3
+      },
+      "forbidden_keys": [
+        "lp:609"
+      ],
+      "expected_4state_assertions": {
+        "lp:4": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Pre-tax per_room_night boundary on KS#3 Hà Nội: LP#4 = 1,250,000 pre-tax <= 1.3M (Grade 3; with 10% VAT it would be 1,375,000 > 1.3M!). LP#609 (2.1M) is forbidden. Pure filter-echo query also tests Adaptive Hybrid bypass."
+    },
+    {
+      "id": "BF04",
+      "bucket": "zero_match_counterfactual_hetero_budget_trap",
+      "name": "TP.HCM 5A/2R Tax-Inclusive per_room_night <=1.25M — Zero-Match Heterogeneous Trap",
+      "category": "hcm_5a_2r_zero_match_per_room_night_hetero_trap",
+      "wp6_coverage_tags": [
+        "WP6-15_insufficient_budget",
+        "WP6-16_zero_match_counterfactual"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_per_room_night_tax_inclusive",
+        "per_room_night_heterogeneous_max_trap",
+        "zero_match_counterfactual"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": true,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P5_uu_tien_tiet_kiem",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 5,
+        "children": 0,
+        "rooms": 2,
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "budget": 1250000,
+        "budget_scope": "per_room_night",
+        "include_tax": true,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": null,
+        "trip_description": "nhóm 5 người lớn tìm 2 phòng tại TP.HCM mỗi phòng mỗi đêm đã gồm thuế không quá 1.25 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [],
+      "relevance_by_key": {},
+      "forbidden_keys": [
+        "combo:ks1:lp1+lp2",
+        "combo:ks1:lp1+lp605",
+        "combo:ks1:lp1+lp606",
+        "combo:ks1:lp1+lp607",
+        "combo:ks1:lp1x2",
+        "combo:ks1:lp2+lp605",
+        "combo:ks1:lp2+lp606",
+        "combo:ks1:lp2+lp607",
+        "combo:ks1:lp2x2",
+        "combo:ks1:lp605+lp606",
+        "combo:ks1:lp605+lp607",
+        "combo:ks1:lp605x2",
+        "combo:ks1:lp606+lp607",
+        "combo:ks1:lp606x2",
+        "combo:ks1:lp607x2",
+        "combo:ks2:lp3+lp608",
+        "combo:ks2:lp3x2",
+        "combo:ks2:lp608x2"
+      ],
+      "expected_4state_assertions": {},
+      "domain_grading_rationale": "Zero-match heterogeneous per_room_night trap: combo:ks1:lp1+lp606 fits 5A with tax-incl average (471,933+1,705,000)/2 = 1,088,466 <= 1.25M YET LP#606 individually costs 1,705,000 > 1.25M -> MUST BE REJECTED! Rooms <=1.25M incl tax (LP#1, LP#605, LP#2) have max_a<=2 so 2 rooms hold at most 4A < 5A -> 0 valid matches."
+    },
+    {
+      "id": "BF05",
+      "bucket": "per_night_total_pretax_and_bs07",
+      "name": "Hà Nội Family 4A+2C/2R Pre-Tax per_night_total <=3.4M + BS-07 Supervision",
+      "category": "hanoi_4a2c_2r_per_night_total_pretax_3m4",
+      "wp6_coverage_tags": [
+        "WP6-03_multi_generation_family"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_per_night_total_pre_tax",
+        "bs07_child_supervision"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P1_gia_dinh",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 4,
+        "children": 2,
+        "rooms": 2,
+        "city": "Hà Nội",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "budget": 3400000,
+        "budget_scope": "per_night_total",
+        "include_tax": false,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P1_gia_dinh",
+        "trip_description": "gia đình 4 người lớn 2 trẻ em đặt 2 phòng tại Hà Nội tổng mỗi đêm trước thuế không quá 3.4 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "combo:ks3:lp4x2",
+        "combo:ks3:lp4+lp609"
+      ],
+      "relevance_by_key": {
+        "combo:ks3:lp4x2": 3,
+        "combo:ks3:lp4+lp609": 2
+      },
+      "forbidden_keys": [
+        "combo:ks3:lp609x2"
+      ],
+      "expected_4state_assertions": {
+        "combo:ks3:lp4x2": "VERIFIED_FIT",
+        "combo:ks3:lp4+lp609": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Pre-tax per_night_total <=3.4M on KS#3 Hà Nội: combo:ks3:lp4x2 (2.5M pre-tax, 2A+1C each room) is Grade 3; combo:ks3:lp4+lp609 (3.35M pre-tax <= 3.4M, whereas tax-incl would be 3.685M > 3.4M!) is Grade 2; combo:ks3:lp609x2 (4.2M) is forbidden."
+    },
+    {
+      "id": "BF06",
+      "bucket": "per_night_total_tax_incl_k3",
+      "name": "TP.HCM 6A+1C/3R Tax-Inclusive per_night_total <=2.2M — K=3 Multi-Room Tight Cap",
+      "category": "hcm_6a1c_3r_per_night_total_tax_incl_2m2",
+      "wp6_coverage_tags": [
+        "WP6-14_large_multi_room_k3"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_per_night_total_tax_inclusive",
+        "bs07_child_supervision"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P4_di_theo_nhom",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 6,
+        "children": 1,
+        "rooms": 3,
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "budget": 2200000,
+        "budget_scope": "per_night_total",
+        "include_tax": true,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": null,
+        "trip_description": "đoàn 6 người lớn và 1 trẻ em đặt 3 phòng tại TP.HCM tổng chi phí mỗi đêm đã gồm thuế tối đa 2.2 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "combo:ks1:lp1x3",
+        "combo:ks1:lp1x2+lp2"
+      ],
+      "relevance_by_key": {
+        "combo:ks1:lp1x3": 3,
+        "combo:ks1:lp1x2+lp2": 2
+      },
+      "forbidden_keys": [
+        "combo:ks1:lp1+lp2+lp605",
+        "combo:ks1:lp1+lp2+lp606",
+        "combo:ks1:lp1+lp2+lp607",
+        "combo:ks1:lp1+lp2x2",
+        "combo:ks1:lp1+lp605+lp606",
+        "combo:ks1:lp1+lp605+lp607",
+        "combo:ks1:lp1+lp605x2",
+        "combo:ks1:lp1+lp606+lp607",
+        "combo:ks1:lp1+lp606x2",
+        "combo:ks1:lp1+lp607x2",
+        "combo:ks1:lp1x2+lp605",
+        "combo:ks1:lp1x2+lp606",
+        "combo:ks1:lp1x2+lp607",
+        "combo:ks1:lp2+lp605+lp606",
+        "combo:ks1:lp2+lp605+lp607",
+        "combo:ks1:lp2+lp605x2",
+        "combo:ks1:lp2+lp606+lp607",
+        "combo:ks1:lp2+lp606x2",
+        "combo:ks1:lp2+lp607x2",
+        "combo:ks1:lp2x2+lp605",
+        "combo:ks1:lp2x2+lp606",
+        "combo:ks1:lp2x2+lp607",
+        "combo:ks1:lp2x3",
+        "combo:ks1:lp605+lp606+lp607",
+        "combo:ks1:lp605+lp606x2",
+        "combo:ks1:lp605+lp607x2",
+        "combo:ks1:lp605x2+lp606",
+        "combo:ks1:lp605x2+lp607",
+        "combo:ks1:lp605x3",
+        "combo:ks1:lp606+lp607x2",
+        "combo:ks1:lp606x2+lp607",
+        "combo:ks1:lp606x3",
+        "combo:ks1:lp607x3",
+        "combo:ks2:lp3+lp608x2",
+        "combo:ks2:lp3x2+lp608",
+        "combo:ks2:lp3x3",
+        "combo:ks2:lp608x3"
+      ],
+      "expected_4state_assertions": {
+        "combo:ks1:lp1x3": "VERIFIED_FIT",
+        "combo:ks1:lp1x2+lp2": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "K=3 tax-inclusive per_night_total <=2.2M on KS#1..2: combo:ks1:lp1x3 (1,415,799 incl tax) is Grade 3 and combo:ks1:lp1x2+lp2 (2,098,866 incl tax <=2.2M, ratio 1.48x) is Grade 2; all combos with >=2x LP#2 or any LP#606/607/3/608 exceed 2.2M (forbidden!)."
+    },
+    {
+      "id": "BF07",
+      "bucket": "total_stay_pretax_boundary",
+      "name": "Đà Nẵng 3A+1C/1R 4-Night total_stay Pre-Tax <=13.0M — Tax Boundary (12.8M vs 14.08M)",
+      "category": "danang_3a1c_1r_4n_total_stay_pretax_13m",
+      "wp6_coverage_tags": [
+        "WP6-08_long_stay",
+        "WP6-02_family_with_kids"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_total_stay_pre_tax"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-14",
+        "nights": 4
+      },
+      "persona_expectation": {
+        "target_persona": "P7_luu_tru_dai_ngay",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 3,
+        "children": 1,
+        "rooms": 1,
+        "city": "Đà Nẵng",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-14",
+        "nights": 4,
+        "budget": 13000000,
+        "budget_scope": "total_stay",
+        "include_tax": false,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P7_luu_tru_dai_ngay",
+        "trip_description": "lưu trú 4 đêm tại Đà Nẵng cho 3 người lớn 1 trẻ em 1 phòng tổng tiền phòng trước thuế tối đa 13 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:6"
+      ],
+      "relevance_by_key": {
+        "lp:6": 3
+      },
+      "forbidden_keys": [
+        "lp:5",
+        "lp:610"
+      ],
+      "expected_4state_assertions": {
+        "lp:6": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "4-night total_stay pre-tax boundary on KS#4 Đà Nẵng: LP#6 (3A+2C/4) = 4 * 3.2M = 12.8M pre-tax <= 13.0M (Grade 3; tax-incl would be 14.08M > 13.0M!). LP#5 (2A<3A) & LP#610 (16.8M > 13.0M) are forbidden."
+    },
+    {
+      "id": "BF08",
+      "bucket": "total_stay_tax_incl_boundary",
+      "name": "TP.HCM 2A+1C/1R 4-Night total_stay Tax-Inclusive <=4.7M — Tight Tax Ceiling",
+      "category": "hcm_2a1c_1r_4n_total_stay_tax_incl_4m7",
+      "wp6_coverage_tags": [
+        "WP6-07_budget",
+        "WP6-08_long_stay"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "budget_scope_total_stay_tax_inclusive"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-14",
+        "nights": 4
+      },
+      "persona_expectation": {
+        "target_persona": "P5_uu_tien_tiet_kiem",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-14",
+        "nights": 4,
+        "budget": 4700000,
+        "budget_scope": "total_stay",
+        "include_tax": true,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P5_uu_tien_tiet_kiem",
+        "trip_description": "gia đình nhỏ 2 người lớn 1 trẻ em ở TP.HCM 4 đêm tiết kiệm tổng chi phí cả kỳ đã gồm thuế không quá 4.7 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:1",
+        "lp:2"
+      ],
+      "relevance_by_key": {
+        "lp:1": 3,
+        "lp:2": 2
+      },
+      "forbidden_keys": [
+        "lp:605",
+        "lp:606",
+        "lp:607",
+        "lp:3",
+        "lp:608"
+      ],
+      "expected_4state_assertions": {
+        "lp:1": "VERIFIED_FIT",
+        "lp:2": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "4-night total_stay tax-inclusive <=4.7M on KS#1..2: LP#1 = 1,887,732 incl tax (Grade 3) and LP#2 = 4,620,000 incl tax <= 4.7M (Grade 2); LP#605 fails 2A+1C capacity and LP#606 (6.82M), LP#607 (8.58M), LP#3 (9.68M), LP#608 (14.96M) exceed 4.7M (forbidden)."
+    },
+    {
+      "id": "BF09",
+      "bucket": "conditional_fit_guest_conservation_contrast",
+      "name": "TP.HCM 4A+1C/1R with include_conditional_fit=True — VERIFIED_FIT (LP#608) vs CONDITIONAL_FIT (LP#607)",
+      "category": "hcm_4a1c_1r_conditional_fit_conservation",
+      "wp6_coverage_tags": [
+        "WP6-03_multi_generation_family"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "conditional_fit_guest_conservation"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P1_gia_dinh",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 4,
+        "children": 1,
+        "rooms": 1,
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "bookable_only": true,
+        "include_conditional_fit": true,
+        "include_unknown_capacity": false,
+        "trip_type": "P1_gia_dinh",
+        "trip_description": "gia đình 4 người lớn 1 trẻ em ở chung 1 phòng tại TP.HCM chấp nhận kê thêm giường phụ nếu cần",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:608",
+        "lp:607"
+      ],
+      "relevance_by_key": {
+        "lp:608": 3,
+        "lp:607": 2
+      },
+      "forbidden_keys": [
+        "lp:1",
+        "lp:2",
+        "lp:605",
+        "lp:606",
+        "lp:3"
+      ],
+      "expected_4state_assertions": {
+        "lp:608": "VERIFIED_FIT",
+        "lp:607": "CONDITIONAL_FIT"
+      },
+      "domain_grading_rationale": "4-state capacity & guest conservation on KS#1..2 for 4A+1C (5 guests): LP#608 (4A,2C,5T) is VERIFIED_FIT (Grade 3); LP#607 (4A,2C,4T, extra_bed=1) achieves 5=4+1 via extra bed -> CONDITIONAL_FIT (Grade 2); LP#606 (max_a=3<4) & LP#3 (max_a=3<4) violate adult conservation (FORBIDDEN)."
+    },
+    {
+      "id": "BF10",
+      "bucket": "conditional_fit_guest_conservation_upper_bound",
+      "name": "Đà Nẵng 5A+2C/1R with include_conditional_fit=True — Only LP#610 (6T+1EB=7) Passes",
+      "category": "danang_5a2c_1r_conditional_fit_conservation",
+      "wp6_coverage_tags": [
+        "WP6-03_multi_generation_family"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "conditional_fit_guest_conservation"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P1_gia_dinh",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 5,
+        "children": 2,
+        "rooms": 1,
+        "city": "Đà Nẵng",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "bookable_only": true,
+        "include_conditional_fit": true,
+        "include_unknown_capacity": false,
+        "trip_type": null,
+        "trip_description": "gia đình đông người 5 người lớn 2 trẻ em tìm 1 phòng lớn tại Đà Nẵng có thể kê thêm giường phụ",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:610"
+      ],
+      "relevance_by_key": {
+        "lp:610": 2
+      },
+      "forbidden_keys": [
+        "lp:5",
+        "lp:6"
+      ],
+      "expected_4state_assertions": {
+        "lp:610": "CONDITIONAL_FIT"
+      },
+      "domain_grading_rationale": "Guest conservation upper-bound test for 5A+2C (7 guests) on KS#4: LP#610 (5A,2C,6T, extra_bed=1) reaches 7=6+1 -> CONDITIONAL_FIT (Grade 2); LP#5 (2A,1C,3T) & LP#6 (3A,2C,4T, extra_bed=1 -> max 5<7) are strictly INFEASIBLE (forbidden)."
+    },
+    {
+      "id": "BF11",
+      "bucket": "k_min_k_max_oracle_k4_optimality",
+      "name": "TP.HCM 7A Auto-Rooms (K_min=2..K_max=4) <=2.1M/night incl tax — Only K=4 lp1x4 Survives",
+      "category": "hcm_7a_auto_k4_oracle_optimality",
+      "wp6_coverage_tags": [
+        "WP6-14_large_multi_room_k3",
+        "WP6-05_friends_group"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "k_min_k_max_oracle_optimality",
+        "budget_scope_per_night_total_tax_inclusive"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P4_di_theo_nhom",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 7,
+        "children": 0,
+        "rooms": null,
+        "rooms_mode": "auto",
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "budget": 2100000,
+        "budget_scope": "per_night_total",
+        "include_tax": true,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": "P4_di_theo_nhom",
+        "trip_description": "nhóm 7 người lớn tự động chọn số phòng tối ưu nhất tại TP.HCM tổng mỗi đêm gồm thuế không quá 2.1 triệu",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "combo:ks1:lp1x4"
+      ],
+      "relevance_by_key": {
+        "combo:ks1:lp1x4": 3
+      },
+      "forbidden_keys": [
+        "combo:ks1:lp1+lp2",
+        "combo:ks1:lp1+lp2+lp605",
+        "combo:ks1:lp1+lp2+lp605+lp606",
+        "combo:ks1:lp1+lp2+lp605+lp607",
+        "combo:ks1:lp1+lp2+lp605x2",
+        "combo:ks1:lp1+lp2+lp606",
+        "combo:ks1:lp1+lp2+lp606+lp607",
+        "combo:ks1:lp1+lp2+lp606x2",
+        "combo:ks1:lp1+lp2+lp607",
+        "combo:ks1:lp1+lp2+lp607x2",
+        "combo:ks1:lp1+lp2x2",
+        "combo:ks1:lp1+lp2x2+lp605",
+        "combo:ks1:lp1+lp2x2+lp606",
+        "combo:ks1:lp1+lp2x2+lp607",
+        "combo:ks1:lp1+lp2x3",
+        "combo:ks1:lp1+lp605",
+        "combo:ks1:lp1+lp605+lp606",
+        "combo:ks1:lp1+lp605+lp606+lp607",
+        "combo:ks1:lp1+lp605+lp606x2",
+        "combo:ks1:lp1+lp605+lp607",
+        "combo:ks1:lp1+lp605+lp607x2",
+        "combo:ks1:lp1+lp605x2",
+        "combo:ks1:lp1+lp605x2+lp606",
+        "combo:ks1:lp1+lp605x2+lp607",
+        "combo:ks1:lp1+lp605x3"
+      ],
+      "expected_4state_assertions": {
+        "combo:ks1:lp1x4": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Stronger K_min..K_max proof (K_min=2 -> K=4): cheapest K=2 (LP#606+LP#607 = 3.85M incl tax) and cheapest K=3 (LP#1x2+LP#606 = 2.649M incl tax) BOTH fail <=2.1M; ONLY K=4 combo:ks1:lp1x4 (1,887,732 incl tax, inv=8>=4) passes (Grade 3)."
+    },
+    {
+      "id": "BF12",
+      "bucket": "bed_or_double_king_primary",
+      "name": "Hà Tĩnh 2A/1R Required ['double','king'] OR Primary Bed — Twin-Only Exclusion",
+      "category": "ha_tinh_2a_1r_double_king_or_bed",
+      "wp6_coverage_tags": [
+        "WP6-04_couple",
+        "WP6-01_business"
+      ],
+      "intent_test_tag": "pure_filter_echo_adaptive_bypass",
+      "boundary_property_tags": [
+        "bed_or_double_king_k1"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P2_cong_tac",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "city": "Hà Tĩnh",
+        "bed_types": [
+          "double",
+          "king"
+        ],
+        "bed_mode": "required",
+        "trip_type": "P2_cong_tac",
+        "trip_description": "Hà Tĩnh 2 người lớn 1 phòng bắt buộc giường đôi hoặc giường King",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:324",
+        "lp:326",
+        "lp:327",
+        "lp:329",
+        "lp:330"
+      ],
+      "relevance_by_key": {
+        "lp:324": 3,
+        "lp:326": 3,
+        "lp:327": 3,
+        "lp:329": 3,
+        "lp:330": 3
+      },
+      "forbidden_keys": [
+        "lp:325",
+        "lp:328"
+      ],
+      "expected_4state_assertions": {
+        "lp:324": "VERIFIED_FIT",
+        "lp:326": "VERIFIED_FIT",
+        "lp:327": "VERIFIED_FIT",
+        "lp:329": "VERIFIED_FIT",
+        "lp:330": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Hà Tĩnh (KS#243/#244) ['double','king'] OR primary-bed test: LP#324,327,329,330 (1 Giường King) & LP#326 (1 Giường đôi hoặc 2 Giường đơn) PASS (Grade 3); Twin-only LP#325,328 (2 Giường đơn) are FORBIDDEN."
+    },
+    {
+      "id": "BF13",
+      "bucket": "strict_single_bed_vs_double_king",
+      "name": "TP.HCM Solo 1A/1R Required ['single'] Bed <=900k incl tax — Solo Single (LP#605) Priority",
+      "category": "hcm_1a_1r_strict_single_bed_900k_tax_incl",
+      "wp6_coverage_tags": [
+        "WP6-01_business",
+        "WP6-11_multi_bed"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "strict_single_bed_required",
+        "budget_scope_per_room_night_tax_inclusive"
+      ],
+      "mode": "bookable",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P2_cong_tac",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 1,
+        "children": 0,
+        "rooms": 1,
+        "city": "TP. Hồ Chí Minh",
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2,
+        "bed_types": [
+          "single"
+        ],
+        "bed_mode": "required",
+        "budget": 900000,
+        "budget_scope": "per_room_night",
+        "include_tax": true,
+        "strict_budget": true,
+        "bookable_only": true,
+        "trip_type": null,
+        "trip_description": "đi công tác một mình tại TP.HCM cần phòng giường đơn dưới 900k một đêm đã gồm thuế",
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:605",
+        "lp:1"
+      ],
+      "relevance_by_key": {
+        "lp:605": 3,
+        "lp:1": 2
+      },
+      "forbidden_keys": [
+        "lp:2",
+        "lp:606",
+        "lp:607",
+        "lp:3",
+        "lp:608"
+      ],
+      "expected_4state_assertions": {
+        "lp:605": "VERIFIED_FIT",
+        "lp:1": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Strict single-bed test on KS#1..2 under 900k/night incl tax: LP#605 Standard Solo Single (1x single, 825k incl tax) is Ideal (Grade 3); LP#1 Superior Twin (2x single, 472k incl tax) is valid single-bed room (Grade 2); LP#2 (1.155M), LP#606 (1.705M), LP#607 (2x double, 2.145M), LP#3 (King+Sofa, 2.42M), LP#608 (3.74M) are strictly FORBIDDEN."
+    },
+    {
+      "id": "BF14",
+      "bucket": "wp8_estimated_coord_ks237_strict_radius",
+      "name": "Điện Biên Phủ Strict Radius (5.0km) — Exclude Remaining Estimated-Coord KS#237",
+      "category": "dien_bien_phu_ks237_estimated_coord_exclusion",
+      "wp6_coverage_tags": [
+        "WP6-09_near_workplace"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "wp8_estimated_coord_ks237_exclusion",
+        "cho_xac_minh_exclusion"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P2_cong_tac",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "city": "Điện Biên Phủ",
+        "lat": 21.386,
+        "lon": 103.023,
+        "radius_km": 5.0,
+        "strict_radius_exclude_estimated": true,
+        "trip_type": null,
+        "trip_description": "khách sạn có tọa độ chính xác trong bán kính 5km trung tâm Điện Biên Phủ cho 2 người lớn",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:296",
+        "lp:297",
+        "lp:298",
+        "lp:299"
+      ],
+      "relevance_by_key": {
+        "lp:296": 3,
+        "lp:297": 3,
+        "lp:298": 3,
+        "lp:299": 3
+      },
+      "forbidden_keys": [
+        "lp:300",
+        "lp:301",
+        "lp:302",
+        "lp:303"
+      ],
+      "expected_4state_assertions": {
+        "lp:296": "VERIFIED_FIT",
+        "lp:297": "VERIFIED_FIT",
+        "lp:298": "VERIFIED_FIT",
+        "lp:299": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Remaining unverified estimated-coord guard on KS#237 Mường Thanh Luxury Điện Biên: sits at d=0.00km of (21.386, 103.023) YET carries Toa_Do_Uoc_Luong=1 (tinh_thanh, plus LP#301 cho_xac_minh) -> LP#300..303 STRICTLY FORBIDDEN! Only exact-coord KS#236 Mường Thanh Grand Điện Biên Phủ (d=1.62km, LP#296..299) passes (Grade 3)."
+    },
+    {
+      "id": "BF15",
+      "bucket": "wp8_estimated_coord_ks268_strict_radius",
+      "name": "Hạ Long 3A/1R Strict Radius (1.5km) — Exclude Remaining Estimated-Coord KS#268 & Out-of-Radius KS#269",
+      "category": "ha_long_3a_ks268_estimated_coord_exclusion",
+      "wp6_coverage_tags": [
+        "WP6-09_near_workplace",
+        "WP6-05_friends_group"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "wp8_estimated_coord_ks268_exclusion",
+        "cho_xac_minh_exclusion"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P4_di_theo_nhom",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 3,
+        "children": 0,
+        "rooms": 1,
+        "city": "Hạ Long",
+        "lat": 20.9599,
+        "lon": 107.0425,
+        "radius_km": 1.5,
+        "strict_radius_exclude_estimated": true,
+        "trip_type": "P4_di_theo_nhom",
+        "trip_description": "nhóm 3 người bạn cần 1 phòng tại khách sạn tọa độ chính xác trong bán kính 1.5km khu Bãi Cháy Hạ Long",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:434",
+        "lp:438"
+      ],
+      "relevance_by_key": {
+        "lp:434": 3,
+        "lp:438": 3
+      },
+      "forbidden_keys": [
+        "lp:424",
+        "lp:427",
+        "lp:440"
+      ],
+      "expected_4state_assertions": {
+        "lp:434": "VERIFIED_FIT",
+        "lp:438": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Remaining unverified estimated-coord guard on KS#268 Mường Thanh Grand Bãi Cháy: LP#424 (3A) sits at d=0.00km YET carries Toa_Do_Uoc_Luong=1 -> STRICTLY FORBIDDEN! KS#269 LP#427 (4A) is at 2.18km > 1.5km (FORBIDDEN), LP#440 is cho_xac_minh (FORBIDDEN). Only exact-coord KS#270 LP#434 (0.55km) & KS#271 LP#438 (0.71km) pass (Grade 3)."
+    },
+    {
+      "id": "BF16",
+      "bucket": "four_way_intent_unaccented_indifferent",
+      "name": "Cần Thơ 2A+1C/1R Unaccented VI Indifferent ('khong can ho boi') + cho_xac_minh Guard",
+      "category": "can_tho_unaccented_indifferent_pool_status_guard",
+      "wp6_coverage_tags": [
+        "WP6-02_family_with_kids"
+      ],
+      "intent_test_tag": "unaccented_vi_indifferent_khong_can_ho_boi",
+      "boundary_property_tags": [
+        "cho_xac_minh_exclusion",
+        "four_way_intent_indifferent_zero_penalty"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P1_gia_dinh",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "city": "Cần Thơ",
+        "trip_type": null,
+        "trip_description": "di du lich Can Tho 2 nguoi lon 1 tre em khong can ho boi chi can phong rong thoai mai",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:217",
+        "lp:218",
+        "lp:272",
+        "lp:274",
+        "lp:275"
+      ],
+      "relevance_by_key": {
+        "lp:217": 3,
+        "lp:218": 3,
+        "lp:272": 3,
+        "lp:274": 3,
+        "lp:275": 3
+      },
+      "forbidden_keys": [
+        "lp:273"
+      ],
+      "expected_4state_assertions": {
+        "lp:217": "VERIFIED_FIT",
+        "lp:218": "VERIFIED_FIT",
+        "lp:272": "VERIFIED_FIT",
+        "lp:274": "VERIFIED_FIT",
+        "lp:275": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "4-way unaccented VI indifferent test ('khong can ho boi' = INDIFFERENT, NOT avoid): KS#207 TTC Hotel Cần Thơ has TN#2 Hồ bơi (LP#217,218) and MUST NOT be penalized -> Grade 3 alongside KS#230 (LP#272,274,275). LP#273 is cho_xac_minh -> STRICTLY FORBIDDEN."
+    },
+    {
+      "id": "BF17",
+      "bucket": "four_way_intent_explicit_vi_avoid",
+      "name": "Huế 2A+1C/1R Explicit VI Avoid Bar & Pool ('tránh quầy bar và tránh hồ bơi')",
+      "category": "hue_2a1c_explicit_avoid_bar_and_pool",
+      "wp6_coverage_tags": [
+        "WP6-13_quiet_space",
+        "WP6-02_family_with_kids"
+      ],
+      "intent_test_tag": "explicit_avoid_pool_and_bar",
+      "boundary_property_tags": [
+        "four_way_intent_explicit_avoid"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P1_gia_dinh",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "city": "Huế",
+        "trip_type": "P1_gia_dinh",
+        "trip_description": "gia đình nghỉ dưỡng yên tĩnh ở Huế tránh quầy bar và tránh hồ bơi ồn ào",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:471",
+        "lp:472",
+        "lp:473",
+        "lp:474",
+        "lp:183",
+        "lp:184",
+        "lp:509",
+        "lp:510",
+        "lp:511"
+      ],
+      "relevance_by_key": {
+        "lp:471": 3,
+        "lp:472": 3,
+        "lp:473": 3,
+        "lp:474": 3,
+        "lp:183": 1,
+        "lp:184": 1,
+        "lp:509": 1,
+        "lp:510": 1,
+        "lp:511": 1
+      },
+      "forbidden_keys": [],
+      "expected_4state_assertions": {
+        "lp:471": "VERIFIED_FIT",
+        "lp:472": "VERIFIED_FIT",
+        "lp:473": "VERIFIED_FIT",
+        "lp:474": "VERIFIED_FIT",
+        "lp:183": "VERIFIED_FIT",
+        "lp:184": "VERIFIED_FIT",
+        "lp:509": "VERIFIED_FIT",
+        "lp:510": "VERIFIED_FIT",
+        "lp:511": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Explicit VI avoid bar (#25) & pool (#2) in Huế: KS#280 Mường Thanh Holiday Huế (LP#471..474, no bar, no pool) is Grade 3; KS#301 Indochine Palace (has POOL#2, LP#509..511) & KS#195 Saigon Morin (has POOL#2 + BAR#25, LP#183..184) violate explicit avoid -> Grade 1."
+    },
+    {
+      "id": "BF18",
+      "bucket": "four_way_intent_bilingual_en_avoid",
+      "name": "Huế 1A/1R Bilingual EN Quiet Stay + Avoid Bar ('quiet room, no bar, avoid nightlife noise')",
+      "category": "hue_1a_bilingual_en_quiet_no_bar",
+      "wp6_coverage_tags": [
+        "WP6-13_quiet_space",
+        "WP6-01_business"
+      ],
+      "intent_test_tag": "bilingual_en_quiet_room_no_bar_avoid_noise",
+      "boundary_property_tags": [
+        "four_way_intent_bilingual_en_avoid"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P2_cong_tac",
+        "trip_type_supplied": false
+      },
+      "request_params": {
+        "adults": 1,
+        "children": 0,
+        "rooms": 1,
+        "city": "Huế",
+        "trip_type": null,
+        "trip_description": "solo business stay in Hue, quiet room, no bar, avoid nightlife noise",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:471",
+        "lp:472",
+        "lp:473",
+        "lp:474",
+        "lp:509",
+        "lp:510",
+        "lp:511",
+        "lp:183",
+        "lp:184"
+      ],
+      "relevance_by_key": {
+        "lp:471": 3,
+        "lp:472": 3,
+        "lp:473": 3,
+        "lp:474": 3,
+        "lp:509": 3,
+        "lp:510": 3,
+        "lp:511": 3,
+        "lp:183": 1,
+        "lp:184": 1
+      },
+      "forbidden_keys": [],
+      "expected_4state_assertions": {
+        "lp:471": "VERIFIED_FIT",
+        "lp:472": "VERIFIED_FIT",
+        "lp:473": "VERIFIED_FIT",
+        "lp:474": "VERIFIED_FIT",
+        "lp:509": "VERIFIED_FIT",
+        "lp:510": "VERIFIED_FIT",
+        "lp:511": "VERIFIED_FIT",
+        "lp:183": "VERIFIED_FIT",
+        "lp:184": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Bilingual EN avoid-bar intent in Huế: KS#280 (LP#471..474) & KS#301 (LP#509..511) have no BAR#25 -> Grade 3; KS#195 Saigon Morin (has BAR#25, LP#183..184) violates explicit 'no bar' -> Grade 1."
+    },
+    {
+      "id": "BF19",
+      "bucket": "four_way_intent_soft_preference_experiential",
+      "name": "Cần Thơ 1A/1R Soft Preference ('có hồ bơi và bữa sáng càng tốt') + cho_xac_minh Guard",
+      "category": "can_tho_1a_soft_pref_pool_breakfast",
+      "wp6_coverage_tags": [
+        "WP6-12_breakfast",
+        "WP6-06_resort"
+      ],
+      "intent_test_tag": "soft_preference_co_ho_boi_cang_tot",
+      "boundary_property_tags": [
+        "cho_xac_minh_exclusion",
+        "four_way_intent_soft_preference"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": false,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-12",
+        "nights": 2
+      },
+      "persona_expectation": {
+        "target_persona": "P6_uu_tien_tien_nghi",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 1,
+        "children": 0,
+        "rooms": 1,
+        "city": "Cần Thơ",
+        "trip_type": "P6_uu_tien_tien_nghi",
+        "trip_description": "nghỉ dưỡng thoải mái ở Cần Thơ có hồ bơi và bữa sáng càng tốt",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [
+        "lp:217",
+        "lp:218",
+        "lp:272",
+        "lp:274",
+        "lp:275"
+      ],
+      "relevance_by_key": {
+        "lp:217": 3,
+        "lp:218": 3,
+        "lp:272": 2,
+        "lp:274": 2,
+        "lp:275": 2
+      },
+      "forbidden_keys": [
+        "lp:273"
+      ],
+      "expected_4state_assertions": {
+        "lp:217": "VERIFIED_FIT",
+        "lp:218": "VERIFIED_FIT",
+        "lp:272": "VERIFIED_FIT",
+        "lp:274": "VERIFIED_FIT",
+        "lp:275": "VERIFIED_FIT"
+      },
+      "domain_grading_rationale": "Soft preference ('có hồ bơi và bữa sáng càng tốt') + experiential NL in Cần Thơ: KS#207 TTC Hotel Cần Thơ has BOTH POOL#2 & BKF#8 (LP#217,218 -> Grade 3); KS#230 lacks pool/breakfast but passes all hard constraints (LP#272,274,275 -> Grade 2); LP#273 is cho_xac_minh -> FORBIDDEN."
+    },
+    {
+      "id": "BF20",
+      "bucket": "zero_match_counterfactual_cho_xac_minh_trap",
+      "name": "Côn Đảo 2A+2C/1R Zero-Match Counterfactual — Only 2A+2C Room (LP#243) is cho_xac_minh",
+      "category": "con_dao_2a2c_1r_zero_match_cho_xac_minh_trap",
+      "wp6_coverage_tags": [
+        "WP6-16_zero_match_counterfactual",
+        "WP6-02_family_with_kids"
+      ],
+      "intent_test_tag": null,
+      "boundary_property_tags": [
+        "zero_match_counterfactual",
+        "cho_xac_minh_exclusion"
+      ],
+      "mode": "reference",
+      "closed_world_ground_truth": true,
+      "is_zero_match_expected": true,
+      "stay_window": {
+        "checkin": "2027-02-10",
+        "checkout": "2027-02-13",
+        "nights": 3
+      },
+      "persona_expectation": {
+        "target_persona": "P1_gia_dinh",
+        "trip_type_supplied": true
+      },
+      "request_params": {
+        "adults": 2,
+        "children": 2,
+        "rooms": 1,
+        "city": "Côn Đảo",
+        "trip_type": "P1_gia_dinh",
+        "trip_description": "gia đình 2 người lớn 2 trẻ em tìm 1 phòng nghỉ dưỡng tại Côn Đảo",
+        "mode": "reference",
+        "include_conditional_fit": false,
+        "include_unknown_capacity": false,
+        "top_n": 10
+      },
+      "complete_relevant_set": [],
+      "relevance_by_key": {},
+      "forbidden_keys": [
+        "lp:240",
+        "lp:241",
+        "lp:242",
+        "lp:243"
+      ],
+      "expected_4state_assertions": {},
+      "domain_grading_rationale": "Zero-match counterfactual + cho_xac_minh trap in Côn Đảo (KS#216): LP#243 (2A+2C/4) is cho_xac_minh and MUST be strictly excluded; LP#240,241,242 all have max_children=1 < 2 -> 0 valid matches, 0 FP, counterfactual relaxation required."
+    }
+  ],
+  "service_holdout_scenarios": [
+    {
+      "id": "BFS01",
+      "hotel_id": 2,
+      "hotel_name": "Saigon Luxury Palace",
+      "city": "TP. Hồ Chí Minh",
+      "room_type_id": 608,
+      "room_type_ids": [
+        608
+      ],
+      "service_test_tag": "breakfast_included_no_double_charge_ks2",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "request_params": {
+        "hotel_id": 2,
+        "room_type_id": 608,
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "nights": 3,
+        "checkout_date": "2027-02-13",
+        "trip_type": "P1_gia_dinh",
+        "service_budget": null,
+        "service_needs": [
+          "bua_sang",
+          "spa"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:98": 3,
+        "dv:95": 2,
+        "dv:93": 2,
+        "dv:96": 2,
+        "dv:94": 1
+      },
+      "forbidden_service_ids": [
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true
+      },
+      "domain_grading_rationale": "KS#2 LP#608 breakfast parity: DV#97 Bữa sáng Buffet is hotel-included (Bao_Gom_Trong_Gia_Phong=1) -> MUST move to included_services (dv:97 forbidden from paid upsell!); DV#98 Spa matches explicit need (Grade 3)."
+    },
+    {
+      "id": "BFS02",
+      "hotel_id": 262,
+      "hotel_name": "Mường Thanh Luxury Sông Lam",
+      "city": "Vinh",
+      "room_type_id": 401,
+      "room_type_ids": [
+        401
+      ],
+      "service_test_tag": "breakfast_non_included_no_demo_fabrication_ks262",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": false,
+        "verified_service_ids": [
+          65,
+          66,
+          67,
+          68
+        ]
+      },
+      "request_params": {
+        "hotel_id": 262,
+        "room_type_id": 401,
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P2_cong_tac",
+        "service_budget": null,
+        "service_needs": [
+          "bua_sang",
+          "giat_ui"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:67": 3,
+        "dv:68": 2,
+        "dv:66": 1,
+        "dv:65": 1
+      },
+      "forbidden_service_ids": [
+        "dv:41",
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "zero_demo_service_fabrication": true
+      },
+      "domain_grading_rationale": "KS#262 Mường Thanh Luxury Sông Lam has TN#8=0 (no breakfast included) and no verified breakfast service: MUST NOT fabricate Demo DV#41 or DV#97; verified DV#67 Giặt ủi ranks Grade 3."
+    },
+    {
+      "id": "BFS03",
+      "hotel_id": 1,
+      "hotel_name": "Saigon Central Hotel",
+      "city": "TP. Hồ Chí Minh",
+      "room_type_id": 2,
+      "room_type_ids": [
+        2
+      ],
+      "service_test_tag": "parking_free_amenity_vs_paid_ks1",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97
+        ]
+      },
+      "request_params": {
+        "hotel_id": 1,
+        "room_type_id": 2,
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P2_cong_tac",
+        "service_budget": null,
+        "service_needs": [
+          "dau_xe",
+          "giat_ui"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:94": 3,
+        "dv:95": 2,
+        "dv:93": 2,
+        "dv:96": 1
+      },
+      "forbidden_service_ids": [
+        "dv:42",
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "parking_free_amenity_no_paid_fabrication": true
+      },
+      "domain_grading_rationale": "KS#1 LP#2 parking parity: TN#3 Bãi đỗ xe is a free hotel amenity -> MUST NOT fabricate paid parking (dv:42 forbidden), DV#97 is included (dv:97 forbidden), DV#94 Giặt ủi ranks Grade 3."
+    },
+    {
+      "id": "BFS04",
+      "hotel_id": 239,
+      "hotel_name": "Mường Thanh Quy Nhơn",
+      "city": "Quy Nhơn",
+      "room_type_id": 311,
+      "room_type_ids": [
+        311
+      ],
+      "service_test_tag": "parking_free_amenity_omitted_trip_type_ks239",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": false,
+        "verified_service_ids": [
+          62,
+          63,
+          64
+        ]
+      },
+      "request_params": {
+        "hotel_id": 239,
+        "room_type_id": 311,
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "nights": 3,
+        "checkout_date": "2027-02-13",
+        "trip_type": null,
+        "service_budget": null,
+        "service_needs": [
+          "dau_xe",
+          "spa"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:63": 3,
+        "dv:64": 2,
+        "dv:62": 2
+      },
+      "forbidden_service_ids": [
+        "dv:42",
+        "dv:41"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "parking_free_amenity_no_paid_fabrication": true
+      },
+      "domain_grading_rationale": "KS#239 Mường Thanh Quy Nhơn (omitted trip_type) with TN#3=1 free parking & TN#8=0: MUST NOT fabricate Demo DV#42 parking; verified DV#63 Spa ranks Grade 3."
+    },
+    {
+      "id": "BFS05",
+      "hotel_id": 4,
+      "hotel_name": "Danang Beach Resort",
+      "city": "Đà Nẵng",
+      "room_type_id": 6,
+      "room_type_ids": [
+        6,
+        610
+      ],
+      "service_test_tag": "multi_room_cart_partial_inclusion_ks4",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "request_params": {
+        "hotel_id": 4,
+        "room_type_id": 6,
+        "room_type_ids": [
+          6,
+          610
+        ],
+        "adults": 5,
+        "children": 2,
+        "rooms": 2,
+        "nights": 3,
+        "checkout_date": "2027-02-13",
+        "trip_type": "P1_gia_dinh",
+        "service_budget": null,
+        "service_needs": [
+          "tra_phong_muon",
+          "dua_don"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [
+        96
+      ],
+      "relevance_by_service_id": {
+        "dv:93": 3,
+        "dv:96": 3,
+        "dv:95": 2,
+        "dv:98": 2,
+        "dv:94": 1
+      },
+      "forbidden_service_ids": [
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "multi_room_partial_inclusion_checked": true
+      },
+      "domain_grading_rationale": "Multi-room cart [LP#6, LP#610] at KS#4: DV#97 included on both rooms (forbidden from paid upsell); DV#96 included ONLY on LP#6 Beach Suite and paid (250k) on LP#610 -> #96 remains partially included & eligible for uncovered LP#610 (Grade 3) alongside #93 Airport Transfer (Grade 3)."
+    },
+    {
+      "id": "BFS06",
+      "hotel_id": 2,
+      "hotel_name": "Saigon Luxury Palace",
+      "city": "TP. Hồ Chí Minh",
+      "room_type_id": 3,
+      "room_type_ids": [
+        3,
+        608
+      ],
+      "service_test_tag": "multi_room_cart_partial_inclusion_omitted_trip_ks2",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "request_params": {
+        "hotel_id": 2,
+        "room_type_id": 3,
+        "room_type_ids": [
+          3,
+          608
+        ],
+        "adults": 4,
+        "children": 2,
+        "rooms": 2,
+        "nights": 3,
+        "checkout_date": "2027-02-13",
+        "trip_type": null,
+        "service_budget": null,
+        "service_needs": [
+          "tra_phong_muon",
+          "spa"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [
+        96
+      ],
+      "relevance_by_service_id": {
+        "dv:98": 3,
+        "dv:96": 3,
+        "dv:95": 2,
+        "dv:93": 2,
+        "dv:94": 1
+      },
+      "forbidden_service_ids": [
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "multi_room_partial_inclusion_checked": true
+      },
+      "domain_grading_rationale": "Multi-room cart [LP#3, LP#608] at KS#2 (omitted trip_type): DV#97 included on both rooms; DV#96 included ONLY on LP#3 Luxury Suite and paid (300k) on LP#608 -> #96 remains eligible for uncovered LP#608 (Grade 3) alongside #98 Spa (Grade 3)."
+    },
+    {
+      "id": "BFS07",
+      "hotel_id": 2,
+      "hotel_name": "Saigon Luxury Palace",
+      "city": "TP. Hồ Chí Minh",
+      "room_type_id": 3,
+      "room_type_ids": [
+        3
+      ],
+      "service_test_tag": "dynamic_room_switch_pair_a_suite_ks2",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "request_params": {
+        "hotel_id": 2,
+        "room_type_id": 3,
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P6_uu_tien_tien_nghi",
+        "service_budget": null,
+        "service_needs": [
+          "tra_phong_muon",
+          "dua_don"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        96,
+        97
+      ],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:93": 3,
+        "dv:98": 2,
+        "dv:95": 2,
+        "dv:94": 1
+      },
+      "forbidden_service_ids": [
+        "dv:96",
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "dynamic_switch_pair_id": "SWITCH_KS2_SUITE_TO_EXEC_A"
+      },
+      "domain_grading_rationale": "Dynamic Room Switching Pair A at KS#2 (LP#3 Luxury Suite): BOTH DV#96 (room override) & DV#97 (hotel-level) MUST move to included_services (dv:96 & dv:97 FORBIDDEN!), leaving DV#93 Airport Transfer at Grade 3."
+    },
+    {
+      "id": "BFS08",
+      "hotel_id": 2,
+      "hotel_name": "Saigon Luxury Palace",
+      "city": "TP. Hồ Chí Minh",
+      "room_type_id": 608,
+      "room_type_ids": [
+        608
+      ],
+      "service_test_tag": "dynamic_room_switch_pair_b_exec_ks2",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "request_params": {
+        "hotel_id": 2,
+        "room_type_id": 608,
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P6_uu_tien_tien_nghi",
+        "service_budget": null,
+        "service_needs": [
+          "tra_phong_muon",
+          "dua_don"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:93": 3,
+        "dv:96": 3,
+        "dv:98": 2,
+        "dv:95": 2,
+        "dv:94": 1
+      },
+      "forbidden_service_ids": [
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "dynamic_switch_pair_id": "SWITCH_KS2_SUITE_TO_EXEC_B"
+      },
+      "domain_grading_rationale": "Dynamic Room Switching Pair B at KS#2 (switched LP#3 -> LP#608 with identical guest/needs/date): DV#97 remains included while DV#96 FLIPS from included_services to paid ranked_services (300k, Grade 3) alongside DV#93 (Grade 3)."
+    },
+    {
+      "id": "BFS09",
+      "hotel_id": 3,
+      "hotel_name": "Hanoi Lake View Hotel",
+      "city": "Hà Nội",
+      "room_type_id": 609,
+      "room_type_ids": [
+        609
+      ],
+      "service_test_tag": "dv96_turnover_guard_tight_inventory_ks3",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97
+        ]
+      },
+      "request_params": {
+        "hotel_id": 3,
+        "room_type_id": 609,
+        "adults": 6,
+        "children": 2,
+        "rooms": 3,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P4_di_theo_nhom",
+        "service_budget": null,
+        "service_needs": [
+          "tra_phong_muon",
+          "dua_don"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:93": 3,
+        "dv:95": 2,
+        "dv:94": 1,
+        "dv:96": 1
+      },
+      "forbidden_service_ids": [
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "turnover_guard_dv96_must_check_inventory": true,
+        "lp609_total_inventory": 3
+      },
+      "domain_grading_rationale": "KS#3 LP#609 Family Bunk & King Room has So_Luong_Phong=3; booking rooms=3 exhausts checkout-day turnover buffer -> DV#96 Trả phòng muộn MUST obey turnover guard (Grade 1 / never auto-selected), DV#97 included (forbidden), DV#93 Airport Transfer Grade 3."
+    },
+    {
+      "id": "BFS10",
+      "hotel_id": 3,
+      "hotel_name": "Hanoi Lake View Hotel",
+      "city": "Hà Nội",
+      "room_type_id": 4,
+      "room_type_ids": [
+        4
+      ],
+      "service_test_tag": "service_budget_zero_free_first_bookable_ks3",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          93,
+          94,
+          95,
+          96,
+          97
+        ]
+      },
+      "request_params": {
+        "hotel_id": 3,
+        "room_type_id": 4,
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P5_uu_tien_tiet_kiem",
+        "service_budget": 0,
+        "service_needs": [],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [
+        97
+      ],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:95": 3,
+        "dv:93": 1,
+        "dv:94": 1,
+        "dv:96": 1
+      },
+      "forbidden_service_ids": [
+        "dv:97"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "service_budget_zero_free_first": true
+      },
+      "domain_grading_rationale": "KS#3 LP#4 with service_budget=0: DV#97 included (forbidden), complimentary DV#95 Nước uống chào mừng (Mien_Phi=1, 0 VND) MUST rank #1 (Grade 3); paid services DV#93,94,96 demoted to Grade 1."
+    },
+    {
+      "id": "BFS11",
+      "hotel_id": 202,
+      "hotel_name": "Salinda Resort Phu Quoc Island",
+      "city": "Phú Quốc",
+      "room_type_id": 159,
+      "room_type_ids": [
+        159
+      ],
+      "service_test_tag": "service_budget_zero_free_first_resort_omitted_trip_ks202",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          78,
+          79
+        ]
+      },
+      "request_params": {
+        "hotel_id": 202,
+        "room_type_id": 159,
+        "adults": 2,
+        "children": 1,
+        "rooms": 1,
+        "nights": 4,
+        "checkout_date": "2027-02-14",
+        "trip_type": null,
+        "service_budget": 0,
+        "service_needs": [
+          "dua_don"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:79": 3,
+        "dv:78": 1
+      },
+      "forbidden_service_ids": [
+        "dv:41",
+        "dv:42"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true,
+        "service_budget_zero_free_first": true
+      },
+      "domain_grading_rationale": "KS#202 Salinda Resort Phú Quốc (omitted trip_type, service_budget=0): complimentary DV#79 Đưa đón sân bay PQC (Mien_Phi=1, 0 VND) MUST rank #1 (Grade 3); unpriced/paid DV#78 Qi'sense Spa demoted to Grade 1."
+    },
+    {
+      "id": "BFS12",
+      "hotel_id": 195,
+      "hotel_name": "Khách sạn Saigon Morin",
+      "city": "Huế",
+      "room_type_id": 184,
+      "room_type_ids": [
+        184
+      ],
+      "service_test_tag": "verified_reference_hotel_parity_ks195",
+      "hotel_amenity_facts": {
+        "has_free_parking_amenity_tn3": true,
+        "has_breakfast_amenity_tn8": true,
+        "verified_service_ids": [
+          82,
+          83,
+          84
+        ]
+      },
+      "request_params": {
+        "hotel_id": 195,
+        "room_type_id": 184,
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "nights": 2,
+        "checkout_date": "2027-02-12",
+        "trip_type": "P3_nghi_duong",
+        "service_budget": null,
+        "service_needs": [
+          "spa",
+          "tour"
+        ],
+        "top_k": 5
+      },
+      "expected_included_service_ids": [],
+      "expected_partially_included_service_ids": [],
+      "relevance_by_service_id": {
+        "dv:82": 3,
+        "dv:83": 3,
+        "dv:84": 2
+      },
+      "forbidden_service_ids": [
+        "dv:41",
+        "dv:42"
+      ],
+      "governance_assertions": {
+        "zero_auto_selected_paid": true,
+        "zero_empirical_vn_prob_claim": true,
+        "zero_double_charge_included": true
+      },
+      "domain_grading_rationale": "KS#195 Khách sạn Saigon Morin Huế (verified reference hotel not in FES): explicit spa+tour needs rank DV#82 Massage & Sauna (Grade 3) and DV#83 Tour Desk Cố đô Huế (Grade 3) ahead of DV#84 Le Royal Restaurant (Grade 2)."
+    }
+  ]
+}

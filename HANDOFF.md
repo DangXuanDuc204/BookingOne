@@ -1,29 +1,28 @@
-# BookingOne — HANDOFF (Sau BC180)
+# BookingOne — HANDOFF (Sau BC181)
 
 ## 1. Trạng thái
-- **Cấp Học thuật Localhost (Đồ án):** **ĐẠT CHUẨN CHỐT ĐỒ ÁN** (`12/12 AUD-180`, `5/5 AI PASS/APPROVE`, `128/128` runtime + `21/21` research pytest, `209/209` PHP lint, `0` lỗi).
-- **Cấp Kỹ thuật Production:** `NOT_YET_MET` (`12/16 PASS | 4 PARTIAL: TECH-02/07/08/11` — thiếu Linux/PHP 8.3/TLS/systemd/offsite backup/soak 50–200 CCU).
-- **Cấp Thương mại Go-Live:** `BLOCKED_EXTERNAL_COMMERCIAL_SCOPE` (`0/12 FULL | 1 PARTIAL | 11 BLOCKED | 0 VNĐ GMV`).
-- **7 Trục tiến độ (0 phồng điểm):** Rubric `97.27%` (BC178); Word `133/145 (91.72%)`; Gates `28/42 PASS`; UX `9.83/10`; Data `251/296` có phòng, `283/296` tọa độ chuẩn, `21/29` hình thức tư vấn Verified (`5` Partial trung thực, `2` Off PDPL, `1` Not-Required).
-- **Khóa bất biến:** `docs/thesis_final/` `PAUSED` (`0` diff); `database/` `0` diff; `DATPHONG=140` (`ID 1..717`); `16/16` `.joblib` cũ bất biến SHA-256; VNĐ ML khóa `CHUA_DU_DU_LIEU` (`bookingone_price_model_vnd.joblib` không tồn tại); cá nhân hóa lịch sử dài hạn **TẮT (0%)**.
+- **Cấp Học thuật Localhost (Đồ án):** **ĐẠT CHUẨN LOCALHOST BC181** (`10/10 FIX-181`, `5/5 AI PASS`, `0` lỗi chặn, `134/134` runtime + `21/21` research pytest = `161` tổng gồm `6` freeze BC178B, `191/191` webroot / `2,626/2,626` full-repo PHP lint, Load `60/60` HTTP 200 `p50=30.22ms`).
+- **Cấp Kỹ thuật Production:** `NOT_YET_MET` (chạy Windows XAMPP + Waitress localhost; cần Linux/PHP 8.3/TLS/systemd, soak 50–200 CCU, Docker OSRM hoặc Google Routes v2).
+- **Cấp Thương mại Go-Live:** `BLOCKED_EXTERNAL_COMMERCIAL_SCOPE` (`0` VNĐ GMV thực, `0` đơn thương mại thực, `0` phiếu Human Eval thật; VNPAY Prod/OAuth/SMTP/MOIT/DPO ngoài phạm vi localhost).
+- **Khóa bất biến:** `owner_accepted: false`; `docs/thesis_final/` `PAUSED` (`0` diff); VNĐ ML khóa `CHUA_DU_DU_LIEU` (`bookingone_price_model_vnd.joblib` không tồn tại); cá nhân hóa lịch sử dài hạn **OFF (0%)**; `17/17` `.joblib` (16+1) bất biến SHA-256; `DATPHONG=140`, `NGUOIDUNG=14`, `DANHGIA=120`.
 
 ## 2. Đã xong
-- **Khép 12/12 `AUD-180-01..12`:** Backup trước BC180 tại `backups/bc180_before_recommender_final_closure/`; chặn 83 phòng `cho_xac_minh` ở `mode=reference` + giường `OR` -> đóng 2/2 FP & 1/1 FN trên `NH01..NH24` (`CSR 0.9410 -> 1.0000`, `0 FP`).
-- **Adaptive Hybrid & COMP-03 4 chiều:** Chế độ Bypass (`NH18` sạch nhiễu) + Tie-Band (`<=+0.020`) + Dual-pass VI/không dấu/EN/phủ định (`Negated-FPR 0%`).
-- **Đánh giá mù niêm phong (`AUD-180-04`):** Hạ cấp `S/H/NH/NHS` về regression; niêm phong `FE01..FE24` + `FES01..FES14` (`SHA-256 c03bcda3...`): `FE CSR=0.9792`, `NDCG@5=0.9726` (duy nhất 1 FP `FE05` avg-vs-max `per_room_night` công bố trung thực); dịch vụ `FES` đạt **100% Parity PHP==Python (`NDCG@2=0.9750`)**.
-- **ML Giá Đề cương (EUR tách biệt) & Khoảng cách:** Lưu `eur_adr_random_forest_bc178b.joblib` (T1 MAE `24.50 EUR`) song song XGBoost (`23.51 EUR`) + Split-Conformal 80%/90% qua `POST /api/research/eur-price-predict` (401) & `nghien-cuu-du-doan-gia.php` (403 ngoài localhost, `0` link từ khách); chặn `13/13` KS tọa độ ước lượng (`#257/#265`, `FE20/FE21 CSR=1.0`).
-- **Nghiệm thu 5 AI (`QA_01..QA_05`) & Xuất bản:** `QA_01` booking thật `Ma_Dat_Phong=774` + teardown sạch + 6 ảnh Chrome; `QA_02` 209 PHP lint + cache invalidation `40.8ms`; `QA_03` bắt lỗi L907 -> vá -> Pass-2 `6/6` bed parity; `QA_04` 149 pytest + PDPL/CSP PASS; `QA_05` xuất bản duy nhất PDF `180` (`15` trang, `10/10` ảnh, PII `0/0`), đồng bộ Manifest `291/291`.
+- **Quy tắc chính thức FE05 (`per_room_night`) & FE09 (`guest_conservation`):** Chốt `per_room_night` = **trần tối đa từng phòng/đêm** (không lấy trung bình tổ hợp) đồng nhất Python == PHP (`FE05 CSR 0.50 -> 1.00`, `0 FP`); vá `FE09 CONDITIONAL_FIT` gắn `provisional_adult_limit_unverified=True` (`90/90` FE & `52/52` BF = **100%**).
+- **Đồng bộ UX `new_trip=1` & `q/location`:** Tách `reset_trip_context=1` khỏi `new_trip=1` (xóa phiên cũ + nạp ngay tham số mới Load 1) và chuẩn hóa ưu tiên `q > keyword > location > city`; vá lỗi `url()` -> `BASE_URL` tại `chi-tiet-khach-san.php:1322` bắt qua Chrome thật.
+- **Làm giàu dữ liệu chính thức (`bc181_01` idempotent):** Tọa độ chuẩn `283 -> 294/296 (99.32%)` (+11 KS gồm `#257, #265`, chỉ còn `#237, #268` ước lượng); KS có phòng `251 -> 261/296 (88.18%)` (+10 KS, `+50` phòng `tham_khao` -> `1,313`, `0 mo_ban`, `0` bịa giá/ảnh, `1,865/1,865` bản quyền ảnh 3 chiều).
+- **Định tuyến đường bộ & Human Eval Kit:** So sánh 5 phương án + đo 5 cặp VN (`1.36x–3.82x`); tạo `api/road-distance-preview.php` opt-in OSRM (PDPL `403` GPS, `422` tọa độ ước lượng, cache 24h, fallback Haversine); xuất bộ `docs/human_evaluation_bc181/` (6 tệp, 6 kịch bản, 120 dòng trống, `0` giả lập, `0` PII).
+- **Tập mù mới & Nghiệm thu 5 AI (`QA_01..QA_05`):** Hạ cấp `FE/FES` về regression; niêm phong `BF01..BF20` & `BFS01..BFS12` (`SHA-256 fcfa0db9...`, `0` trùng lặp): `0 FP` trên 8/8 nhánh chuẩn (`adaptive_hybrid` CSR `0.95`, NDCG@5 `0.9014`, `hybrid_plus_both` NDCG@5 `0.9218`), `12/12` BFS & `14/14` FES **100% parity PHP==Python**; hiệu chỉnh 1-1 `CP-01..CP-18` (sửa 13 dòng lệch BC180) & chốt `22/29` Form; xuất bản duy nhất PDF `181` (15 trang, 8/8 ảnh, PII `0/0`), Manifest `292/292`.
 
 ## 3. Bước tiếp theo
-- Đọc bộ chốt BC180: PDF `180` (31 mục + 22 Q&A), `evidence/bc180/06_five_ai_acceptance/QA_05_DIRECTOR_ACCEPTANCE_BC180.json`, và `evidence/bc180/07_final_publish_proof/BC180_FINAL_PUBLISH_PROOF.json`.
-- Trao đổi GVHD theo 3 điểm `WP1 Verdict D` để chốt bảo vệ đồ án; chỉ sửa `docs/thesis_final/` sau khi chủ dự án bỏ trạng thái `PAUSED`.
-- (Tùy chọn sau đồ án) Tinh chỉnh tùy chọn `max` vs `avg` cho `per_room_night` tổ hợp dị chủng (`FE05`) và triển khai checklist Linux/TLS/soak 50–200 CCU.
+- Đọc bộ chốt BC181: PDF `181`, `evidence/bc181/07_five_ai_acceptance/QA_05_DIRECTOR_ACCEPTANCE_BC181.json`, và `evidence/bc181/08_final_publish_proof/BC181_FINAL_PUBLISH_PROOF.json`.
+- Dùng bộ `docs/human_evaluation_bc181/` thu thập 10–20 phiếu khảo sát người dùng thật nếu muốn bổ sung vào chương Thực nghiệm.
+- Sau khi Chủ dự án bỏ `PAUSED`, cập nhật số liệu BC181 vào `docs/thesis_final/`.
 
 ## 4. Chờ tôi quyết định
-- **GVHD & Luận văn:** Phê duyệt tách biệt học thuật *RF+XGBoost EUR* vs *GIA_PHONG VNĐ* và quyết định thời điểm mở khóa `docs/thesis_final/`.
-- **Chính sách `OA-04..17` (Thương mại hóa):** PDPL Opt-In cá nhân hóa lịch sử dài hạn; khóa trả phí Google Distance API; hợp đồng VNPAY Prod/IPN/QueryDR, Prod OAuth/SMTP, MOIT/DPO; bản quyền ảnh đối tác (`0/1,865`), 13 tọa độ ước lượng và 45 KS trống.
+- **GVHD (2 điểm):** Phê duyệt tách bạch *ML giá EUR (RF+XGBoost)* vs *GIA_PHONG VNĐ (`CHUA_DU_DU_LIEU`)* và thay thế mã nguồn mở *MapLibre + Haversine + OSRM opt-in preview* cho Google Maps/Distance trả phí trên Localhost.
+- **Chủ dự án (3 điểm):** Thời điểm mở khóa `docs/thesis_final/`; kế hoạch khảo sát Human Eval thật; các quyết định thương mại `OA-04..17` (PDPL Opt-In, Google Routes v2 / Docker OSRM VPS, VNPAY Prod/OAuth/SMTP/MOIT/DPO, bản quyền ảnh & 2 tọa độ `#237, #268`).
 
 ## 5. Bẫy đã gặp
-- **Bẫy gộp giường `double` với `king/queen` ở Python L907:** `QA_03` Pass 1 phát hiện `bo_giai_to_hop_phong.py:907` làm lệch Case 2 (`KS#2, 4A, double, required`); đã tách chặt `'double'` vs `'double_like'` và restart Waitress :5000 (Pass 2 `6/6` parity).
-- **Bẫy `1a_login` thiếu mật khẩu QA:** Không lưu mật khẩu rõ trong workspace (`BOOKINGONE_AUDIT_PASS` unset) -> ghi nhận trung thực `BLOCKED` cho `1a_login`, không reset/giả mạo, chạy E2E qua guest checkout thật.
-- **Bẫy định nghĩa `FE05` (`per_room_night`):** Bộ giải kiểm tra giá trung bình mỗi phòng/đêm còn kịch bản mù `FE05` kiểm tra giá trần từng phòng — tuyệt đối không sửa ngược tập mù sau khi mở niêm phong; công bố trung thực.
+- **Bẫy `url()` chưa định nghĩa tại `chi-tiet-khach-san.php:1322`:** Chỉ lộ khi click nút OSRM preview trên Chrome thật (`QA_01`); đã sửa sang `BASE_URL . 'api/road-distance-preview.php'` và xác minh lại `0` lỗi console.
+- **Bẫy lệch 13/18 dòng `CP-04..CP-18` & 21 vs 22/29 ở BC180:** Đã kiểm toán đối chiếu nguyên văn đề cương `4_DangXuanDuc.docx` và sửa khớp 1-1 toàn bộ 18 checkpoint + chốt 22/29 Verified.
+- **Ghi nhận không chặn `OBS-QA03-01` (LOW):** `search-demand-functions.php:645` thận trọng lọc phòng `CONDITIONAL_FIT` khi `children > 0` và `So_Tre_Em_Toi_Da IS NULL` (an toàn, không mất khách/không bịa sức chứa).

@@ -1,0 +1,73 @@
+{
+  "artifact_id": "BC181_FINAL_PUBLISH_PROOF",
+  "schema_version": "BC181_FINAL_PUBLISH_AND_INTEGRITY_LOCK_v1.0",
+  "batch": "BC181",
+  "publisher_role": "QA_05_DIRECTOR & Sole Authoritative BC181 PDF Publisher",
+  "agent": "bc181-qa5-dir-pub",
+  "generated_at": "2026-12-09T07:47:49+07:00",
+  "sole_authoritative_pdf": {
+    "filename": "181_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_PerRoomNight_DuLieu_HumanEval_Va_NghiemThu_5_AI_BookingOne.pdf",
+    "path": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\181_Autonomous_Swarm_Hoan_Thien_He_Tu_Van_PerRoomNight_DuLieu_HumanEval_Va_NghiemThu_5_AI_BookingOne.pdf",
+    "path_length_chars": 154,
+    "win32_safe_under_200_chars": true,
+    "sole_181_pdf_count": 1,
+    "pages": 15,
+    "bytes": 1897619,
+    "sha256": "ba8aa53de176efd565a03f20903cca22d88fe7b8f3fa8b4eaadfa7a5c5e38164",
+    "embedded_images_count": 8,
+    "embedded_images_expected": 8,
+    "pii_and_secret_guard": "PASS (0 leaks)",
+    "mandate_sections_verified": "10/10"
+  },
+  "qa05_director_acceptance_json": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc181\\07_five_ai_acceptance\\QA_05_DIRECTOR_ACCEPTANCE_BC181.json",
+    "bytes": 108777,
+    "sha256": "3f2d4077212687050c548c49335082d1385355cbbcb1a6a9b3aae0b1082ac463"
+  },
+  "manifest_sync": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\docs\\project_control\\REPORT_READING_MANIFEST.json",
+    "total_files_found": 292,
+    "total_files_read": 292,
+    "coverage_pct": 100.0,
+    "total_pdf_pages_read": 1231,
+    "bc_range": "BC01..BC181"
+  },
+  "handoff_update": {
+    "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\HANDOFF.md",
+    "line_count": 28,
+    "strictly_under_60_lines": true,
+    "exact_5_vietnamese_headings": [
+      "## 1. Trạng thái",
+      "## 2. Đã xong",
+      "## 3. Bước tiếp theo",
+      "## 4. Chờ tôi quyết định",
+      "## 5. Bẫy đã gặp"
+    ]
+  },
+  "governance_and_invariants": {
+    "owner_accepted": false,
+    "docs_thesis_final_status": "PAUSED",
+    "docs_thesis_final_diff_count": 0,
+    "vnd_ml_status": "CHUA_DU_DU_LIEU",
+    "vnd_price_model_joblib_absent": true,
+    "long_term_personalization": "OFF",
+    "human_eval_fabricated_responses": 0,
+    "joblib_16_plus_1_sha256_matched": "17/17",
+    "five_ai_acceptance": "5/5 PASS (0 blocking defects; 1 live-Chrome url()->BASE_URL fixed; 1 LOW non-blocking OBS-QA03-01)"
+  },
+  "verification_summary": {
+    "pytest_total_collected": 161,
+    "pytest_breakdown": "134 runtime PASS + 21 research PASS + 6 historical BC178B freeze",
+    "php_lint_webroot": "191/191 PASS",
+    "php_lint_full_repo": "2,626/2,626 PASS",
+    "load_test_60req": "60/60 HTTP 200 (p50=30.22ms, p95=72.94ms, p99=290.67ms)"
+  },
+  "git_policy": {
+    "branch": "main",
+    "parent_commit_before_bc181": "4037fd8953c6c6a9e4b7cfe250f34c682c77e0e3",
+    "remotes_count": 0,
+    "git_push_executed": false,
+    "backups_and_road_routes_cache_gitignored": true,
+    "repo_temp_build_files_count": 0
+  }
+}

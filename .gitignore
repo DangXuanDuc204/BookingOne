@@ -45,6 +45,7 @@ tools/*.exe
 !database/bc178_*.sql
 !database/bc178_*.py
 !database/run_bc178_migrations.php
+!database/bc181_*.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/
@@ -54,6 +55,7 @@ database/logs/
 *.log
 tmp/
 cache/
+booking_khach_san/cache/road_routes/
 sessions/
 booking_khach_san/.codex_tmp_csv_check/
 booking_khach_san/uploads/

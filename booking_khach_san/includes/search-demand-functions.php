@@ -599,10 +599,13 @@ if (!function_exists('evaluateHotelForDemand')) {
             $saleStatus = (string)($rt['Trang_Thai_Mo_Ban'] ?? ($isActiveCommercial ? 'mo_ban' : 'tham_khao'));
             $isRoomMoBan = ($isActiveCommercial && $saleStatus === 'mo_ban' && $tier === 'explicit_adult');
 
-            $liveAvail    = 0;
-            $oneNightAvg  = 0.0;
-            $oneStayTotal = 0.0;
-            $liveVerified = false;
+            $liveAvail     = 0;
+            $oneNightAvg   = 0.0;
+            $oneStayTotal  = 0.0;
+            $liveVerified  = false;
+            $nightlyPrices = [];
+            $maxNightPrice = 0.0;
+            $minNightPrice = 0.0;
             if ($isRoomMoBan) {
                 $av = ($availCache && isset($availCache[$rid]))
                     ? $availCache[$rid]
@@ -616,6 +619,18 @@ if (!function_exists('evaluateHotelForDemand')) {
                         $liveVerified = true;
                         $oneNightAvg  = (float)$pr['avg_nightly_price'];
                         $oneStayTotal = (float)$pr['room_total'];
+                        if (!empty($pr['nightly_breakdown']) && is_array($pr['nightly_breakdown'])) {
+                            foreach ($pr['nightly_breakdown'] as $nbRow) {
+                                $np = (float)($nbRow['gia_thuc_te'] ?? 0.0);
+                                if ($np > 0.0) {
+                                    $nightlyPrices[] = $np;
+                                }
+                            }
+                            if (!empty($nightlyPrices)) {
+                                $maxNightPrice = max($nightlyPrices);
+                                $minNightPrice = min($nightlyPrices);
+                            }
+                        }
                     }
                 }
             }
@@ -653,6 +668,9 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'max_qty_cap'      => $maxQtyCap,
                 'one_night_avg'    => $oneNightAvg,
                 'one_stay_total'   => $oneStayTotal,
+                'nightly_prices'   => $nightlyPrices,
+                'max_night_price'  => $maxNightPrice > 0.0 ? $maxNightPrice : ($oneNightAvg > 0.0 ? $oneNightAvg : $refNightly),
+                'min_night_price'  => $minNightPrice > 0.0 ? $minNightPrice : ($oneNightAvg > 0.0 ? $oneNightAvg : $refNightly),
                 'ref_nightly'      => $refNightly,
                 'price_hint'       => $oneNightAvg > 0 ? $oneNightAvg : $refNightly,
                 'bed_config'       => $bedCfg,
@@ -736,11 +754,13 @@ if (!function_exists('evaluateHotelForDemand')) {
             $partsLabel     = [];
             $bedParts       = [];
             $allVerified    = $isActiveCommercial && $strictVerifiedOnly;
-            $sumNightly     = 0.0;
-            $sumTotal       = 0.0;
-            $sumRefNightly  = 0.0;
-            $allRefPriced   = true;
-            $totalMaxA      = 0;
+            $sumNightly          = 0.0;
+            $sumTotal            = 0.0;
+            $sumRefNightly       = 0.0;
+            $allRefPriced        = true;
+            $maxRoomNightPreTax  = 0.0;
+            $minRoomNightPreTax  = 0.0;
+            $totalMaxA           = 0;
             $allHaveMaxA    = true;
             $totalMaxC      = 0;
             $totalCap       = 0;
@@ -774,6 +794,18 @@ if (!function_exists('evaluateHotelForDemand')) {
                 if ($allVerified) {
                     $sumNightly += $vr['one_night_avg'] * $qty;
                     $sumTotal   += $vr['one_stay_total'] * $qty;
+                }
+                $roomMaxNight = $allVerified
+                    ? (float)($vr['max_night_price'] ?? $vr['one_night_avg'] ?? 0.0)
+                    : (float)($vr['ref_nightly'] ?? 0.0);
+                $roomMinNight = $allVerified
+                    ? (float)($vr['min_night_price'] ?? $vr['one_night_avg'] ?? 0.0)
+                    : (float)($vr['ref_nightly'] ?? 0.0);
+                if ($roomMaxNight > $maxRoomNightPreTax) {
+                    $maxRoomNightPreTax = $roomMaxNight;
+                }
+                if ($roomMinNight > 0.0 && ($minRoomNightPreTax <= 0.0 || $roomMinNight < $minRoomNightPreTax)) {
+                    $minRoomNightPreTax = $roomMinNight;
                 }
                 if ((float)($vr['ref_nightly'] ?? 0) > 0) {
                     $sumRefNightly += (float)$vr['ref_nightly'] * $qty;
@@ -817,6 +849,20 @@ if (!function_exists('evaluateHotelForDemand')) {
             $estTaxVnd  = ($evalBase > 0 && $hotelTaxPct > 0) ? round($evalBase * ($hotelTaxPct / 100.0)) : 0.0;
             $payableStay = ($evalBase > 0) ? round($evalBase + $estTaxVnd, 2) : 0.0;
 
+            // [BC181 FE05] Per-room-per-night MAX/MIN cap (NEVER combo average; uses hotel's configurable VAT/fee rate)
+            $applyNightTax = static function (float $baseNight) use ($hotelTaxPct): float {
+                if ($baseNight <= 0.0) {
+                    return 0.0;
+                }
+                return ($hotelTaxPct > 0.0)
+                    ? round($baseNight + round($baseNight * ($hotelTaxPct / 100.0)), 2)
+                    : round($baseNight, 2);
+            };
+            $maxRoomNightBase    = $evalBase > 0 ? round($maxRoomNightPreTax, 2) : 0.0;
+            $minRoomNightBase    = $evalBase > 0 ? round($minRoomNightPreTax, 2) : 0.0;
+            $maxRoomNightPayable = $applyNightTax($maxRoomNightBase);
+            $minRoomNightPayable = $applyNightTax($minRoomNightBase);
+
             return [
                 'type'                              => $allocMode,
                 'allocation_mode'                   => $allocMode,
@@ -842,6 +888,10 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'tax_fee_pct'                       => $hotelTaxPct,
                 'estimated_tax_fee_vnd'             => $estTaxVnd,
                 'payable_total_price'               => $payableStay,
+                'max_room_night_price'              => $maxRoomNightBase,
+                'min_room_night_price'              => $minRoomNightBase,
+                'max_room_night_payable_price'      => $maxRoomNightPayable,
+                'min_room_night_payable_price'      => $minRoomNightPayable,
                 'status_note'                       => $allVerified
                     ? 'Còn phòng xác minh'
                     : ($planCapState === BO_CAP_CONDITIONAL_FIT ? 'Phù hợp có điều kiện — cần xác nhận giới hạn người lớn' : 'Chờ khách sạn xác nhận'),
@@ -1243,6 +1293,13 @@ if (!function_exists('evaluateHotelForDemand')) {
             $evalStay = $budgetIncTax ? (float)($pl['payable_total_price'] ?? $baseStay) : $baseStay;
             $kRooms   = max(1, (int)($pl['total_rooms'] ?? 1));
             if ($budgetScopeKey === 'per_room_night') {
+                // [BC181 FE05 Official Decision] per_room_night = MAX CAP PER INDIVIDUAL ROOM PER NIGHT (NEVER combo average!)
+                $maxRN = $budgetIncTax
+                    ? (float)($pl['max_room_night_payable_price'] ?? 0.0)
+                    : (float)($pl['max_room_night_price'] ?? 0.0);
+                if ($maxRN > 0.0) {
+                    return round($maxRN, 2);
+                }
                 return round($evalStay / ($kRooms * $nightsCount), 2);
             }
             if ($budgetScopeKey === 'total_stay') {
@@ -1252,7 +1309,26 @@ if (!function_exists('evaluateHotelForDemand')) {
         };
 
         if ($budgetMaxVal > 0 || $budgetMinVal > 0) {
-            $withinBudgetPlans = array_values(array_filter($plans, static function (array $pl) use ($projectPlanPrice, $budgetMinVal, $budgetMaxVal): bool {
+            $withinBudgetPlans = array_values(array_filter($plans, static function (array $pl) use ($projectPlanPrice, $budgetScopeKey, $budgetIncTax, $budgetMinVal, $budgetMaxVal): bool {
+                if ($budgetScopeKey === 'per_room_night') {
+                    // Every individual room r AND every night d must satisfy min_price <= effective_night_price(r, d) <= max_price
+                    $maxRN = $budgetIncTax
+                        ? (float)($pl['max_room_night_payable_price'] ?? 0.0)
+                        : (float)($pl['max_room_night_price'] ?? 0.0);
+                    $minRN = $budgetIncTax
+                        ? (float)($pl['min_room_night_payable_price'] ?? 0.0)
+                        : (float)($pl['min_room_night_price'] ?? 0.0);
+                    if ($maxRN <= 0.0) {
+                        return true;
+                    }
+                    if ($budgetMinVal > 0 && $minRN > 0.0 && $minRN < $budgetMinVal - 0.001) {
+                        return false;
+                    }
+                    if ($budgetMaxVal > 0 && $maxRN > $budgetMaxVal + 0.001) {
+                        return false;
+                    }
+                    return true;
+                }
                 $pScope = $projectPlanPrice($pl);
                 if ($pScope <= 0.0) {
                     return true;
@@ -1384,6 +1460,9 @@ if (!function_exists('evaluateHotelForDemand')) {
                 'suggestions'                       => [],
                 'display_price'                     => $best['avg_nightly'],
                 'display_price_scope'               => $projectPlanPrice($best),
+                'display_price_scope_min'           => ($budgetScopeKey === 'per_room_night')
+                    ? round((float)($budgetIncTax ? ($best['min_room_night_payable_price'] ?? 0.0) : ($best['min_room_night_price'] ?? 0.0)), 2)
+                    : $projectPlanPrice($best),
                 'tax_fee_pct'                       => $hotelTaxPct,
             ];
         }

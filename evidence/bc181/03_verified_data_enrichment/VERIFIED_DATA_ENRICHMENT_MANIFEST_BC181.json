@@ -1,0 +1,2947 @@
+{
+  "campaign": "BC181",
+  "worker": "bc181-w1-data-enrich",
+  "generated_at_utc": "2026-12-08T16:46:01.231128+00:00",
+  "database_access_mode": "READ_ONLY (bookingone_ai_ro@localhost, SET SESSION TRANSACTION READ ONLY)",
+  "ethical_policy_attestation": {
+    "zero_fabrication": true,
+    "zero_ai_or_svg_images": true,
+    "zero_other_hotel_photo_reuse": true,
+    "zero_mo_ban_opened": true,
+    "enforced_trang_thai_mo_ban": "tham_khao",
+    "enforced_null_price_when_unpublished": true
+  },
+  "summary": {
+    "estimated_coords_total": 13,
+    "estimated_coords_verified_for_update": 11,
+    "estimated_coords_unverified_kept_estimated": 2,
+    "key_targets_verified": {
+      "257_muong_thanh_grand_cua_lo": true,
+      "265_muong_thanh_luxury_ha_nam": true
+    },
+    "roomless_public_total": 45,
+    "roomless_verified_for_insert_tham_khao": 10,
+    "roomless_unverified_kept_roomless": 35,
+    "total_verified_room_types": 50,
+    "total_verified_wikimedia_photos": 2
+  },
+  "tiennghi_reference_32": [
+    {
+      "Ma_Tien_Nghi": 1,
+      "Ten_Tien_Nghi": "Wifi miễn phí",
+      "Icon": "wifi",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 2,
+      "Ten_Tien_Nghi": "Hồ bơi",
+      "Icon": "pool",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 3,
+      "Ten_Tien_Nghi": "Bãi đỗ xe",
+      "Icon": "parking",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 4,
+      "Ten_Tien_Nghi": "Nhà hàng",
+      "Icon": "restaurant",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 5,
+      "Ten_Tien_Nghi": "Điều hòa",
+      "Icon": "air-conditioner",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 6,
+      "Ten_Tien_Nghi": "Lễ tân 24h",
+      "Icon": "reception",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 7,
+      "Ten_Tien_Nghi": "Gần biển",
+      "Icon": "beach",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 8,
+      "Ten_Tien_Nghi": "Bữa sáng",
+      "Icon": "breakfast",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 9,
+      "Ten_Tien_Nghi": "Phòng gia đình",
+      "Icon": "family",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 10,
+      "Ten_Tien_Nghi": "Spa",
+      "Icon": "spa",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 11,
+      "Ten_Tien_Nghi": "Gym",
+      "Icon": "gym",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 12,
+      "Ten_Tien_Nghi": "Tủ lạnh",
+      "Icon": "fridge",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 13,
+      "Ten_Tien_Nghi": "Nước nóng",
+      "Icon": "hot-water",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 14,
+      "Ten_Tien_Nghi": "Vòi tắm đứng",
+      "Icon": "shower",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 15,
+      "Ten_Tien_Nghi": "Ban công riêng",
+      "Icon": "fa-wind",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 16,
+      "Ten_Tien_Nghi": "Bồn tắm nằm",
+      "Icon": "fa-bath",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 17,
+      "Ten_Tien_Nghi": "Két an toàn",
+      "Icon": "fa-vault",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 18,
+      "Ten_Tien_Nghi": "Máy sấy tóc",
+      "Icon": "fa-fan",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 19,
+      "Ten_Tien_Nghi": "Ấm đun siêu tốc",
+      "Icon": "fa-mug-hot",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 20,
+      "Ten_Tien_Nghi": "Bàn làm việc",
+      "Icon": "fa-laptop",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 21,
+      "Ten_Tien_Nghi": "TV màn hình phẳng",
+      "Icon": "fa-tv",
+      "Loai_Tien_Nghi": "room",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 22,
+      "Ten_Tien_Nghi": "Dịch vụ giặt là",
+      "Icon": "fa-shirt",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 23,
+      "Ten_Tien_Nghi": "Thuê xe máy/ô tô",
+      "Icon": "fa-car",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 24,
+      "Ten_Tien_Nghi": "Đưa đón sân bay",
+      "Icon": "fa-plane-arrival",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 25,
+      "Ten_Tien_Nghi": "Quầy bar",
+      "Icon": "fa-martini-glass",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 26,
+      "Ten_Tien_Nghi": "Hồ bơi vô cực",
+      "Icon": "fa-water-ladder",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 27,
+      "Ten_Tien_Nghi": "Phòng họp",
+      "Icon": "fa-briefcase",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 28,
+      "Ten_Tien_Nghi": "Khu vui chơi trẻ em",
+      "Icon": "fa-children",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 29,
+      "Ten_Tien_Nghi": "Xe đạp miễn phí",
+      "Icon": "fa-bicycle",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 30,
+      "Ten_Tien_Nghi": "Trạm sạc xe điện",
+      "Icon": "fa-charging-station",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 31,
+      "Ten_Tien_Nghi": "Bãi biển riêng",
+      "Icon": "fa-umbrella-beach",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    },
+    {
+      "Ma_Tien_Nghi": 32,
+      "Ten_Tien_Nghi": "Sân thượng ngắm cảnh",
+      "Icon": "fa-city",
+      "Loai_Tien_Nghi": "hotel",
+      "Trang_Thai": "active"
+    }
+  ],
+  "bed_types_reference": [
+    {
+      "Ma_Loai_Giuong": 1,
+      "Ma_Code": "single",
+      "Ten_Tieng_Viet": "Giường đơn",
+      "Ten_Tieng_Anh": "Single Bed",
+      "Kich_Thuoc_Tham_Khao": "0.9m - 1.2m",
+      "Goi_Y_Suc_Chua_Nguoi": 1,
+      "La_Giuong_Phu": 0,
+      "Thu_Tu_Hien_Thi": 1,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    },
+    {
+      "Ma_Loai_Giuong": 2,
+      "Ma_Code": "double",
+      "Ten_Tieng_Viet": "Giường đôi",
+      "Ten_Tieng_Anh": "Double Bed",
+      "Kich_Thuoc_Tham_Khao": "1.4m - 1.5m",
+      "Goi_Y_Suc_Chua_Nguoi": 2,
+      "La_Giuong_Phu": 0,
+      "Thu_Tu_Hien_Thi": 2,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    },
+    {
+      "Ma_Loai_Giuong": 3,
+      "Ma_Code": "queen",
+      "Ten_Tieng_Viet": "Giường Queen",
+      "Ten_Tieng_Anh": "Queen Bed",
+      "Kich_Thuoc_Tham_Khao": "1.6m x 2.0m",
+      "Goi_Y_Suc_Chua_Nguoi": 2,
+      "La_Giuong_Phu": 0,
+      "Thu_Tu_Hien_Thi": 3,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    },
+    {
+      "Ma_Loai_Giuong": 4,
+      "Ma_Code": "king",
+      "Ten_Tieng_Viet": "Giường King",
+      "Ten_Tieng_Anh": "King Bed",
+      "Kich_Thuoc_Tham_Khao": "1.8m - 2.0m",
+      "Goi_Y_Suc_Chua_Nguoi": 2,
+      "La_Giuong_Phu": 0,
+      "Thu_Tu_Hien_Thi": 4,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    },
+    {
+      "Ma_Loai_Giuong": 5,
+      "Ma_Code": "bunk",
+      "Ten_Tieng_Viet": "Giường tầng",
+      "Ten_Tieng_Anh": "Bunk Bed",
+      "Kich_Thuoc_Tham_Khao": "2 tầng x 1.0m",
+      "Goi_Y_Suc_Chua_Nguoi": 2,
+      "La_Giuong_Phu": 0,
+      "Thu_Tu_Hien_Thi": 5,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    },
+    {
+      "Ma_Loai_Giuong": 6,
+      "Ma_Code": "sofa_bed",
+      "Ten_Tieng_Viet": "Sofa giường",
+      "Ten_Tieng_Anh": "Sofa Bed",
+      "Kich_Thuoc_Tham_Khao": "1.2m - 1.4m",
+      "Goi_Y_Suc_Chua_Nguoi": 1,
+      "La_Giuong_Phu": 0,
+      "Thu_Tu_Hien_Thi": 6,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    },
+    {
+      "Ma_Loai_Giuong": 7,
+      "Ma_Code": "extra_bed",
+      "Ten_Tieng_Viet": "Giường phụ",
+      "Ten_Tieng_Anh": "Extra / Rollaway",
+      "Kich_Thuoc_Tham_Khao": "0.9m - 1.1m",
+      "Goi_Y_Suc_Chua_Nguoi": 1,
+      "La_Giuong_Phu": 1,
+      "Thu_Tu_Hien_Thi": 7,
+      "Trang_Thai": "active",
+      "Ngay_Tao": "2026-12-07 11:05:40"
+    }
+  ],
+  "estimated_coordinate_hotels_13": [
+    {
+      "Ma_Khach_San": 237,
+      "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+      "Dia_Chi": "Tổ dân phố 2, Phường Điện Biên Phủ, Tỉnh Điện Biên, Việt Nam",
+      "Ten_Tinh_Thanh": "Điện Biên Phủ",
+      "status": "UNVERIFIED_KEPT_ESTIMATED",
+      "old_lat_lng": {
+        "lat": 21.386,
+        "lng": 103.023
+      },
+      "new_verified_lat_lng": null,
+      "delta_meters": null,
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-bien",
+      "verification_method": null,
+      "reason": "Official booking.muongthanh.com page has no embedded map pin; OSM Nominatim has no building node for 42 Trần Đăng Ninh / Tổ dân phố 2, Điện Biên Phủ; web sources only provide 2-decimal city approximation. Kept estimated to avoid fabrication."
+    },
+    {
+      "Ma_Khach_San": 244,
+      "Ten_Khach_San": "Mường Thanh Luxury Xuân Thành",
+      "Dia_Chi": "Thôn Thành Vân, xã Tiên Điền, tỉnh Hà Tĩnh, Việt Nam",
+      "Ten_Tinh_Thanh": "Hà Tĩnh",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 18.3428,
+        "lng": 105.9057
+      },
+      "new_verified_lat_lng": {
+        "lat": 18.629977,
+        "lng": 105.808893
+      },
+      "delta_meters": 33524.9,
+      "osm_reverse_ref": "way/1031600632",
+      "osm_reverse_label": "Xã Tiên Điền, Tỉnh Hà Tĩnh, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-xuan-thanh",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3780m) cross-checked via OpenStreetMap Nominatim reverse geocoding (exact match to Xã Tiên Điền, Hà Tĩnh; fixes 33.5 km city-center offset).",
+      "recommended_db_fields": {
+        "Vi_Do": 18.629977,
+        "Kinh_Do": 105.808893,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 246,
+      "Ten_Khach_San": "Mường Thanh Luxury Khánh Hòa",
+      "Dia_Chi": "Khu 1 - Khu dân cư Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+      "Ten_Tinh_Thanh": "Nha Trang",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 12.2388,
+        "lng": 109.1967
+      },
+      "new_verified_lat_lng": {
+        "lat": 12.258914,
+        "lng": 109.198249
+      },
+      "delta_meters": 2242.9,
+      "osm_reverse_ref": "way/818325447",
+      "osm_reverse_label": "Trần Phú, Phường Nha Trang, Nha Trang, Tỉnh Khánh Hòa, 57100, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-khanh-hoa",
+      "secondary_source_url": "https://mapy.com",
+      "verification_method": "Building GPS from Mapy.com (12.2589139, 109.1982489) cross-checked via OSM Nominatim reverse geocoding onto Trần Phú / Cồn Tân Lập, Nha Trang (rejected wide-zoom 1d=15596m official embed viewport).",
+      "recommended_db_fields": {
+        "Vi_Do": 12.258914,
+        "Kinh_Do": 109.198249,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 249,
+      "Ten_Khach_San": "Mường Thanh Lai Châu",
+      "Dia_Chi": "Số 113 Lê Duẩn, phường Tân Phong, tỉnh Lai Châu, Việt Nam",
+      "Ten_Tinh_Thanh": "Lai Châu",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 22.3964,
+        "lng": 103.4582
+      },
+      "new_verified_lat_lng": {
+        "lat": 22.39453,
+        "lng": 103.472811
+      },
+      "delta_meters": 1516.5,
+      "osm_reverse_ref": "way/704878114",
+      "osm_reverse_label": "Đường Thanh Niên, Tân Phong, Lai Châu, Phường Tân Phong, Tỉnh Lai Châu, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-lai-chau",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3689m) cross-checked via OSM Nominatim reverse geocoding in Phường Tân Phong, Lai Châu (adjacent to 113 Lê Duẩn).",
+      "recommended_db_fields": {
+        "Vi_Do": 22.39453,
+        "Kinh_Do": 103.472811,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 256,
+      "Ten_Khach_San": "Mường Thanh Diễn Châu",
+      "Dia_Chi": "Khối 4, xã Diễn Châu, tỉnh Nghệ An, Việt Nam",
+      "Ten_Tinh_Thanh": "Vinh",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 18.6796,
+        "lng": 105.6813
+      },
+      "new_verified_lat_lng": {
+        "lat": 18.9778,
+        "lng": 105.6011
+      },
+      "delta_meters": 34215.8,
+      "osm_reverse_ref": "node/4685020090",
+      "osm_reverse_label": "Quốc lộ 1, Xã Diễn Châu, Tỉnh Nghệ An, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-dien-chau",
+      "secondary_source_url": "https://wikimapia.org",
+      "verification_method": "Wikimapia building pin (18°58'40\"N 105°36'04\"E) cross-checked via OSM Nominatim reverse geocoding onto Quốc lộ 1, Xã Diễn Châu, Nghệ An (fixes 34.2 km Vinh city-center offset).",
+      "recommended_db_fields": {
+        "Vi_Do": 18.9778,
+        "Kinh_Do": 105.6011,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 257,
+      "Ten_Khach_San": "Mường Thanh Grand Cửa Lò",
+      "Dia_Chi": "Số 232, Đường Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, Việt Nam",
+      "Ten_Tinh_Thanh": "Vinh",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 18.804464,
+        "lng": 105.725296
+      },
+      "new_verified_lat_lng": {
+        "lat": 18.804539,
+        "lng": 105.724974
+      },
+      "delta_meters": 34.9,
+      "osm_reverse_ref": "way/864852617",
+      "osm_reverse_label": "Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, 43212, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-cua-lo",
+      "secondary_source_url": "https://maptons.com",
+      "verification_method": "Maptons exact building GPS for 232 Bình Minh, Cửa Lò (18.804539, 105.724974) cross-checked via OSM Nominatim reverse geocoding directly onto Bình Minh Street, Phường Cửa Lò (rejected wide-zoom 1d=15107m official embed viewport; confirms building within 34.9m of old pin).",
+      "recommended_db_fields": {
+        "Vi_Do": 18.804539,
+        "Kinh_Do": 105.724974,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 259,
+      "Ten_Khach_San": "Mường Thanh Grand Phương Đông",
+      "Dia_Chi": "Số 2 Đường Trường Thi, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+      "Ten_Tinh_Thanh": "Vinh",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 18.6796,
+        "lng": 105.6813
+      },
+      "new_verified_lat_lng": {
+        "lat": 18.66738,
+        "lng": 105.68426
+      },
+      "delta_meters": 1394.1,
+      "osm_reverse_ref": "way/208980565",
+      "osm_reverse_label": "Đường Lê Mao, Phường Thành Vinh, Tỉnh Nghệ An, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-phuong-dong",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com ultra-tight Google Maps embed (1d=1124m) cross-checked via OSM Nominatim reverse geocoding at Trường Thi / Lê Mao intersection opposite Ho Chi Minh Square, Vinh.",
+      "recommended_db_fields": {
+        "Vi_Do": 18.66738,
+        "Kinh_Do": 105.68426,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 265,
+      "Ten_Khach_San": "Mường Thanh Luxury Hà Nam",
+      "Dia_Chi": "Khu Đất phía Bắc Cầu Hồng Phú, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+      "Ten_Tinh_Thanh": "Ninh Bình",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 20.53948,
+        "lng": 105.91296
+      },
+      "new_verified_lat_lng": {
+        "lat": 20.5411,
+        "lng": 105.9108
+      },
+      "delta_meters": 288.2,
+      "osm_reverse_ref": "way/167101322",
+      "osm_reverse_label": "Cầu Hồng Phú, Châu Cầu, Phường Phù Vân, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-nam",
+      "secondary_source_url": "https://wikimapia.org",
+      "verification_method": "Wikimapia pin (20°32'28\"N 105°54'39\"E) cross-checked via OSM Nominatim reverse geocoding directly onto Cầu Hồng Phú, Phường Phủ Lý (caught and rejected wide-zoom 1d=477715m official embed viewport that fell 42km away in Phú Thọ).",
+      "recommended_db_fields": {
+        "Vi_Do": 20.5411,
+        "Kinh_Do": 105.9108,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 266,
+      "Ten_Khach_San": "Mường Thanh Luxury Ninh Bình",
+      "Dia_Chi": "Đường Đinh Tiên Hoàng, Tổ dân phố Ninh Khánh 3, Phường Hoa Lư, Tỉnh Ninh Bình",
+      "Ten_Tinh_Thanh": "Ninh Bình",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 20.2506,
+        "lng": 105.9745
+      },
+      "new_verified_lat_lng": {
+        "lat": 20.284215,
+        "lng": 105.965991
+      },
+      "delta_meters": 3841.8,
+      "osm_reverse_ref": "way/841697570",
+      "osm_reverse_label": "Ninh Khánh, Phường Hoa Lư, Tỉnh Ninh Bình, 08000, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ninh-binh",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com tight-zoom Google Maps embed (1d=4478m) cross-checked via OSM Nominatim reverse geocoding in Ninh Khánh, Phường Hoa Lư, Ninh Bình (exact match to Tổ dân phố Ninh Khánh 3).",
+      "recommended_db_fields": {
+        "Vi_Do": 20.284215,
+        "Kinh_Do": 105.965991,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 268,
+      "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+      "Dia_Chi": "Số 20, đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "Ten_Tinh_Thanh": "Hạ Long",
+      "status": "UNVERIFIED_KEPT_ESTIMATED",
+      "old_lat_lng": {
+        "lat": 20.9599,
+        "lng": 107.0425
+      },
+      "new_verified_lat_lng": null,
+      "delta_meters": null,
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-bai-chay",
+      "verification_method": null,
+      "reason": "Official booking.muongthanh.com embed uses wide-zoom viewport (1d=119227m) centered on Hoàng Quốc Việt rather than 20 Đường Hạ Long; third-party geoview.info confuses this property with Mường Thanh Grand Hạ Long (Cái Dăm). Kept estimated until building-level GPS is confirmed."
+    },
+    {
+      "Ma_Khach_San": 270,
+      "Ten_Khach_San": "Mường Thanh Holiday Suối Mơ",
+      "Dia_Chi": "Tổ 7 khu 4, phường Bãi Cháy, tỉnh Quảng Ninh, Việt Nam",
+      "Ten_Tinh_Thanh": "Hạ Long",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 20.9599,
+        "lng": 107.0425
+      },
+      "new_verified_lat_lng": {
+        "lat": 20.95781,
+        "lng": 107.047316
+      },
+      "delta_meters": 551.4,
+      "osm_reverse_ref": "relation/19730969",
+      "osm_reverse_label": "Đường Bãi Cháy, Phường Bãi Cháy, Thành phố Quảng Ninh, 01000, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-suoi-mo",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com pin-centered Google Maps embed (!1m14!1m8) cross-checked via OSM Nominatim reverse geocoding onto Đường Bãi Cháy, Phường Bãi Cháy.",
+      "recommended_db_fields": {
+        "Vi_Do": 20.95781,
+        "Kinh_Do": 107.047316,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 272,
+      "Ten_Khach_San": "Mường Thanh Luxury Hạ Long Centre II",
+      "Dia_Chi": "Khu 2 Đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "Ten_Tinh_Thanh": "Hạ Long",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 20.9599,
+        "lng": 107.0425
+      },
+      "new_verified_lat_lng": {
+        "lat": 20.955864,
+        "lng": 107.043801
+      },
+      "delta_meters": 468.7,
+      "osm_reverse_ref": "way/231176999",
+      "osm_reverse_label": "Vườn Đào, Phường Bãi Cháy, Thành phố Quảng Ninh, 01000, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-long-centre-2",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3726m) cross-checked via OSM Nominatim reverse geocoding onto Vườn Đào / Khu 2 Đường Hạ Long, Phường Bãi Cháy.",
+      "recommended_db_fields": {
+        "Vi_Do": 20.955864,
+        "Kinh_Do": 107.043801,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    },
+    {
+      "Ma_Khach_San": 276,
+      "Ten_Khach_San": "Mường Thanh Luxury Nhật Lệ",
+      "Dia_Chi": "Số 121, đường Trương Pháp, phường Đồng Hới, tỉnh Quảng Trị, Việt Nam",
+      "Ten_Tinh_Thanh": "Quảng Trị",
+      "status": "VERIFIED_FOR_UPDATE",
+      "old_lat_lng": {
+        "lat": 16.8163,
+        "lng": 107.1003
+      },
+      "new_verified_lat_lng": {
+        "lat": 17.50705,
+        "lng": 106.615054
+      },
+      "delta_meters": 92505.6,
+      "osm_reverse_ref": "way/241574879",
+      "osm_reverse_label": "Tổ dân phố Quang Phú, Phường Đồng Thuận, Đồng Hới, Tỉnh Quảng Trị, Việt Nam",
+      "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-nhat-le",
+      "secondary_source_url": null,
+      "verification_method": "Official booking.muongthanh.com tight-zoom Google Maps embed (1d=3805m) cross-checked via OSM Nominatim reverse geocoding onto Quang Phú / Trương Pháp, Đồng Hới (fixes massive 92.5 km Đông Hà offset).",
+      "recommended_db_fields": {
+        "Vi_Do": 17.50705,
+        "Kinh_Do": 106.615054,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "verified_building_or_street_bc181"
+      }
+    }
+  ],
+  "roomless_public_hotels_45": [
+    {
+      "Ma_Khach_San": 358,
+      "Ten_Khach_San": "Khách sạn Anpha Boutique",
+      "Dia_Chi": "202 Đường Lê Thánh Tôn, Phường Bến Thành, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": "https://www.anphaboutiquehotel.com/",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Standalone official website anphaboutiquehotel.com does not expose verifiable official room spec sheet in search index; room dimensions only appear on third-party OTAs."
+    },
+    {
+      "Ma_Khach_San": 362,
+      "Ten_Khach_San": "Khách sạn Renaissance Riverside Sài Gòn",
+      "Dia_Chi": "8-15 Ton Duc Thang Street, Ho Chi Minh City",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+      "verification_note": "Verified against Marriott official room specifications for Renaissance Riverside Hotel Saigon (8-15 Ton Duc Thang, District 1, HCMC).",
+      "verified_room_count": 6,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "Deluxe City View King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 34m² hướng thành phố, 1 giường King, bàn làm việc, minibar và Wi-Fi tốc độ cao."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe City View Twin",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 34m² hướng thành phố, 2 giường đơn, bàn làm việc và phòng tắm đá cẩm thạch."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe River View King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 34m² hướng sông Sài Gòn, 1 giường King, cửa sổ kính lớn toàn cảnh."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe River View Twin",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 34m² hướng sông Sài Gòn, 2 giường đơn và tiện nghi 5 sao chuẩn Marriott."
+        },
+        {
+          "Ten_Loai_Phong": "R Club Room King",
+          "Hang_Phong_Chuan": "executive",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+          "Mo_Ta_Ngan": "Phòng R Club tầng cao 34m², 1 giường King, kèm đặc quyền sử dụng Club Lounge."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 64,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnbr-renaissance-riverside-hotel-saigon/rooms/",
+          "Mo_Ta_Ngan": "Suite 64m² gồm phòng khách riêng biệt, 1 giường King, bồn tắm nằm và đặc quyền Club Lounge."
+        }
+      ],
+      "verified_wikimedia_photos": [
+        {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/C%C3%B4ng_tr%C6%B0%E1%BB%9Dng_M%C3%AA_Linh-B%E1%BA%BFn_Ngh%C3%A9%2C_Qu%E1%BA%ADn_1%2C_TPHCM%2C_Vi%E1%BB%87t_Nam_Renaissance_Riverside_Hotel_Saigon_-_panoramio.jpg",
+          "commons_page": "https://commons.wikimedia.org/wiki/File:C%C3%B4ng_tr%C6%B0%E1%BB%9Dng_M%C3%AA_Linh-B%E1%BA%BFn_Ngh%C3%A9,_Qu%E1%BA%ADn_1,_TPHCM,_Vi%E1%BB%87t_Nam_Renaissance_Riverside_Hotel_Saigon_-_panoramio.jpg",
+          "license": "CC BY 3.0",
+          "width": 3264,
+          "height": 2448,
+          "same_hotel_verified": true
+        }
+      ]
+    },
+    {
+      "Ma_Khach_San": 369,
+      "Ten_Khach_San": "Jungle House Hostel Saigon",
+      "Dia_Chi": "373/40 Phạm Ngu Lao Street, Phường Bến Thành, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "So_Sao": null,
+      "Loai_Hinh": "Hostel",
+      "Website_Nguon": "https://jungle-house-vn.book.direct/en-gb",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Small independent hostel (Jungle House Hostel Saigon); no official room/dorm specification sheet with verified m² and occupancy."
+    },
+    {
+      "Ma_Khach_San": 370,
+      "Ten_Khach_San": "Little Saigon Homestay",
+      "Dia_Chi": "C51B1 Hẻm 212 B, Nguyễn Cư Trinh, Ho Chi Minh City",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "So_Sao": null,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": "http://littlesaigonhomestay.com",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Small independent homestay (Little Saigon Homestay); littlesaigonhomestay.com lacks verifiable official room catalog specifications."
+    },
+    {
+      "Ma_Khach_San": 371,
+      "Ten_Khach_San": "Khách sạn & Suites JW Marriott Sài Gòn",
+      "Dia_Chi": "39 Lê Duẩn, Bến Nghé, 1, Ho Chi Minh City",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+      "verification_note": "Verified against Marriott official specifications for JW Marriott Hotel & Suites Saigon (39 Lê Duẩn, Bến Nghé, District 1, HCMC).",
+      "verified_room_count": 6,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "Deluxe Guest Room King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 38,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 38m² hướng thành phố, 1 giường King, phòng tắm đá cẩm thạch có bồn tắm đứng và bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe Guest Room Twin",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 38,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 38m² hướng thành phố, 2 giường đơn, bồn tắm nằm riêng biệt và bàn làm việc."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe Corner Guest Room King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 45,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+          "Mo_Ta_Ngan": "Phòng góc Deluxe Corner 45m² tầm nhìn rộng hướng trung tâm Quận 1, 1 giường King."
+        },
+        {
+          "Ten_Loai_Phong": "Executive Lounge Access Guest Room King",
+          "Hang_Phong_Chuan": "executive",
+          "Dien_Tich_M2": 38,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+          "Mo_Ta_Ngan": "Phòng Executive 38m², 1 giường King, kèm quyền sử dụng Executive Lounge tầng 19."
+        },
+        {
+          "Ten_Loai_Phong": "Executive Lounge Access Guest Room Twin",
+          "Hang_Phong_Chuan": "executive",
+          "Dien_Tich_M2": 38,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+          "Mo_Ta_Ngan": "Phòng Executive 38m², 2 giường đơn, kèm quyền sử dụng Executive Lounge tầng 19."
+        },
+        {
+          "Ten_Loai_Phong": "Executive Corner Guest Room King",
+          "Hang_Phong_Chuan": "executive",
+          "Dien_Tich_M2": 45,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/sgnjs-jw-marriott-hotel-and-suites-saigon/overview/",
+          "Mo_Ta_Ngan": "Phòng góc Executive Corner 45m², 1 giường King, kèm quyền sử dụng Executive Lounge tầng 19."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 379,
+      "Ten_Khach_San": "Tràng An Hotel Bình Thạnh",
+      "Dia_Chi": "627 Xô Viết Nghệ Tĩnh, Phường Bình Thạnh, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (Tràng An Hotel Bình Thạnh); no official website."
+    },
+    {
+      "Ma_Khach_San": 391,
+      "Ten_Khach_San": "K'MY Hotel Thủ Dầu Một",
+      "Dia_Chi": "104/6 Đại lộ Bình Dương, Phường Phú Hòa, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (K'MY Hotel Thủ Dầu Một); no official website."
+    },
+    {
+      "Ma_Khach_San": 392,
+      "Ten_Khach_San": "Compass One Serviced Apartment",
+      "Dia_Chi": "239 Hoàng Văn Thụ, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Căn hộ",
+      "Website_Nguon": "https://www.compassone.vn/",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Condominium complex (Compass One) operated by multiple independent short-term/long-term hosts rather than a single hotel operator with a standardized room catalog."
+    },
+    {
+      "Ma_Khach_San": 393,
+      "Ten_Khach_San": "Khách sạn Nhật Tiến Thủ Dầu Một",
+      "Dia_Chi": "Lê Hồng Phong, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (Khách sạn Nhật Tiến Thủ Dầu Một); no official website."
+    },
+    {
+      "Ma_Khach_San": 394,
+      "Ten_Khach_San": "Khách sạn Vũ Gia Thủ Dầu Một",
+      "Dia_Chi": "Đại lộ Bình Dương, Phường Phú Lợi, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (Khách sạn Vũ Gia Thủ Dầu Một); no official website."
+    },
+    {
+      "Ma_Khach_San": 395,
+      "Ten_Khach_San": "Khách sạn Hoàng Phi",
+      "Dia_Chi": "ĐX 051, Phường Bình Dương, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (Khách sạn Hoàng Phi); no official website."
+    },
+    {
+      "Ma_Khach_San": 396,
+      "Ten_Khach_San": "Khách sạn Khải Hoàn Thủ Dầu Một",
+      "Dia_Chi": "Đường D3, Phường Phú Lợi, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (Khách sạn Khải Hoàn Thủ Dầu Một); no official website."
+    },
+    {
+      "Ma_Khach_San": 397,
+      "Ten_Khach_San": "Hotel Hoàng Minh Châu Mỹ Phước",
+      "Dia_Chi": "Ô 39 Lô K2A NE8, Thới Hòa, Bến Cát, Bình Dương, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (Hotel Hoàng Minh Châu Mỹ Phước); no official website."
+    },
+    {
+      "Ma_Khach_San": 398,
+      "Ten_Khach_San": "Rosana Apartment Hotel",
+      "Dia_Chi": "DF3, Phường Chánh Phú Hòa, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Căn hộ",
+      "Website_Nguon": "https://www.rosana.vn",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Rosana Apartment Hotel (rosana.vn) does not publish exact m² or standardized room-type catalog publicly on its official website."
+    },
+    {
+      "Ma_Khach_San": 402,
+      "Ten_Khach_San": "Saigon Park Resort Bình Dương",
+      "Dia_Chi": "Đường An Phú 18, Phường An Phú, Bình Dương (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Resort",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Saigon Park Resort Bình Dương official website (saigonresort.com) does not publish exact room m² specifications."
+    },
+    {
+      "Ma_Khach_San": 404,
+      "Ten_Khach_San": "Anna's House Dĩ An",
+      "Dia_Chi": "Cầu vượt Ngã tư 550, Dĩ An, Bình Dương, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "Bình Dương",
+      "So_Sao": null,
+      "Loai_Hinh": "Căn hộ",
+      "Website_Nguon": "https://annahouse.coo.vn/",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent serviced apartment (Anna's House Dĩ An); no standardized official room specification sheet."
+    },
+    {
+      "Ma_Khach_San": 409,
+      "Ten_Khach_San": "DIC Star Hotel Vũng Tàu",
+      "Dia_Chi": "Thùy Vân, Phường Tam Thắng, Bà Rịa - Vũng Tàu (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Vũng Tàu",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "DIC Star Hotel Vũng Tàu at Thùy Vân (169 Thùy Vân) was redeveloped into the Cap Saint Jacques complex; distinct from DIC Star Landmark (15 Thi Sách). Kept roomless to avoid misattribution."
+    },
+    {
+      "Ma_Khach_San": 412,
+      "Ten_Khach_San": "Romeliess Hotel Vũng Tàu",
+      "Dia_Chi": "31-33 Thùy Vân, Bà Rịa - Vũng Tàu (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Vũng Tàu",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Romeliess Hotel Vũng Tàu does not operate an official standalone website; room dimensions only appear on third-party OTAs."
+    },
+    {
+      "Ma_Khach_San": 420,
+      "Ten_Khach_San": "Khách sạn Ô Cấp Vũng Tàu",
+      "Dia_Chi": "Hạ Long, Bà Rịa - Vũng Tàu (TP. Hồ Chí Minh)",
+      "Ten_Tinh_Thanh": "Vũng Tàu",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Khách sạn Ô Cấp Vũng Tàu in DB is on Đường Hạ Long (distinct from The Cap Hotel at 01 Thi Sách); no official room specification sheet for the Hạ Long property."
+    },
+    {
+      "Ma_Khach_San": 421,
+      "Ten_Khach_San": "The Wind Boutique Hotel Vũng Tàu",
+      "Dia_Chi": "98 Phan Chu Trinh, P2, Vung Tau, Ba Ria Vung Tau, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "Vũng Tàu",
+      "So_Sao": 4,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.thewind.com.vn/hotel",
+      "verification_note": "Verified directly against official website thewind.com.vn for The Wind Boutique Hotel Vũng Tàu (98 Phan Chu Trinh, P2, Vũng Tàu).",
+      "verified_room_count": 5,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "Deluxe Room",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "queen",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường Queen",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.thewind.com.vn/hotel",
+          "Mo_Ta_Ngan": "Phòng Deluxe 34m², 1 giường Queen, sofa thư giãn và tầm nhìn thành phố Vũng Tàu."
+        },
+        {
+          "Ten_Loai_Phong": "Suite Room",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 58,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.thewind.com.vn/hotel",
+          "Mo_Ta_Ngan": "Phòng Suite 58m² gồm phòng ngủ 1 giường King riêng biệt, phòng khách và bếp đầy đủ tiện nghi."
+        },
+        {
+          "Ten_Loai_Phong": "Garden Suite",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 69,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.thewind.com.vn/hotel",
+          "Mo_Ta_Ngan": "Garden Suite 69m² có sân vườn riêng hướng thành phố, bồn tắm nước nóng ngoài trời và khu bếp."
+        },
+        {
+          "Ten_Loai_Phong": "Movie Suite",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 70,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.thewind.com.vn/hotel",
+          "Mo_Ta_Ngan": "Movie Suite 70m² tích hợp phòng chiếu phim riêng màn hình 3m và bếp đầy đủ tiện nghi."
+        },
+        {
+          "Ten_Loai_Phong": "Royal 2-Bedroom Suite",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 150,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường King",
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 6,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            9,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.thewind.com.vn/hotel",
+          "Mo_Ta_Ngan": "Royal 2-Bedroom Suite rộng 150m² trọn tầng, 2 giường King, phòng khách lớn và bếp đầy đủ."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 424,
+      "Ten_Khach_San": "Indocharm Villa Vũng Tàu",
+      "Dia_Chi": "126/6/3 Hẻm 126/6 Trần Phú, Thành phố Vũng Tàu, TP. Hồ Chí Minh",
+      "Ten_Tinh_Thanh": "Vũng Tàu",
+      "So_Sao": null,
+      "Loai_Hinh": "Biệt thự",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent private villa (Indocharm Villa Vũng Tàu); no official website."
+    },
+    {
+      "Ma_Khach_San": 435,
+      "Ten_Khach_San": "Hilton Garden Inn Hanoi",
+      "Dia_Chi": "20 Phố Phan Chu Trinh, Phan Chu Trinh, Hoàn Kiếm, Hà Nội",
+      "Ten_Tinh_Thanh": "Hà Nội",
+      "So_Sao": 4,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.hilton.com/en/hotels/hanopgi-hilton-garden-inn-hanoi",
+      "verification_note": "Verified against Hilton official specifications for Hilton Garden Inn Hanoi (20 Phan Chu Trinh, Hoàn Kiếm, Hà Nội).",
+      "verified_room_count": 3,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "King Guest Room",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 25,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hilton.com/en/hotels/hanopgi-hilton-garden-inn-hanoi",
+          "Mo_Ta_Ngan": "Phòng tiêu chuẩn 25m², 1 giường King, bàn làm việc công thái học, máy pha cà phê/trà và két an toàn."
+        },
+        {
+          "Ten_Loai_Phong": "Twin Guest Room",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 25,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hilton.com/en/hotels/hanopgi-hilton-garden-inn-hanoi",
+          "Mo_Ta_Ngan": "Phòng tiêu chuẩn 25m², 2 giường đơn, bàn làm việc, tủ lạnh mini và Wi-Fi tốc độ cao."
+        },
+        {
+          "Ten_Loai_Phong": "King Guest Suite",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 50,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hilton.com/en/hotels/hanopgi-hilton-garden-inn-hanoi",
+          "Mo_Ta_Ngan": "Phòng Suite 50m², 1 giường King với khu vực tiếp khách tách biệt và bồn tắm."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 436,
+      "Ten_Khach_San": "Hyatt Centric Hanoi Centre",
+      "Dia_Chi": "175 Phố Nguyễn Thái Học, Ô Chợ Dừa, Hà Nội",
+      "Ten_Tinh_Thanh": "Hà Nội",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": "https://www.hyatt.com/hyatt-centric/en-US/hanct-hyatt-centric-hanoi-centre",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Hyatt Centric Hanoi Centre (175 Nguyễn Thái Học) is a newly developing/pre-opening property whose official room m² specifications are not yet published on hyatt.com."
+    },
+    {
+      "Ma_Khach_San": 460,
+      "Ten_Khach_San": "Hyatt Regency West Hanoi",
+      "Dia_Chi": "36 Đường Lê Đức Thọ, Mỹ Đình, Nam Từ Liêm, Hà Nội",
+      "Ten_Tinh_Thanh": "Hà Nội",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+      "verification_note": "Verified against Hyatt official room/residence specifications for Hyatt Regency West Hanoi (36 Lê Đức Thọ, Mỹ Đình, Hà Nội).",
+      "verified_room_count": 6,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "1 King Bed",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+          "Mo_Ta_Ngan": "Phòng tiêu chuẩn 34m², 1 giường King, cửa sổ kính kịch trần, vòi tắm đứng và bồn tắm riêng."
+        },
+        {
+          "Ten_Loai_Phong": "2 Twin Beds",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 34,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+          "Mo_Ta_Ngan": "Phòng tiêu chuẩn 34m², 2 giường đơn, bàn làm việc, vòi tắm đứng và bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "1 King Bed with Kitchenette",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+          "Mo_Ta_Ngan": "Phòng lưu trú dài ngày 40m², 1 giường King, trang bị bếp nhỏ tiện nghi."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe King Bed with Kitchenette",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 56,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+          "Mo_Ta_Ngan": "Phòng Deluxe 56m², 1 giường King, khu vực tiếp khách rộng và bếp nhỏ."
+        },
+        {
+          "Ten_Loai_Phong": "Regency Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 68,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+          "Mo_Ta_Ngan": "Regency Suite 68m² hướng sân vận động Mỹ Đình, phòng khách riêng và 1 giường King."
+        },
+        {
+          "Ten_Loai_Phong": "Regency Executive Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 101,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-west-hanoi/hanrh",
+          "Mo_Ta_Ngan": "Regency Executive Suite 101m² tầng cao tầm nhìn toàn cảnh, phòng khách riêng và bồn tắm nằm."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 466,
+      "Ten_Khach_San": "The Lake House Dalat",
+      "Dia_Chi": "Tuyen Lam Marina, Đà Lạt",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Hostel",
+      "Website_Nguon": "https://sites.google.com/view/thelakehousedalat",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Small independent hostel (The Lake House Dalat); Google Sites page lacks standardized verified room catalog."
+    },
+    {
+      "Ma_Khach_San": 468,
+      "Ten_Khach_San": "Osaka Village Dalat",
+      "Dia_Chi": "62 Đống Đa, Phường Xuân Hương - Đà Lạt, Ấp Tân Lạc, Đà Lạt, Tỉnh Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Biệt thự",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Osaka Village Dalat official domain (osakadalat.com) is unavailable/fluctuating; room specs only appear on third-party OTAs and travel blogs."
+    },
+    {
+      "Ma_Khach_San": 474,
+      "Ten_Khach_San": "Empress Hotel Dalat",
+      "Dia_Chi": "5 Trần Quốc Toản, Phường Xuân Hương - Đà Lạt, Ấp Ánh Sáng, Đà Lạt, Tỉnh Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": 3,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Address mismatch detected: DB record is at 5 Trần Quốc Toản, Đà Lạt, whereas empressdalathotel.com is at 50 Phan Như Thạch, Đà Lạt. Kept roomless to prevent cross-property contamination."
+    },
+    {
+      "Ma_Khach_San": 475,
+      "Ten_Khach_San": "An Phu Hotel",
+      "Dia_Chi": "187 Hai Bà Trưng, Phường 6, Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": "https://facebook.com/anphuhoteldalat/",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent local hotel (An Phu Hotel Dalat) with Facebook page only; no official room specification website."
+    },
+    {
+      "Ma_Khach_San": 476,
+      "Ten_Khach_San": "Nón Lá Guest House",
+      "Dia_Chi": "70/18/3 Nguyễn Văn Trỗi, Phường 1, Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent guesthouse (Nón Lá Guest House Dalat); no official website."
+    },
+    {
+      "Ma_Khach_San": 477,
+      "Ten_Khach_San": "Pretty Backpackers House",
+      "Dia_Chi": "3/14 Hai Bà Trưng, phường 6, Dalat, lâm đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Hostel",
+      "Website_Nguon": "prettybackpackershouse.com",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent hostel (Pretty Backpackers House Dalat); no verifiable official room specification sheet."
+    },
+    {
+      "Ma_Khach_San": 480,
+      "Ten_Khach_San": "Clivia Hotel",
+      "Dia_Chi": "26A Nguyễn Trãi, Phường 10, Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent 2-star hotel (Clivia Hotel Dalat); no official website and exact room m² not published."
+    },
+    {
+      "Ma_Khach_San": 481,
+      "Ten_Khach_San": "Le Hoang Villa",
+      "Dia_Chi": "76 Yersin, 10, Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Biệt thự",
+      "Website_Nguon": "http://www.bietthulehoang.com/",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent villa (Le Hoang Villa Dalat); bietthulehoang.com lacks verifiable official room m² catalog."
+    },
+    {
+      "Ma_Khach_San": 482,
+      "Ten_Khach_San": "Pinus CASA",
+      "Dia_Chi": "H32 KQH Phạm Hồng Thái, Phường 10, Thành phố Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent homestay (Pinus CASA Dalat); no official website."
+    },
+    {
+      "Ma_Khach_San": 484,
+      "Ten_Khach_San": "Homestay Da Lat - The November Stay",
+      "Dia_Chi": "31 Xô Viết Nghệ Tĩnh, 7, Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": 3,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": "https://www.booking.com/hotel/vn/homestay-da-lat-the-november-stay.vi.html?label=gen173nr-10CAso9AFCIWhvbWVzdGF5LWRhLWxhdC10aGUtbm92ZW1iZXItc3RheUgzWARo9AGIAQGYATO4AQfIAQzYAQPoAQH4AQGIAgGoAgG4Auis9sUGwAIB0gIkYTk2Yjk1MjUtNTllYi00ZmNkLTkzMDUtYzM4ODM2OGM1MWY",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent homestay (The November Stay Dalat); DB URL points to Booking.com OTA rather than an official property website."
+    },
+    {
+      "Ma_Khach_San": 485,
+      "Ten_Khach_San": "Villa Hotel Thao Nguyen",
+      "Dia_Chi": "9 võ trường toản, Phường 8, Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Biệt thự",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent villa/hotel (Villa Hotel Thao Nguyen Dalat); no official website."
+    },
+    {
+      "Ma_Khach_San": 487,
+      "Ten_Khach_San": "Khôi Nguyên Homestay Đà Lạt - K&N homestay",
+      "Dia_Chi": "Hẻm 1 Trần Quang Diệu, Phường 10, Thành phố Đà Lạt, Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": "https://www.facebook.com/profile.php?id=100089032433345",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent homestay (Khôi Nguyên Homestay Dalat) with Facebook page only; no official room specification website."
+    },
+    {
+      "Ma_Khach_San": 488,
+      "Ten_Khach_San": "D. House Đà Lạt Homestay",
+      "Dia_Chi": "131 Hoàng Hoa Thám, Phường Xuân Hương - Đà Lạt, Ấp Đa Lợi (Trại Hầm), Đà Lạt, Tỉnh Lâm Đồng",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": "http://dhousedalatvilla.com",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent homestay (D. House Đà Lạt Homestay); no verifiable official room m² specification sheet."
+    },
+    {
+      "Ma_Khach_San": 489,
+      "Ten_Khach_San": "Dalat Sa - LemonGrass",
+      "Dia_Chi": "83/2 Phan Dinh Phung, Ward 1",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Homestay",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent homestay (Dalat Sa - LemonGrass); no official website."
+    },
+    {
+      "Ma_Khach_San": 490,
+      "Ten_Khach_San": "A Villa In Dalat",
+      "Dia_Chi": "44 Đống Đa, Dalat",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Biệt thự",
+      "Website_Nguon": null,
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent villa (A Villa In Dalat); no official website."
+    },
+    {
+      "Ma_Khach_San": 491,
+      "Ten_Khach_San": "Da Lat Apartments",
+      "Dia_Chi": "1/5A Lê Hồng Phong, Phường 4, Da Lat City, Lam Dong",
+      "Ten_Tinh_Thanh": "Đà Lạt",
+      "So_Sao": null,
+      "Loai_Hinh": "Căn hộ",
+      "Website_Nguon": "https://airbtc.online/listing/da-lat-apartments-central-highlands-of-vietnam/",
+      "status": "UNVERIFIED_KEPT_ROOMLESS",
+      "reason": "Independent apartment listing (Da Lat Apartments); DB URL points to third-party aggregator rather than an official property website."
+    },
+    {
+      "Ma_Khach_San": 493,
+      "Ten_Khach_San": "Four Points by Sheraton Danang",
+      "Dia_Chi": "118-120 Đường Võ Nguyên Giáp, Đà Nẵng",
+      "Ten_Tinh_Thanh": "Đà Nẵng",
+      "So_Sao": 5,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+      "verification_note": "Verified against Marriott & Four Points by Sheraton Danang official specs (118-120 Võ Nguyên Giáp, Đà Nẵng). All rooms feature private balconies.",
+      "verified_room_count": 5,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "Superior King",
+          "Hang_Phong_Chuan": "superior",
+          "Dien_Tich_M2": 35,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+          "Mo_Ta_Ngan": "Phòng Superior 35m² có ban công riêng, 1 giường King Four Comfort™, bàn làm việc và vòi tắm đứng."
+        },
+        {
+          "Ten_Loai_Phong": "Superior Twin",
+          "Hang_Phong_Chuan": "superior",
+          "Dien_Tich_M2": 35,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+          "Mo_Ta_Ngan": "Phòng Superior 35m² có ban công riêng, 2 giường đơn Four Comfort™ và vòi tắm đứng."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 40m² hướng biển, ban công riêng, 1 giường King, bồn tắm nằm và vòi tắm đứng tách biệt."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe Twin",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 40m² hướng biển, ban công riêng, 2 giường đơn và phòng tắm có bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "Corner Suite 1-Bedroom King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 76,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+          "Mo_Ta_Ngan": "Corner Suite 76m² vị trí góc toàn cảnh biển và thành phố, phòng khách riêng, ban công rộng và bồn tắm nằm."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 494,
+      "Ten_Khach_San": "Hilton Garden Inn Da Nang",
+      "Dia_Chi": "96 Đường Võ Nguyên Giáp, Man Thai, Son Tra, Da Nang",
+      "Ten_Tinh_Thanh": "Đà Nẵng",
+      "So_Sao": null,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.hilton.com/en/hotels/daddagi-hilton-garden-inn-da-nang/",
+      "verification_note": "Verified against Hilton official specifications for Hilton Garden Inn Da Nang (96 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng).",
+      "verified_room_count": 3,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "King Guest Room",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 26,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hilton.com/en/hotels/daddagi-hilton-garden-inn-da-nang/",
+          "Mo_Ta_Ngan": "Phòng tiêu chuẩn 26m² ven biển Mỹ Khê, 1 giường King, bàn làm việc công thái học và máy pha cà phê."
+        },
+        {
+          "Ten_Loai_Phong": "Twin Guest Room",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 26,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hilton.com/en/hotels/daddagi-hilton-garden-inn-da-nang/",
+          "Mo_Ta_Ngan": "Phòng tiêu chuẩn 26m² ven biển Mỹ Khê, 2 giường đơn, két an toàn và Wi-Fi miễn phí."
+        },
+        {
+          "Ten_Loai_Phong": "Junior Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 60,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hilton.com/en/hotels/daddagi-hilton-garden-inn-da-nang/",
+          "Mo_Ta_Ngan": "Junior Suite 60m² hướng biển với ban công đôi, 1 giường King và khu vực tiếp khách rộng rãi."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 505,
+      "Ten_Khach_San": "Hyatt Regency Danang Resort and Spa",
+      "Dia_Chi": "5 Đường Trường Sa, Ngũ Hành Sơn, Danang",
+      "Ten_Tinh_Thanh": "Đà Nẵng",
+      "So_Sao": null,
+      "Loai_Hinh": "Resort",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+      "verification_note": "Verified against Hyatt official room, suite, residence, and villa specifications for Hyatt Regency Danang Resort and Spa (5 Trường Sa, Ngũ Hành Sơn, Đà Nẵng).",
+      "verified_room_count": 7,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "1 King Bed Guestroom",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Phòng 40m² kèm ban công riêng 12m² có giường tắm nắng, 1 giường King, bồn tắm nằm và vòi tắm đứng."
+        },
+        {
+          "Ten_Loai_Phong": "2 Twin Beds Guestroom",
+          "Hang_Phong_Chuan": "standard",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Phòng 40m² kèm ban công riêng 12m², 2 giường đơn, bồn tắm nằm và tiện nghi resort 5 sao."
+        },
+        {
+          "Ten_Loai_Phong": "Regency Club 1 King Bed",
+          "Hang_Phong_Chuan": "executive",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Phòng Regency Club 40m² + ban công 12m², 1 giường King, kèm quyền sử dụng Regency Club Lounge."
+        },
+        {
+          "Ten_Loai_Phong": "Regency Club 2 Twin Beds",
+          "Hang_Phong_Chuan": "executive",
+          "Dien_Tich_M2": 40,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Phòng Regency Club 40m² + ban công 12m², 2 giường đơn, kèm quyền sử dụng Regency Club Lounge."
+        },
+        {
+          "Ten_Loai_Phong": "Regency Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 80,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Regency Suite 80m² + ban công 27m², phòng khách riêng, 1 giường King và đặc quyền Regency Club."
+        },
+        {
+          "Ten_Loai_Phong": "2-Bedroom Residence",
+          "Hang_Phong_Chuan": "family",
+          "Dien_Tich_M2": 105,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 phòng ngủ (King + Twin/King)",
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 6,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            9,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Căn hộ nghỉ dưỡng 2 phòng ngủ 105m² + ban công 8m², có phòng khách và bếp đầy đủ tiện nghi."
+        },
+        {
+          "Ten_Loai_Phong": "3-Bedroom Ocean View Pool Villa",
+          "Hang_Phong_Chuan": "villa",
+          "Dien_Tich_M2": 307,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường King + 2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 6,
+          "So_Tre_Em_Toi_Da": 3,
+          "Tong_Suc_Chua_Toi_Da": 9,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            9,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+          "Mo_Ta_Ngan": "Biệt thự hồ bơi riêng 3 phòng ngủ rộng 307m², hướng biển Non Nước, phòng khách và bếp riêng."
+        }
+      ],
+      "verified_wikimedia_photos": [
+        {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Hyatt_Regency_Danang%2C_Beach_View%2C_March_2014.jpg",
+          "commons_page": "https://commons.wikimedia.org/wiki/File:Hyatt_Regency_Danang,_Beach_View,_March_2014.jpg",
+          "license": "CC BY-SA 3.0",
+          "width": 1280,
+          "height": 1024,
+          "same_hotel_verified": true
+        }
+      ]
+    },
+    {
+      "Ma_Khach_San": 507,
+      "Ten_Khach_San": "Danang Marriott Resort & Spa",
+      "Dia_Chi": "7 Đường Trường Sa, Phường Ngũ Hành Sơn, Hội An",
+      "Ten_Tinh_Thanh": "Đà Nẵng",
+      "So_Sao": null,
+      "Loai_Hinh": "Resort",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+      "verification_note": "Verified against Marriott official specifications for Danang Marriott Resort & Spa (7 Trường Sa, Ngũ Hành Sơn, Đà Nẵng).",
+      "verified_room_count": 5,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "Deluxe Room King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 54,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 54m² phong cách Đông Dương, ban công riêng, 1 giường King và bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe Room Twin",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 54,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+          "Mo_Ta_Ngan": "Phòng Deluxe 54m² phong cách Đông Dương, ban công riêng, 2 giường đơn và bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "Premier Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 69,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+          "Mo_Ta_Ngan": "Premier Suite 69m² có phòng khách tách biệt, ban công riêng và 1 giường King."
+        },
+        {
+          "Ten_Loai_Phong": "Executive Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 109,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+          "Mo_Ta_Ngan": "Executive Suite 109m² tầm nhìn biển Non Nước, phòng khách rộng, ban công và bồn tắm nằm cao cấp."
+        },
+        {
+          "Ten_Loai_Phong": "3-Bedroom Garden/Ocean Pool Villa",
+          "Hang_Phong_Chuan": "villa",
+          "Dien_Tich_M2": 328,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường King + 2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 6,
+          "So_Tre_Em_Toi_Da": 3,
+          "Tong_Suc_Chua_Toi_Da": 9,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            9,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+          "Mo_Ta_Ngan": "Biệt thự 3 phòng ngủ rộng 328m² có hồ bơi riêng, sân hiên gỗ, phòng khách và phòng ăn."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    },
+    {
+      "Ma_Khach_San": 517,
+      "Ten_Khach_San": "Khách sạn Green Plaza",
+      "Dia_Chi": "238 Bạch Đằng, Phước Ninh, Hải Châu, Đà Nẵng",
+      "Ten_Tinh_Thanh": "Đà Nẵng",
+      "So_Sao": 4,
+      "Loai_Hinh": "Khách sạn",
+      "status": "VERIFIED_FOR_INSERT_THAM_KHAO",
+      "Trang_Thai_Mo_Ban_Enforced": "tham_khao",
+      "official_source_url": "https://vietnamtourism.org.vn",
+      "verification_note": "Verified against Vietnam National Administration of Tourism (vietnamtourism.org.vn) official directory specs for Green Plaza Hotel (238 Bạch Đằng, Hải Châu, Đà Nẵng).",
+      "verified_room_count": 4,
+      "verified_rooms": [
+        {
+          "Ten_Loai_Phong": "Superior Double/Twin",
+          "Hang_Phong_Chuan": "superior",
+          "Dien_Tich_M2": 30,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "double",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường đôi hoặc 2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://vietnamtourism.org.vn",
+          "Mo_Ta_Ngan": "Phòng Superior 30m² sàn gỗ tự nhiên, ban công riêng, hướng thành phố/sông Hàn."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe River/Ocean View King",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 45,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://vietnamtourism.org.vn",
+          "Mo_Ta_Ngan": "Phòng Deluxe 45m² kiến trúc Champa kết hợp hiện đại, 1 giường King, ban công riêng và bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "Deluxe River/Ocean View Twin",
+          "Hang_Phong_Chuan": "deluxe",
+          "Dien_Tich_M2": 45,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "single",
+              "So_Luong": 2
+            }
+          ],
+          "Loai_Giuong": "2 giường đơn",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://vietnamtourism.org.vn",
+          "Mo_Ta_Ngan": "Phòng Deluxe 45m² hướng sông Hàn/biển, 2 giường đơn, khu tiếp khách nhỏ và bồn tắm nằm."
+        },
+        {
+          "Ten_Loai_Phong": "Presidential Suite King",
+          "Hang_Phong_Chuan": "suite",
+          "Dien_Tich_M2": 90,
+          "Cau_Hinh_Giuong": [
+            {
+              "Ma_Code": "king",
+              "So_Luong": 1
+            }
+          ],
+          "Loai_Giuong": "1 giường King",
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Tien_Nghi_IDs": [
+            1,
+            5,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "Gia_Tham_Khao_VND": null,
+          "Trang_Thai": "active",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_bc181",
+          "Url_Nguon_Thong_So": "https://vietnamtourism.org.vn",
+          "Mo_Ta_Ngan": "Presidential Suite 90m² cao cấp nhất tại 238 Bạch Đằng, phòng khách riêng và tầm nhìn toàn cảnh sông Hàn."
+        }
+      ],
+      "verified_wikimedia_photos": []
+    }
+  ]
+}

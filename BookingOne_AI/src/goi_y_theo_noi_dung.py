@@ -69,6 +69,9 @@ from src.bo_giai_to_hop_phong import (
     HAVERSINE_DISTANCE_LABEL_VI,
     PRIMARY_BED_ALTERNATIVES,
     SOLVER_NAME_VI,
+    _is_per_room_night_scope,
+    _room_max_night_pre_tax,
+    _room_passes_per_room_night_cap,
     _strict_budget_limit_total_stay,
     build_checkout_query_string,
     build_room_bed_profile,
@@ -2509,14 +2512,24 @@ class ContentBasedRoomRecommender:
                                 "ly_do_loai": f"Chưa có giá xác minh/tham chiếu để đối chiếu ngân sách tối đa ({_format_vnd_vi(ngan_sach)})",
                             })
                         continue
-                    b_lim_nv = _strict_budget_limit_total_stay(ngan_sach, budget_scope, eff_rooms_int, nights_cnt)
-                    p_ref_stay_nv = float(g_ref_nv) * max(1, eff_rooms_int) * nights_cnt
-                    p_ref_eval_nv = compute_evaluated_stay_cost_vnd(
-                        p_ref_stay_nv,
-                        bool(budget_includes_tax),
-                        float(r.get("_total_tax_fee_pct") or 0.0),
-                    )
-                    if b_lim_nv is not None and (p_ref_eval_nv is None or p_ref_eval_nv > b_lim_nv + 1e-6):
+                    h_tax_nv = float(r.get("_total_tax_fee_pct") or 0.0)
+                    if _is_per_room_night_scope(budget_scope):
+                        p_ref_eval_nv = compute_evaluated_stay_cost_vnd(
+                            float(g_ref_nv),
+                            bool(budget_includes_tax),
+                            h_tax_nv,
+                        )
+                        over_b_nv = (p_ref_eval_nv is None or p_ref_eval_nv > float(ngan_sach) + 1e-6)
+                    else:
+                        b_lim_nv = _strict_budget_limit_total_stay(ngan_sach, budget_scope, eff_rooms_int, nights_cnt)
+                        p_ref_stay_nv = float(g_ref_nv) * max(1, eff_rooms_int) * nights_cnt
+                        p_ref_eval_nv = compute_evaluated_stay_cost_vnd(
+                            p_ref_stay_nv,
+                            bool(budget_includes_tax),
+                            h_tax_nv,
+                        )
+                        over_b_nv = (b_lim_nv is not None and (p_ref_eval_nv is None or p_ref_eval_nv > b_lim_nv + 1e-6))
+                    if over_b_nv:
                         if collect_rejections:
                             rejected.append({
                                 "ma_loai_phong": lp_id,
@@ -2675,7 +2688,35 @@ class ContentBasedRoomRecommender:
                 if strict_budget and ngan_sach is not None and ngan_sach > 0:
                     b_lim_k1 = _strict_budget_limit_total_stay(ngan_sach, budget_scope, 1, nights_cnt)
                     h_tax_k1 = float(r.get("_total_tax_fee_pct") or 0.0)
-                    if bookable_flag:
+                    if _is_per_room_night_scope(budget_scope):
+                        # BC181 Official FE05 Decision: per_room_night = MAX CAP PER INDIVIDUAL ROOM PER NIGHT (never stay average!)
+                        if bookable_flag:
+                            probe_r = {
+                                "_nightly_breakdown": nightly_breakdown,
+                                "_gia": avg_gia,
+                                "_one_room_stay_total": one_room_stay_total,
+                            }
+                            over_b = not _room_passes_per_room_night_cap(
+                                probe_r,
+                                float(ngan_sach),
+                                nights_cnt,
+                                True,
+                                bool(budget_includes_tax),
+                                h_tax_k1,
+                            )
+                            rej_avg_k1 = _room_max_night_pre_tax(probe_r, nights_cnt, True) or avg_gia
+                        else:
+                            g_ref_k1 = _to_float_or_none(r.get("_gia_tham_khao_vnd"))
+                            if g_ref_k1 is not None and g_ref_k1 > 0:
+                                p_eval_rn = compute_evaluated_stay_cost_vnd(
+                                    float(g_ref_k1), bool(budget_includes_tax), h_tax_k1
+                                )
+                                over_b = (p_eval_rn is None or p_eval_rn > float(ngan_sach) + 1e-6)
+                                rej_avg_k1 = float(g_ref_k1)
+                            else:
+                                over_b = True
+                                rej_avg_k1 = None
+                    elif bookable_flag:
                         p_eval_k1 = compute_evaluated_stay_cost_vnd(
                             one_room_stay_total, bool(budget_includes_tax), h_tax_k1
                         )
@@ -2857,6 +2898,7 @@ class ContentBasedRoomRecommender:
                     cand["_is_multi_room_combo"] = combo["is_multi_room_combo"]
                     cand["_rooms_count"] = combo["rooms_count"]
                     cand["_gia"] = combo["avg_per_room_night_vnd"]
+                    cand["_max_individual_room_night_vnd"] = combo.get("max_individual_room_night_vnd")
                     cand["_per_night_total_vnd"] = combo["per_night_total_vnd"]
                     cand["_tong_tien_phong"] = combo["stay_total_vnd"]
                     cand["_reference_stay_total_vnd"] = combo.get("reference_stay_total_vnd")
@@ -3057,14 +3099,20 @@ class ContentBasedRoomRecommender:
                 dh_ref_p = _to_float_or_none(dh.get("_gia_tham_khao_vnd"))
                 if dh_ref_p is None or dh_ref_p <= 0:
                     continue
-                b_lim_dh = _strict_budget_limit_total_stay(ngan_sach, budget_scope, max(1, rooms_cnt), max(1, nights_cnt))
-                p_eval_dh = compute_evaluated_stay_cost_vnd(
-                    float(dh_ref_p) * max(1, rooms_cnt) * max(1, nights_cnt),
-                    bool(budget_includes_tax),
-                    float(dh.get("_total_tax_fee_pct") or 0.0),
-                )
-                if b_lim_dh is not None and (p_eval_dh is None or p_eval_dh > b_lim_dh + 1e-6):
-                    continue
+                dh_tax = float(dh.get("_total_tax_fee_pct") or 0.0)
+                if _is_per_room_night_scope(budget_scope):
+                    p_eval_dh = compute_evaluated_stay_cost_vnd(float(dh_ref_p), bool(budget_includes_tax), dh_tax)
+                    if p_eval_dh is None or p_eval_dh > float(ngan_sach) + 1e-6:
+                        continue
+                else:
+                    b_lim_dh = _strict_budget_limit_total_stay(ngan_sach, budget_scope, max(1, rooms_cnt), max(1, nights_cnt))
+                    p_eval_dh = compute_evaluated_stay_cost_vnd(
+                        float(dh_ref_p) * max(1, rooms_cnt) * max(1, nights_cnt),
+                        bool(budget_includes_tax),
+                        dh_tax,
+                    )
+                    if b_lim_dh is not None and (p_eval_dh is None or p_eval_dh > b_lim_dh + 1e-6):
+                        continue
             pre_dist: Optional[float] = None
             if radius_active and dest_lat_f is not None and dest_lng_f is not None and radius_val is not None:
                 if dh.get("_toa_do_uoc_luong"):
@@ -3270,7 +3318,24 @@ class ContentBasedRoomRecommender:
                     price_fit = 1.0
                 elif has_budget:
                     b_stay_lim = _strict_budget_limit_total_stay(budget_val, budget_scope, k_cand, nights_cnt) or 1.0
-                    if p_eval_c <= b_stay_lim + 1e-6:
+                    over_per_rn = False
+                    over_ratio = 0.0
+                    if _is_per_room_night_scope(budget_scope):
+                        raw_max_rn_c = _to_float_or_none(c.get("_max_individual_room_night_vnd"))
+                        if raw_max_rn_c is None:
+                            raw_max_rn_c = _room_max_night_pre_tax(c, nights_cnt, bool(c.get("_bookable", True)))
+                        if raw_max_rn_c is not None and raw_max_rn_c > 0:
+                            eval_max_rn_c = compute_evaluated_stay_cost_vnd(
+                                raw_max_rn_c,
+                                bool(budget_includes_tax),
+                                float(c.get("_total_tax_fee_pct") or 0.0),
+                            )
+                            if eval_max_rn_c is not None and eval_max_rn_c > budget_val + 1e-6:
+                                over_per_rn = True
+                                over_ratio = (eval_max_rn_c - budget_val) / max(budget_val, 1.0)
+                    if over_per_rn:
+                        price_fit = max(0.0, 0.85 * math.exp(-2.0 * over_ratio))
+                    elif p_eval_c <= b_stay_lim + 1e-6:
                         ratio = min(1.0, max(0.0, p_eval_c / max(b_stay_lim, 1.0)))
                         price_fit = 1.0 - 0.15 * ratio
                     else:
@@ -4661,6 +4726,48 @@ class ContentBasedRoomRecommender:
                     "nightly_price_vnd": None,
                     "stay_total_vnd": None,
                 }]
+                provisional_rooms_nv: List[Dict[str, Any]] = []
+                if cap_state_nv == CAPACITY_CONDITIONAL_FIT and k_rm_nv >= 1 and int(adults) >= k_rm_nv:
+                    if k_rm_nv == 1:
+                        provisional_rooms_nv = [{
+                            "room_index": 1,
+                            "room_type_id": lp_id_nv,
+                            "room_type_name": raw_rt_name,
+                            "adults": int(adults),
+                            "children": int(children),
+                            "provisional_adult_limit_unverified": True,
+                        }]
+                    else:
+                        base_a, rem_a = divmod(int(adults), k_rm_nv)
+                        a_slots = [base_a + (1 if idx_r < rem_a else 0) for idx_r in range(k_rm_nv)]
+                        c_slots = [0] * k_rm_nv
+                        rem_c = int(children)
+                        for idx_r in range(k_rm_nv):
+                            if rem_c <= 0:
+                                break
+                            cap_c_room = rem_c
+                            if raw_mc_nv is not None:
+                                cap_c_room = min(cap_c_room, max(0, int(raw_mc_nv)))
+                            if raw_mt_nv is not None:
+                                cap_c_room = min(cap_c_room, max(0, int(raw_mt_nv) - a_slots[idx_r]))
+                            c_slots[idx_r] = cap_c_room
+                            rem_c -= cap_c_room
+                        idx_c = 0
+                        while rem_c > 0:
+                            c_slots[idx_c % k_rm_nv] += 1
+                            rem_c -= 1
+                            idx_c += 1
+                        provisional_rooms_nv = [
+                            {
+                                "room_index": idx_r + 1,
+                                "room_type_id": lp_id_nv,
+                                "room_type_name": raw_rt_name,
+                                "adults": a_slots[idx_r],
+                                "children": c_slots[idx_r],
+                                "provisional_adult_limit_unverified": True,
+                            }
+                            for idx_r in range(k_rm_nv)
+                        ]
                 guest_alloc = {
                     "adults": adults,
                     "children": children,
@@ -4668,7 +4775,7 @@ class ContentBasedRoomRecommender:
                     "total_capacity_adults": None,
                     "total_capacity_children": tot_max_c,
                     "total_capacity_total": tot_max_cap,
-                    "rooms": [],
+                    "rooms": provisional_rooms_nv,
                 }
                 checkout_items = {}
                 checkout_qs = ""
@@ -4824,6 +4931,10 @@ class ContentBasedRoomRecommender:
                 "explanation_vi": exp_vi,
                 "ly_do_de_xuat": exp_vi,
                 "gia_thuc_te_vnd": gia_vnd,
+                "max_individual_room_night_vnd": (
+                    _to_float_or_none(cand.get("_max_individual_room_night_vnd"))
+                    or _room_max_night_pre_tax(cand, so_dem_calc, bool(cand.get("_bookable", True)))
+                ),
                 "tong_tien_du_kien_vnd": tong_tien_phong,
                 "chi_tiet_gia_tung_dem": cand.get("_nightly_breakdown", []),
                 "diem_tuong_dong": score,

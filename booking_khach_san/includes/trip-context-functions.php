@@ -91,7 +91,7 @@ if (!function_exists('boGetBudgetScopeCatalog')) {
     {
         return [
             'per_room_night' => [
-                'label'   => 'Mỗi phòng / đêm',
+                'label'   => 'Tối đa mỗi phòng / mỗi đêm',
                 'unit_vi' => '/phòng/đêm',
             ],
             'per_night_total' => [
@@ -567,27 +567,63 @@ if (!function_exists('boUpdateTripContextFromRequest')) {
         $now    = $nowOverride ?? time();
         $tabKey = boSanitizeTabCtxKey(is_scalar($input['tab_ctx'] ?? null) ? (string)$input['tab_ctx'] : '');
 
-        if ((!empty($input['reset_trip_context']) && (string)$input['reset_trip_context'] === '1')
-            || (!empty($input['new_trip']) && (string)$input['new_trip'] === '1')) {
-            return boResetTripContext($tabKey !== '' ? $tabKey : null);
+        $isExplicitReset = (!empty($input['reset_trip_context']) && (string)$input['reset_trip_context'] === '1')
+            || (!empty($input['new_trip']) && (string)$input['new_trip'] === '1');
+
+        // [BC181 #2] Nếu có new_trip=1 hoặc reset_trip_context=1:
+        // BƯỚC 1: Luôn xóa sạch ngữ cảnh phiên cũ trước.
+        // BƯỚC 2: Nếu request mang kèm tham số tìm kiếm mới (q, location, keyword, city, trip_type, adults, checkin, max_price, ...),
+        //         KHÔNG return sớm — tiếp tục nạp ngay toàn bộ tham số mới vào $_SESSION['bo_trip_context'] để TripContext Bar hiển thị ngay lần tải đầu tiên!
+        $freshParamKeys = [
+            'q', 'keyword', 'location', 'location_query', 'city', 'tinh_thanh_id', 'city_id', 'landmark_id',
+            'checkin', 'checkout', 'adults', 'guests', 'nguoi_lon', 'children', 'tre_em',
+            'rooms', 'so_phong', 'room_mode', 'trip_type', 'min_price', 'max_price', 'budget',
+            'budget_scope', 'budget_includes_tax', 'include_tax_in_budget',
+            'soft_preferences', 'free_text_intent', 'soft_note', 'trip_description',
+            'bed_types', 'required_amenities', 'amenities', 'loai_hinh', 'property_type',
+        ];
+        $hasPayloadWithReset = false;
+        if ($isExplicitReset) {
+            foreach ($freshParamKeys as $fk) {
+                if (array_key_exists($fk, $input)) {
+                    $fv = $input[$fk];
+                    if ((is_scalar($fv) && trim((string)$fv) !== '') || (is_array($fv) && !empty($fv))) {
+                        $hasPayloadWithReset = true;
+                        break;
+                    }
+                }
+            }
+            $resetCtx = boResetTripContext($tabKey !== '' ? $tabKey : null);
+            if (!$hasPayloadWithReset) {
+                return $resetCtx;
+            }
         }
 
-        // [BC180 WP5] Tiêu chí mới từ URL/request LUÔN ghi đè sạch ngữ cảnh phiên cũ (chống ghi đè ngược từ phiên cũ hoặc tab khác).
-        // Nếu người dùng mở một truy vấn tìm kiếm mới rõ ràng (có keyword/city/tinh_thanh_id hoặc đổi bộ lọc tìm kiếm),
+        // [BC180 WP5 + BC181 #2] Tiêu chí mới từ URL/request LUÔN ghi đè sạch ngữ cảnh phiên cũ (chống ghi đè ngược từ phiên cũ hoặc tab khác).
+        // Nếu người dùng mở một truy vấn tìm kiếm mới rõ ràng (có q/keyword/location/location_query/city/tinh_thanh_id/city_id hoặc đổi ngày),
         // khởi tạo từ nền sạch cho các trường tìm kiếm thay vì kế thừa ngầm tiêu chí cũ không còn nằm trên URL.
-        $hasFreshSearchIntent = (
-            (array_key_exists('keyword', $input) && trim((string)$input['keyword']) !== '')
-            || (array_key_exists('city', $input) && trim((string)$input['city']) !== '')
+        $hasFreshSearchIntent = $isExplicitReset || (
+            (array_key_exists('q', $input) && is_scalar($input['q']) && trim((string)$input['q']) !== '')
+            || (array_key_exists('keyword', $input) && is_scalar($input['keyword']) && trim((string)$input['keyword']) !== '')
+            || (array_key_exists('location', $input) && is_scalar($input['location']) && trim((string)$input['location']) !== '')
+            || (array_key_exists('location_query', $input) && is_scalar($input['location_query']) && trim((string)$input['location_query']) !== '')
+            || (array_key_exists('city', $input) && is_scalar($input['city']) && trim((string)$input['city']) !== '')
             || (array_key_exists('tinh_thanh_id', $input) && (int)$input['tinh_thanh_id'] > 0)
-            || (array_key_exists('checkin', $input) && trim((string)$input['checkin']) !== '')
-            || (array_key_exists('checkout', $input) && trim((string)$input['checkout']) !== '')
+            || (array_key_exists('city_id', $input) && (int)$input['city_id'] > 0)
+            || (array_key_exists('checkin', $input) && is_scalar($input['checkin']) && trim((string)$input['checkin']) !== '')
+            || (array_key_exists('checkout', $input) && is_scalar($input['checkout']) && trim((string)$input['checkout']) !== '')
         );
-        $isDetailOrCheckoutOnly = (isset($input['id']) || isset($input['hotel_id']) || isset($input['room_id']) || isset($input['items']))
+        $isDetailOrCheckoutOnly = !$isExplicitReset
+            && (isset($input['id']) || isset($input['hotel_id']) || isset($input['room_id']) || isset($input['items']))
+            && !array_key_exists('q', $input)
             && !array_key_exists('keyword', $input)
+            && !array_key_exists('location', $input)
+            && !array_key_exists('location_query', $input)
             && !array_key_exists('city', $input)
-            && !array_key_exists('tinh_thanh_id', $input);
+            && !array_key_exists('tinh_thanh_id', $input)
+            && !array_key_exists('city_id', $input);
 
-        $prevCtx = boGetTripContext($now, $tabKey !== '' ? $tabKey : null);
+        $prevCtx = $isExplicitReset ? boDefaultTripContext() : boGetTripContext($now, $tabKey !== '' ? $tabKey : null);
         $ctx     = ($hasFreshSearchIntent && !$isDetailOrCheckoutOnly) ? boDefaultTripContext() : $prevCtx;
         $changed = ($hasFreshSearchIntent && !$isDetailOrCheckoutOnly);
         $todayIso = date('Y-m-d', $now);
@@ -744,22 +780,32 @@ if (!function_exists('boUpdateTripContextFromRequest')) {
             }
         }
 
-        // 7. Điểm đến & địa danh
+        // 7. Điểm đến & địa danh (BC181 #2: Thứ tự ưu tiên chuẩn q= > keyword= > location= / location_query= > city=)
         if (!empty($input['clear_dest'])) {
             $ctx['location_query'] = '';
             $ctx['landmark_id']    = 0;
             $changed = true;
         } else {
-            foreach (['location_query', 'keyword', 'city'] as $locKey) {
+            $locMatchedNonEmpty = false;
+            $locExplicitlyEmpty = false;
+            foreach (['q', 'keyword', 'location', 'location_query', 'city'] as $locKey) {
                 if (array_key_exists($locKey, $input) && is_scalar($input[$locKey])) {
                     $locVal = mb_substr(trim(strip_tags((string)$input[$locKey])), 0, 120, 'UTF-8');
                     if (in_array(mb_strtolower($locVal, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
                         $locVal = '';
                     }
-                    $ctx['location_query'] = $locVal;
-                    $changed = true;
-                    break;
+                    if ($locVal !== '') {
+                        $ctx['location_query'] = $locVal;
+                        $changed = true;
+                        $locMatchedNonEmpty = true;
+                        break;
+                    }
+                    $locExplicitlyEmpty = true;
                 }
+            }
+            if (!$locMatchedNonEmpty && $locExplicitlyEmpty) {
+                $ctx['location_query'] = '';
+                $changed = true;
             }
             if (array_key_exists('landmark_id', $input) && is_scalar($input['landmark_id'])) {
                 $ctx['landmark_id'] = max(0, (int)$input['landmark_id']);
@@ -946,6 +992,14 @@ if (!function_exists('boRenderTripContextSummaryBar')) {
         $purposeCatalog = boGetTripPurposeCatalog();
         $scopeCatalog   = boGetBudgetScopeCatalog();
         $chips          = [];
+
+        $locQuery = trim((string)($ctx['location_query'] ?? ''));
+        if ($locQuery !== '') {
+            $chips[] = '<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#F0F9FF;border:1px solid #BAE6FD;color:#0369A1;font-size:12px;font-weight:700">'
+                . '<i class="fa-solid fa-location-dot" aria-hidden="true"></i> '
+                . htmlspecialchars($locQuery, ENT_QUOTES, 'UTF-8')
+                . '</span>';
+        }
 
         $tripType = (string)($ctx['trip_type'] ?? '');
         if ($tripType !== '' && isset($purposeCatalog[$tripType])) {

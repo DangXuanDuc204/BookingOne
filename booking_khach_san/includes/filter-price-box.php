@@ -14,7 +14,7 @@ $curFreeTextNote  = isset($freeTextIntent) ? (string)$freeTextIntent : '';
 $scopeOptions = function_exists('boGetBudgetScopeCatalog')
     ? boGetBudgetScopeCatalog()
     : [
-        'per_room_night'  => ['label' => 'Mỗi phòng / đêm', 'unit_vi' => '/phòng/đêm'],
+        'per_room_night'  => ['label' => 'Tối đa mỗi phòng / mỗi đêm', 'unit_vi' => '/phòng/đêm'],
         'per_night_total' => ['label' => 'Tổng mỗi đêm (tất cả phòng)', 'unit_vi' => '/đêm'],
         'total_stay'      => ['label' => 'Cả kỳ nghỉ', 'unit_vi' => ' cả kỳ nghỉ'],
     ];
@@ -77,6 +77,9 @@ $pricePresets = [
             <span><strong>Tính đã gồm thuế &amp; phí bắt buộc</strong> theo biểu phí đối tác</span>
         </label>
         <div style="margin-top:5px;font-size:11px;color:#64748B;line-height:1.4">
+            <?php if ($curBudgetScope === 'per_room_night'): ?>
+                Áp dụng trần giá tối đa cho <strong>từng phòng riêng lẻ ở mọi đêm</strong> (không lấy trung bình tổ hợp).
+            <?php endif; ?>
             <?php if ($curBudgetIncTax): ?>
                 Đang so khớp ngân sách theo tổng <strong>đã gồm thuế &amp; phí bắt buộc</strong>.
             <?php else: ?>

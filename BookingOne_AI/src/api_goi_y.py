@@ -40,6 +40,7 @@ from src.bo_giai_to_hop_phong import (
     CAPACITY_UNKNOWN_CAPACITY,
     CAPACITY_VERIFIED_FIT,
     SOLVER_NAME_VI,
+    _is_per_room_night_scope,
     compute_evaluated_stay_cost_vnd,
     normalize_bed_mode,
     normalize_bed_tokens,
@@ -333,31 +334,73 @@ def _format_recommendation_item(
     over_budget_ratio: Optional[float] = None
     over_budget_amount_vnd: Optional[float] = None
     if budget_per_night is not None and budget_per_night > 0:
-        base_stay_cmp = est_total
-        if base_stay_cmp is None and ref_stay_total is not None:
-            base_stay_cmp = ref_stay_total
-        elif base_stay_cmp is None and ref_price is not None and ref_price > 0:
-            base_stay_cmp = round(ref_price * max(1, int(nights_cnt)) * max(1, rooms_count or 1), 2)
-        eval_stay_cmp = (
-            compute_evaluated_stay_cost_vnd(base_stay_cmp, bool(budget_includes_tax), item_tax_pct)
-            if base_stay_cmp is not None
-            else None
-        )
-        if eval_stay_cmp is not None and eff_total_budget is not None and eff_total_budget > 0:
-            if eval_stay_cmp > eff_total_budget + 1e-6:
-                over_budget = True
-                over_budget_ratio = round(eval_stay_cmp / eff_total_budget, 2)
-                over_budget_amount_vnd = round(eval_stay_cmp - eff_total_budget, 2)
-            else:
-                over_budget_amount_vnd = 0.0
-        elif actual_price is not None:
-            eval_rn = compute_evaluated_stay_cost_vnd(actual_price, bool(budget_includes_tax), item_tax_pct) or actual_price
-            if eval_rn > budget_per_night + 1e-6:
-                over_budget = True
-                over_budget_ratio = round(eval_rn / budget_per_night, 2)
-                over_budget_amount_vnd = round(eval_rn - budget_per_night, 2)
-            else:
-                over_budget_amount_vnd = 0.0
+        if _is_per_room_night_scope(budget_scope):
+            # BC181 Official FE05 Decision: per_room_night checks max individual room night price <= budget_per_night
+            raw_max_rn = _to_float_or_none(item.get("max_individual_room_night_vnd"))
+            if raw_max_rn is None:
+                alloc_maxes = [
+                    p_val
+                    for p_val in (
+                        _to_float_or_none(a.get("max_night_price_vnd"))
+                        or _to_float_or_none(a.get("nightly_price_vnd"))
+                        or _to_float_or_none(a.get("reference_price_vnd"))
+                        for a in (item.get("rooms_allocated") or [])
+                    )
+                    if p_val is not None and p_val > 0
+                ]
+                if alloc_maxes:
+                    raw_max_rn = max(alloc_maxes)
+            if raw_max_rn is None and rooms_count <= 1:
+                nb_prices = [
+                    p_nb
+                    for p_nb in (
+                        _to_float_or_none(nb.get("gia_thuc_te"))
+                        for nb in (item.get("chi_tiet_gia_tung_dem") or [])
+                    )
+                    if p_nb is not None and p_nb > 0
+                ]
+                if nb_prices:
+                    raw_max_rn = max(nb_prices)
+            if raw_max_rn is None:
+                raw_max_rn = actual_price if actual_price is not None else ref_price
+            eval_max_rn = (
+                compute_evaluated_stay_cost_vnd(raw_max_rn, bool(budget_includes_tax), item_tax_pct)
+                if raw_max_rn is not None and raw_max_rn > 0
+                else None
+            )
+            if eval_max_rn is not None:
+                if eval_max_rn > budget_per_night + 1e-6:
+                    over_budget = True
+                    over_budget_ratio = round(eval_max_rn / budget_per_night, 2)
+                    over_budget_amount_vnd = round(eval_max_rn - budget_per_night, 2)
+                else:
+                    over_budget_amount_vnd = 0.0
+        else:
+            base_stay_cmp = est_total
+            if base_stay_cmp is None and ref_stay_total is not None:
+                base_stay_cmp = ref_stay_total
+            elif base_stay_cmp is None and ref_price is not None and ref_price > 0:
+                base_stay_cmp = round(ref_price * max(1, int(nights_cnt)) * max(1, rooms_count or 1), 2)
+            eval_stay_cmp = (
+                compute_evaluated_stay_cost_vnd(base_stay_cmp, bool(budget_includes_tax), item_tax_pct)
+                if base_stay_cmp is not None
+                else None
+            )
+            if eval_stay_cmp is not None and eff_total_budget is not None and eff_total_budget > 0:
+                if eval_stay_cmp > eff_total_budget + 1e-6:
+                    over_budget = True
+                    over_budget_ratio = round(eval_stay_cmp / eff_total_budget, 2)
+                    over_budget_amount_vnd = round(eval_stay_cmp - eff_total_budget, 2)
+                else:
+                    over_budget_amount_vnd = 0.0
+            elif actual_price is not None:
+                eval_rn = compute_evaluated_stay_cost_vnd(actual_price, bool(budget_includes_tax), item_tax_pct) or actual_price
+                if eval_rn > budget_per_night + 1e-6:
+                    over_budget = True
+                    over_budget_ratio = round(eval_rn / budget_per_night, 2)
+                    over_budget_amount_vnd = round(eval_rn - budget_per_night, 2)
+                else:
+                    over_budget_amount_vnd = 0.0
 
     bed_summary = str(item.get("bed_summary_vi") or item.get("loai_giuong") or "").strip()
     bed_details = list(item.get("bed_details") or [])
@@ -433,6 +476,7 @@ def _format_recommendation_item(
         "checkout_items": item.get("checkout_items", {}),
         "checkout_query_string": item.get("checkout_query_string", ""),
         "actual_price_vnd": item.get("gia_thuc_te_vnd"),
+        "max_individual_room_night_vnd": item.get("max_individual_room_night_vnd"),
         "estimated_total_vnd": item.get("tong_tien_du_kien_vnd"),
         "vat_pct": item.get("vat_pct"),
         "service_fee_pct": item.get("service_fee_pct"),
