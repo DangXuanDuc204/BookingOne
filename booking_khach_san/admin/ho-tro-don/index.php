@@ -1396,11 +1396,89 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 
         <?php if (empty($pagedBookings)): ?>
             <?= function_exists('admRenderEmptyState')
-                ? admRenderEmptyState('Không tìm thấy đơn đặt phòng phù hợp', 'Hãy thử nới rộng bộ lọc trạng thái, ngày lưu trú hoặc chuyển phạm vi sang Toàn bộ dữ liệu.', 'fa-calendar-xmark', 'Xem toàn bộ dữ liệu', BASE_URL . 'admin/ho-tro-don/?data_scope=all')
+                ? admRenderEmptyState('Không tìm thấy đơn đặt phòng phù hợp', 'Hãy thử nới rộng bộ lọc trạng thái hoặc ngày lưu trú.', 'fa-calendar-xmark', 'Xem tất cả đơn', BASE_URL . 'admin/ho-tro-don/')
                 : '<div class="ha-empty"><p>Không tìm thấy đơn đặt phòng phù hợp.</p></div>' ?>
-        <?php else: ?>
-        <div style="display:flex;flex-direction:column;gap:20px;background:#edf2f7;padding:16px;border-radius:14px">
-            <?php foreach ($pagedBookings as $bk):
+        <?php else:
+            $viewSupportId = max(0, (int)($_GET['view_id'] ?? 0));
+            $selectedSupportBk = null;
+            $baseListQuery = $_GET;
+            unset($baseListQuery['view_id']);
+            $closeSupportModalUrl = BASE_URL . 'admin/ho-tro-don/' . (!empty($baseListQuery) ? ('?' . http_build_query($baseListQuery)) : '');
+        ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="min-width:155px">Mã đơn</th>
+                        <th style="min-width:210px">Khách sạn &amp; Phòng</th>
+                        <th style="min-width:160px">Khách liên hệ</th>
+                        <th style="min-width:155px">Lưu trú</th>
+                        <th style="min-width:155px">Tổng tiền &amp; Trạng thái</th>
+                        <th style="min-width:130px;text-align:right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($pagedBookings as $bkRow):
+                    $rowBid = (int)$bkRow['Ma_Dat_Phong'];
+                    if ($viewSupportId > 0 && $rowBid === $viewSupportId) {
+                        $selectedSupportBk = $bkRow;
+                    }
+                    $rowAllowSup = in_array((string)$bkRow['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan'], true);
+                    $rowStay = function_exists('admFormatDateRange') ? admFormatDateRange((string)$bkRow['Ngay_Nhan_Phong'], (string)$bkRow['Ngay_Tra_Phong']) : ($bkRow['Ngay_Nhan_Phong'] . ' → ' . $bkRow['Ngay_Tra_Phong']);
+                    $rowRoomSum = trim((string)($bkRow['Room_Summary'] ?? $bkRow['Ten_Loai_Phong'] ?? ''));
+                    $rowTotalRooms = max(1, (int)($bkRow['Total_Rooms'] ?? $bkRow['So_Luong_Phong'] ?? 1));
+                    $rowViewUrl = BASE_URL . 'admin/ho-tro-don/?' . http_build_query(array_merge($baseListQuery, ['view_id' => $rowBid]));
+                ?>
+                    <tr>
+                        <td>
+                            <span class="adm-code-pill">#<?= $rowBid ?></span>
+                            <div style="font-size:11.5px;color:#475569;font-weight:700;margin-top:3px"><?= e((string)$bkRow['Ma_Don_Dat_Phong']) ?></div>
+                        </td>
+                        <td>
+                            <div style="font-weight:700;color:#0f172a;font-size:13.5px"><?= e((string)$bkRow['Ten_Khach_San']) ?></div>
+                            <div style="font-size:12px;color:#64748b;margin-top:2px"><?= e($rowRoomSum !== '' ? $rowRoomSum : ('Hạng phòng ×' . $rowTotalRooms)) ?></div>
+                        </td>
+                        <td>
+                            <div style="font-weight:700;color:#0f172a;font-size:13px"><?= e((string)$bkRow['Ten_Nguoi_Lien_He']) ?></div>
+                            <div style="font-size:12px;color:#64748b"><?= e((string)$bkRow['So_Dien_Thoai_Lien_He']) ?></div>
+                        </td>
+                        <td class="bo-tabular">
+                            <div style="font-size:12.5px;font-weight:700;color:#1e293b;white-space:nowrap"><?= e($rowStay) ?></div>
+                            <div style="font-size:11.5px;color:#64748b"><?= (int)$bkRow['So_Dem'] ?> đêm</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:800;color:#0f172a;font-size:13.5px;margin-bottom:4px" class="bo-tabular"><?= formatPrice((float)$bkRow['Tong_Tien']) ?></div>
+                            <div style="display:flex;gap:4px;flex-wrap:wrap">
+                                <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('booking', (string)$bkRow['Trang_Thai_Dat_Phong']) : '' ?>
+                                <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('payment', (string)$bkRow['Trang_Thai_Thanh_Toan']) : '' ?>
+                            </div>
+                        </td>
+                        <td style="text-align:right">
+                            <a href="<?= e($rowViewUrl) ?>" class="ha-btn ha-btn--sm <?= $rowAllowSup ? 'ha-btn--primary' : 'ha-btn--outline' ?>">
+                                <i class="fa-solid <?= $rowAllowSup ? 'fa-sliders' : 'fa-eye' ?>"></i> <?= $rowAllowSup ? 'Xem & Xử lý' : 'Chi tiết' ?>
+                            </a>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <?php if ($selectedSupportBk !== null):
+            $modalBookings = [$selectedSupportBk];
+        ?>
+        <!-- Floating Modal Popup: Chi tiết & Hỗ trợ hủy / đổi ngày đơn đặt phòng -->
+        <div class="ha-bk-modal-backdrop is-open" id="admSupportOrderModal" role="dialog" aria-modal="true" aria-label="Chi tiết đơn đặt phòng" data-close-url="<?= e($closeSupportModalUrl) ?>">
+            <div class="ha-bk-modal-dialog" style="max-width:960px;width:95vw;max-height:92vh;overflow-y:auto;padding:20px 22px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e2e8f0">
+                    <div style="font-size:14px;font-weight:800;color:#0f172a">
+                        <i class="fa-solid fa-headset" style="color:#0064d2"></i> Chi tiết &amp; Hỗ trợ đơn #<?= (int)$selectedSupportBk['Ma_Dat_Phong'] ?>
+                    </div>
+                    <a href="<?= e($closeSupportModalUrl) ?>" class="ha-btn ha-btn--sm ha-btn--soft">
+                        <i class="fa-solid fa-xmark"></i> Đóng
+                    </a>
+                </div>
+            <?php foreach ($modalBookings as $bk):
                 $bid          = (int)$bk['Ma_Dat_Phong'];
                 $allowSupport = in_array((string)$bk['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan'], true);
                 $lc           = $bk['_lifecycle'];
@@ -1724,7 +1802,23 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?php endif; ?>
             </div>
             <?php endforeach; ?>
+            </div>
         </div>
+        <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+        (function () {
+            var modal = document.getElementById('admSupportOrderModal');
+            if (!modal) return;
+            var closeUrl = modal.getAttribute('data-close-url') || '';
+            document.body.style.overflow = 'hidden';
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal && closeUrl) window.location.href = closeUrl;
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && closeUrl) window.location.href = closeUrl;
+            });
+        })();
+        </script>
+        <?php endif; ?>
 
         <?php if ($totalPages > 1 && function_exists('admRenderPagination')): ?>
             <?= admRenderPagination($curPage, $totalPages, $totalRows, BASE_URL . 'admin/ho-tro-don/', $currentQuery) ?>
