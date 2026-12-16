@@ -3103,3 +3103,72 @@ body{overflow-x:hidden}
     font-size: 14px;
     margin: 0 0 20px;
 }
+
+/* ── Customer UX Polish: Top Navigation Progress Bar & Back-to-Top ── */
+.bo-nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 3px;
+    z-index: 99999;
+    background: linear-gradient(90deg, #0194f3 0%, #38bdf8 55%, #0284c7 100%);
+    box-shadow: 0 1px 6px rgba(1, 148, 243, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.bo-nav-progress.is-active {
+    opacity: 1;
+}
+
+.bo-back-to-top {
+    position: fixed;
+    right: 24px;
+    bottom: 88px;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid #dbeafe;
+    background: rgba(255, 255, 255, 0.96);
+    color: #0064d2;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 980;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease, background 0.18s ease, color 0.18s ease;
+}
+.bo-back-to-top.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+.bo-back-to-top:hover {
+    background: #0064d2;
+    color: #ffffff;
+    border-color: #0064d2;
+    transform: translateY(-2px);
+}
+.bo-back-to-top:focus-visible {
+    outline: 2px solid #0194f3;
+    outline-offset: 2px;
+}
+@media (max-width: 768px) {
+    .bo-back-to-top {
+        right: 16px;
+        bottom: 82px;
+        width: 40px;
+        height: 40px;
+    }
+}
+@media print {
+    .bo-nav-progress,
+    .bo-back-to-top {
+        display: none !important;
+    }
+}

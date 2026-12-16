@@ -2,8 +2,8 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # [BC166 SEC-03/04 / BC173 GATE 30] Deny direct HTTP access to internal PHP library/config/secrets paths
-    RewriteRule ^(includes|classes|config|admin/includes|config_secrets|storage_secure_config|database)(/|$) - [F,L,NC]
+    # [BC166 SEC-03/04 / BC173 GATE 30] Deny direct HTTP access to internal PHP library/config/secrets/cache paths
+    RewriteRule ^(includes|classes|config|cache|admin/includes|config_secrets|storage_secure_config|database)(/|$) - [F,L,NC]
 </IfModule>
 
 <FilesMatch "(^\.env|^\.git|^\.ht|^router\.php$|^cron_.*\.php$|^IMAGE_(LICENSES|MANIFEST.*)\.json$|\.(sql|bak|log|ini|zip|tar|gz|sh|bat|ps1|pem|key)$|^composer\.(json|lock)$)">

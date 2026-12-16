@@ -116,6 +116,104 @@ if (!function_exists('boLogAiOutageEvent')) {
     }
 }
 
+if (!function_exists('boPerfCacheDir')) {
+    /**
+     * Trả về thư mục cache hiệu năng cục bộ (đã chặn truy cập HTTP trực tiếp trong .htaccess).
+     */
+    function boPerfCacheDir(): string
+    {
+        $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'perf_ai';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        return $dir;
+    }
+}
+
+if (!function_exists('boPerfCacheGet')) {
+    /**
+     * Đọc cache JSON ngắn hạn (TTL mặc định 120 giây). Trả về null nếu hết hạn hoặc không tồn tại.
+     */
+    function boPerfCacheGet(string $namespace, string $key, int $ttlSeconds = 120)
+    {
+        if ($ttlSeconds <= 0) {
+            return null;
+        }
+        $safeNs = preg_replace('/[^a-z0-9_-]/i', '', $namespace) ?: 'gen';
+        $file = boPerfCacheDir() . DIRECTORY_SEPARATOR . $safeNs . '_' . hash('sha256', $key) . '.json';
+        if (!is_file($file)) {
+            return null;
+        }
+        $mtime = @filemtime($file);
+        if ($mtime === false || (time() - $mtime) > $ttlSeconds) {
+            @unlink($file);
+            return null;
+        }
+        $raw = @file_get_contents($file);
+        if (!is_string($raw) || $raw === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : null;
+    }
+}
+
+if (!function_exists('boPerfCacheSet')) {
+    /**
+     * Ghi cache JSON ngắn hạn an toàn (fail-safe, tự dọn file hết hạn định kỳ).
+     */
+    function boPerfCacheSet(string $namespace, string $key, array $data): void
+    {
+        $dir = boPerfCacheDir();
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return;
+        }
+        $safeNs = preg_replace('/[^a-z0-9_-]/i', '', $namespace) ?: 'gen';
+        $file = $dir . DIRECTORY_SEPARATOR . $safeNs . '_' . hash('sha256', $key) . '.json';
+        $encoded = json_encode($data, JSON_UNESCAPED_UNICODE);
+        if ($encoded === false) {
+            return;
+        }
+        @file_put_contents($file, $encoded, LOCK_EX);
+
+        // Xác suất 2% dọn file cache quá 10 phút để giữ thư mục gọn nhẹ
+        if (mt_rand(1, 50) === 1) {
+            $now = time();
+            $files = @glob($dir . DIRECTORY_SEPARATOR . '*.json');
+            if (is_array($files)) {
+                foreach ($files as $f) {
+                    $mt = @filemtime($f);
+                    if ($mt !== false && ($now - $mt) > 600) {
+                        @unlink($f);
+                    }
+                }
+            }
+        }
+    }
+}
+
+if (!function_exists('boPerfCachePurge')) {
+    /**
+     * Xóa bộ nhớ đệm hiệu năng cục bộ (gọi tự động khi admin/đối tác cập nhật dữ liệu).
+     */
+    function boPerfCachePurge(string $namespacePrefix = ''): void
+    {
+        $dir = boPerfCacheDir();
+        if (!is_dir($dir)) {
+            return;
+        }
+        $pattern = $namespacePrefix !== ''
+            ? ($dir . DIRECTORY_SEPARATOR . preg_replace('/[^a-z0-9_-]/i', '', $namespacePrefix) . '_*.json')
+            : ($dir . DIRECTORY_SEPARATOR . '*.json');
+        $files = @glob($pattern);
+        if (is_array($files)) {
+            foreach ($files as $f) {
+                @unlink($f);
+            }
+        }
+    }
+}
+
 if (!function_exists('boInvalidateAiCache')) {
     /**
      * [BC173 Priority 5 & 8] Gửi yêu cầu xóa bộ đệm AI discovery (`POST /api/cache/invalidate`)
@@ -127,6 +225,9 @@ if (!function_exists('boInvalidateAiCache')) {
      */
     function boInvalidateAiCache(string $scope = 'all', ?string $apiBaseUrl = null): bool
     {
+        if (function_exists('boPerfCachePurge')) {
+            boPerfCachePurge('');
+        }
         $cleanScope = strtolower(trim($scope));
         if (!in_array($cleanScope, ['all', 'catalog', 'service'], true)) {
             $cleanScope = 'all';

@@ -204,25 +204,95 @@ include 'includes/navbar.php';
                 <div class="rating-label-text" id="ratingLabelText">Xuất sắc</div>
             </div>
 
-            <!-- Tiêu đề -->
+            <style>
+                .rv-chip-wrap {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    margin: 8px 0 10px;
+                }
+                .rv-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+                    padding: 6px 12px;
+                    border-radius: 999px;
+                    border: 1px solid #cbd5e1;
+                    background: #f8fafc;
+                    color: #334155;
+                    font-size: 12.6px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.15s ease;
+                }
+                .rv-chip:hover {
+                    border-color: #0284c7;
+                    background: #eff6ff;
+                    color: #0369a1;
+                }
+                .rv-chip.is-selected {
+                    border-color: #0284c7;
+                    background: #0284c7;
+                    color: #ffffff;
+                    box-shadow: 0 3px 10px -3px rgba(2, 132, 199, 0.45);
+                }
+                .rv-chip-hint {
+                    font-size: 12px;
+                    color: #64748b;
+                    margin-top: 2px;
+                }
+            </style>
+
+            <!-- Tiêu đề (Chọn nhanh + Tự ghi) -->
             <div class="review-field">
                 <label class="review-label" for="rv_title">Tiêu đề <span class="req">*</span></label>
+                <div class="rv-chip-hint">Chọn nhanh gợi ý hoặc tự nhập tiêu đề của bạn:</div>
+                <div class="rv-chip-wrap" id="rvTitleChips">
+                    <?php foreach ([
+                        'Trải nghiệm tuyệt vời, rất đáng tiền!',
+                        'Phòng sạch sẽ, vị trí trung tâm',
+                        'Nhân viên nhiệt tình, phục vụ chuyên nghiệp',
+                        'Phù hợp cho kỳ nghỉ dưỡng & gia đình',
+                        'Sẽ quay lại vào lần tới',
+                    ] as $_qt): ?>
+                    <button type="button" class="rv-chip" data-title-chip="<?= e($_qt) ?>">
+                        <i class="fa-solid fa-sparkles" style="font-size:11px"></i> <?= e($_qt) ?>
+                    </button>
+                    <?php endforeach; ?>
+                </div>
                 <div class="auth-input-wrap">
                     <i class="fa-solid fa-pen"></i>
                     <input type="text" id="rv_title" name="title"
-                           placeholder="Tóm tắt trải nghiệm của bạn"
+                           placeholder="Tóm tắt trải nghiệm của bạn (có thể chọn nhanh phía trên hoặc tự nhập)"
                            maxlength="200" required
                            value="<?= e($_GET['title'] ?? '') ?>">
                 </div>
             </div>
 
-            <!-- Nội dung -->
+            <!-- Nội dung (Chọn nhiều ý + Tự ghi thêm) -->
             <div class="review-field">
                 <label class="review-label" for="rv_content">Nội dung đánh giá <span class="req">*</span></label>
+                <div class="rv-chip-hint">Chạm chọn nhiều điểm nổi bật (tự động điền vào khung bên dưới) và tự ghi thêm cảm nhận:</div>
+                <div class="rv-chip-wrap" id="rvContentChips">
+                    <?php foreach ([
+                        'Phòng sạch sẽ, thoáng mát',
+                        'Nhân viên thân thiện, check-in nhanh gọn',
+                        'Vị trí trung tâm, rất dễ di chuyển',
+                        'Giường êm ái, cách âm tốt',
+                        'Bữa sáng ngon, đa dạng món',
+                        'View đẹp, đúng như hình ảnh',
+                        'Tiện nghi đầy đủ, Wifi mạnh',
+                        'Giá cả hợp lý, dịch vụ chu đáo',
+                    ] as $_qc): ?>
+                    <button type="button" class="rv-chip" data-content-chip="<?= e($_qc) ?>">
+                        <i class="fa-solid fa-plus" style="font-size:10.5px"></i> <?= e($_qc) ?>
+                    </button>
+                    <?php endforeach; ?>
+                </div>
                 <textarea id="rv_content" name="content"
                           class="review-textarea"
                           rows="5"
-                          placeholder="Hãy chia sẻ cảm nhận của bạn về khách sạn này: phòng ốc, dịch vụ, vị trí, vệ sinh..."
+                          placeholder="Chọn nhanh các nhận xét phía trên hoặc tự viết cảm nhận chi tiết của bạn về phòng ốc, dịch vụ, vị trí..."
                           required><?= e($_GET['content'] ?? '') ?></textarea>
             </div>
 
@@ -267,6 +337,42 @@ function setRating(val) {
 document.querySelectorAll('.rating-option[data-val]').forEach(function(btn) {
     btn.addEventListener('click', function() {
         setRating(parseInt(btn.dataset.val || '10', 10) || 10);
+    });
+});
+
+// Chọn nhanh tiêu đề (1 chạm điền vào ô Tiêu đề, vẫn cho tự sửa)
+var titleInput = document.getElementById('rv_title');
+document.querySelectorAll('[data-title-chip]').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+        var val = chip.getAttribute('data-title-chip') || '';
+        document.querySelectorAll('[data-title-chip]').forEach(function(c) {
+            c.classList.toggle('is-selected', c === chip);
+        });
+        if (titleInput) {
+            titleInput.value = val;
+            titleInput.focus();
+        }
+    });
+});
+
+// Chọn nhiều nhận xét nhanh (tự nối / gỡ trong khung Nội dung, giữ nguyên phần người dùng tự viết)
+var contentInput = document.getElementById('rv_content');
+document.querySelectorAll('[data-content-chip]').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+        var phrase = (chip.getAttribute('data-content-chip') || '').trim();
+        if (!phrase || !contentInput) return;
+        var isSel = chip.classList.toggle('is-selected');
+        var ic = chip.querySelector('i');
+        if (ic) ic.className = isSel ? 'fa-solid fa-check' : 'fa-solid fa-plus';
+
+        var cur = contentInput.value.trim();
+        var parts = cur ? cur.split(/\s*\.\s*/).map(function(s) { return s.trim(); }).filter(Boolean) : [];
+        if (isSel) {
+            if (parts.indexOf(phrase) === -1) parts.push(phrase);
+        } else {
+            parts = parts.filter(function(s) { return s !== phrase; });
+        }
+        contentInput.value = parts.length ? (parts.join('. ') + '.') : '';
     });
 });
 </script>

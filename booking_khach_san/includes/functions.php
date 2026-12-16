@@ -1655,6 +1655,15 @@ function callFlaskRecommendationApi(
         ];
     }
 
+    // [Perf] Cache phản hồi AI thành công trong 120s (tự xóa khi boInvalidateAiCache() chạy)
+    $recCacheKey = $endpoint . '|' . $jsonBody;
+    if (function_exists('boPerfCacheGet')) {
+        $cachedRec = boPerfCacheGet('rec', $recCacheKey, 120);
+        if (is_array($cachedRec) && !empty($cachedRec['ok'])) {
+            return $cachedRec;
+        }
+    }
+
     $reqHeaders = function_exists('boBuildAiInternalHeaders')
         ? boBuildAiInternalHeaders([
             'Content-Type: application/json; charset=utf-8',
@@ -1765,13 +1774,18 @@ function callFlaskRecommendationApi(
         ];
     }
 
-    return [
+    $okResult = [
         'ok'          => true,
         'http_status' => 200,
         'error_code'  => (string)($decoded['status_code'] ?? 'ok'),
         'message'     => (string)($decoded['message'] ?? ''),
         'data'        => $decoded,
     ];
+    // Chỉ cache trực tiếp response nhẹ (< 1.5MB); các lô lớn (top_n=1000) được cache dạng tinh gọn trong rankHotelsWithHybrid()
+    if (function_exists('boPerfCacheSet') && strlen((string)$rawResponse) < 1500000) {
+        boPerfCacheSet('rec', $recCacheKey, $okResult);
+    }
+    return $okResult;
 }
 
 /** Xếp hạng một tập khách sạn đã hard-filter bằng một lần gọi Flask theo lô. */
@@ -1842,6 +1856,44 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
     if (array_key_exists('bookable_only', $criteria)) {
         $payload['bookable_only'] = !empty($criteria['bookable_only']);
     }
+
+    $allowed = [];
+    foreach ($hotels as $h) $allowed[(int)$h['Ma_Khach_San']] = $h;
+    $allowedIds = array_keys($allowed);
+    sort($allowedIds);
+
+    // [Perf] Cache kết quả xếp hạng tinh gọn (~20-40KB thay vì 14MB JSON thô) trong 120s
+    $hybCacheKey = json_encode($payload, JSON_UNESCAPED_UNICODE) . '|' . implode(',', $allowedIds);
+    if (function_exists('boPerfCacheGet')) {
+        $cachedHyb = boPerfCacheGet('hyb', $hybCacheKey, 120);
+        if (is_array($cachedHyb) && !empty($cachedHyb['active']) && is_array($cachedHyb['order'] ?? null)) {
+            $ranked = [];
+            $scores = is_array($cachedHyb['scores'] ?? null) ? $cachedHyb['scores'] : [];
+            $reasons = is_array($cachedHyb['reasons'] ?? null) ? $cachedHyb['reasons'] : [];
+            $items  = is_array($cachedHyb['items'] ?? null) ? $cachedHyb['items'] : [];
+            $seenHid = [];
+            foreach ($cachedHyb['order'] as $hid) {
+                $hidInt = (int)$hid;
+                if (isset($allowed[$hidInt])) {
+                    $row = $allowed[$hidInt];
+                    $row['_hybrid_score']  = isset($scores[$hidInt]) ? (float)$scores[$hidInt] : null;
+                    $row['_hybrid_reason'] = (string)($reasons[$hidInt] ?? '');
+                    $ranked[] = $row;
+                    $seenHid[$hidInt] = true;
+                }
+            }
+            foreach ($hotels as $h) {
+                $hidInt = (int)$h['Ma_Khach_San'];
+                if (!isset($seenHid[$hidInt])) {
+                    $h['_hybrid_score']  = null;
+                    $h['_hybrid_reason'] = '';
+                    $ranked[] = $h;
+                }
+            }
+            return ['active' => true, 'hotels' => $ranked, 'scores' => $scores, 'items' => $items, 'error' => null, 'api' => null];
+        }
+    }
+
     $res = callFlaskRecommendationApi($payload, null, 15);
     if (!$res['ok'] && $isAutoMode && ($res['error_code'] ?? '') === 'invalid_rooms') {
         $retryPayload = $payload;
@@ -1849,16 +1901,25 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
         $res = callFlaskRecommendationApi($retryPayload, null, 15);
     }
     if (!$res['ok']) return ['active' => false, 'hotels' => $hotels, 'scores' => [], 'error' => $res['error_code']];
-    $allowed = [];
-    foreach ($hotels as $h) $allowed[(int)$h['Ma_Khach_San']] = $h;
     $ranked = [];
     $scores = [];
+    $reasons = [];
+    $order = [];
     $items = [];
+    $itemsSlim = [];
     foreach (($res['data']['recommendations'] ?? []) as $item) {
         $hid = (int)($item['hotel_id'] ?? 0);
         $rid = (int)($item['room_type_id'] ?? 0);
         if ($hid && isset($allowed[$hid]) && $rid) {
             $items[$rid] = $item;
+            $itemsSlim[$rid] = [
+                'hotel_id'      => $hid,
+                'room_type_id'  => $rid,
+                'hybrid_score'  => (float)($item['hybrid_score'] ?? $item['diem_tong_hop'] ?? 0),
+                'diem_tong_hop' => (float)($item['diem_tong_hop'] ?? $item['hybrid_score'] ?? 0),
+                'reason'        => (string)($item['reason'] ?? $item['ly_do_goi_y'] ?? ''),
+                'ly_do_goi_y'   => (string)($item['ly_do_goi_y'] ?? $item['reason'] ?? ''),
+            ];
         }
         if ($hid && isset($allowed[$hid]) && !isset($scores[$hid])) {
             $row = $allowed[$hid];
@@ -1867,7 +1928,10 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
             $row['_hybrid_reason'] = !empty($pubList)
                 ? implode(' · ', array_slice($pubList, 0, 2))
                 : formatPublicHybridReason((string)($item['reason'] ?? 'Đáp ứng các tiêu chí đã chọn.'));
-            $ranked[] = $row; $scores[$hid] = $row['_hybrid_score'];
+            $ranked[] = $row;
+            $scores[$hid] = $row['_hybrid_score'];
+            $reasons[$hid] = $row['_hybrid_reason'];
+            $order[] = $hid;
         }
     }
     // Bảo toàn tìm kiếm: khách sạn công khai không có recommendation room hợp lệ
@@ -1879,6 +1943,15 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
             $h['_hybrid_reason'] = '';
             $ranked[] = $h;
         }
+    }
+    if (function_exists('boPerfCacheSet')) {
+        boPerfCacheSet('hyb', $hybCacheKey, [
+            'active'  => true,
+            'order'   => $order,
+            'scores'  => $scores,
+            'reasons' => $reasons,
+            'items'   => $itemsSlim,
+        ]);
     }
     return ['active' => true, 'hotels' => $ranked, 'scores' => $scores, 'items' => $items, 'error' => null, 'api' => $res['data']];
 }
@@ -2219,6 +2292,17 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
         return ['source' => 'none', 'model_used' => 'none', 'hotels' => []];
     }
 
+    // [Perf] Cache khách sạn tương tự trong 180s (tự xóa khi boInvalidateAiCache() chạy)
+    $simCacheKey = $hotelId . '|' . $limit . '|' . $maxDistanceKm . '|'
+        . trim((string)($opts['checkin'] ?? '')) . '|' . trim((string)($opts['checkout'] ?? ''))
+        . '|' . (int)($opts['adults'] ?? 2) . '|' . (int)($opts['children'] ?? 0);
+    if (function_exists('boPerfCacheGet')) {
+        $cachedSim = boPerfCacheGet('sim', $simCacheKey, 180);
+        if (is_array($cachedSim) && !empty($cachedSim['hotels'])) {
+            return $cachedSim;
+        }
+    }
+
     // 1. Gọi Python Waitress :5000 POST /api/similar-hotels (timeout ngắn 2.0s)
     $flaskBaseUrl = function_exists('boGetAiApiBaseUrl')
         ? boGetAiApiBaseUrl()
@@ -2368,7 +2452,11 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
             }
         }
         if (!empty($out)) {
-            return ['source' => 'flask_similar_hotels', 'model_used' => $modelUsed, 'hotels' => $out];
+            $simResult = ['source' => 'flask_similar_hotels', 'model_used' => $modelUsed, 'hotels' => $out];
+            if (function_exists('boPerfCacheSet')) {
+                boPerfCacheSet('sim', $simCacheKey, $simResult);
+            }
+            return $simResult;
         }
     }
 

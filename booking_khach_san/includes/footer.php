@@ -336,5 +336,114 @@
     });
 })();
 </script>
+<div id="boNavProgress" class="bo-nav-progress" aria-hidden="true"></div>
+<button type="button" id="boBackToTop" class="bo-back-to-top" aria-label="Lên đầu trang" title="Lên đầu trang">
+    <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
+</button>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    'use strict';
+    // 1. Thanh tiến trình chuyển trang mượt mà (Top Progress Bar)
+    var bar = document.getElementById('boNavProgress');
+    var progTimer = null;
+    function startProgress() {
+        if (!bar) return;
+        if (progTimer) clearInterval(progTimer);
+        bar.classList.add('is-active');
+        bar.style.width = '24%';
+        var pct = 24;
+        progTimer = setInterval(function () {
+            pct += (92 - pct) * 0.14;
+            bar.style.width = pct.toFixed(1) + '%';
+            if (pct >= 91) clearInterval(progTimer);
+        }, 180);
+    }
+    function resetProgress() {
+        if (!bar) return;
+        if (progTimer) clearInterval(progTimer);
+        bar.classList.remove('is-active');
+        bar.style.width = '0';
+    }
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return;
+        if (a.hasAttribute('download') || (a.getAttribute('target') || '').toLowerCase() === '_blank') return;
+        try {
+            var u = new URL(a.href, window.location.href);
+            if (u.origin === window.location.origin && u.href !== window.location.href) {
+                startProgress();
+            }
+        } catch (err) {}
+    });
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM' || e.defaultPrevented) return;
+        if ((form.getAttribute('target') || '').toLowerCase() === '_blank') return;
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+        startProgress();
+    });
+    window.addEventListener('pageshow', resetProgress);
+
+    // 2. Nút Lên đầu trang (Back-to-Top) gọn nhẹ, không đè nút chat
+    var btt = document.getElementById('boBackToTop');
+    if (btt) {
+        var bttTick = false;
+        var syncBtt = function () {
+            bttTick = false;
+            var y = window.scrollY || document.documentElement.scrollTop || 0;
+            if (y > 420) btt.classList.add('is-visible');
+            else btt.classList.remove('is-visible');
+        };
+        window.addEventListener('scroll', function () {
+            if (!bttTick) {
+                bttTick = true;
+                window.requestAnimationFrame(syncBtt);
+            }
+        }, { passive: true });
+        btt.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        syncBtt();
+    }
+
+    // 3. Smart Link Prefetch khi di chuột vào thẻ khách sạn / trang khám phá (tối đa 6 link/trang)
+    var prefetched = Object.create(null);
+    var prefetchCount = 0;
+    var hoverTimer = null;
+    var saveData = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
+    if (!saveData) {
+        var isPrefetchable = function (a) {
+            if (!a || !a.href || a.hasAttribute('download') || (a.getAttribute('target') || '') === '_blank') return false;
+            try {
+                var u = new URL(a.href, window.location.href);
+                if (u.origin !== window.location.origin || u.href === window.location.href) return false;
+                return /(chi-tiet-khach-san\.php|tim-kiem\.php|goi-y-khach-san\.php|uu-dai\.php|khach-san\.php)/.test(u.pathname);
+            } catch (err) {
+                return false;
+            }
+        };
+        document.addEventListener('mouseover', function (e) {
+            if (prefetchCount >= 6) return;
+            var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!isPrefetchable(a) || prefetched[a.href]) return;
+            var targetUrl = a.href;
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(function () {
+                if (prefetched[targetUrl] || prefetchCount >= 6) return;
+                prefetched[targetUrl] = true;
+                prefetchCount++;
+                var link = document.createElement('link');
+                link.rel = 'prefetch';
+                link.as = 'document';
+                link.href = targetUrl;
+                document.head.appendChild(link);
+            }, 90);
+        }, { passive: true });
+    }
+})();
+</script>
 </body>
 </html>

@@ -34,6 +34,21 @@ if ($defaultChildren > 0) $cardQueryParams['children'] = $defaultChildren;
 if ($homeTripType !== '') $cardQueryParams['trip_type'] = $homeTripType;
 $cardQuerySuffix = http_build_query($cardQueryParams);
 
+// [Perf] Cache danh mục công khai trang chủ trong 90s theo ngày nhận phòng (tự xóa khi boInvalidateAiCache() chạy)
+$homeCatalogCacheKey = 'home_catalog_v1|' . $defaultCheckin;
+$homeCatalogCached = function_exists('boPerfCacheGet') ? boPerfCacheGet('home', $homeCatalogCacheKey, 90) : null;
+if (is_array($homeCatalogCached) && isset($homeCatalogCached['allPublicHotels'], $homeCatalogCached['danhSachTinh'], $homeCatalogCached['cityTabs'], $homeCatalogCached['typeStatsMap'])) {
+    $activePromos    = is_array($homeCatalogCached['activePromos'] ?? null) ? $homeCatalogCached['activePromos'] : [];
+    $danhSachTinh    = $homeCatalogCached['danhSachTinh'];
+    $cityTabs        = $homeCatalogCached['cityTabs'];
+    $allPublicHotels = $homeCatalogCached['allPublicHotels'];
+    $typeStatsMap    = $homeCatalogCached['typeStatsMap'];
+    $allPublicHotelsById = [];
+    foreach ($allPublicHotels as $pubHRow) {
+        $allPublicHotelsById[(int)$pubHRow['Ma_Khach_San']] = $pubHRow;
+    }
+} else {
+
 // Ưu đãi / Mã giảm giá thật đang có hiệu lực (tự ẩn nếu không có)
 $activePromos = getActivePublicPromotionsForHome($db, 6);
 
@@ -184,6 +199,38 @@ if (!empty($baseHotels)) {
     $allPublicHotels = array_column($sortableHotels, 'row');
 }
 
+// Khám phá theo 4 loại hình lưu trú chính (Khách sạn, Resort, Homestay, Biệt thự) — số lượng thật 100%
+$stmtTypes = $db->query("
+    SELECT k.Loai_Hinh, COUNT(*) AS So_KS,
+           (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
+            JOIN KHACHSAN k2 ON k2.Ma_Khach_San = a.Ma_Khach_San
+            WHERE k2.Loai_Hinh = k.Loai_Hinh AND k2.Trang_Thai IN ('active','reference') AND COALESCE(k2.An_Danh_Muc_Chinh,0) = 0
+            ORDER BY a.La_Anh_Chinh DESC, a.Thu_Tu_Hien_Thi ASC LIMIT 1) AS Anh_Dai_Dien
+    FROM KHACHSAN k
+    WHERE COALESCE(k.An_Danh_Muc_Chinh,0) = 0 AND k.Trang_Thai IN ('active','reference')
+      AND EXISTS (SELECT 1 FROM LOAI_PHONG lp0 WHERE lp0.Ma_Khach_San = k.Ma_Khach_San AND lp0.Trang_Thai = 'active')
+      AND k.Loai_Hinh IN ('Khách sạn','Resort','Homestay','Biệt thự')
+    GROUP BY k.Loai_Hinh
+");
+$typeStatsMap = [];
+foreach ($stmtTypes->fetchAll() as $tRow) {
+    $typeStatsMap[(string)$tRow['Loai_Hinh']] = [
+        'count' => (int)$tRow['So_KS'],
+        'image' => (string)($tRow['Anh_Dai_Dien'] ?? ''),
+    ];
+}
+
+if (function_exists('boPerfCacheSet')) {
+    boPerfCacheSet('home', $homeCatalogCacheKey, [
+        'activePromos'    => $activePromos,
+        'danhSachTinh'    => $danhSachTinh,
+        'cityTabs'        => $cityTabs,
+        'allPublicHotels' => $allPublicHotels,
+        'typeStatsMap'    => $typeStatsMap,
+    ]);
+}
+} // end home catalog cache
+
 $danhSachKSAll = $allPublicHotels;
 $homeHybrid = rankHotelsWithHybrid($danhSachKSAll, [
     'checkin'            => $defaultCheckin,
@@ -216,27 +263,6 @@ foreach ($rankedPublicHotels as $pubHotel) {
 foreach ($cityTabs as $ct) {
     $tidKey = (string)$ct['Ma_Tinh_Thanh'];
     $hotelsByCity[$tidKey] = $cityBuckets[$tidKey];
-}
-
-// Khám phá theo 4 loại hình lưu trú chính (Khách sạn, Resort, Homestay, Biệt thự) — số lượng thật 100%
-$stmtTypes = $db->query("
-    SELECT k.Loai_Hinh, COUNT(*) AS So_KS,
-           (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
-            JOIN KHACHSAN k2 ON k2.Ma_Khach_San = a.Ma_Khach_San
-            WHERE k2.Loai_Hinh = k.Loai_Hinh AND k2.Trang_Thai IN ('active','reference') AND COALESCE(k2.An_Danh_Muc_Chinh,0) = 0
-            ORDER BY a.La_Anh_Chinh DESC, a.Thu_Tu_Hien_Thi ASC LIMIT 1) AS Anh_Dai_Dien
-    FROM KHACHSAN k
-    WHERE COALESCE(k.An_Danh_Muc_Chinh,0) = 0 AND k.Trang_Thai IN ('active','reference')
-      AND EXISTS (SELECT 1 FROM LOAI_PHONG lp0 WHERE lp0.Ma_Khach_San = k.Ma_Khach_San AND lp0.Trang_Thai = 'active')
-      AND k.Loai_Hinh IN ('Khách sạn','Resort','Homestay','Biệt thự')
-    GROUP BY k.Loai_Hinh
-");
-$typeStatsMap = [];
-foreach ($stmtTypes->fetchAll() as $tRow) {
-    $typeStatsMap[(string)$tRow['Loai_Hinh']] = [
-        'count' => (int)$tRow['So_KS'],
-        'image' => (string)($tRow['Anh_Dai_Dien'] ?? ''),
-    ];
 }
 
 // [BC177 Section XVII] Ảnh chụp thực tế homestay vùng cao cho thẻ danh mục Homestay (0 inline SVG, 0 ảnh đồ họa)
