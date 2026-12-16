@@ -941,15 +941,45 @@ window.BookingOneMap = (function () {
                     : (String(h.name || 'Chỗ nghỉ').slice(0, 18) + (String(h.name || '').length > 18 ? '…' : ''));
                 hEl.textContent = pillLabel;
                 var href = h.url || (detailBaseUrl + encodeURIComponent(String(h.id || '')));
-                var hPop = new maplibregl.Popup({ offset: 16 }).setHTML(
-                    '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
-                    + '<h4 class="tvl-map-popup-title">' + esc(h.name || '') + '</h4>'
-                    + (h.address ? '<p class="tvl-map-popup-addr">' + esc(h.address) + '</p>' : '')
-                    + '<div class="tvl-map-popup-foot"><span class="tvl-map-popup-price">' + esc(h.priceText || 'Liên hệ xem giá') + '</span>'
-                    + '<a class="tvl-map-popup-link" href="' + esc(href) + '">Xem phòng →</a></div>'
+                var starsCount = Math.max(0, Math.min(5, parseInt(h.stars || 0, 10)));
+                var starsHtml = '';
+                for (var s = 0; s < starsCount; s++) {
+                    starsHtml += '<i class="fa-solid fa-star" style="color:#f59e0b;font-size:11px;margin-right:1px" aria-hidden="true"></i>';
+                }
+                var ratingNum = parseFloat(h.rating || 0);
+                var reviewCnt = parseInt(h.reviewCount || 0, 10);
+                var ratingHtml = ratingNum > 0
+                    ? ('<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#0284c7"><i class="fa-solid fa-award" style="font-size:11px" aria-hidden="true"></i>' + ratingNum.toFixed(1) + (reviewCnt > 0 ? (' <span style="font-weight:500;color:#64748b">(' + reviewCnt + ')</span>') : '') + '</span>')
+                    : '';
+                var imgHtml = h.image
+                    ? ('<a href="' + esc(href) + '" style="display:block;position:relative;width:100%;height:126px;overflow:hidden;background:#f1f5f9">'
+                        + '<img src="' + esc(h.image) + '" alt="' + esc(h.name || '') + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">'
+                        + (h.propertyType ? '<span style="position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:6px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:700">' + esc(h.propertyType) + '</span>' : '')
+                        + '</a>')
+                    : '';
+                var shortAddr = h.address || h.city || '';
+                var hPop = new maplibregl.Popup({ offset: 18, maxWidth: '268px' }).setHTML(
+                    '<div class="tvl-map-popup" style="width:252px">'
+                    + imgHtml
+                    + '<div class="tvl-map-popup-body" style="padding:10px 12px 11px">'
+                    + '<a href="' + esc(href) + '" style="text-decoration:none;color:#0f172a;display:block"><h4 class="tvl-map-popup-title" style="margin:0 0 4px;font-size:14px;font-weight:800;line-height:1.3">' + esc(h.name || '') + '</h4></a>'
+                    + ((starsHtml || ratingHtml)
+                        ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 5px">' + (starsHtml ? '<span>' + starsHtml + '</span>' : '') + ratingHtml + '</div>'
+                        : '')
+                    + (shortAddr ? '<p class="tvl-map-popup-addr" style="margin:0 0 8px;font-size:12px;color:#64748b;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"><i class="fa-solid fa-location-dot" style="color:#94a3b8;margin-right:4px" aria-hidden="true"></i>' + esc(shortAddr) + '</p>' : '')
+                    + '<div class="tvl-map-popup-foot" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid #f1f5f9">'
+                    + '<span class="tvl-map-popup-price" style="font-size:14.5px;font-weight:800;color:#ea580c">' + esc(h.priceText || 'Liên hệ xem giá') + '</span>'
+                    + '<a class="tvl-map-popup-link" href="' + esc(href) + '" style="font-size:12px;font-weight:700;color:#0064d2;text-decoration:none;white-space:nowrap">Xem phòng →</a>'
+                    + '</div>'
                     + '</div></div>'
                 );
                 var mk = new maplibregl.Marker({ element: hEl }).setLngLat([lo, la]).setPopup(hPop).addTo(modalMap);
+                hEl.addEventListener('click', function () {
+                    Object.keys(markerMap).forEach(function (k) {
+                        if (markerMap[k].el) markerMap[k].el.classList.remove('is-active');
+                    });
+                    hEl.classList.add('is-active');
+                });
                 markerMap['ht_' + idx] = { marker: mk, popup: hPop, lngLat: [lo, la], el: hEl };
             });
 

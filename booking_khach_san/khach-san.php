@@ -1504,11 +1504,15 @@ foreach ($mapSourceRows as $mk) {
     $mImgRoleNote = function_exists('boLookupImageRoleNote')
         ? boLookupImageRoleNote($mk['Anh_Chinh'] ?? null, $boMapImageRoles)
         : '';
+    $mRatingSum = is_array($mk['_rating_summary'] ?? null) ? $mk['_rating_summary'] : null;
+    $mHasRev    = !empty($mRatingSum['has_reviews']);
     $mapHotelsPayload[] = [
         'id'              => (int)$mk['Ma_Khach_San'],
         'name'            => (string)$mk['Ten_Khach_San'],
         'propertyType'    => (string)($mk['Loai_Hinh'] ?? 'Khách sạn'),
         'stars'           => (int)($mk['So_Sao'] ?? 0),
+        'rating'          => $mHasRev ? (float)($mRatingSum['normalized_score_10'] ?? 0) : 0,
+        'reviewCount'     => $mHasRev ? (int)($mRatingSum['total_count'] ?? 0) : 0,
         'address'         => boTruncateWords((string)($mk['Dia_Chi'] ?? ''), 78),
         'city'            => (string)($mk['Ten_Tinh_Thanh'] ?? ''),
         'lat'             => $mLat,
@@ -1516,7 +1520,7 @@ foreach ($mapSourceRows as $mk) {
         'coordsEstimated' => $mCoordsEstimated,
         'coordPrecision'  => (string)($mk['Muc_Do_Chinh_Xac_Toa_Do'] ?? 'chua_xac_minh'),
         'price'           => $mPriceVerified ? $mPrice : 0,
-        'priceText'       => $mPriceVerified ? ('Từ ' . number_format($mPrice, 0, ',', '.') . ' ₫/đêm') : 'Liên hệ để biết giá',
+        'priceText'       => $mPriceVerified ? formatPrice($mPrice) : 'Liên hệ để biết giá',
         'priceVerified'   => $mPriceVerified,
         'distanceText'    => $mDistText,
         'image'           => imageUrlKhachSan($mk['Anh_Chinh'] ?? null, $mk['Ten_Khach_San'] ?? '', $mk['Ten_Tinh_Thanh'] ?? '', $mk['Loai_Hinh'] ?? ''),
