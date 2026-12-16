@@ -1190,10 +1190,10 @@ $sortOptions = [
                     <a href="<?= e($resetKsUrl) ?>" style="font-size:13px;font-weight:700;color:var(--bo-primary,#0064D2);text-decoration:none">Xóa lọc</a>
                 </div>
 
-                <!-- 2-Tier Clean Topbar: Row 1 Full-width H1 + count | Row 2 Active Chips + Single Sort + Map -->
-                <div class="results-topbar">
-                    <div class="results-heading">
-                        <h1>
+                <!-- Traveloka-style compact 1-row results header -->
+                <div class="results-topbar" style="background:transparent;border:0;box-shadow:none;padding:2px 0 12px;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+                    <div class="results-heading" style="width:auto;flex:1 1 auto;min-width:220px;margin:0;padding:0;border:0">
+                        <h1 style="font-size:20px;font-weight:800;color:#0f172a;margin:0;line-height:1.25">
                             <?php if ($keyword !== ''): ?>
                                 <?= e($catLabel) ?> phù hợp "<em><?= e($keyword) ?></em>"
                             <?php elseif ($selectedTinhName !== ''): ?>
@@ -1202,65 +1202,41 @@ $sortOptions = [
                                 <?= e($catLabel) ?>
                             <?php endif; ?>
                         </h1>
-                        <p>Tìm thấy <strong><?= $tongKetQua ?></strong> <?= e($catNoun) ?> cho <strong><?= e($demand['summary_label']) ?></strong>
-                        <?php if ($tongKetQua > 0):
-                            $tierPartsKS = [];
-                            if (!empty($tierCountsKS['A'])) $tierPartsKS[] = $tierCountsKS['A'] . ' đặt ngay trực tuyến';
-                            if (!empty($tierCountsKS['B'])) $tierPartsKS[] = $tierCountsKS['B'] . ' đặt theo yêu cầu';
-                            if (!empty($tierCountsKS['C'])) $tierPartsKS[] = $tierCountsKS['C'] . ' liên hệ hỗ trợ';
-                            if (!empty($tierPartsKS)):
-                        ?>
-                        · <span><?= e(implode(' · ', $tierPartsKS)) ?></span>
-                        <?php endif; endif; ?>
-                        <?php if ((int)($kwScope['matched_tinh_id'] ?? 0) === 1): ?>
-                        <br><span style="font-size:12px;color:var(--bo-primary,#0064D2)">
-                            <i class="fa-solid fa-map-pin fa-xs" aria-hidden="true"></i>
-                            <?php if ($expandDvhc):
-                                $narrowParams = $_GET; unset($narrowParams['expand_dvhc']); $narrowParams['page'] = 1;
+                        <p style="margin:4px 0 0;font-size:13px;color:#475569;font-weight:500">
+                            Tìm thấy <strong style="color:#0f172a"><?= $tongKetQua ?></strong> <?= e($catNoun) ?> cho <strong style="color:#0f172a"><?= e($demand['summary_label']) ?></strong>
+                            <?php if ($tongKetQua > 0):
+                                $tierPartsKS = [];
+                                if (!empty($tierCountsKS['A'])) $tierPartsKS[] = $tierCountsKS['A'] . ' đặt ngay trực tuyến';
+                                if (!empty($tierCountsKS['B'])) $tierPartsKS[] = $tierCountsKS['B'] . ' đặt theo yêu cầu';
+                                if (!empty($tierCountsKS['C'])) $tierPartsKS[] = $tierCountsKS['C'] . ' liên hệ hỗ trợ';
+                                if (!empty($tierPartsKS)):
                             ?>
-                            Phạm vi: <strong>TP. Hồ Chí Minh và khu vực lân cận</strong> (gồm Vũng Tàu, Hồ Tràm).
-                            <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($narrowParams)) ?>" style="text-decoration:underline;font-weight:700">Thu gọn về khu vực TP.HCM</a>
-                            <?php else:
-                                $expParams = $_GET; $expParams['expand_dvhc'] = '1'; $expParams['page'] = 1;
-                            ?>
-                            Phạm vi: <strong>Khu vực đô thị TP. Hồ Chí Minh</strong> (không gộp Hồ Tràm / Vũng Tàu).
-                            <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($expParams)) ?>" style="text-decoration:underline;font-weight:700">Mở rộng thêm Vũng Tàu / Hồ Tràm</a>
+                            · <span style="color:#0369a1;font-weight:600"><?= e(implode(' · ', $tierPartsKS)) ?></span>
+                            <?php endif; endif; ?>
+                            <?php if ((int)($kwScope['matched_tinh_id'] ?? 0) === 1): ?>
+                            <br><span style="font-size:12px;color:var(--bo-primary,#0064D2)">
+                                <i class="fa-solid fa-map-pin fa-xs" aria-hidden="true"></i>
+                                <?php if ($expandDvhc):
+                                    $narrowParams = $_GET; unset($narrowParams['expand_dvhc']); $narrowParams['page'] = 1;
+                                ?>
+                                Phạm vi: <strong>TP. Hồ Chí Minh và khu vực lân cận</strong> (gồm Vũng Tàu, Hồ Tràm).
+                                <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($narrowParams)) ?>" style="text-decoration:underline;font-weight:700">Thu gọn về khu vực TP.HCM</a>
+                                <?php else:
+                                    $expParams = $_GET; $expParams['expand_dvhc'] = '1'; $expParams['page'] = 1;
+                                ?>
+                                Phạm vi: <strong>Khu vực đô thị TP. Hồ Chí Minh</strong> (không gộp Hồ Tràm / Vũng Tàu).
+                                <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($expParams)) ?>" style="text-decoration:underline;font-weight:700">Mở rộng thêm Vũng Tàu / Hồ Tràm</a>
+                                <?php endif; ?>
+                            </span>
                             <?php endif; ?>
-                        </span>
-                        <?php endif; ?>
                         </p>
                     </div>
 
-                    <div class="results-sort">
-                        <?php if ($maxPrice > 0):
-                            $raisedMaxPKS = (int)(ceil(($maxPrice * 1.25) / 100000) * 100000);
-                            $relaxBdgKS   = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'max_price' => $raisedMaxPKS, 'page' => 1]);
-                            $clearPriceKS = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'page' => 1]);
-                            unset($clearPriceKS['max_price'], $clearPriceKS['min_price']);
-                        ?>
-                        <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($relaxBdgKS)) ?>" class="bo-btn bo-btn--primary">
-                            <i class="fa-solid fa-wallet" aria-hidden="true"></i> Nâng trần giá lên <?= number_format($raisedMaxPKS, 0, ',', '.') ?> ₫
-                        </a>
-                        <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($clearPriceKS)) ?>" class="bo-btn bo-btn--secondary">
-                            Bỏ giới hạn ngân sách
-                        </a>
-                        <?php endif; ?>
-                        <?php if (!empty($activeChips)): ?>
-                        <div class="bo-topbar-row2-chips" aria-label="Bộ lọc đang áp dụng">
-                            <?php foreach ($activeChips as $chip): ?>
-                            <a href="<?= e($chip['remove_url']) ?>" class="tvl-chip" title="Bỏ bộ lọc <?= e($chip['label']) ?>">
-                                <span><?= e($chip['label']) ?></span>
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </a>
-                            <?php endforeach; ?>
-                            <a href="<?= e($resetKsUrl) ?>" class="tvl-chip-clear">Xóa lọc</a>
-                        </div>
-                        <?php endif; ?>
-
-                        <div class="bo-topbar-row2-controls">
-                            <div class="tvl-sort-group">
-                                <label for="sortSelect" class="tvl-sort-label">Sắp xếp:</label>
-                                <select id="sortSelect" data-nav-select="1" class="sort-select">
+                    <div class="results-sort" style="border:0;padding:0;margin:0;width:auto;flex:0 0 auto">
+                        <div class="bo-topbar-row2-controls" style="margin:0;display:flex;align-items:center;gap:8px">
+                            <div class="tvl-sort-group" style="display:inline-flex;align-items:center;gap:6px;background:#e6f4ff;border:1px solid #bae6fd;border-radius:999px;padding:6px 14px">
+                                <label for="sortSelect" class="tvl-sort-label" style="margin:0;font-size:13px;font-weight:700;color:#0369a1;white-space:nowrap">Xếp theo:</label>
+                                <select id="sortSelect" data-nav-select="1" class="sort-select" style="border:0;background:transparent;font-size:13px;font-weight:700;color:#0369a1;padding:0 4px 0 0;cursor:pointer;outline:none;height:auto;box-shadow:none">
                                     <?php foreach ($sortOptions as $val => $lbl):
                                         $getSort = $_GET;
                                         unset($getSort['dest_lat'], $getSort['dest_lng'], $getSort['dest_place'], $getSort['dest_source']);
@@ -1276,12 +1252,41 @@ $sortOptions = [
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <button type="button" class="btn-map-results" id="btnOpenResultsMap" aria-controls="tvlMapPane" aria-expanded="false">
+                            <button type="button" class="btn-map-results" id="btnOpenResultsMap" aria-controls="tvlMapPane" aria-expanded="false" style="display:none">
                                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Xem bản đồ
                             </button>
                         </div>
                     </div>
                 </div>
+
+                <?php if ($maxPrice > 0 || !empty($activeChips)): ?>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px">
+                    <?php if ($maxPrice > 0):
+                        $raisedMaxPKS = (int)(ceil(($maxPrice * 1.25) / 100000) * 100000);
+                        $relaxBdgKS   = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'max_price' => $raisedMaxPKS, 'page' => 1]);
+                        $clearPriceKS = array_merge($_GET, ['loai_hinh' => $catUrlParam, 'page' => 1]);
+                        unset($clearPriceKS['max_price'], $clearPriceKS['min_price']);
+                    ?>
+                    <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($relaxBdgKS)) ?>" class="bo-btn bo-btn--primary" style="font-size:12.5px;padding:6px 12px">
+                        <i class="fa-solid fa-wallet" aria-hidden="true"></i> Nâng trần giá lên <?= number_format($raisedMaxPKS, 0, ',', '.') ?> ₫
+                    </a>
+                    <a href="<?= e(BASE_URL . 'khach-san.php?' . http_build_query($clearPriceKS)) ?>" class="bo-btn bo-btn--secondary" style="font-size:12.5px;padding:6px 12px">
+                        Bỏ giới hạn ngân sách
+                    </a>
+                    <?php endif; ?>
+                    <?php if (!empty($activeChips)): ?>
+                    <div class="bo-topbar-row2-chips" aria-label="Bộ lọc đang áp dụng">
+                        <?php foreach ($activeChips as $chip): ?>
+                        <a href="<?= e($chip['remove_url']) ?>" class="tvl-chip" title="Bỏ bộ lọc <?= e($chip['label']) ?>">
+                            <span><?= e($chip['label']) ?></span>
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </a>
+                        <?php endforeach; ?>
+                        <a href="<?= e($resetKsUrl) ?>" class="tvl-chip-clear">Xóa lọc</a>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
 
                 <?php if ($resolvedLandmark !== null): ?>
                 <div class="bo-landmark-banner" id="boLandmarkBannerKS" data-landmark-slug="<?= e((string)$resolvedLandmark['Slug']) ?>">
