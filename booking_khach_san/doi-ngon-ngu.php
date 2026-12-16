@@ -1,10 +1,19 @@
 <?php
 require_once __DIR__ . '/config/config.php';
 
-$lang = trim($_GET['lang'] ?? 'vi');
-if (!in_array($lang, ['vi', 'en'])) $lang = 'vi';
+if (isset($_GET['lang'])) {
+    $lang = strtolower(trim((string)$_GET['lang']));
+    if (in_array($lang, ['vi', 'en'], true)) {
+        $_SESSION['lang'] = $lang;
+    }
+}
 
-$_SESSION['lang'] = $lang;
+if (isset($_GET['currency'])) {
+    $cur = strtoupper(trim((string)$_GET['currency']));
+    if (in_array($cur, ['VND', 'USD', 'EUR'], true)) {
+        $_SESSION['currency'] = $cur;
+    }
+}
 
 // Redirect về trang trước hoặc trang chủ
 $referer = $_SERVER['HTTP_REFERER'] ?? '';

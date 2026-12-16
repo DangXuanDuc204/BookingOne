@@ -48,13 +48,53 @@ function e(?string $str): string
 }
 
 /**
- * Định dạng giá tiền VNĐ
- * Ví dụ: 1200000 → "1.200.000 ₫"
+ * Tỷ giá tham chiếu hiển thị đa tiền tệ (lưu trữ & đối soát gốc luôn là VND).
  */
-function formatPrice($price): string
+function boCurrencyRates(): array
+{
+    return [
+        'VND' => 1.0,
+        'USD' => 25400.0,
+        'EUR' => 27500.0,
+    ];
+}
+
+/**
+ * Lấy đơn vị tiền tệ hiển thị hiện tại cho trang khách hàng (mặc định VND).
+ * Khu vực /admin/ luôn cố định VND để bảo toàn kế toán & đối soát.
+ */
+function boGetDisplayCurrency(): string
+{
+    $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (stripos($script, '/admin/') !== false) {
+        return 'VND';
+    }
+    $cur = strtoupper(trim((string)($_SESSION['currency'] ?? 'VND')));
+    $rates = boCurrencyRates();
+    return isset($rates[$cur]) ? $cur : 'VND';
+}
+
+/**
+ * Định dạng giá tiền chuẩn hóa VND (mặc định) hoặc quy đổi hiển thị USD/EUR cho khách quốc tế.
+ * Ví dụ: 1200000 → "1.200.000 VND" (hoặc "$47.24" khi chọn USD, "€43.64" khi chọn EUR)
+ */
+function formatPrice($price, ?string $forceCurrency = null): string
 {
     if ($price === null || $price === '') return '—';
-    return number_format((float)$price, 0, ',', '.') . ' ₫';
+    $amountVnd = (float)$price;
+    $cur = $forceCurrency !== null ? strtoupper(trim($forceCurrency)) : boGetDisplayCurrency();
+    $rates = boCurrencyRates();
+    if (!isset($rates[$cur]) || $cur === 'VND') {
+        return number_format($amountVnd, 0, ',', '.') . ' VND';
+    }
+    $converted = $amountVnd / $rates[$cur];
+    if ($cur === 'USD') {
+        return '$' . number_format($converted, 2, '.', ',');
+    }
+    if ($cur === 'EUR') {
+        return '€' . number_format($converted, 2, '.', ',');
+    }
+    return number_format($amountVnd, 0, ',', '.') . ' VND';
 }
 
 /**
