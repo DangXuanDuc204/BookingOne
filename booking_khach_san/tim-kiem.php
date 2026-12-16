@@ -452,6 +452,51 @@ $sql = "
     ORDER BY $orderBy
 ";
 
+// [Perf] Cache kết quả tìm kiếm đã tính giá/sức chứa/AI trong 300s (dùng chung mọi trang phân trang; tự xóa khi boInvalidateAiCache() chạy)
+$tkListCacheKey = json_encode([
+    'v' => 1,
+    'sql' => $whereSQL . '|' . $orderBy,
+    'params' => $params,
+    'checkin' => $checkin,
+    'checkout' => $checkout,
+    'guests' => $guests,
+    'children' => $children,
+    'rooms' => $rooms,
+    'room_mode' => $demand['room_mode'] ?? '',
+    'min_price' => $minPrice,
+    'max_price' => $maxPrice,
+    'budget_scope' => $budgetScope,
+    'budget_inc_tax' => $budgetIncludesTax,
+    'min_rating' => $minRating,
+    'sort' => $sortBy,
+    'trip_type' => $tripType,
+    'soft_prefs' => $softPreferences,
+    'free_text' => $freeTextIntent,
+    'bed_types' => $bedTypes,
+    'bed_mode' => $bedMode,
+    'loai_hinh' => $loaiHinh,
+    'keyword' => $keyword,
+    'radius_km' => $activeRadiusKm,
+    'dest' => [
+        $destState['has_destination'] ?? false,
+        $destState['valid'] ?? false,
+        $destState['dest_lat'] ?? null,
+        $destState['dest_lng'] ?? null,
+        $destState['dest_place'] ?? '',
+    ],
+    'amenities' => $selectedAmenityIds,
+    'landmark' => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
+], JSON_UNESCAPED_UNICODE);
+
+$tkListCached = function_exists('boPerfCacheGet') ? boPerfCacheGet('tk_list', (string)$tkListCacheKey, 300) : null;
+if (is_array($tkListCached) && isset($tkListCached['ketQua']) && is_array($tkListCached['ketQua'])) {
+    $ketQua                    = $tkListCached['ketQua'];
+    $excludedGroupD            = is_array($tkListCached['excludedGroupD'] ?? null) ? $tkListCached['excludedGroupD'] : [];
+    $excludedEstimatedInRadius = (int)($tkListCached['excludedEstimatedInRadius'] ?? 0);
+    $aiRelaxationSuggestions   = is_array($tkListCached['aiRelaxationSuggestions'] ?? null) ? $tkListCached['aiRelaxationSuggestions'] : [];
+    $aiEnrichRes               = ['hotels' => $ketQua, 'relaxation_suggestions' => $aiRelaxationSuggestions];
+} else {
+
 $stmt = $db->prepare($sql);
 $stmt->execute($params);
 $ketQua = $stmt->fetchAll();
@@ -676,6 +721,16 @@ $aiEnrichRes = enrichSearchResultsWithFlaskAi($ketQua, [
 ]);
 $ketQua = $aiEnrichRes['hotels'];
 $aiRelaxationSuggestions = is_array($aiEnrichRes['relaxation_suggestions'] ?? null) ? $aiEnrichRes['relaxation_suggestions'] : [];
+
+if (function_exists('boPerfCacheSet')) {
+    boPerfCacheSet('tk_list', (string)$tkListCacheKey, [
+        'ketQua'                    => $ketQua,
+        'excludedGroupD'            => $excludedGroupD,
+        'excludedEstimatedInRadius' => $excludedEstimatedInRadius,
+        'aiRelaxationSuggestions'   => $aiRelaxationSuggestions,
+    ]);
+}
+} // end tk_list cache
 $tongKetQua = count($ketQua);
 
 $tierCounts = ['A' => 0, 'B' => 0, 'C' => 0];

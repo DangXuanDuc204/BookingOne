@@ -405,6 +405,49 @@ $sqlSelectBase = "
     ORDER BY $orderBy
 ";
 
+// [Perf] Cache toàn bộ danh sách chỗ nghỉ đã tính giá/sức chứa/xếp hạng AI trong 300s (dùng chung mọi trang phân trang page=1..N; tự xóa khi boInvalidateAiCache() chạy)
+$ksListCacheKey = json_encode([
+    'v' => 1,
+    'sql' => $whereSQL . '|' . $orderBy,
+    'params' => $params,
+    'checkin' => $checkin,
+    'checkout' => $checkout,
+    'guests' => $guests,
+    'children' => $children,
+    'rooms' => $rooms,
+    'room_mode' => $demand['room_mode'] ?? '',
+    'min_price' => $minPrice,
+    'max_price' => $maxPrice,
+    'budget_scope' => $budgetScope,
+    'budget_inc_tax' => $budgetIncludesTax,
+    'min_rating' => $minRating,
+    'sort' => $sortBy,
+    'trip_type' => $tripType,
+    'soft_prefs' => $softPreferences,
+    'free_text' => $freeTextIntent,
+    'bed_types' => $bedTypes,
+    'bed_mode' => $bedMode,
+    'loai_hinh' => $loaiHinh,
+    'keyword' => $keyword,
+    'radius_km' => $activeRadiusKm,
+    'dest' => [
+        $destState['has_destination'] ?? false,
+        $destState['valid'] ?? false,
+        $destState['dest_lat'] ?? null,
+        $destState['dest_lng'] ?? null,
+        $destState['dest_place'] ?? '',
+    ],
+    'amenities' => $selectedAmenityIds,
+    'landmark' => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
+], JSON_UNESCAPED_UNICODE);
+
+$ksListCached = function_exists('boPerfCacheGet') ? boPerfCacheGet('ks_list', (string)$ksListCacheKey, 300) : null;
+if (is_array($ksListCached) && isset($ksListCached['allRows']) && is_array($ksListCached['allRows'])) {
+    $allRows                   = $ksListCached['allRows'];
+    $excludedGroupD            = is_array($ksListCached['excludedGroupD'] ?? null) ? $ksListCached['excludedGroupD'] : [];
+    $excludedEstimatedInRadius = (int)($ksListCached['excludedEstimatedInRadius'] ?? 0);
+} else {
+
 $stmtAll = $db->prepare($sqlSelectBase);
 $stmtAll->execute($params);
 $allRows = $stmtAll->fetchAll();
@@ -598,6 +641,15 @@ if ($sortBy === 'de_xuat' && !empty($allRows)) {
 }
 
 $allRows = prioritizeExactHotelNameMatches($allRows, $keyword);
+
+if (function_exists('boPerfCacheSet')) {
+    boPerfCacheSet('ks_list', (string)$ksListCacheKey, [
+        'allRows'                   => $allRows,
+        'excludedGroupD'            => $excludedGroupD,
+        'excludedEstimatedInRadius' => $excludedEstimatedInRadius,
+    ]);
+}
+} // end ks_list cache
 
 // Đồng bộ 100% tổng số, nhóm trạng thái, phân trang và map markers từ $allRows cuối cùng
 $tierCountsKS = ['A' => 0, 'B' => 0, 'C' => 0];
