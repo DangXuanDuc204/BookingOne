@@ -817,25 +817,36 @@ include 'includes/navbar.php';
     <div class="alert-error"><i class="fa-solid fa-circle-exclamation"></i> <?= e($msgErr) ?></div>
     <?php endif; ?>
 
-    <!-- Hạng thành viên, Điểm thưởng & Hành khách đã lưu (WR-AUTH-011 / WR-AUTH-012) -->
-    <div class="user-card" style="background:linear-gradient(135deg,#f8fbff 0%,#eef6ff 100%);border:1px solid #bae6fd">
+    <!-- Hạng thành viên, Điểm thưởng & Hành khách đã lưu (BookingOne Priority) -->
+    <?php
+    $boAllTiers = function_exists('boGetMemberTierConfig') ? boGetMemberTierConfig($db) : [];
+    $boCurTierCode = strtolower((string)($loyaltySummary['tier_code'] ?? 'bronze'));
+    $boTierDiscPct = (float)($loyaltySummary['tier_config']['ty_le_giam_gia'] ?? 0);
+    $boTierDiscMax = (float)($loyaltySummary['tier_config']['giam_toi_da'] ?? 0);
+    $boTierExtraHrs = (int)($loyaltySummary['tier_config']['gio_huy_mien_phi_them'] ?? 0);
+    $boRedeemVndValue = (int)$loyaltySummary['available_points'] * (defined('BO_LOYALTY_REDEEM_VND_PER_POINT') ? (int)BO_LOYALTY_REDEEM_VND_PER_POINT : 100);
+    ?>
+    <div class="user-card" style="background:linear-gradient(135deg,#f8fbff 0%,#eef6ff 60%,#f0f9ff 100%);border:1px solid #bae6fd;padding:20px 22px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:14px;min-width:0">
-                <div style="width:54px;height:54px;border-radius:14px;background:<?= e((string)$loyaltySummary['tier_badge_bg']) ?>;color:<?= e((string)$loyaltySummary['tier_color']) ?>;display:inline-flex;align-items:center;justify-content:center;font-size:24px;border:1px solid #e2e8f0;flex-shrink:0">
+                <div style="width:58px;height:58px;border-radius:16px;background:<?= e((string)$loyaltySummary['tier_badge_bg']) ?>;color:<?= e((string)$loyaltySummary['tier_color']) ?>;display:inline-flex;align-items:center;justify-content:center;font-size:25px;border:1.5px solid #cbd5e1;box-shadow:0 4px 12px rgba(15,23,42,.06);flex-shrink:0">
                     <i class="fa-solid <?= e((string)$loyaltySummary['tier_icon']) ?>"></i>
                 </div>
                 <div style="min-width:0">
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                        <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#0284c7">Hạng thành viên hiện tại</span>
-                        <span style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:<?= e((string)$loyaltySummary['tier_badge_bg']) ?>;color:<?= e((string)$loyaltySummary['tier_color']) ?>;border:1px solid #e2e8f0">
+                        <span style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#0284c7">Hạng thành viên hiện tại</span>
+                        <span style="font-size:12px;font-weight:800;padding:3px 11px;border-radius:999px;background:<?= e((string)$loyaltySummary['tier_badge_bg']) ?>;color:<?= e((string)$loyaltySummary['tier_color']) ?>;border:1px solid #cbd5e1">
                             <i class="fa-solid <?= e((string)$loyaltySummary['tier_icon']) ?>"></i>
                             <?= e((string)$loyaltySummary['tier_name']) ?>
                         </span>
                     </div>
-                    <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;line-height:1.2" class="bo-tabular">
-                        <?= number_format((int)$loyaltySummary['available_points']) ?> <span style="font-size:14px;font-weight:600;color:#475569">điểm khả dụng</span>
+                    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:5px" class="bo-tabular">
+                        <span style="font-size:26px;font-weight:800;color:#0f172a;line-height:1.15"><?= number_format((int)$loyaltySummary['available_points']) ?> <span style="font-size:14px;font-weight:600;color:#475569">điểm khả dụng</span></span>
+                        <?php if ($boRedeemVndValue > 0): ?>
+                        <span style="font-size:12.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 9px;border-radius:999px">≈ <?= formatPrice($boRedeemVndValue) ?> giảm trực tiếp</span>
+                        <?php endif; ?>
                     </div>
-                    <div style="font-size:12.5px;color:#475569;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap" class="bo-tabular">
+                    <div style="font-size:12.5px;color:#475569;margin-top:5px;display:flex;gap:12px;flex-wrap:wrap" class="bo-tabular">
                         <span>Đã tích: <strong style="color:#16a34a">+<?= number_format((int)$loyaltySummary['earned_points']) ?></strong></span>
                         <span>Đã đổi: <strong style="color:#ea580c">-<?= number_format((int)$loyaltySummary['redeemed_points']) ?></strong></span>
                         <?php if ((int)$loyaltySummary['refunded_points'] > 0): ?>
@@ -854,34 +865,64 @@ include 'includes/navbar.php';
             </div>
         </div>
 
-        <?php if (is_array($loyaltySummary['next_tier'] ?? null)): ?>
-        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #dbeafe">
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#334155;margin-bottom:5px;gap:8px;flex-wrap:wrap" class="bo-tabular">
+        <!-- Quyền lợi đang mở khóa -->
+        <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
+            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#ffffff;border:1px solid #dbeafe;font-size:12px;font-weight:700;color:#1e293b">
+                <i class="fa-solid fa-circle-check" style="color:#16a34a"></i> Tích 1 điểm / 10.000 VND
+            </span>
+            <?php if (!empty($loyaltySummary['tier_discount_active']) && $boTierDiscPct > 0): ?>
+            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:12px;font-weight:700;color:#065f46">
+                <i class="fa-solid fa-percent" style="color:#059669"></i> Giảm <?= e(rtrim(rtrim(number_format($boTierDiscPct, 2, '.', ''), '0'), '.')) ?>% giá phòng<?= $boTierDiscMax > 0 ? (' (tối đa ' . formatPrice($boTierDiscMax) . ')') : '' ?>
+            </span>
+            <?php endif; ?>
+            <?php if (!empty($loyaltySummary['tier_cancel_policy_active']) && $boTierExtraHrs > 0): ?>
+            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;font-weight:700;color:#1d4ed8">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#2563eb"></i> Gia hạn +<?= $boTierExtraHrs ?> giờ hủy miễn phí
+            </span>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!empty($boAllTiers)): ?>
+        <!-- Lộ trình 4 hạng thành viên -->
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid #dbeafe">
+            <?php if (is_array($loyaltySummary['next_tier'] ?? null)): ?>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#334155;margin-bottom:6px;gap:8px;flex-wrap:wrap" class="bo-tabular">
                 <span>Tiến trình lên <strong><?= e((string)$loyaltySummary['next_tier']['ten_hien_thi']) ?></strong></span>
                 <span>Còn thiếu <strong><?= number_format((int)$loyaltySummary['points_to_next_tier']) ?> điểm</strong></span>
             </div>
-            <div style="background:#dbeafe;height:7px;border-radius:999px;overflow:hidden">
-                <div style="background:linear-gradient(90deg,#0064D2,#0052AD);height:100%;width:<?= number_format((float)$loyaltySummary['progress_pct'], 1, '.', '') ?>%;border-radius:999px"></div>
+            <div style="background:#dbeafe;height:7px;border-radius:999px;overflow:hidden;margin-bottom:12px">
+                <div style="background:linear-gradient(90deg,#0064D2,#0194F3);height:100%;width:<?= number_format((float)$loyaltySummary['progress_pct'], 1, '.', '') ?>%;border-radius:999px"></div>
+            </div>
+            <?php else: ?>
+            <div style="font-size:12.5px;font-weight:700;color:#0369a1;margin-bottom:10px">
+                <i class="fa-solid fa-gem"></i> Bạn đang ở hạng thành viên cao nhất của BookingOne!
+            </div>
+            <?php endif; ?>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px">
+                <?php foreach ($boAllTiers as $tRow):
+                    $tCode = strtolower((string)($tRow['ma_hang'] ?? 'bronze'));
+                    $tMeta = boLoyaltyGetTierVisualMeta($tCode);
+                    $isCur = ($tCode === $boCurTierCode);
+                    $tDisc = (float)($tRow['ty_le_giam_gia'] ?? 0);
+                ?>
+                <div style="padding:9px 11px;border-radius:10px;background:<?= $isCur ? '#ffffff' : 'rgba(255,255,255,0.62)' ?>;border:<?= $isCur ? '1.5px solid #0064D2' : '1px solid #dbeafe' ?>;box-shadow:<?= $isCur ? '0 4px 12px rgba(0,100,210,.1)' : 'none' ?>">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                        <span style="font-size:12.5px;font-weight:800;color:<?= e($tMeta['color']) ?>">
+                            <i class="fa-solid <?= e($tMeta['icon']) ?>"></i> <?= e($tMeta['short_name']) ?>
+                        </span>
+                        <?php if ($isCur): ?>
+                        <span style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:#0064D2;color:#fff">Hiện tại</span>
+                        <?php endif; ?>
+                    </div>
+                    <div style="font-size:11.5px;color:#475569;margin-top:3px" class="bo-tabular">Từ <strong><?= number_format((int)($tRow['diem_toi_thieu'] ?? 0)) ?></strong> điểm</div>
+                    <div style="font-size:11px;color:#0369a1;font-weight:700;margin-top:2px">
+                        <?= $tDisc > 0 ? ('Giảm ' . e(rtrim(rtrim(number_format($tDisc, 2, '.', ''), '0'), '.')) . '% · +' . (int)($tRow['gio_huy_mien_phi_them'] ?? 0) . 'h hủy') : 'Tích & đổi điểm' ?>
+                    </div>
+                </div>
+                <?php endforeach; ?>
             </div>
         </div>
         <?php endif; ?>
-
-        <div style="margin-top:10px;font-size:12.3px;color:#475569;display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-            <i class="fa-solid fa-circle-info" style="color:#0064D2"></i>
-            <?php if (!empty($loyaltySummary['tier_discount_active']) || !empty($loyaltySummary['tier_cancel_policy_active'])): ?>
-                <span>
-                    Ưu đãi hạng <strong><?= e((string)$loyaltySummary['tier_name']) ?></strong> đang áp dụng
-                    <?php if (!empty($loyaltySummary['tier_discount_active'])): ?>
-                        (giảm <?= e(rtrim(rtrim(number_format((float)$loyaltySummary['tier_config']['ty_le_giam_gia'], 2, '.', ''), '0'), '.')) ?>%)
-                    <?php endif; ?>
-                    <?php if (!empty($loyaltySummary['tier_cancel_policy_active'])): ?>
-                        · ưu đãi chính sách hủy đang áp dụng
-                    <?php endif; ?>.
-                </span>
-            <?php else: ?>
-                <span>Điểm thưởng của bạn có thể dùng để giảm trực tiếp khi đặt phòng. Các ưu đãi chiết khấu riêng theo hạng thành viên sẽ được cập nhật sớm.</span>
-            <?php endif; ?>
-        </div>
     </div>
 
     <!-- Thông tin cơ bản -->
