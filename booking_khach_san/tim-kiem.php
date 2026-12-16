@@ -1817,7 +1817,7 @@ foreach ($ketQua as $mk) {
         window.BookingOneMap.initListingMap({
             hotels: <?= json_encode($mapHotelsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>,
             categoryLabel: <?= json_encode($catNoun, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,
-            openOnLoad: <?= (!empty($_GET['open_map']) || !empty($_GET['near_me'])) ? 'true' : 'false' ?>,
+            openOnLoad: <?= !empty($_GET['open_map']) ? 'true' : 'false' ?>,
             userLocation: <?= (!empty($destState['has_destination']) && !empty($destState['valid'])) ? json_encode([
                 'lat'        => (float)$destState['dest_lat'],
                 'lng'        => (float)$destState['dest_lng'],
