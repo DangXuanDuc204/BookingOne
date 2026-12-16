@@ -1499,7 +1499,7 @@ foreach ($mapSourceRows as $mk) {
     $mPriceVerified = (($mk['Trang_Thai'] ?? '') === 'active') && $mPrice > 0;
     $mCoordsEstimated = ((int)($mk['Toa_Do_Uoc_Luong'] ?? 0) === 1);
     $mDistText = (!$mCoordsEstimated && ($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
-        ? ('Cách điểm đến ' . (string)$mk['Nhan_Khoang_Cach'] . ' (đường chim bay — không phải quãng đường đường bộ)')
+        ? (($isNearMe ? 'Cách vị trí của bạn ' : 'Cách điểm đến ') . (string)$mk['Nhan_Khoang_Cach'])
         : '';
     $mImgRoleNote = function_exists('boLookupImageRoleNote')
         ? boLookupImageRoleNote($mk['Anh_Chinh'] ?? null, $boMapImageRoles)

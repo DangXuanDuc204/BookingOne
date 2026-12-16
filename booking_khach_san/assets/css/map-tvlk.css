@@ -251,17 +251,20 @@
     white-space: nowrap;
 }
 .tvl-map-marker-origin {
-    z-index: 28;
+    z-index: 6;
 }
 
-/* Ghim đánh dấu "Vị trí của tôi" / "Điểm đến đã chọn" nổi bật trên bản đồ */
+/* Ghim đánh dấu "Vị trí của tôi" / "Điểm đến đã chọn" nổi bật trên bản đồ (luôn nằm dưới popup đang mở) */
 .bo-map-user-pin {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    z-index: 30;
+    z-index: 6;
     cursor: pointer;
+}
+.maplibregl-popup {
+    z-index: 50 !important;
 }
 .bo-map-user-pin__pulse {
     position: absolute;

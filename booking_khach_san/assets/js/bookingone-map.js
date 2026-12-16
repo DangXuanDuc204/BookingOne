@@ -958,6 +958,7 @@ window.BookingOneMap = (function () {
                         + '</a>')
                     : '';
                 var shortAddr = h.address || h.city || '';
+                var distClean = h.distanceText ? String(h.distanceText).replace(/\s*\([^)]*đường chim bay[^)]*\)/gi, '').trim() : '';
                 var hPop = new maplibregl.Popup({ offset: 18, maxWidth: '268px' }).setHTML(
                     '<div class="tvl-map-popup" style="width:252px">'
                     + imgHtml
@@ -966,6 +967,7 @@ window.BookingOneMap = (function () {
                     + ((starsHtml || ratingHtml)
                         ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 5px">' + (starsHtml ? '<span>' + starsHtml + '</span>' : '') + ratingHtml + '</div>'
                         : '')
+                    + (distClean ? '<div style="display:inline-flex;align-items:center;gap:5px;margin:0 0 6px;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#0369a1;font-size:11.5px;font-weight:700"><i class="fa-solid fa-route" style="font-size:10.5px" aria-hidden="true"></i><span>' + esc(distClean) + '</span></div>' : '')
                     + (shortAddr ? '<p class="tvl-map-popup-addr" style="margin:0 0 8px;font-size:12px;color:#64748b;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"><i class="fa-solid fa-location-dot" style="color:#94a3b8;margin-right:4px" aria-hidden="true"></i>' + esc(shortAddr) + '</p>' : '')
                     + '<div class="tvl-map-popup-foot" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid #f1f5f9">'
                     + '<span class="tvl-map-popup-price" style="font-size:14.5px;font-weight:800;color:#ea580c">' + esc(h.priceText || 'Liên hệ xem giá') + '</span>'
