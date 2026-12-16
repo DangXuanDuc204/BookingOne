@@ -373,13 +373,16 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
         </form>
     </section>
 
-    <!-- ═══ FORM PHÂN QUYỀN & PHÂN CÔNG ĐA KHÁCH SẠN ═══ -->
+    <!-- ═══ MODAL POPUP PHÂN QUYỀN & PHÂN CÔNG ĐA KHÁCH SẠN ═══ -->
     <?php if ($editDetail):
-        $eu          = $editDetail['user'];
-        $assignedIds = $editDetail['assigned_ids'];
-        $euProv      = strtolower((string)($eu['Auth_Provider'] ?? 'local'));
+        $eu            = $editDetail['user'];
+        $assignedIds   = $editDetail['assigned_ids'];
+        $euProv        = strtolower((string)($eu['Auth_Provider'] ?? 'local'));
+        $userCloseUrl  = BASE_URL . 'admin/nguoi-dung/';
     ?>
-    <section class="ha-card" id="editUserCard" style="border:1.5px solid #93c5fd">
+    <div class="ha-bk-modal-backdrop" id="admEditUserModal" role="dialog" aria-modal="true" aria-label="Cập nhật phân quyền tài khoản #<?= (int)$eu['Ma_Nguoi_Dung'] ?>" data-close-url="<?= e($userCloseUrl) ?>">
+    <div class="ha-bk-modal-dialog" style="display:flex;flex-direction:column;gap:18px">
+    <section id="editUserCard">
         <div class="ha-card-head">
             <div>
                 <span class="ha-eyebrow"><i class="fa-solid fa-user-pen"></i> CẬP NHẬT PHÂN QUYỀN &amp; PHẠM VI KHÁCH SẠN</span>
@@ -387,10 +390,13 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                     Tài khoản #<?= (int)$eu['Ma_Nguoi_Dung'] ?> · <?= e($eu['Ho_Ten']) ?> (<?= e($eu['Email']) ?>)
                 </h2>
             </div>
-            <span class="ha-badge <?= $euProv === 'google' ? 'ha-badge--red' : 'ha-badge--slate' ?>">
-                <i class="fa-<?= $euProv === 'google' ? 'brands fa-google' : 'solid fa-envelope' ?>"></i>
-                <?= $euProv === 'google' ? 'Đăng nhập Google' : 'Đăng nhập Email' ?>
-            </span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="ha-badge <?= $euProv === 'google' ? 'ha-badge--red' : 'ha-badge--slate' ?>">
+                    <i class="fa-<?= $euProv === 'google' ? 'brands fa-google' : 'solid fa-envelope' ?>"></i>
+                    <?= $euProv === 'google' ? 'Đăng nhập Google' : 'Đăng nhập Email' ?>
+                </span>
+                <a href="<?= e($userCloseUrl) ?>" class="ha-btn ha-btn--soft ha-btn--sm" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i> Đóng</a>
+            </div>
         </div>
 
         <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/?edit_user_id=<?= (int)$eu['Ma_Nguoi_Dung'] ?>" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
@@ -567,6 +573,24 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
         </div>
     </section>
     <?php endif; ?>
+    </div>
+    </div>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    (function () {
+        var modal = document.getElementById('admEditUserModal');
+        if (!modal) return;
+        var closeUrl = modal.getAttribute('data-close-url') || '';
+        document.body.style.overflow = 'hidden';
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal && closeUrl) window.location.href = closeUrl;
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !closeUrl) return;
+            var subOpen = document.querySelector('.ha-modal-backdrop.is-open, .ha-modal-backdrop[aria-hidden="false"]');
+            if (!subOpen) window.location.href = closeUrl;
+        });
+    })();
+    </script>
     <?php endif; ?>
 
     <!-- ═══ DANH SÁCH TÀI KHOẢN (Nhóm 9 Hình 5.29) ═══ -->

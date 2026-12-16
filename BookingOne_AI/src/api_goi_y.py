@@ -55,7 +55,7 @@ from src.goi_y_ket_hop import (
     HybridRoomRecommender,
     normalize_ablation_mode,
 )
-from src.hamos_runtime_bc179 import (
+from src.bo_nap_mo_hinh_tu_van import (
     HAMOS_ATTRIBUTION,
     get_hamos_runtime_manager,
 )
@@ -2317,7 +2317,7 @@ def create_app(
             return auth_err
         quality_path = os.path.join(PROJECT_ROOT, "data", "bookingone_vnd_price_quality_report.json")
         vnd_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model_vnd.joblib")
-        eur_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model.joblib")
+        eur_model_path = os.path.join(PROJECT_ROOT, "models", "mo_hinh_gia_phong_bookingone.joblib")
 
         try:
             quality_sha256 = _compute_file_sha256(quality_path)
@@ -2530,7 +2530,7 @@ def create_app(
         Serves BOTH BC178B Chronological Random Forest and Chronological XGBoost on Portugal EUR (2015-2017).
         NEVER affects Vietnam customer ranking, GIA_PHONG, Checkout, or COMP-02/COMP-03 allowlist.
         """
-        from src.research_eur_price_api_bc180 import (
+        from src.du_doan_gia_tham_chieu import (
             get_isolated_eur_research_engine,
             is_strictly_localhost_request,
         )

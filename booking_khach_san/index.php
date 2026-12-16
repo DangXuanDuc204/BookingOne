@@ -241,6 +241,10 @@ foreach ($stmtTypes->fetchAll() as $tRow) {
 
 // [BC177 Section XVII] Ảnh chụp thực tế homestay vùng cao cho thẻ danh mục Homestay (0 inline SVG, 0 ảnh đồ họa)
 $homestayCategoryRealRel = 'assets/images/hotels/bc177_homestay_category_real.jpg';
+$hotelCategoryRealRel    = 'assets/images/hotels/category_hotel_real.jpg';
+$resortCategoryRealRel   = 'assets/images/hotels/category_resort_real.jpg';
+$homestayNewRealRel      = 'assets/images/hotels/category_homestay_real.jpg';
+$villaCategoryRealRel    = 'assets/images/hotels/category_villa_real.jpg';
 $categoryPhotoFallback   = asset(IMAGE_DEFAULTS['property']);
 
 $categoryStrip = [
@@ -248,35 +252,43 @@ $categoryStrip = [
         'type'     => 'Khách sạn',
         'subtitle' => 'Trung tâm & công tác',
         'count'    => $typeStatsMap['Khách sạn']['count'] ?? 0,
-        'image'    => !empty($typeStatsMap['Khách sạn']['image'])
-            ? imageUrlKhachSan($typeStatsMap['Khách sạn']['image'], 'Khách sạn', '', 'Khách sạn')
-            : $categoryPhotoFallback,
+        'image'    => is_file(__DIR__ . '/' . $hotelCategoryRealRel)
+            ? asset($hotelCategoryRealRel)
+            : (!empty($typeStatsMap['Khách sạn']['image'])
+                ? imageUrlKhachSan($typeStatsMap['Khách sạn']['image'], 'Khách sạn', '', 'Khách sạn')
+                : $categoryPhotoFallback),
     ],
     [
         'type'     => 'Resort',
         'subtitle' => 'Nghỉ dưỡng biển & núi',
         'count'    => $typeStatsMap['Resort']['count'] ?? 0,
-        'image'    => !empty($typeStatsMap['Resort']['image'])
-            ? imageUrlKhachSan($typeStatsMap['Resort']['image'], 'Resort', '', 'Resort')
-            : $categoryPhotoFallback,
+        'image'    => is_file(__DIR__ . '/' . $resortCategoryRealRel)
+            ? asset($resortCategoryRealRel)
+            : (!empty($typeStatsMap['Resort']['image'])
+                ? imageUrlKhachSan($typeStatsMap['Resort']['image'], 'Resort', '', 'Resort')
+                : $categoryPhotoFallback),
     ],
     [
         'type'     => 'Homestay',
         'subtitle' => 'Ấm cúng & gần gũi',
         'count'    => $typeStatsMap['Homestay']['count'] ?? 0,
-        'image'    => is_file(__DIR__ . '/' . $homestayCategoryRealRel)
+        'image'    => is_file(__DIR__ . '/' . $homestayNewRealRel)
+            ? asset($homestayNewRealRel)
+            : (is_file(__DIR__ . '/' . $homestayCategoryRealRel)
             ? asset($homestayCategoryRealRel)
             : (!empty($typeStatsMap['Homestay']['image'])
                 ? imageUrlKhachSan($typeStatsMap['Homestay']['image'], 'Homestay', '', 'Homestay')
-                : $categoryPhotoFallback),
+                : $categoryPhotoFallback)),
     ],
     [
         'type'     => 'Biệt thự',
         'subtitle' => 'Riêng tư cho gia đình',
         'count'    => $typeStatsMap['Biệt thự']['count'] ?? 0,
-        'image'    => !empty($typeStatsMap['Biệt thự']['image'])
-            ? imageUrlKhachSan($typeStatsMap['Biệt thự']['image'], 'Biệt thự', '', 'Biệt thự')
-            : $categoryPhotoFallback,
+        'image'    => is_file(__DIR__ . '/' . $villaCategoryRealRel)
+            ? asset($villaCategoryRealRel)
+            : (!empty($typeStatsMap['Biệt thự']['image'])
+                ? imageUrlKhachSan($typeStatsMap['Biệt thự']['image'], 'Biệt thự', '', 'Biệt thự')
+                : $categoryPhotoFallback),
     ],
 ];
 

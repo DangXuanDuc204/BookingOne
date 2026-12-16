@@ -75,7 +75,7 @@ $keyword = '';
 foreach (['q', 'keyword', 'location', 'location_query'] as $kwKey) {
     if (array_key_exists($kwKey, $_GET) && is_scalar($_GET[$kwKey])) {
         $candKw = trim((string)$_GET[$kwKey]);
-        if ($candKw !== '' && !in_array(mb_strtolower($candKw, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
+        if ($candKw !== '' && !in_array(mb_strtolower($candKw, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc', 'vị trí của tôi', 'vi tri cua toi', 'vị trí hiện tại', 'vi tri hien tai', 'gần vị trí của bạn', 'gan vi tri cua ban', 'vị trí đã ghim trên bản đồ', 'gần tôi', 'gan toi'], true)) {
             $keyword = $candKw;
             break;
         }
@@ -848,7 +848,16 @@ $sortOptions = [
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
 <style>
 .tvl-search-shell .search-field label{flex-wrap:wrap;row-gap:2px}
-.tvl-search-utils{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--bo-surface-subtle,#F1F5F9)}
+.tvl-search-utils{display:none !important}
+.bo-trip-context-bar{display:none !important}
+.bo-radius-bar{display:none !important}
+.bo-breadcrumb,.breadcrumb,.tvl-breadcrumb{display:none !important}
+.bo-topbar-row2-chips{display:none !important}
+.tvl-search-shell{padding:10px 14px !important}
+.results-bar{background:transparent !important;border:0 !important;box-shadow:none !important;padding:2px 0 10px !important;margin-bottom:4px !important;display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.results-bar .bo-topbar-row2{border-top:0 !important;padding-top:0 !important;margin-top:0 !important;width:auto !important}
+.results-bar select{background:#EBF5FF !important;color:#0194F3 !important;border:1px solid #CFE8FF !important;border-radius:999px !important;font-weight:700 !important;padding:6px 14px !important}
+@media (min-width:993px){.btn-map-results{display:none !important}}
 .tvl-search-utils .bo-nearme-bar{margin-top:0}
 .tvl-search-utils .bo-nearme-fallback{flex:1 0 100%;width:100%}
 .tvl-search-utils .dest-map-picker-wrap{margin-top:0 !important;flex:1 1 360px}
@@ -1005,6 +1014,12 @@ $sortOptions = [
     <!-- ── SIDEBAR BỘ LỌC (0 thanh cuộn lồng nhau) ────────────────────────── -->
     <div class="filter-drawer-backdrop" id="filterDrawerBackdrop"></div>
     <aside class="filter-sidebar" id="filterSidebar" aria-label="Bộ lọc tìm kiếm">
+        <div class="bo-tvl-minimap-card" style="margin-bottom:12px;border-radius:12px;overflow:hidden;border:1px solid #DCE7F2;background:radial-gradient(circle at 20% 25%,#D7F0DC 0%,#D7F0DC 26%,transparent 27%),radial-gradient(circle at 85% 75%,#AADAFF 0%,#AADAFF 24%,transparent 25%),linear-gradient(135deg,#F3F8FC 0%,#E8F3FA 100%);padding:18px 12px;text-align:center;cursor:pointer" data-open-traveloka-map="1">
+            <div style="width:36px;height:36px;margin:0 auto 8px;border-radius:999px;background:#0194F3;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 10px rgba(1,148,243,.32)">
+                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+            </div>
+            <button type="button" data-open-traveloka-map="1" style="border:0;border-radius:999px;background:#0194F3;color:#FFFFFF;font-size:12.5px;font-weight:700;padding:7px 16px;cursor:pointer;box-shadow:0 3px 8px rgba(1,148,243,.28)">Khám phá trên Bản đồ</button>
+        </div>
         <div class="filter-drawer-head">
             <strong style="font-size:16px;color:var(--bo-text,#0F172A)"><i class="fa-solid fa-sliders" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bộ lọc tìm kiếm</strong>
             <button type="button" class="filter-drawer-close" id="btnCloseFilterDrawer" aria-label="Đóng bộ lọc">&times;</button>
@@ -1304,67 +1319,26 @@ $sortOptions = [
             <a href="<?= e($resetUrl) ?>" style="font-size:13px;font-weight:700;color:var(--bo-primary,#0064D2);text-decoration:none">Xóa lọc</a>
         </div>
 
-        <!-- 2-Tier Clean Topbar: Row 1 Full-width H1 + count | Row 2 Active Chips + Single Sort + Map -->
-        <div class="results-topbar">
-            <div class="results-heading">
-                <h1>
+        <!-- Traveloka-style compact 1-row results header -->
+        <div class="results-topbar" style="background:transparent;border:0;box-shadow:none;padding:2px 0 12px;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px">
+            <div class="results-heading" style="width:auto;flex:1 1 auto;min-width:0;margin:0;padding:0;border:0">
+                <h1 style="font-size:18px;font-weight:800;color:#0f172a;margin:0;line-height:1.25">
                     <?php if ($keyword !== ''): ?>
-                        Kết quả cho "<em><?= e($keyword) ?></em>"<?= (!$isAllCategories && $loaiHinh !== '') ? (' · ' . e($loaiHinh)) : '' ?>
+                        <?= e($keyword) ?>
                     <?php elseif ($selectedTinhName !== ''): ?>
-                        <?= e($isAllCategories ? 'Chỗ nghỉ' : $catLabel) ?> tại <?= e($selectedTinhName) ?>
+                        <?= e($selectedTinhName) ?>
                     <?php else: ?>
                         <?= e($catLabel) ?>
                     <?php endif; ?>
                 </h1>
-                <p>Tìm thấy <strong><?= $tongKetQua ?></strong> <?= e($catNoun) ?> cho <strong><?= e($demand['summary_label']) ?></strong>
-                <?php if ($tongKetQua > 0):
-                    $tierParts = [];
-                    if (!empty($tierCounts['A'])) $tierParts[] = $tierCounts['A'] . ' đặt ngay trực tuyến';
-                    if (!empty($tierCounts['B'])) $tierParts[] = $tierCounts['B'] . ' đặt theo yêu cầu';
-                    if (!empty($tierCounts['C'])) $tierParts[] = $tierCounts['C'] . ' liên hệ hỗ trợ';
-                    if (!empty($tierParts)):
-                ?>
-                · <span><?= e(implode(' · ', $tierParts)) ?></span>
-                <?php endif; endif; ?>
-                <?php if ($demand['using_default_dates']): ?>
-                · <span style="color:var(--bo-text-muted,#64748B);font-size:12.5px"><?= e(boFormatVnDate($checkin)) ?> – <?= e(boFormatVnDate($checkout)) ?> (<?= $soDem ?> đêm)</span>
-                <?php endif; ?>
-                <?php if ((int)($kwScope['matched_tinh_id'] ?? 0) === 1): ?>
-                <br><span style="font-size:12px;color:var(--bo-primary,#0064D2)">
-                    <i class="fa-solid fa-map-pin fa-xs" aria-hidden="true"></i>
-                    <?php if ($expandDvhc):
-                        $narrowParams = $_GET; unset($narrowParams['expand_dvhc']); $narrowParams['page'] = 1;
-                    ?>
-                    Phạm vi: <strong>TP. Hồ Chí Minh và khu vực lân cận</strong> (gồm Vũng Tàu, Hồ Tràm).
-                    <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($narrowParams)) ?>" style="text-decoration:underline;font-weight:700">Thu gọn về khu vực TP.HCM</a>
-                    <?php else:
-                        $expParams = $_GET; $expParams['expand_dvhc'] = '1'; $expParams['page'] = 1;
-                    ?>
-                    Phạm vi: <strong>Khu vực đô thị TP. Hồ Chí Minh</strong> (không gộp Hồ Tràm / Vũng Tàu).
-                    <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($expParams)) ?>" style="text-decoration:underline;font-weight:700">Mở rộng thêm Vũng Tàu / Hồ Tràm</a>
-                    <?php endif; ?>
-                </span>
-                <?php endif; ?>
-                </p>
+                <p style="margin:3px 0 0;font-size:13px;color:#475569;font-weight:600"><?= (int)$tongKetQua ?> nơi lưu trú được tìm thấy</p>
             </div>
 
-            <div class="results-sort">
-                <?php if (!empty($activeChips)): ?>
-                <div class="bo-topbar-row2-chips" aria-label="Bộ lọc đang áp dụng">
-                    <?php foreach ($activeChips as $chip): ?>
-                    <a href="<?= e($chip['remove_url']) ?>" class="tvl-chip" title="Bỏ bộ lọc <?= e($chip['label']) ?>">
-                        <span><?= e($chip['label']) ?></span>
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </a>
-                    <?php endforeach; ?>
-                    <a href="<?= e($resetUrl) ?>" class="tvl-chip-clear">Xóa tất cả</a>
-                </div>
-                <?php endif; ?>
-
-                <div class="bo-topbar-row2-controls">
-                    <div class="tvl-sort-group">
-                        <label for="sortSelect" class="tvl-sort-label">Sắp xếp:</label>
-                        <select id="sortSelect" data-nav-select="1" class="sort-select">
+            <div class="results-sort" style="border:0;padding:0;margin:0;width:auto;flex:0 0 auto">
+                <div class="bo-topbar-row2-controls" style="margin:0;display:flex;align-items:center;gap:8px">
+                    <div class="tvl-sort-group" style="display:inline-flex;align-items:center;gap:6px;background:#e6f4ff;border:1px solid #bae6fd;border-radius:999px;padding:6px 14px">
+                        <label for="sortSelect" class="tvl-sort-label" style="margin:0;font-size:13px;font-weight:700;color:#0369a1;white-space:nowrap">Xếp theo:</label>
+                        <select id="sortSelect" data-nav-select="1" class="sort-select" style="border:0;background:transparent;font-size:13px;font-weight:700;color:#0369a1;padding:0 4px 0 0;cursor:pointer;outline:none;height:auto;box-shadow:none">
                             <?php foreach ($sortOptions as $val => $lbl):
                                 $getSort = $_GET;
                                 unset($getSort['dest_lat'], $getSort['dest_lng'], $getSort['dest_place'], $getSort['dest_source'], $getSort['page']);
@@ -1378,7 +1352,7 @@ $sortOptions = [
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <button type="button" class="btn-map-results" id="btnOpenResultsMap" aria-controls="tvlMapPane" aria-expanded="false">
+                    <button type="button" class="btn-map-results" id="btnOpenResultsMap" aria-controls="tvlMapPane" aria-expanded="false" style="display:none">
                         <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Xem bản đồ
                     </button>
                 </div>
@@ -1427,8 +1401,8 @@ $sortOptions = [
         <?php endif; ?>
 
         <?php if (!empty($destState['has_destination']) && !empty($destState['valid'])): ?>
-        <div class="bo-radius-bar" id="boRadiusBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:10px;font-size:12.5px">
-            <span style="font-weight:700;color:var(--bo-text,#0F172A)" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bán kính (đường chim bay — không phải quãng đường đường bộ):</span>
+        <div class="bo-radius-bar" id="boRadiusBar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:6px 12px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:10px;font-size:12px">
+            <span style="font-weight:700;color:var(--bo-text,#0F172A)" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0194F3)"></i> Bán kính:</span>
             <?php
             $radiusChoices = [2 => '2 km', 5 => '5 km', 10 => '10 km', 20 => '20 km', 50 => '50 km', 'all' => 'Toàn quốc'];
             if ($landmarkDefaultRadius !== null && !isset($radiusChoices[(int)$landmarkDefaultRadius]) && !in_array($landmarkDefaultRadius, [2.0, 5.0, 10.0, 20.0, 50.0], true)) {
@@ -1447,7 +1421,7 @@ $sortOptions = [
             <?php endforeach; ?>
             <?php if ($activeRadiusKm !== null && $excludedEstimatedInRadius > 0): ?>
             <span style="font-size:12px;color:var(--bo-warning,#B45309);background:var(--bo-warning-bg,#FFFBEB);border:1px solid var(--bo-warning-border,#FDE68A);padding:3px 9px;border-radius:999px" data-excluded-estimated-radius="<?= (int)$excludedEstimatedInRadius ?>">
-                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Đang hiển thị các nơi lưu trú có vị trí chính xác trong bán kính đã chọn
+                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Chỉ hiện vị trí chính xác
             </span>
             <?php endif; ?>
         </div>

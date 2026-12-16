@@ -1033,33 +1033,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?= haRenderAlertStack($cicoAlertsSummary['alerts'], ['heading' => 'Lưu ý lễ tân & đơn quá hạn', 'max_visible' => 2]) ?>
     <?php endif; ?>
 
-    <?php if ($isAdminRole): ?>
-    <!-- [BC163] Bộ chuyển phạm vi dữ liệu lễ tân -->
-    <section class="ha-card ha-card--tight" aria-label="Phạm vi dữ liệu lễ tân">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span style="font-size:12.4px;font-weight:800;color:#334155"><i class="fa-solid fa-layer-group" style="color:#2563eb;margin-right:4px"></i>Phạm vi dữ liệu:</span>
-                <div class="ha-pill-tabs">
-                    <?php foreach ($cicoScopeTabs as $sk => $sm):
-                        $sLink = http_build_query(array_filter([
-                            'data_scope' => $sk,
-                            'tab'        => $tab,
-                            'q'          => $searchQ !== '' ? $searchQ : null,
-                            'hotel_id'   => $rawHotelId > 0 ? $rawHotelId : null,
-                        ]));
-                    ?>
-                    <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php?<?= e($sLink) ?>" class="ha-pill-tab <?= $dataScope === $sk ? 'is-active' : '' ?>">
-                        <?= e($sm['label']) ?> (<?= number_format($sm['count'], 0, ',', '.') ?>)
-                    </a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <div style="font-size:12px;color:#475569">
-                <?= e((string)($scopeMeta['description'] ?? 'Mặc định chỉ hiển thị đơn vận hành hiện tại.')) ?>
-            </div>
-        </div>
-    </section>
-    <?php endif; ?>
+    <!-- (Đã gỡ thanh chuyển Lịch sử mẫu thừa — mặc định hiển thị đơn vận hành thực) -->
 
     <!-- Tabs + Search Bar (Hinh 5.18) -->
     <section class="ha-card ha-card--tight" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
@@ -1291,20 +1265,16 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     }
                 }
                 ?>
-                <div style="margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $hasLateCheckout ? '#f59e0b' : (!empty($bkServices) ? '#bfdbfe' : '#e2e8f0') ?>;background:<?= $hasLateCheckout ? '#fffbeb' : (!empty($bkServices) ? '#f0f9ff' : '#f8fafc') ?>">
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:<?= !empty($bkServices) ? '5px' : '0' ?>">
-                        <span style="font-size:11.2px;font-weight:800;color:<?= $hasLateCheckout ? '#92400e' : (!empty($bkServices) ? '#0369a1' : '#64748b') ?>;text-transform:uppercase;letter-spacing:.03em">
-                            <i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm đã đặt (<?= count($bkServices) ?>)
+                <?php if (!empty($bkServices)): ?>
+                <div style="margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $hasLateCheckout ? '#f59e0b' : '#bfdbfe' ?>;background:<?= $hasLateCheckout ? '#fffbeb' : '#f0f9ff' ?>">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
+                        <span style="font-size:11.2px;font-weight:800;color:<?= $hasLateCheckout ? '#92400e' : '#0369a1' ?>;text-transform:uppercase;letter-spacing:.03em">
+                            <i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm (<?= count($bkServices) ?>)
                         </span>
-                        <?php if (!empty($bkServices)): ?>
                         <span style="font-size:11.5px;font-weight:800;color:#0f172a">
                             Tổng dịch vụ: <?= $bkSvcTotal > 0 ? formatPrice($bkSvcTotal) : 'Miễn phí' ?>
                         </span>
-                        <?php else: ?>
-                        <span style="font-size:11.5px;color:#64748b">Không có dịch vụ đặt thêm</span>
-                        <?php endif; ?>
                     </div>
-                    <?php if (!empty($bkServices)): ?>
                     <div style="display:flex;flex-wrap:wrap;gap:6px">
                         <?php foreach ($bkServices as $sv):
                             $svName = (string)($sv['Ten_Dich_Vu'] ?? 'Dịch vụ');
@@ -1319,29 +1289,22 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </span>
                         <?php endforeach; ?>
                     </div>
-                    <?php endif; ?>
                 </div>
+                <?php endif; ?>
 
                 <?php if (!empty($bkStayGuests)): ?>
-                <!-- [BC173 / WR-BOOK-010] Danh sách khách lưu trú (KHACH_O) -->
-                <div style="margin-top:8px;padding:7px 10px;border-radius:9px;border:1px solid #e0e7ff;background:#eef2ff">
-                    <div style="font-size:11px;font-weight:800;color:#3730a3;text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px">
-                        <i class="fa-solid fa-users"></i> Danh sách khách lưu trú đã khai báo (<?= count($bkStayGuests) ?>)
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px">
-                        <?php foreach ($bkStayGuests as $gst):
-                            $gDetails = array_filter([
-                                !empty($gst['So_Giay_To']) ? ('CCCD/HC: ' . (string)$gst['So_Giay_To']) : '',
-                                !empty($gst['Quoc_Tich']) ? (string)$gst['Quoc_Tich'] : '',
-                                !empty($gst['Ngay_Sinh']) ? ('NS: ' . haFormatDate((string)$gst['Ngay_Sinh'])) : '',
-                            ]);
-                        ?>
-                        <span class="ha-badge ha-badge--blue" style="font-size:11.1px;padding:3px 8px">
-                            <i class="fa-regular fa-id-card"></i>
-                            <?= e((string)$gst['Ho_Ten']) ?><?= !empty($gDetails) ? (' · ' . e(implode(' · ', $gDetails))) : '' ?>
-                        </span>
-                        <?php endforeach; ?>
-                    </div>
+                <div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11.6px;color:#475569">
+                    <span style="font-weight:700;color:#334155"><i class="fa-solid fa-users" style="color:#0284c7"></i> Khách lưu trú:</span>
+                    <?php foreach ($bkStayGuests as $gst):
+                        $gDetails = array_filter([
+                            !empty($gst['So_Giay_To']) ? ('CCCD/HC: ' . (string)$gst['So_Giay_To']) : '',
+                            !empty($gst['Quoc_Tich']) ? (string)$gst['Quoc_Tich'] : '',
+                        ]);
+                    ?>
+                    <span class="ha-badge ha-badge--slate" style="font-size:11.2px;padding:2px 8px">
+                        <?= e((string)$gst['Ho_Ten']) ?><?= !empty($gDetails) ? (' · ' . e(implode(' · ', $gDetails))) : '' ?>
+                    </span>
+                    <?php endforeach; ?>
                 </div>
                 <?php endif; ?>
 
@@ -1408,7 +1371,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </div>
                 <?php endif; ?>
 
-                <?php if ($canAddIncidental || !empty($bkIncidentals)): ?>
+                <?php if (!empty($bkIncidentals) || ($canAddIncidental && $st === 'da_nhan_phong')): ?>
                 <!-- [BC172 Wave 4 / WR-HA-019] Chi phí phát sinh lưu trú (CHI_PHI_PHAT_SINH_LUUTRU) -->
                 <div style="margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $bkIncUnpaidSum > 0.01 ? '#fcd34d' : (!empty($bkIncidentals) ? '#a7f3d0' : '#e2e8f0') ?>;background:<?= $bkIncUnpaidSum > 0.01 ? '#fffdf2' : (!empty($bkIncidentals) ? '#f0fdf4' : '#f8fafc') ?>">
                     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:<?= !empty($bkIncidentals) ? '6px' : '4px' ?>">
@@ -1631,6 +1594,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <?php
                             $ciStr = substr((string)$bk['Ngay_Nhan_Phong'], 0, 10);
                             $coStr = substr((string)$bk['Ngay_Tra_Phong'], 0, 10);
+                            $usedAutoRoomIds = [];
                             foreach ($bkRoomLines as $rl):
                                 $dppId   = (int)$rl['Ma_Dat_Phong_Phong'];
                                 $rtId    = (int)$rl['Ma_Loai_Phong'];
@@ -1641,16 +1605,36 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                     $preIdsForLine = $bkPreAssignedByDpp[$dppId] ?? [];
                                     for ($slotIdx = 1; $slotIdx <= $qtyNeed; $slotIdx++):
                                         $preSelPid = (int)($preIdsForLine[$slotIdx - 1] ?? 0);
+                                        $autoSelPid = $preSelPid;
+                                        $isAutoSuggested = false;
+                                        if ($autoSelPid <= 0 && !empty($availPhys)) {
+                                            foreach ($availPhys as $_cand) {
+                                                $_cid = (int)$_cand['Ma_Phong'];
+                                                if (!in_array($_cid, $usedAutoRoomIds, true)) {
+                                                    $autoSelPid = $_cid;
+                                                    $isAutoSuggested = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        if ($autoSelPid > 0) {
+                                            $usedAutoRoomIds[] = $autoSelPid;
+                                        }
                             ?>
                             <div>
                                 <label for="cicoAssign_<?= $bid ?>_<?= $dppId ?>_<?= $slotIdx ?>" style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px">
                                     <?= e((string)$rl['Ten_Loai_Phong']) ?><?= $qtyNeed > 1 ? (' #' . $slotIdx) : '' ?>
+                                    <?php if ($isAutoSuggested): ?>
+                                    <span style="font-weight:600;color:#0284c7">· tự chọn phòng sạch</span>
+                                    <?php endif; ?>
                                 </label>
                                 <select id="cicoAssign_<?= $bid ?>_<?= $dppId ?>_<?= $slotIdx ?>" name="assign_rooms[<?= $dppId ?>][]" class="ha-select" style="padding:5px 7px;font-size:12px;width:100%" <?= !empty($availPhys) ? 'required' : '' ?>>
                                     <option value="">-- Chọn số phòng sẵn sàng (<?= count($availPhys) ?>) --</option>
-                                    <?php foreach ($availPhys as $ap): ?>
-                                    <option value="<?= (int)$ap['Ma_Phong'] ?>" <?= (int)$ap['Ma_Phong'] === $preSelPid ? 'selected' : '' ?>>
-                                        <?= e((string)$ap['So_Phong']) ?><?= !empty($ap['Tang']) ? (' · ' . e((string)$ap['Tang'])) : '' ?><?= !empty($ap['Khu_Vuc']) ? (' (' . e((string)$ap['Khu_Vuc']) . ')') : '' ?><?= (int)$ap['Ma_Phong'] === $preSelPid ? ' ★ Đã gán trước' : '' ?>
+                                    <?php foreach ($availPhys as $ap):
+                                        $_apId = (int)$ap['Ma_Phong'];
+                                    ?>
+                                    <option value="<?= $_apId ?>" <?= $_apId === $autoSelPid ? 'selected' : '' ?>>
+                                        <?= e((string)$ap['So_Phong']) ?><?= !empty($ap['Tang']) ? (' · ' . e((string)$ap['Tang'])) : '' ?><?= !empty($ap['Khu_Vuc']) ? (' (' . e((string)$ap['Khu_Vuc']) . ')') : '' ?><?= $_apId === $preSelPid ? ' ★ Đã gán trước' : ($isAutoSuggested && $_apId === $autoSelPid ? ' ★ Tự động gợi ý' : '') ?>
                                     </option>
                                     <?php endforeach; ?>
                                 </select>

@@ -21,7 +21,6 @@ $nearMeTargetBase = ($nearMeCurPage === 'khach-san.php') ? (BASE_URL . 'khach-sa
         <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
         <span><?= e($nearMeBtnText) ?></span>
     </button>
-    <span class="bo-nearme-hint">Tìm nơi lưu trú gần vị trí của bạn trên bản đồ</span>
 </div>
 <div class="bo-nearme-fallback" id="nearMeFallbackBox" hidden>
     <div class="bo-nearme-fallback__msg" id="nearMeFallbackMsg">
@@ -79,7 +78,6 @@ $nearMeTargetBase = ($nearMeCurPage === 'khach-san.php') ? (BASE_URL . 'khach-sa
         params.set('dest_lng', Number(lng).toFixed(6));
         params.set('dest_place', place);
         params.set('dest_source', source);
-        params.set('open_map', '1');
 
         var form = btn.closest('.tv-search-float, .tvl-search-shell, .search-bar-inline') || document;
         var ci = form.querySelector('input[name="checkin"]');

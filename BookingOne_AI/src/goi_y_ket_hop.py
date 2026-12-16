@@ -35,7 +35,7 @@ from src.goi_y_theo_noi_dung import (
     _to_int_or_none,
     load_bookingone_catalog_from_mysql,
 )
-from src.hamos_runtime_bc179 import (
+from src.bo_nap_mo_hinh_tu_van import (
     HAMOS_ATTRIBUTION,
     extract_experiential_intent_tokens,
     get_hamos_runtime_manager,

@@ -104,30 +104,7 @@ if ($summary['orders_total'] > 0) {
     </div>
     <?php else: ?>
 
-    <?php if (isset($dataScope, $scopeOptions) && is_array($scopeOptions)):
-        $partnerAllowedScopes = ['operational', 'sandbox', 'internal_thesis', 'commercial_verified'];
-    ?>
-    <div class="ha-pill-tabs" role="tablist" aria-label="Phạm vi dữ liệu báo cáo khách sạn">
-        <?php foreach ($partnerAllowedScopes as $_pSc):
-            if (!isset($scopeOptions[$_pSc])) continue;
-            $_pMeta = $scopeOptions[$_pSc];
-            $_pUrl  = BASE_URL . 'admin/khach-san/bao-cao.php?' . http_build_query([
-                'scope'     => $_pSc,
-                'hotel_id'  => (int)$rawHotelId,
-                'from_date' => $fromDate,
-                'to_date'   => $toDate,
-            ]);
-            $_pAct = ((string)$dataScope === $_pSc);
-        ?>
-        <a href="<?= e($_pUrl) ?>" class="ha-pill-tab <?= $_pAct ? 'is-active' : '' ?>" title="<?= e((string)$_pMeta['description']) ?>">
-            <span><?= e((string)$_pMeta['short_label']) ?></span>
-            <?php if (isset($scopeCounts[$_pSc])): ?>
-            <span class="ha-badge <?= $_pAct ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= number_format((int)$scopeCounts[$_pSc]) ?> đơn</span>
-            <?php endif; ?>
-        </a>
-        <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
+    <!-- (Đã gỡ thanh phạm vi dữ liệu thừa — mặc định hiển thị dữ liệu vận hành thực) -->
 
     <!-- 5 Calm Neutral KPI Cards -->
     <?php
@@ -206,17 +183,7 @@ if ($summary['orders_total'] > 0) {
             <input type="hidden" name="scope" value="<?= e((string)$dataScope) ?>">
             <?php endif; ?>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;flex:1">
-                <div style="min-width:210px">
-                    <label class="ha-label" for="haRptHotelId">Phạm vi khách sạn</label>
-                    <select id="haRptHotelId" name="hotel_id" class="ha-select">
-                        <option value="0" <?= $rawHotelId === 0 ? 'selected' : '' ?>>Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
-                        <?php foreach ($manageableHotels as $mh): ?>
-                        <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
-                            #<?= (int)$mh['Ma_Khach_San'] ?> · <?= e($mh['Ten_Khach_San']) ?>
-                        </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
+                <input type="hidden" name="hotel_id" value="<?= (int)$rawHotelId ?>">
                 <div>
                     <label class="ha-label" for="haRptFromDate">Từ ngày</label>
                     <input id="haRptFromDate" type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">

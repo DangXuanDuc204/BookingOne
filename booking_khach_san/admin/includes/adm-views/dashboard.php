@@ -599,60 +599,46 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
 };
 ?>
 <div class="ha-page">
-    <!-- ═══ HEADER QUẢN TRỊ TỔNG (Gọn, trung tính, 0 lặp KPI) ═══ -->
-    <section class="ha-page-hero">
+    <!-- ═══ HEADER QUẢN TRỊ TỔNG (Ocean-blue modern theme) ═══ -->
+    <section class="ha-page-hero" style="background:linear-gradient(135deg,#0c4a6e 0%,#0284c7 58%,#0ea5e9 100%);color:#fff;border:0;box-shadow:0 12px 30px -12px rgba(2,132,199,0.5)">
         <div style="min-width:0;flex:1 1 360px">
-            <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> HỆ THỐNG QUẢN TRỊ TỔNG · BOOKINGONE</span>
-            <h1>Bảng điều khiển Quản trị Toàn hệ thống</h1>
-            <p style="margin:0 0 10px">
-                Theo dõi tập trung cơ sở lưu trú, đối tác, đơn đặt phòng, thực thu theo phạm vi và trung tâm cảnh báo 4 tầng trên dữ liệu vận hành thực tế.
+            <span class="ha-eyebrow" style="color:#bae6fd"><i class="fa-solid fa-shield-halved"></i> HỆ THỐNG QUẢN TRỊ TỔNG · BOOKINGONE</span>
+            <h1 style="color:#fff">Bảng điều khiển Quản trị Toàn hệ thống</h1>
+            <p style="margin:0;color:#e0f2fe">
+                Theo dõi tập trung cơ sở lưu trú, đối tác, đơn đặt phòng, thực thu toàn sàn và trung tâm giám sát vận hành.
             </p>
-            <div class="adm-scope-banner" style="margin-top:6px">
-                <span>
-                    <i class="fa-solid fa-shield-halved" style="color:#0064D2;margin-right:5px"></i>
-                    <strong>Thương mại xác minh: <?= $fmtMoney($admStats['verified_commercial_rev']) ?></strong>
-                    (<?= $admStats['bookings_prod_verified'] ?> đơn) ·
-                    Cổng thanh toán đang ở chế độ <strong>Sandbox</strong> (Chưa mở thanh toán thật)
-                </span>
-                <span class="ha-badge ha-badge--amber"><i class="fa-solid fa-flask"></i> Chế độ kiểm thử Sandbox</span>
-            </div>
         </div>
         <div class="adm-hero-right">
             <div class="adm-hero-actions">
-                <a href="<?= BASE_URL ?>admin/dat-phong/?data_scope=<?= urlencode($admDataScope) ?>" class="ha-btn ha-btn--primary ha-btn--sm">
+                <a href="<?= BASE_URL ?>admin/dat-phong/" class="ha-btn ha-btn--sm" style="background:#fff;color:#0369a1;border-color:#fff;font-weight:700">
                     <i class="fa-solid fa-calendar-check"></i> Quản lý đơn đặt phòng
                 </a>
-                <a href="<?= BASE_URL ?>admin/khach-san/?data_scope=<?= urlencode($admDataScope) ?>" class="ha-btn ha-btn--outline ha-btn--sm">
+                <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
                     <i class="fa-solid fa-hotel"></i> Khách sạn (<?= $fmtNum($admStats['hotels_total']) ?>)
                 </a>
-                <a href="<?= BASE_URL ?>admin/dashboard/?scope=<?= urlencode($admDataScope) ?>" class="ha-btn ha-btn--outline ha-btn--sm">
+                <a href="<?= BASE_URL ?>admin/dashboard/" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
                     <i class="fa-solid fa-chart-line"></i> Thống kê doanh thu
                 </a>
             </div>
         </div>
     </section>
 
-    <!-- ═══ BỘ CHUYỂN 6 PHẠM VI DỮ LIỆU THỐNG KÊ ═══ -->
-    <?php
-    if (function_exists('admRenderDataScopeSwitcher')) {
-        echo admRenderDataScopeSwitcher($admDataScope, BASE_URL . 'admin/', $scopeSwitcherParams, $admScopeBookingCounts, 'data_scope');
-    }
-    ?>
+    <!-- (Đã gỡ bộ chuyển 6 phạm vi dữ liệu thừa — mặc định hiển thị dữ liệu vận hành thực) -->
 
     <!-- ═══ 4 THẺ KPI TỔNG QUAN KINH DOANH & VẬN HÀNH (THẺ TRẮNG TRUNG TÍNH, 0 LẶP) ═══ -->
     <section class="adm-stat-strip-4" aria-label="Chỉ số tổng quan hệ thống">
         <div class="adm-stat-card">
             <div class="adm-stat-top">
-                <span class="adm-stat-lbl">Cơ sở lưu trú (<?= e((string)$admScopeMeta['short_label']) ?>)</span>
+                <span class="adm-stat-lbl">Cơ sở lưu trú</span>
                 <span class="adm-stat-ico"><i class="fa-solid fa-hotel"></i></span>
             </div>
             <div class="adm-stat-val"><?= $fmtNum($admScopeHotelsCount) ?> <span style="font-size:14px;font-weight:600;color:#64748b">/ <?= $fmtNum($admStats['hotels_total']) ?></span></div>
             <div class="adm-stat-sub">
-                <?= $admStats['hotels_active_public'] ?> mở bán công khai<?= $admStats['hotels_active_hidden'] > 0 ? (' (' . $admStats['hotels_active_hidden'] . ' mẫu ẩn)') : '' ?> · <?= $admStats['hotels_public'] ?> hiển thị công khai · <?= $admStats['hotels_pending'] ?> chờ duyệt · <?= $fmtNum($admScopeReviewsCount) ?> đánh giá
+                <?= $admStats['hotels_active_public'] ?> mở bán công khai · <?= $admStats['hotels_pending'] ?> chờ duyệt · <?= $fmtNum($admScopeReviewsCount) ?> đánh giá
             </div>
             <div style="margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:12px">
                 <span style="color:#64748b"><?= $admStats['hotels_reference'] ?> tham khảo · <?= $admStats['hotels_inactive'] ?> ngưng</span>
-                <a href="<?= BASE_URL ?>admin/khach-san/?data_scope=<?= urlencode($admDataScope) ?>" style="color:#0064D2;font-weight:600;text-decoration:none">Chi tiết →</a>
+                <a href="<?= BASE_URL ?>admin/khach-san/" style="color:#0064D2;font-weight:600;text-decoration:none">Chi tiết →</a>
             </div>
         </div>
 
@@ -673,69 +659,271 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
 
         <div class="adm-stat-card<?= $admScopePendingCount > 0 ? ' ha-kpi-accent--warn' : '' ?>">
             <div class="adm-stat-top">
-                <span class="adm-stat-lbl">Đơn đặt phòng (<?= e((string)$admScopeMeta['short_label']) ?>)</span>
+                <span class="adm-stat-lbl">Đơn đặt phòng</span>
                 <span class="adm-stat-ico"><i class="fa-solid fa-calendar-check"></i></span>
             </div>
-            <div class="adm-stat-val"><?= $fmtNum((int)($admActiveScopeMetrics['bookings'] ?? $admStats['bookings_total'])) ?> <span style="font-size:14px;font-weight:600;color:#64748b">/ <?= $fmtNum($admStats['bookings_total']) ?></span></div>
+            <div class="adm-stat-val"><?= $fmtNum((int)($admActiveScopeMetrics['bookings'] ?? $admStats['bookings_total'])) ?> <span style="font-size:14px;font-weight:600;color:#64748b">đơn</span></div>
             <div class="adm-stat-sub">
                 <?= $fmtNum((int)($admActiveScopeMetrics['valid_bookings'] ?? 0)) ?> hợp lệ · <?= $fmtNum((int)($admActiveScopeMetrics['cancelled_count'] ?? 0)) ?> hủy · GMV <?= $fmtMoney((float)($admActiveScopeMetrics['valid_booking_value'] ?? 0)) ?>
             </div>
             <div style="margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:12px">
                 <span style="color:<?= $admScopePendingCount > 0 ? '#B45309' : '#64748b' ?>;font-weight:<?= $admScopePendingCount > 0 ? '700' : '500' ?>"><?= $fmtNum($admScopePendingCount) ?> chờ XN · <?= $fmtNum($admStats['requests_open']) ?> YC tư vấn</span>
-                <a href="<?= BASE_URL ?>admin/dat-phong/?data_scope=<?= urlencode($admDataScope) ?>" style="color:#0064D2;font-weight:600;text-decoration:none">Xem đơn →</a>
+                <a href="<?= BASE_URL ?>admin/dat-phong/" style="color:#0064D2;font-weight:600;text-decoration:none">Xem đơn →</a>
             </div>
         </div>
 
         <div class="adm-stat-card">
             <div class="adm-stat-top">
-                <span class="adm-stat-lbl">Thực thu thuần (<?= e((string)$admScopeMeta['short_label']) ?>)</span>
+                <span class="adm-stat-lbl">Thực thu thuần</span>
                 <span class="adm-stat-ico"><i class="fa-solid fa-wallet"></i></span>
             </div>
-            <div class="adm-stat-val" style="font-size:21px"><?= $fmtMoney((float)($admActiveScopeMetrics['net_collected'] ?? $admStats['net_collected_all'])) ?></div>
+            <div class="adm-stat-val" style="font-size:21px;color:#059669"><?= $fmtMoney((float)($admActiveScopeMetrics['net_collected'] ?? $admStats['net_collected_all'])) ?></div>
             <div class="adm-stat-sub">
-                Thương mại xác minh: <strong><?= $fmtMoney($admStats['verified_commercial_rev']) ?></strong> · Công nợ: <?= $fmtMoney((float)($admActiveScopeMetrics['pending_receivable'] ?? 0)) ?>
+                Còn phải thu: <strong><?= $fmtMoney((float)($admActiveScopeMetrics['pending_receivable'] ?? 0)) ?></strong>
             </div>
             <div style="margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:12px">
-                <span style="color:#64748b"><?= $fmtNum((int)($admActiveScopeMetrics['paid_count'] ?? 0)) ?> GD thành công · Hoàn LS: <?= $fmtNum((int)($admActiveScopeMetrics['unverified_refund_count'] ?? 0)) ?></span>
-                <a href="<?= BASE_URL ?>admin/dashboard/?scope=<?= urlencode($admDataScope) ?>" style="color:#0064D2;font-weight:600;text-decoration:none">Báo cáo →</a>
+                <span style="color:#64748b"><?= $fmtNum((int)($admActiveScopeMetrics['paid_count'] ?? 0)) ?> giao dịch thành công</span>
+                <a href="<?= BASE_URL ?>admin/dashboard/" style="color:#0064D2;font-weight:600;text-decoration:none">Báo cáo →</a>
             </div>
         </div>
     </section>
 
-    <!-- ═══ BIỂU ĐỒ DOANH THU & BOOKING TOÀN HỆ THỐNG (Nhóm 9 Hình 5.26) ═══ -->
-    <section class="ha-card">
-        <div class="ha-card-head">
-            <div>
-                <span class="ha-eyebrow"><i class="fa-solid fa-chart-column"></i> THỐNG KÊ HỆ THỐNG · <?= e(mb_strtoupper((string)$admScopeMeta['label'], 'UTF-8')) ?></span>
-                <h2 class="ha-card-title">Xu hướng doanh thu thực thu và lượng đặt phòng theo thời gian</h2>
-                <p class="ha-card-sub">
-                    Đang hiển thị phạm vi <strong><?= e((string)$admScopeMeta['label']) ?></strong> (<?= $fmtNum((int)($admActiveScopeMetrics['bookings'] ?? 0)) ?> đơn · thực thu <?= $fmtMoney((float)($admActiveScopeMetrics['net_collected'] ?? 0)) ?>; doanh thu thương mại xác minh luôn là <strong><?= $fmtMoney($admStats['verified_commercial_rev']) ?></strong>).
-                </p>
-            </div>
-            <div class="ha-seg-group" role="group" aria-label="Chuyển kỳ thống kê">
-                <?php foreach (['day' => 'Ngày', 'week' => 'Tuần', 'month' => 'Tháng', 'year' => 'Năm'] as $pk => $pl): ?>
-                <a href="<?= e($buildPeriodUrl($pk)) ?>" class="ha-seg-btn <?= $admPeriod === $pk ? 'is-active' : '' ?>"><?= e($pl) ?></a>
-                <?php endforeach; ?>
-            </div>
-        </div>
-        <div style="position:relative;height:285px;width:100%">
-            <canvas id="admSystemTrendChart"></canvas>
-            <?php
-            $admChartHasData = false;
-            foreach ($admStats['chart_revenue'] as $_rv) { if ((float)$_rv > 0) { $admChartHasData = true; break; } }
-            if (!$admChartHasData) {
-                foreach ($admStats['chart_bookings'] as $_bk) { if ((int)$_bk > 0) { $admChartHasData = true; break; } }
-            }
-            if (!$admChartHasData): ?>
-            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
-                <div style="background:rgba(255,255,255,0.92);border:1px solid #e2e8f0;border-radius:8px;padding:10px 16px;font-size:12.5px;color:#475569;text-align:center">
-                    <i class="fa-solid fa-circle-info" style="color:#0064D2;margin-right:5px"></i>
-                    Chưa phát sinh đơn đặt phòng hoặc thực thu trong phạm vi <strong><?= e((string)$admScopeMeta['label']) ?></strong> ở kỳ này.
+    <?php
+    // Truy vấn top khách sạn theo doanh thu hợp lệ để vẽ biểu đồ Donut & thanh tỷ trọng trực quan
+    $admTopHotelsRev = [];
+    try {
+        $admTopHotelsRev = $db->query("
+            SELECT k.Ma_Khach_San, k.Ten_Khach_San,
+                   COUNT(d.Ma_Dat_Phong) AS so_don,
+                   COALESCE(SUM(d.Tong_Tien), 0) AS tong_gmv
+            FROM DATPHONG d
+            JOIN KHACHSAN k ON k.Ma_Khach_San = d.Ma_Khach_San
+            WHERE d.Trang_Thai_Dat_Phong NOT IN ('da_huy', 'tu_choi')
+            GROUP BY k.Ma_Khach_San, k.Ten_Khach_San
+            ORDER BY tong_gmv DESC
+            LIMIT 5
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $_eTopH) {
+        $admTopHotelsRev = [];
+    }
+    $admTopHotelsTotalGmv = 0.0;
+    foreach ($admTopHotelsRev as $_th) {
+        $admTopHotelsTotalGmv += (float)($_th['tong_gmv'] ?? 0);
+    }
+    $admDonutPalette = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+    // Cắt bỏ các kỳ đầu toàn 0 để biểu đồ tập trung vào giai đoạn có dữ liệu, không bị trống trải
+    $rawLabels = $admStats['chart_labels'] ?? [];
+    $rawRevs   = array_map('floatval', $admStats['chart_revenue'] ?? []);
+    $rawBks    = array_map('intval', $admStats['chart_bookings'] ?? []);
+    $firstActiveIdx = null;
+    for ($ci = 0; $ci < count($rawLabels); $ci++) {
+        if (($rawRevs[$ci] ?? 0) > 0 || ($rawBks[$ci] ?? 0) > 0) {
+            $firstActiveIdx = $ci;
+            break;
+        }
+    }
+    if ($firstActiveIdx !== null && $firstActiveIdx > 1 && count($rawLabels) > 6) {
+        $sliceStart = max(0, $firstActiveIdx - 1);
+        $trimLabels = array_slice($rawLabels, $sliceStart);
+        $trimRevs   = array_slice($rawRevs, $sliceStart);
+        $trimBks    = array_slice($rawBks, $sliceStart);
+    } else {
+        $trimLabels = $rawLabels;
+        $trimRevs   = $rawRevs;
+        $trimBks    = $rawBks;
+    }
+    $peakRevVal = !empty($trimRevs) ? max($trimRevs) : 0.0;
+    $peakRevLbl = '—';
+    foreach ($trimRevs as $_ri => $_rv) {
+        if ($_rv === $peakRevVal && $_rv > 0) {
+            $peakRevLbl = (string)($trimLabels[$_ri] ?? '—');
+            break;
+        }
+    }
+    $validBkCnt = max(0, (int)($admActiveScopeMetrics['valid_bookings'] ?? 0));
+    $totalBkCnt = max(1, (int)($admActiveScopeMetrics['bookings'] ?? 0));
+    $avgOrderVal = $validBkCnt > 0 ? ((float)($admActiveScopeMetrics['valid_booking_value'] ?? 0) / $validBkCnt) : 0.0;
+    $validRatePct = round(($validBkCnt / $totalBkCnt) * 100, 1);
+    ?>
+    <style>
+        .adm-analytics-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.75fr) minmax(310px, 1fr);
+            gap: 20px;
+            align-items: stretch;
+        }
+        @media (max-width: 1100px) {
+            .adm-analytics-grid { grid-template-columns: 1fr; }
+        }
+        .adm-chart-kpis {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 640px) {
+            .adm-chart-kpis { grid-template-columns: 1fr; }
+        }
+        .adm-chart-kpi {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 13px;
+        }
+        .adm-chart-kpi-lbl {
+            font-size: 11.2px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .adm-chart-kpi-val {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 3px;
+        }
+        .adm-donut-wrap {
+            position: relative;
+            height: 190px;
+            margin: 4px 0 14px;
+        }
+        .adm-donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            text-align: center;
+        }
+        .adm-rank-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .adm-rank-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .adm-rank-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.4px;
+        }
+        .adm-rank-bar-bg {
+            height: 6px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            overflow: hidden;
+        }
+        .adm-rank-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+    </style>
+
+    <!-- ═══ PHÂN TÍCH DOANH THU & TỶ TRỌNG KHÁCH SẠN (2 CỘT TRỰC QUAN) ═══ -->
+    <div class="adm-analytics-grid">
+        <section class="ha-card" style="display:flex;flex-direction:column">
+            <div class="ha-card-head">
+                <div>
+                    <span class="ha-eyebrow"><i class="fa-solid fa-chart-area"></i> XU HƯỚNG DOANH THU</span>
+                    <h2 class="ha-card-title">Doanh thu thực thu &amp; Lượng đặt phòng</h2>
+                    <p class="ha-card-sub">Tự động tập trung vào giai đoạn phát sinh giao dịch để dễ so sánh xu hướng.</p>
+                </div>
+                <div class="ha-seg-group" role="group" aria-label="Chuyển kỳ thống kê">
+                    <?php foreach (['day' => 'Ngày', 'week' => 'Tuần', 'month' => 'Tháng', 'year' => 'Năm'] as $pk => $pl): ?>
+                    <a href="<?= e($buildPeriodUrl($pk)) ?>" class="ha-seg-btn <?= $admPeriod === $pk ? 'is-active' : '' ?>"><?= e($pl) ?></a>
+                    <?php endforeach; ?>
                 </div>
             </div>
+
+            <div class="adm-chart-kpis">
+                <div class="adm-chart-kpi">
+                    <div class="adm-chart-kpi-lbl">Kỳ cao nhất (<?= e($peakRevLbl) ?>)</div>
+                    <div class="adm-chart-kpi-val" style="color:#0284c7"><?= $fmtMoney($peakRevVal) ?></div>
+                </div>
+                <div class="adm-chart-kpi">
+                    <div class="adm-chart-kpi-lbl">Giá trị TB / đơn hợp lệ</div>
+                    <div class="adm-chart-kpi-val" style="color:#059669"><?= $fmtMoney($avgOrderVal) ?></div>
+                </div>
+                <div class="adm-chart-kpi">
+                    <div class="adm-chart-kpi-lbl">Tỷ lệ đơn hợp lệ</div>
+                    <div class="adm-chart-kpi-val" style="color:#7c3aed"><?= number_format($validRatePct, 1) ?>% <span style="font-size:11.5px;font-weight:600;color:#64748b">(<?= $validBkCnt ?>/<?= $totalBkCnt ?>)</span></div>
+                </div>
+            </div>
+
+            <div style="position:relative;height:260px;width:100%;flex:1">
+                <canvas id="admSystemTrendChart"></canvas>
+                <?php
+                $admChartHasData = false;
+                foreach ($trimRevs as $_rv) { if ((float)$_rv > 0) { $admChartHasData = true; break; } }
+                if (!$admChartHasData) {
+                    foreach ($trimBks as $_bk) { if ((int)$_bk > 0) { $admChartHasData = true; break; } }
+                }
+                if (!$admChartHasData): ?>
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+                    <div style="background:rgba(255,255,255,0.92);border:1px solid #e2e8f0;border-radius:8px;padding:10px 16px;font-size:12.5px;color:#475569;text-align:center">
+                        <i class="fa-solid fa-circle-info" style="color:#0064D2;margin-right:5px"></i>
+                        Chưa phát sinh đơn đặt phòng hoặc thực thu trong kỳ này.
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+        </section>
+
+        <section class="ha-card" style="display:flex;flex-direction:column">
+            <div class="ha-card-head">
+                <div>
+                    <span class="ha-eyebrow"><i class="fa-solid fa-chart-pie"></i> CƠ CẤU DOANH THU</span>
+                    <h2 class="ha-card-title">Top khách sạn dẫn đầu</h2>
+                    <p class="ha-card-sub">Phân bổ giá trị đơn hợp lệ (GMV) theo cơ sở lưu trú.</p>
+                </div>
+            </div>
+            <?php if (empty($admTopHotelsRev)): ?>
+                <div class="ha-empty" style="padding:36px 12px">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <div>Chưa có dữ liệu doanh thu theo khách sạn.</div>
+                </div>
+            <?php else: ?>
+                <div class="adm-donut-wrap">
+                    <canvas id="admTopHotelsDonut"></canvas>
+                    <div class="adm-donut-center">
+                        <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase">Tổng GMV</div>
+                        <div style="font-size:17px;font-weight:900;color:#0f172a"><?= number_format($admTopHotelsTotalGmv / 1000000, 1, ',', '.') ?> tr</div>
+                    </div>
+                </div>
+                <div class="adm-rank-list">
+                    <?php foreach ($admTopHotelsRev as $_hi => $_th):
+                        $_gmv   = (float)$_th['tong_gmv'];
+                        $_pct   = $admTopHotelsTotalGmv > 0 ? round(($_gmv / $admTopHotelsTotalGmv) * 100, 1) : 0;
+                        $_color = $admDonutPalette[$_hi % count($admDonutPalette)];
+                    ?>
+                    <div class="adm-rank-row">
+                        <div class="adm-rank-top">
+                            <span style="display:inline-flex;align-items:center;gap:7px;min-width:0;font-weight:700;color:#0f172a">
+                                <span style="width:9px;height:9px;border-radius:50%;background:<?= $_color ?>;flex-shrink:0"></span>
+                                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e((string)$_th['Ten_Khach_San']) ?></span>
+                            </span>
+                            <span style="white-space:nowrap;font-weight:800;color:#334155">
+                                <?= $fmtMoney($_gmv) ?> <span style="font-size:11px;color:#64748b;font-weight:600">(<?= $_pct ?>%)</span>
+                            </span>
+                        </div>
+                        <div class="adm-rank-bar-bg">
+                            <div class="adm-rank-bar-fill" style="width:<?= max(4, $_pct) ?>%;background:<?= $_color ?>"></div>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
             <?php endif; ?>
-        </div>
-    </section>
+        </section>
+    </div>
 
     <!-- ═══ TRUNG TÂM CẢNH BÁO QUẢN TRỊ 4 TẦNG PHÂN TÁCH PHẠM VI (BC159 / BC163) ═══ -->
     <section class="ha-card" id="admAlertsSection">
@@ -815,206 +1003,29 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
         </form>
 
         <?php
+        $admAlertsDisplay = !empty($hasActiveAlertFilter)
+            ? $admAlerts
+            : array_values(array_filter($admAlerts, static function ($al) {
+                return strtolower((string)($al['scope'] ?? $al['alert_scope'] ?? 'operational')) === 'operational';
+            }));
         if (function_exists('admRenderAlertStack')) {
-            echo admRenderAlertStack($admAlerts, [
-                'group_by_scope'          => true,
-                'max_visible_operational' => 10,
-                'max_visible_archive'     => 10,
+            echo admRenderAlertStack($admAlertsDisplay, [
+                'group_by_scope'          => false,
+                'max_visible_operational' => 5,
+                'max_visible_archive'     => 0,
                 'all_clear_title'         => $hasActiveAlertFilter ? 'Không có cảnh báo phù hợp với bộ lọc đang chọn' : 'Toàn hệ thống vận hành ổn định',
                 'all_clear_cause'         => $hasActiveAlertFilter ? 'Hãy đặt lại bộ lọc để theo dõi đầy đủ tất cả cảnh báo toàn hệ thống.' : 'Không phát hiện cảnh báo khẩn cấp, tồn đọng hay thiếu dữ liệu.',
             ]);
         } elseif (function_exists('haRenderAlertStack')) {
-            echo haRenderAlertStack($admAlerts, [
-                'group_by_scope'          => true,
-                'max_visible_operational' => 10,
-                'max_visible_archive'     => 10,
+            echo haRenderAlertStack($admAlertsDisplay, [
+                'group_by_scope'          => false,
+                'max_visible_operational' => 5,
+                'max_visible_archive'     => 0,
                 'all_clear_title'         => 'Không có cảnh báo phù hợp',
                 'all_clear_cause'         => 'Toàn hệ thống không ghi nhận cảnh báo trong phạm vi đang chọn.',
             ]);
         }
         ?>
-    </section>
-
-    <!-- ═══ NHỊP HOẠT ĐỘNG HỆ THỐNG & TÁC VỤ QUẢN TRỊ NHANH (Nhóm 9 Hình 5.26 đáy) ═══ -->
-    <section class="ha-grid-2">
-        <div class="ha-card">
-            <div class="ha-card-head">
-                <div>
-                    <span class="ha-eyebrow ha-eyebrow--green"><i class="fa-solid fa-wave-square"></i> TỔNG QUAN HÀNG ĐỢI</span>
-                    <h2 class="ha-card-title">Nhịp hoạt động &amp; Hàng đợi chờ xử lý</h2>
-                </div>
-                <a href="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="ha-btn ha-btn--outline ha-btn--sm">
-                    <i class="fa-solid fa-clipboard-list"></i> Kiểm kê dữ liệu
-                </a>
-            </div>
-            <div class="adm-pulse-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="adm-pulse-tile" style="text-decoration:none">
-                    <div style="font-size:11.5px;font-weight:700;color:#64748b">KS chờ kiểm duyệt</div>
-                    <div style="font-size:22px;font-weight:900;color:<?= $admStats['hotels_pending'] > 0 ? '#d97706' : '#0f172a' ?>;margin-top:4px"><?= $fmtNum($admStats['hotels_pending']) ?></div>
-                    <div style="font-size:11px;color:#64748b;margin-top:2px">Hồ sơ đang chờ xét duyệt</div>
-                </a>
-                <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="adm-pulse-tile" style="text-decoration:none">
-                    <div style="font-size:11.5px;font-weight:700;color:#64748b">Yêu cầu tư vấn mở</div>
-                    <div style="font-size:22px;font-weight:900;color:<?= $admStats['requests_open'] > 0 ? '#ea580c' : '#0f172a' ?>;margin-top:4px"><?= $fmtNum($admStats['requests_open']) ?></div>
-                    <div style="font-size:11px;color:#64748b;margin-top:2px">Cần liên hệ &amp; điều phối</div>
-                </a>
-                <a href="<?= BASE_URL ?>admin/hoan-tien/" class="adm-pulse-tile" style="text-decoration:none">
-                    <div style="font-size:11.5px;font-weight:700;color:#64748b">Hoàn tiền đang mở</div>
-                    <div style="font-size:22px;font-weight:900;color:<?= $admStats['refunds_open'] > 0 ? '#dc2626' : '#0f172a' ?>;margin-top:4px"><?= $fmtNum($admStats['refunds_open']) ?></div>
-                    <div style="font-size:11px;color:#64748b;margin-top:2px">Chờ phê duyệt chứng từ</div>
-                </a>
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=applications" class="adm-pulse-tile" style="text-decoration:none">
-                    <div style="font-size:11.5px;font-weight:700;color:#64748b">Hồ sơ đối tác / HĐ</div>
-                    <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($admStats['partners_pending']) ?> / <?= $fmtNum($admStats['contracts_verified']) ?></div>
-                    <div style="font-size:11px;color:#64748b;margin-top:2px">Chờ duyệt / HĐ xác minh</div>
-                </a>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #edf2f7;font-size:12.2px;color:#475569">
-                <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-map-location-dot"></i> <?= $fmtNum($admStats['provinces_active']) ?> tỉnh thành</span>
-                <span class="ha-badge ha-badge--blue"><i class="fa-solid fa-ticket"></i> <?= $fmtNum($admStats['promos_active']) ?> khuyến mãi · <?= $fmtNum($admStats['coupons_active']) ?> mã giảm giá</span>
-                <span class="ha-badge ha-badge--green"><i class="fa-solid fa-star"></i> <?= $fmtNum($admStats['reviews_active']) ?> đánh giá hiển thị</span>
-            </div>
-        </div>
-
-        <div class="ha-card">
-            <div class="ha-card-head">
-                <div>
-                    <span class="ha-eyebrow ha-eyebrow--purple"><i class="fa-solid fa-bolt"></i> TRUY CẬP NHANH</span>
-                    <h2 class="ha-card-title">Tác vụ quản trị toàn hệ thống</h2>
-                </div>
-            </div>
-            <div class="ha-quick-tiles">
-                <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-qtile">
-                    <i class="fa-solid fa-hotel"></i>
-                    <span>Khách sạn (<?= $admStats['hotels_total'] ?>)</span>
-                </a>
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=partners" class="ha-qtile">
-                    <i class="fa-solid fa-handshake"></i>
-                    <span>Đối tác (<?= $admStats['partners_total'] ?>)</span>
-                </a>
-                <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="ha-qtile">
-                    <i class="fa-solid fa-users-gear"></i>
-                    <span>Tài khoản (<?= $admStats['users_total'] ?>)</span>
-                </a>
-                <a href="<?= BASE_URL ?>admin/dashboard/" class="ha-qtile">
-                    <i class="fa-solid fa-chart-line"></i>
-                    <span>Báo cáo doanh thu</span>
-                </a>
-                <a href="<?= BASE_URL ?>admin/hoa-hong/" class="ha-qtile">
-                    <i class="fa-solid fa-percent"></i>
-                    <span>Đối soát hoa hồng</span>
-                </a>
-                <a href="<?= BASE_URL ?>admin/danh-muc/" class="ha-qtile">
-                    <i class="fa-solid fa-folder-tree"></i>
-                    <span>Danh mục &amp; KM</span>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- ═══ [BC176] PHÂN BỐ DANH MỤC 6 VÙNG TRỌNG ĐIỂM & SẴN SÀNG HUẤN LUYỆN ML GIÁ VNĐ ═══ -->
-    <section class="ha-grid-2" aria-label="Phân bố danh mục 6 vùng và Sẵn sàng ML giá VNĐ">
-        <div class="ha-card">
-            <div class="ha-card-head">
-                <div>
-                    <span class="ha-eyebrow"><i class="fa-solid fa-map-location-dot"></i> DANH MỤC CÔNG KHAI (<?= $fmtNum($admCatalogPublicTotal ?? 0) ?> CƠ SỞ)</span>
-                    <h2 class="ha-card-title">Phân bố 6 vùng trọng điểm &amp; Hạng phòng / Giường</h2>
-                    <p class="ha-card-sub">Tính trên danh mục công khai (loại trừ 46 mẫu lịch sử ẩn) · Bao gồm khu vực mới <strong>Bình Dương</strong>.</p>
-                </div>
-                <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;visibility=public" class="ha-btn ha-btn--sm ha-btn--outline">Mở danh mục</a>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px">
-                <?php foreach (($admCatalogRegions ?? []) as $regName => $regCnt):
-                    $regHref = $regName === 'Các khu vực khác'
-                        ? (BASE_URL . 'admin/khach-san/?scope=all&visibility=public&region=other')
-                        : (BASE_URL . 'admin/khach-san/?scope=all&visibility=public&region=' . urlencode($regName));
-                ?>
-                <a href="<?= e($regHref) ?>" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;background:#f8fafc;color:inherit;display:block">
-                    <div style="font-size:11.4px;font-weight:700;color:#475569"><?= e($regName) ?></div>
-                    <div style="font-size:20px;font-weight:900;color:#0f172a;margin-top:2px"><?= $fmtNum($regCnt) ?></div>
-                </a>
-                <?php endforeach; ?>
-            </div>
-            <div style="border-top:1px solid #edf2f7;padding-top:10px">
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 145px),1fr));gap:8px;margin-bottom:10px">
-                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;room_filter=has_rooms" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;background:#ffffff;color:inherit;display:block">
-                        <div style="font-size:11px;font-weight:700;color:#475569">KS công khai có / thiếu phòng</div>
-                        <div style="font-size:15.5px;font-weight:900;color:#0f172a;margin-top:2px">
-                            <?= $fmtNum($admRoomBedBreakdown['public_has_rooms'] ?? 0) ?> <span style="font-size:11.5px;font-weight:700;color:#b45309">/ <?= $fmtNum($admRoomBedBreakdown['public_missing_rooms'] ?? 0) ?> chờ</span>
-                        </div>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;coord_filter=estimated" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;background:#ffffff;color:inherit;display:block">
-                        <div style="font-size:11px;font-weight:700;color:#475569">Tọa độ chính xác / ước lượng</div>
-                        <div style="font-size:15.5px;font-weight:900;color:#0f172a;margin-top:2px">
-                            <?= $fmtNum($admRoomBedBreakdown['public_exact_coords'] ?? 0) ?> <span style="font-size:11.5px;font-weight:700;color:#b45309">/ <?= $fmtNum($admRoomBedBreakdown['public_estimated_coords'] ?? 0) ?> ước lượng</span>
-                        </div>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/?tab=governance" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;background:#ffffff;color:inherit;display:block">
-                        <div style="font-size:11px;font-weight:700;color:#475569">Kho ảnh thật (v2.3)</div>
-                        <div style="font-size:15.5px;font-weight:900;color:#0f172a;margin-top:2px">
-                            <?= $fmtNum($admRoomBedBreakdown['tracked_images_total'] ?? 0) ?> <span style="font-size:11px;font-weight:700;color:#0e7490">· <?= $fmtNum($admRoomBedBreakdown['shared_room_library_count'] ?? 0) ?> thư viện</span>
-                        </div>
-                    </a>
-                </div>
-                <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:6px">
-                    <i class="fa-solid fa-bed" style="color:#0284c7"></i>
-                    Độ phủ hạng phòng &amp; giường: <strong><?= $fmtNum($admRoomBedBreakdown['total_rooms'] ?? 0) ?></strong> hạng phòng
-                    (<strong><?= $fmtNum($admRoomBedBreakdown['structured_rooms'] ?? 0) ?></strong> có cấu trúc giường · <strong><?= $fmtNum($admRoomBedBreakdown['total_bed_rows'] ?? 0) ?></strong> dòng <code>loai_phong_giuong</code>)
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px">
-                    <?php foreach (($admRoomBedBreakdown['top_categories'] ?? []) as $catRow): ?>
-                    <span class="ha-badge ha-badge--slate" style="font-size:11px">
-                        <?= e((string)$catRow['Cat_Name']) ?>: <strong><?= $fmtNum($catRow['cnt']) ?></strong>
-                    </span>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
-
-        <div class="ha-card">
-            <div class="ha-card-head">
-                <div>
-                    <span class="ha-eyebrow"><i class="fa-solid fa-database"></i> QUẢN TRỊ DỮ LIỆU HUẤN LUYỆN ML GIÁ VNĐ</span>
-                    <h2 class="ha-card-title">Trạng thái sẵn sàng dữ liệu mô hình giá</h2>
-                    <p class="ha-card-sub">Báo cáo trung thực trực tiếp từ CSDL thương mại — tuyệt đối không tạo chỉ số dự báo hay RMSE giả.</p>
-                </div>
-                <?php $mlReady = !empty($admMlReadiness['model_ready']); ?>
-                <span class="ha-badge <?= $mlReady ? 'ha-badge--green' : 'ha-badge--amber' ?>">
-                    <?= e((string)($admMlReadiness['status_code'] ?? 'CHUA_DU_DU_LIEU')) ?>
-                </span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px">
-                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
-                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Đơn thương mại đã thanh toán</div>
-                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
-                        <?= $fmtNum($admMlReadiness['paid_rows'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['paid_rows_min'] ?? 200) ?></span>
-                    </div>
-                </div>
-                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
-                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Khách sạn thương mại có giao dịch</div>
-                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
-                        <?= $fmtNum($admMlReadiness['hotels_cnt'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['hotels_min'] ?? 20) ?></span>
-                    </div>
-                </div>
-                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
-                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Độ phủ chuỗi thời gian (tháng)</div>
-                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
-                        <?= $fmtNum($admMlReadiness['months_cnt'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['months_min'] ?? 12) ?></span>
-                    </div>
-                </div>
-                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
-                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Đối tác đồng thuận chia sẻ giá</div>
-                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
-                        <?= $fmtNum($admMlReadiness['partner_imports'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['partner_imports_min'] ?? 10) ?></span>
-                    </div>
-                </div>
-            </div>
-            <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 11px;font-size:12px;color:#92400E;line-height:1.5">
-                <i class="fa-solid fa-circle-info" style="color:#B45309"></i>
-                <strong>Nguyên tắc trung thực dữ liệu:</strong> Khi <code>model_ready = false</code> (<code>CHUA_DU_DU_LIEU</code>), hệ thống không huấn luyện dự báo giá VNĐ từ dữ liệu giả lập. Mọi báo giá &amp; thanh toán luôn đọc trực tiếp từ bảng <code>GIA_PHONG</code>.
-                <a href="<?= BASE_URL ?>admin/dashboard/phan-loai-du-lieu.php#ml-readiness-panel" style="color:#0284c7;font-weight:700;text-decoration:none;margin-left:4px">Xem chi tiết phân loại &rarr;</a>
-            </div>
-        </div>
     </section>
 
     <!-- ═══ NHẬT KÝ QUẢN TRỊ & KIỂM DUYỆT TOÀN HỆ THỐNG GẦN NHẤT ═══ -->
@@ -1067,94 +1078,171 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
 (function () {
     if (typeof Chart === 'undefined') return;
     var el = document.getElementById('admSystemTrendChart');
-    if (!el) return;
-    var labels   = <?= json_encode($admStats['chart_labels'], JSON_UNESCAPED_UNICODE) ?>;
-    var revenues = <?= json_encode($admStats['chart_revenue'], JSON_UNESCAPED_UNICODE) ?>.map(function (v) { return Number(v || 0); });
-    var bookings = <?= json_encode($admStats['chart_bookings'], JSON_UNESCAPED_UNICODE) ?>.map(function (v) { return Number(v || 0); });
-    var maxRev   = revenues.reduce(function (m, v) { return v > m ? v : m; }, 0);
-    var maxBk    = bookings.reduce(function (m, v) { return v > m ? v : m; }, 0);
+    var charts = [];
+    if (el) {
+        var ctx2d    = el.getContext('2d');
+        var labels   = <?= json_encode(array_values($trimLabels), JSON_UNESCAPED_UNICODE) ?>;
+        var revenues = <?= json_encode(array_values($trimRevs), JSON_UNESCAPED_UNICODE) ?>.map(function (v) { return Number(v || 0); });
+        var bookings = <?= json_encode(array_values($trimBks), JSON_UNESCAPED_UNICODE) ?>.map(function (v) { return Number(v || 0); });
+        var maxRev   = revenues.reduce(function (m, v) { return v > m ? v : m; }, 0);
+        var maxBk    = bookings.reduce(function (m, v) { return v > m ? v : m; }, 0);
 
-    var trendChart = new Chart(el, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                {
-                    type: 'bar',
-                    label: 'Thực thu thuần (₫)',
-                    data: revenues,
-                    backgroundColor: 'rgba(0, 100, 210, 0.84)',
-                    borderColor: '#0064D2',
-                    borderWidth: 1,
-                    borderRadius: 6,
-                    maxBarThickness: 34,
-                    yAxisID: 'yRev'
-                },
-                {
-                    type: 'line',
-                    label: 'Số đơn đặt phòng',
-                    data: bookings,
-                    borderColor: '#0D9488',
-                    backgroundColor: 'rgba(13, 148, 136, 0.10)',
-                    borderWidth: 2.5,
-                    pointRadius: 3.5,
-                    pointBackgroundColor: '#0D9488',
-                    fill: false,
-                    tension: 0.25,
-                    yAxisID: 'yBk'
-                }
-            ]
-        },
-        options: {
-            animation: false,
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-                legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#475569', font: { size: 12, weight: '600' } } },
-                tooltip: {
-                    callbacks: {
-                        label: function (ctx) {
-                            var v = Number(ctx.raw || 0);
-                            if (ctx.dataset.yAxisID === 'yRev') {
-                                return ' ' + ctx.dataset.label + ': ' + Math.round(v).toLocaleString('vi-VN') + ' ₫';
+        var barGrad = ctx2d.createLinearGradient(0, 0, 0, 260);
+        barGrad.addColorStop(0, 'rgba(2, 132, 199, 0.92)');
+        barGrad.addColorStop(1, 'rgba(56, 189, 248, 0.35)');
+
+        var areaGrad = ctx2d.createLinearGradient(0, 0, 0, 260);
+        areaGrad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+        areaGrad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+        charts.push(new Chart(el, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        type: 'bar',
+                        label: 'Thực thu thuần (₫)',
+                        data: revenues,
+                        backgroundColor: barGrad,
+                        hoverBackgroundColor: '#0284c7',
+                        borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 2, bottomRight: 2 },
+                        borderSkipped: false,
+                        maxBarThickness: 42,
+                        yAxisID: 'yRev'
+                    },
+                    {
+                        type: 'line',
+                        label: 'Số đơn đặt phòng',
+                        data: bookings,
+                        borderColor: '#10b981',
+                        backgroundColor: areaGrad,
+                        borderWidth: 2.8,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6.5,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#10b981',
+                        pointBorderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        yAxisID: 'yBk'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, boxWidth: 8, padding: 16, color: '#334155', font: { size: 12, weight: '600' } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#e2e8f0',
+                        padding: 11,
+                        cornerRadius: 10,
+                        displayColors: true,
+                        callbacks: {
+                            label: function (ctx) {
+                                var v = Number(ctx.raw || 0);
+                                if (ctx.dataset.yAxisID === 'yRev') {
+                                    return ' Thực thu: ' + Math.round(v).toLocaleString('vi-VN') + ' ₫';
+                                }
+                                return ' Số đơn: ' + Math.round(v).toLocaleString('vi-VN') + ' đơn';
                             }
-                            return ' ' + ctx.dataset.label + ': ' + Math.round(v).toLocaleString('vi-VN') + ' đơn';
+                        }
+                    }
+                },
+                scales: {
+                    yRev: {
+                        type: 'linear',
+                        position: 'left',
+                        beginAtZero: true,
+                        border: { display: false },
+                        suggestedMax: maxRev > 0 ? undefined : 1000000,
+                        ticks: {
+                            precision: 0,
+                            color: '#64748B',
+                            font: { size: 11.5 },
+                            callback: function (v) {
+                                var n = Math.round(Number(v || 0));
+                                if (n >= 1000000) return (n / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr';
+                                return n.toLocaleString('vi-VN') + ' ₫';
+                            }
+                        },
+                        grid: { color: '#e2e8f0', borderDash: [4, 4] }
+                    },
+                    yBk: {
+                        type: 'linear',
+                        position: 'right',
+                        beginAtZero: true,
+                        border: { display: false },
+                        suggestedMax: maxBk > 0 ? undefined : 5,
+                        ticks: { precision: 0, stepSize: maxBk > 0 ? undefined : 1, color: '#059669', font: { size: 11.5, weight: '600' } },
+                        grid: { drawOnChartArea: false }
+                    },
+                    x: {
+                        type: 'category',
+                        border: { display: false },
+                        ticks: { color: '#475569', font: { size: 11.5, weight: '600' } },
+                        grid: { display: false }
+                    }
+                }
+            }
+        }));
+    }
+
+    var donutEl = document.getElementById('admTopHotelsDonut');
+    if (donutEl) {
+        var topHotels = <?= json_encode(array_map(static fn($h) => [
+            'name' => (string)$h['Ten_Khach_San'],
+            'gmv'  => (float)$h['tong_gmv'],
+            'cnt'  => (int)$h['so_don'],
+        ], $admTopHotelsRev), JSON_UNESCAPED_UNICODE) ?>;
+        var palette = <?= json_encode($admDonutPalette) ?>;
+        if (topHotels.length) {
+            charts.push(new Chart(donutEl, {
+                type: 'doughnut',
+                data: {
+                    labels: topHotels.map(function (h) { return h.name; }),
+                    datasets: [{
+                        data: topHotels.map(function (h) { return h.gmv; }),
+                        backgroundColor: topHotels.map(function (_, i) { return palette[i % palette.length]; }),
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function (ctx) {
+                                    var h = topHotels[ctx.dataIndex];
+                                    return ' ' + Math.round(h.gmv).toLocaleString('vi-VN') + ' ₫ (' + h.cnt + ' đơn)';
+                                }
+                            }
                         }
                     }
                 }
-            },
-            scales: {
-                yRev: {
-                    type: 'linear',
-                    position: 'left',
-                    beginAtZero: true,
-                    suggestedMax: maxRev > 0 ? undefined : 1000000,
-                    ticks: {
-                        precision: 0,
-                        color: '#64748B',
-                        callback: function (v) {
-                            var n = Math.round(Number(v || 0));
-                            if (n >= 1000000) return (n / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr';
-                            return n.toLocaleString('vi-VN') + ' ₫';
-                        }
-                    },
-                    grid: { color: '#F1F5F9' }
-                },
-                yBk: {
-                    type: 'linear',
-                    position: 'right',
-                    beginAtZero: true,
-                    suggestedMax: maxBk > 0 ? undefined : 5,
-                    ticks: { precision: 0, stepSize: maxBk > 0 ? undefined : 1, color: '#64748B' },
-                    grid: { drawOnChartArea: false }
-                },
-                x: { type: 'category', ticks: { color: '#475569' }, grid: { display: false } }
-            }
+            }));
         }
-    });
+    }
+
     if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(function () { trendChart.resize(); });
+        document.fonts.ready.then(function () {
+            charts.forEach(function (c) { c.resize(); });
+        });
     }
 })();
 </script>

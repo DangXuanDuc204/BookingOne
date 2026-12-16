@@ -276,6 +276,9 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <span class="adm-brand-badge"><?= e($_admRoleMeta['short_label']) ?></span>
             </a>
             <?php endif; ?>
+            <button type="button" class="adm-sidebar-collapse-btn" id="admSidebarCollapseBtn" aria-label="Thu gọn thanh bên" title="Thu gọn thanh bên">
+                <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+            </button>
             <button type="button" class="adm-sidebar-close" id="admSidebarClose" aria-label="Đóng menu">
                 <i class="fa-solid fa-xmark"></i>
             </button>
@@ -284,21 +287,18 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
         <?php if ($_isHotelAdmin): ?>
         <div class="adm-hotel-switcher">
             <div class="adm-hotel-switcher-lbl">
-                <span><i class="fa-solid fa-right-left" style="color:#94a3b8;margin-right:5px" aria-hidden="true"></i> Đổi khách sạn</span>
+                <span><i class="fa-solid fa-building" style="color:#94a3b8;margin-right:5px" aria-hidden="true"></i> Cơ sở đang làm việc</span>
                 <span class="ha-sw-count"><?= count($_haShellManaged) ?></span>
             </div>
             <?php if (empty($_haShellManaged)): ?>
                 <div style="font-size:11.5px;color:#fcd34d;padding:4px 2px">Chưa có khách sạn được phân công</div>
             <?php else: ?>
                 <form method="GET" action="" style="margin:0">
-                    <label for="admHotelSwitcherSelect" class="sr-only">Chọn khách sạn đang quản lý</label>
-                    <select id="admHotelSwitcherSelect" name="switch_hotel_id" aria-label="Chọn khách sạn đang quản lý" data-auto-submit="1">
-                        <option value="0" <?= $_haShellSelectedId === 0 ? 'selected' : '' ?>>
-                            Tất cả KS được giao (<?= count($_haShellManaged) ?>)
-                        </option>
+                    <label for="admHotelSwitcherSelect" class="sr-only">Chọn khách sạn đang làm việc</label>
+                    <select id="admHotelSwitcherSelect" name="switch_hotel_id" aria-label="Chọn khách sạn đang làm việc" data-auto-submit="1">
                         <?php foreach ($_haShellManaged as $_hOpt): ?>
                         <option value="<?= (int)$_hOpt['Ma_Khach_San'] ?>" <?= (int)$_hOpt['Ma_Khach_San'] === $_haShellSelectedId ? 'selected' : '' ?>>
-                            #<?= (int)$_hOpt['Ma_Khach_San'] ?> · <?= e($_hOpt['Ten_Khach_San']) ?>
+                            <?= e($_hOpt['Ten_Khach_San']) ?>
                         </option>
                         <?php endforeach; ?>
                     </select>
@@ -309,25 +309,16 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
 
         <nav class="adm-nav" aria-label="Điều hướng chính">
             <?php if ($_isHotelAdmin): ?>
-            <!-- ═══ HOTEL ADMIN SIDEBAR (BC175 — 15/15 ROUTES IN 4 COLLAPSIBLE DOMAIN GROUPS) ═══ -->
-            <div class="adm-nav-group" data-adm-nav-group="ha_overview">
-                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ha_overview" aria-expanded="true" aria-controls="admNavItems_ha_overview">
-                    <span>Tổng quan</span>
-                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
-                </button>
-                <div class="adm-nav-group-items" id="admNavItems_ha_overview">
-                    <a href="<?= BASE_URL ?>admin/" class="adm-nav-link <?= preg_match('#/admin/index\.php$#', $_scriptNorm) ? 'active' : '' ?>">
-                        <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Bảng điều khiển</span>
-                    </a>
-                </div>
-            </div>
-
+            <!-- ═══ HOTEL ADMIN SIDEBAR (TINH GỌN — 10 MỤC CỐT LÕI TRONG 3 NHÓM DỄ THAO TÁC) ═══ -->
             <div class="adm-nav-group" data-adm-nav-group="ha_ops_booking">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ha_ops_booking" aria-expanded="true" aria-controls="admNavItems_ha_ops_booking">
-                    <span>Vận hành &amp; Đặt phòng</span>
+                    <span>Lễ tân &amp; Vận hành</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_ha_ops_booking">
+                    <a href="<?= BASE_URL ?>admin/" class="adm-nav-link <?= preg_match('#/admin/index\.php$#', $_scriptNorm) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Bảng điều khiển</span>
+                    </a>
                     <?php $_haBkNavBadge = (int)$_admShellCounts['bookings_pending'] + (int)$_admShellCounts['extensions_pending']; ?>
                     <a href="<?= BASE_URL ?>admin/dat-phong/" class="adm-nav-link <?= ($_admIsActive('/admin/dat-phong/') && !$_admIsActive('check-in-out.php')) ? 'active' : '' ?>">
                         <i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Booking &amp; Đặt phòng</span>
@@ -339,38 +330,35 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                         <i class="fa-solid fa-bell-concierge" aria-hidden="true"></i><span>Check-in / Check-out</span>
                     </a>
                     <a href="<?= BASE_URL ?>admin/phong/" class="adm-nav-link <?= $_admIsActive('/admin/phong/') ?>">
-                        <i class="fa-solid fa-door-closed" aria-hidden="true"></i><span>Phòng vật lý</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/ton-phong/" class="adm-nav-link <?= $_admIsActive('/admin/ton-phong/') ?>">
-                        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Lịch tồn phòng</span>
+                        <i class="fa-solid fa-door-closed" aria-hidden="true"></i><span>Phòng &amp; Dọn buồng</span>
                     </a>
                 </div>
             </div>
 
             <div class="adm-nav-group" data-adm-nav-group="ha_hotel_pricing">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ha_hotel_pricing" aria-expanded="true" aria-controls="admNavItems_ha_hotel_pricing">
-                    <span>Khách sạn &amp; Giá</span>
+                    <span>Phòng, Giá &amp; Lịch trống</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_ha_hotel_pricing">
-                    <a href="<?= BASE_URL ?>admin/khach-san/" class="adm-nav-link <?= ($_admIsActive('/admin/khach-san/') && !$_admIsActive('kiem-ke-du-lieu.php') && !$_admIsActive('bao-cao.php')) ? 'active' : '' ?>">
-                        <i class="fa-solid fa-hotel" aria-hidden="true"></i><span>Thông tin khách sạn</span>
+                    <a href="<?= BASE_URL ?>admin/ton-phong/" class="adm-nav-link <?= $_admIsActive('/admin/ton-phong/') ?>">
+                        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Lịch tồn phòng</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/gia-phong/" class="adm-nav-link <?= $_admIsActive('/admin/gia-phong/') ?>">
+                        <i class="fa-solid fa-tags" aria-hidden="true"></i><span>Bảng giá phòng</span>
                     </a>
                     <a href="<?= BASE_URL ?>admin/loai-phong/" class="adm-nav-link <?= $_admIsActive('/admin/loai-phong/') ?>">
                         <i class="fa-solid fa-bed" aria-hidden="true"></i><span>Quản lý loại phòng</span>
                     </a>
-                    <a href="<?= BASE_URL ?>admin/gia-phong/" class="adm-nav-link <?= $_admIsActive('/admin/gia-phong/') ?>">
-                        <i class="fa-solid fa-tags" aria-hidden="true"></i><span>Quản lý giá phòng</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/dich-vu/" class="adm-nav-link <?= $_admIsActive('/admin/dich-vu/') ?>">
-                        <i class="fa-solid fa-concierge-bell" aria-hidden="true"></i><span>Dịch vụ đi kèm</span>
+                    <a href="<?= BASE_URL ?>admin/khach-san/" class="adm-nav-link <?= ($_admIsActive('/admin/khach-san/') && !$_admIsActive('kiem-ke-du-lieu.php') && !$_admIsActive('bao-cao.php')) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-hotel" aria-hidden="true"></i><span>Thông tin khách sạn</span>
                     </a>
                 </div>
             </div>
 
             <div class="adm-nav-group" data-adm-nav-group="ha_engage_finance">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ha_engage_finance" aria-expanded="true" aria-controls="admNavItems_ha_engage_finance">
-                    <span>Tương tác &amp; Tài chính</span>
+                    <span>Khách hàng &amp; Doanh thu</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_ha_engage_finance">
@@ -380,35 +368,17 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                             <span class="adm-nav-badge"><?= (int)$_admShellCounts['messages_unread'] ?></span>
                         <?php endif; ?>
                     </a>
-                    <a href="<?= BASE_URL ?>admin/danh-gia/" class="adm-nav-link <?= $_admIsActive('/admin/danh-gia/') ?>">
-                        <i class="fa-solid fa-star" aria-hidden="true"></i><span>Đánh giá khách hàng</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/thanh-toan/" class="adm-nav-link <?= $_admIsActive('/admin/thanh-toan/') ?>">
-                        <i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Thanh toán</span>
-                        <?php if ($_admShellCounts['payments_pending'] > 0): ?>
-                            <span class="adm-nav-badge adm-nav-badge--amber" title="Giao dịch / đặt cọc chờ xử lý"><?= (int)$_admShellCounts['payments_pending'] ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/hoa-hong/" class="adm-nav-link <?= $_admIsActive('/admin/hoa-hong/') ?>">
-                        <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i><span>Đối soát hoa hồng</span>
-                        <?php if ($_admShellCounts['commissions_pending'] > 0): ?>
-                            <span class="adm-nav-badge" title="Kỳ quyết toán hoa hồng cần xử lý"><?= (int)$_admShellCounts['commissions_pending'] ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="adm-nav-link <?= $_admIsActive('hop-dong.php') ?>">
-                        <i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Hợp đồng đối tác</span>
-                    </a>
                     <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="adm-nav-link <?= $_admIsActive('bao-cao.php') ?>">
-                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Thống kê doanh thu</span>
+                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Doanh thu &amp; Tài chính</span>
                     </a>
                 </div>
             </div>
 
             <?php elseif ($_isOperator): ?>
-            <!-- ═══ OPERATOR SIDEBAR (BC175 — 13/13 OPS-PERMITTED ROUTES IN 3 COLLAPSIBLE GROUPS) ═══ -->
+            <!-- ═══ OPERATOR SIDEBAR (ĐẦY ĐỦ NGHIỆP VỤ VẬN HÀNH — 12 MỤC TRONG 3 NHÓM RÕ RÀNG) ═══ -->
             <div class="adm-nav-group" data-adm-nav-group="ops_queues">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ops_queues" aria-expanded="true" aria-controls="admNavItems_ops_queues">
-                    <span>Hàng đợi công việc</span>
+                    <span>Hỗ trợ Khách hàng</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_ops_queues">
@@ -426,7 +396,7 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                     </a>
                     <?php $_admOpsInboxBadge = $_admShellCounts['messages_unread'] + $_admShellCounts['tickets_open']; ?>
                     <a href="<?= BASE_URL ?>admin/tin-nhan/" class="adm-nav-link <?= $_admIsActive('/admin/tin-nhan/') ?>">
-                        <i class="fa-solid fa-comments" aria-hidden="true"></i><span>Tin nhắn &amp; Phiếu hỗ trợ</span>
+                        <i class="fa-solid fa-comments" aria-hidden="true"></i><span>Tin nhắn &amp; Hỗ trợ</span>
                         <?php if ($_admOpsInboxBadge > 0): ?>
                             <span class="adm-nav-badge"><?= (int)$_admOpsInboxBadge ?></span>
                         <?php endif; ?>
@@ -436,7 +406,7 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
 
             <div class="adm-nav-group" data-adm-nav-group="ops_moderation">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ops_moderation" aria-expanded="true" aria-controls="admNavItems_ops_moderation">
-                    <span>Hỗ trợ &amp; Kiểm duyệt</span>
+                    <span>Kiểm duyệt &amp; Chất lượng</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_ops_moderation">
@@ -452,11 +422,8 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                     <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/" class="adm-nav-link <?= $_admIsActive('/admin/kiem-duyet-anh/') ?>">
                         <i class="fa-solid fa-images" aria-hidden="true"></i><span>Kiểm duyệt ảnh</span>
                     </a>
-                    <a href="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="adm-nav-link <?= $_admIsActive('kiem-ke-du-lieu.php') ?>">
-                        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span>Kiểm kê dữ liệu KS</span>
-                    </a>
                     <a href="<?= BASE_URL ?>admin/danh-gia/" class="adm-nav-link <?= $_admIsActive('/admin/danh-gia/') ?>">
-                        <i class="fa-solid fa-star" aria-hidden="true"></i><span>Đánh giá khách sạn</span>
+                        <i class="fa-solid fa-star" aria-hidden="true"></i><span>Đánh giá khách hàng</span>
                     </a>
                     <a href="<?= BASE_URL ?>admin/cam-nang/" class="adm-nav-link <?= $_admIsActive('/admin/cam-nang/') ?>">
                         <i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Cẩm nang du lịch</span>
@@ -466,122 +433,11 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
 
             <div class="adm-nav-group" data-adm-nav-group="ops_finance">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="ops_finance" aria-expanded="true" aria-controls="admNavItems_ops_finance">
-                    <span>Tài chính hỗ trợ</span>
+                    <span>Tài chính vận hành</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_ops_finance">
-                    <a href="<?= BASE_URL ?>admin/hoan-tien/" class="adm-nav-link <?= $_admIsActive('/admin/hoan-tien/') ?>">
-                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Yêu cầu hoàn tiền</span>
-                        <?php if ($_admShellCounts['refunds_open'] > 0): ?>
-                            <span class="adm-nav-badge"><?= (int)$_admShellCounts['refunds_open'] ?></span>
-                        <?php endif; ?>
-                    </a>
                     <a href="<?= BASE_URL ?>admin/thanh-toan/" class="adm-nav-link <?= $_admIsActive('/admin/thanh-toan/') ?>">
-                        <i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Nhật ký thanh toán</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/hoa-hong/" class="adm-nav-link <?= $_admIsActive('/admin/hoa-hong/') ?>">
-                        <i class="fa-solid fa-percent" aria-hidden="true"></i><span>Chiết khấu hoa hồng</span>
-                    </a>
-                </div>
-            </div>
-
-            <?php elseif ($_isAdmin): ?>
-            <!-- ═══ ADMIN TỔNG SIDEBAR (BC175 — 27/27 ROUTES IN 4 COLLAPSIBLE DOMAIN GROUPS) ═══ -->
-            <div class="adm-nav-group" data-adm-nav-group="adm_biz_overview">
-                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_biz_overview" aria-expanded="true" aria-controls="admNavItems_adm_biz_overview">
-                    <span>Tổng quan kinh doanh</span>
-                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
-                </button>
-                <div class="adm-nav-group-items" id="admNavItems_adm_biz_overview">
-                    <a href="<?= BASE_URL ?>admin/" class="adm-nav-link <?= preg_match('#/admin/index\.php$#', $_scriptNorm) ? 'active' : '' ?>">
-                        <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Tổng quan hệ thống</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/dashboard/" class="adm-nav-link <?= $_admIsActive('/admin/dashboard/index.php') ?>">
-                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Thống kê doanh thu</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="adm-nav-link <?= $_admIsActive('bao-cao.php') ?>" title="Báo cáo đối tác &amp; Lịch sử">
-                        <i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Báo cáo đối tác</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/dashboard/phan-loai-du-lieu.php" class="adm-nav-link <?= $_admIsActive('phan-loai-du-lieu.php') ?>">
-                        <i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Phân loại dữ liệu</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="adm-nav-group" data-adm-nav-group="adm_ops_partners">
-                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_ops_partners" aria-expanded="true" aria-controls="admNavItems_adm_ops_partners">
-                    <span>Vận hành &amp; Đối tác</span>
-                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
-                </button>
-                <div class="adm-nav-group-items" id="admNavItems_adm_ops_partners">
-                    <a href="<?= BASE_URL ?>admin/khach-san/" class="adm-nav-link <?= ($_admIsActive('/admin/khach-san/') && !$_admIsActive('kiem-ke-du-lieu.php') && !$_admIsActive('bao-cao.php')) ? 'active' : '' ?>">
-                        <i class="fa-solid fa-hotel" aria-hidden="true"></i><span>Quản lý khách sạn</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" class="adm-nav-link <?= ($_admIsActive('/admin/kiem-duyet-khach-san/') && !$_admIsActive('hop-dong.php')) ? 'active' : '' ?>" title="Đối tác &amp; Kiểm duyệt khách sạn">
-                        <i class="fa-solid fa-handshake" aria-hidden="true"></i><span>Kiểm duyệt đối tác</span>
-                        <?php if ($_admModBadgeTotal > 0): ?>
-                            <span class="adm-nav-badge"><?= (int)$_admModBadgeTotal ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="adm-nav-link <?= $_admIsActive('hop-dong.php') ?>">
-                        <i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Hợp đồng đối tác</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/" class="adm-nav-link <?= $_admIsActive('/admin/kiem-duyet-anh/') ?>">
-                        <i class="fa-solid fa-images" aria-hidden="true"></i><span>Kiểm duyệt ảnh</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="adm-nav-link <?= $_admIsActive('kiem-ke-du-lieu.php') ?>">
-                        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span>Kiểm kê dữ liệu KS</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/dat-phong/" class="adm-nav-link <?= ($_admIsActive('/admin/dat-phong/') && !$_admIsActive('check-in-out.php')) ? 'active' : '' ?>">
-                        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Đơn đặt phòng</span>
-                        <?php if ($_admShellCounts['bookings_pending'] > 0): ?>
-                            <span class="adm-nav-badge adm-nav-badge--amber"><?= (int)$_admShellCounts['bookings_pending'] ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="adm-nav-link <?= $_admIsActive('/admin/yeu-cau-dat-phong/') ?>">
-                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Yêu cầu đặt phòng</span>
-                        <?php if ($_admShellCounts['requests_open'] > 0): ?>
-                            <span class="adm-nav-badge"><?= (int)$_admShellCounts['requests_open'] ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="adm-nav-link <?= $_admIsActive('/admin/ho-tro-don/') ?>">
-                        <i class="fa-solid fa-headset" aria-hidden="true"></i><span>Hỗ trợ hủy / đổi ngày</span>
-                    </a>
-                    <?php $_admAllInboxBadge = $_admShellCounts['messages_unread'] + $_admShellCounts['tickets_open']; ?>
-                    <a href="<?= BASE_URL ?>admin/tin-nhan/" class="adm-nav-link <?= $_admIsActive('/admin/tin-nhan/') ?>">
-                        <i class="fa-solid fa-comments" aria-hidden="true"></i><span>Tin nhắn &amp; Phiếu hỗ trợ</span>
-                        <?php if ($_admAllInboxBadge > 0): ?>
-                            <span class="adm-nav-badge"><?= (int)$_admAllInboxBadge ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/gia-phong/" class="adm-nav-link <?= $_admIsActive('/admin/gia-phong/') ?>">
-                        <i class="fa-solid fa-tags" aria-hidden="true"></i><span>Quản lý giá phòng</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/ton-phong/" class="adm-nav-link <?= $_admIsActive('/admin/ton-phong/') ?>">
-                        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Lịch tồn phòng</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/phong/" class="adm-nav-link <?= $_admIsActive('/admin/phong/') ?>">
-                        <i class="fa-solid fa-door-closed" aria-hidden="true"></i><span>Phòng vật lý</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/dich-vu/" class="adm-nav-link <?= $_admIsActive('/admin/dich-vu/') ?>">
-                        <i class="fa-solid fa-concierge-bell" aria-hidden="true"></i><span>Dịch vụ đi kèm</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/danh-gia/" class="adm-nav-link <?= $_admIsActive('/admin/danh-gia/') ?>">
-                        <i class="fa-solid fa-star" aria-hidden="true"></i><span>Đánh giá khách sạn</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/cam-nang/" class="adm-nav-link <?= $_admIsActive('/admin/cam-nang/') ?>">
-                        <i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Cẩm nang du lịch</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="adm-nav-group" data-adm-nav-group="adm_finance_policy">
-                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_finance_policy" aria-expanded="true" aria-controls="admNavItems_adm_finance_policy">
-                    <span>Tài chính &amp; Chính sách</span>
-                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
-                </button>
-                <div class="adm-nav-group-items" id="admNavItems_adm_finance_policy">
-                    <a href="<?= BASE_URL ?>admin/thanh-toan/" class="adm-nav-link <?= ($_admIsActive('/admin/thanh-toan/') && !$_admIsActive('vnpay-sandbox-test.php')) ? 'active' : '' ?>">
                         <i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Nhật ký thanh toán</span>
                     </a>
                     <a href="<?= BASE_URL ?>admin/hoan-tien/" class="adm-nav-link <?= $_admIsActive('/admin/hoan-tien/') ?>">
@@ -593,29 +449,97 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                     <a href="<?= BASE_URL ?>admin/hoa-hong/" class="adm-nav-link <?= $_admIsActive('/admin/hoa-hong/') ?>">
                         <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i><span>Đối soát hoa hồng</span>
                     </a>
-                    <a href="<?= BASE_URL ?>admin/danh-muc/" class="adm-nav-link <?= $_admIsActive('/admin/danh-muc/') ?>">
-                        <i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Khuyến mãi &amp; Danh mục</span>
+                    <a href="<?= BASE_URL ?>admin/dashboard/" class="adm-nav-link <?= $_admIsActive('/admin/dashboard/') ?>">
+                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Thống kê doanh thu</span>
                     </a>
-                    <a href="<?= BASE_URL ?>admin/cau-hinh-thanh-vien/" class="adm-nav-link <?= $_admIsActive('/admin/cau-hinh-thanh-vien/') ?>" title="Cấu hình hạng thành viên">
-                        <i class="fa-solid fa-medal" aria-hidden="true"></i><span>Hạng thành viên</span>
+                </div>
+            </div>
+
+            <?php elseif ($_isAdmin): ?>
+            <!-- ═══ ADMIN TỔNG SIDEBAR (TOÀN QUYỀN GIÁM SÁT, PHÊ DUYỆT & QUẢN TRỊ NỀN TẢNG — 4 NHÓM) ═══ -->
+            <div class="adm-nav-group" data-adm-nav-group="adm_biz_overview">
+                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_biz_overview" aria-expanded="true" aria-controls="admNavItems_adm_biz_overview">
+                    <span>Giám sát &amp; Đơn hàng</span>
+                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
+                </button>
+                <div class="adm-nav-group-items" id="admNavItems_adm_biz_overview">
+                    <a href="<?= BASE_URL ?>admin/" class="adm-nav-link <?= preg_match('#/admin/index\.php$#', $_scriptNorm) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Tổng quan &amp; Giám sát</span>
                     </a>
-                    <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="adm-nav-link <?= $_admIsActive('/admin/nguoi-dung/') ?>">
-                        <i class="fa-solid fa-users-gear" aria-hidden="true"></i><span>Người dùng &amp; Phân quyền</span>
+                    <a href="<?= BASE_URL ?>admin/dashboard/" class="adm-nav-link <?= $_admIsActive('/admin/dashboard/') ?>">
+                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Thống kê doanh thu</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/dat-phong/" class="adm-nav-link <?= ($_admIsActive('/admin/dat-phong/') && !$_admIsActive('check-in-out.php')) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Quản lý đơn đặt phòng</span>
+                        <?php if ($_admShellCounts['bookings_pending'] > 0): ?>
+                            <span class="adm-nav-badge"><?= (int)$_admShellCounts['bookings_pending'] ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+            </div>
+
+            <div class="adm-nav-group" data-adm-nav-group="adm_partner_ops">
+                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_partner_ops" aria-expanded="true" aria-controls="admNavItems_adm_partner_ops">
+                    <span>Đối tác &amp; Khách sạn</span>
+                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
+                </button>
+                <div class="adm-nav-group-items" id="admNavItems_adm_partner_ops">
+                    <a href="<?= BASE_URL ?>admin/khach-san/" class="adm-nav-link <?= ($_admIsActive('/admin/khach-san/') && !$_admIsActive('kiem-ke-du-lieu.php') && !$_admIsActive('bao-cao.php')) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-hotel" aria-hidden="true"></i><span>Quản lý khách sạn</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" class="adm-nav-link <?= ($_admIsActive('/admin/kiem-duyet-khach-san/') && !$_admIsActive('hop-dong.php')) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>Kiểm duyệt đối tác</span>
+                        <?php if ($_admModBadgeTotal > 0): ?>
+                            <span class="adm-nav-badge"><?= (int)$_admModBadgeTotal ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="adm-nav-link <?= $_admIsActive('hop-dong.php') ?>">
+                        <i class="fa-solid fa-file-signature" aria-hidden="true"></i><span>Hợp đồng đối tác</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/danh-gia/" class="adm-nav-link <?= $_admIsActive('/admin/danh-gia/') ?>">
+                        <i class="fa-solid fa-star" aria-hidden="true"></i><span>Đánh giá khách hàng</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="adm-nav-group" data-adm-nav-group="adm_finance_policy">
+                <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_finance_policy" aria-expanded="true" aria-controls="admNavItems_adm_finance_policy">
+                    <span>Tài chính &amp; Phê duyệt</span>
+                    <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
+                </button>
+                <div class="adm-nav-group-items" id="admNavItems_adm_finance_policy">
+                    <a href="<?= BASE_URL ?>admin/thanh-toan/" class="adm-nav-link <?= $_admIsActive('/admin/thanh-toan/') ?>">
+                        <i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Nhật ký thanh toán</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/hoa-hong/" class="adm-nav-link <?= $_admIsActive('/admin/hoa-hong/') ?>">
+                        <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i><span>Đối soát hoa hồng</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/hoan-tien/" class="adm-nav-link <?= $_admIsActive('/admin/hoan-tien/') ?>">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Phê duyệt hoàn tiền</span>
+                        <?php if ($_admShellCounts['refunds_open'] > 0): ?>
+                            <span class="adm-nav-badge"><?= (int)$_admShellCounts['refunds_open'] ?></span>
+                        <?php endif; ?>
                     </a>
                 </div>
             </div>
 
             <div class="adm-nav-group" data-adm-nav-group="adm_sys_monitor">
                 <button type="button" class="adm-nav-group-toggle" data-adm-nav-toggle="adm_sys_monitor" aria-expanded="true" aria-controls="admNavItems_adm_sys_monitor">
-                    <span>Giám sát hệ thống</span>
+                    <span>Hệ thống &amp; Nội dung</span>
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_adm_sys_monitor">
+                    <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="adm-nav-link <?= $_admIsActive('/admin/nguoi-dung/') ?>">
+                        <i class="fa-solid fa-users-gear" aria-hidden="true"></i><span>Người dùng &amp; Phân quyền</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/danh-muc/" class="adm-nav-link <?= $_admIsActive('/admin/danh-muc/') ?>">
+                        <i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Khuyến mãi &amp; Danh mục</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/cam-nang/" class="adm-nav-link <?= $_admIsActive('/admin/cam-nang/') ?>">
+                        <i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Cẩm nang du lịch</span>
+                    </a>
                     <a href="<?= BASE_URL ?>admin/he-thong/" class="adm-nav-link <?= $_admIsActive('/admin/he-thong/') ?>">
                         <i class="fa-solid fa-server" aria-hidden="true"></i><span>Giám sát Hệ thống &amp; AI</span>
-                    </a>
-                    <a href="<?= BASE_URL ?>admin/thanh-toan/vnpay-sandbox-test.php" class="adm-nav-link <?= $_admIsActive('vnpay-sandbox-test.php') ?>">
-                        <i class="fa-solid fa-vial" aria-hidden="true"></i><span>Kiểm thử VNPay Sandbox</span>
                     </a>
                 </div>
             </div>
@@ -642,6 +566,10 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <button type="button" class="adm-menu-btn" id="admDrawerToggle" aria-label="Mở menu quản trị" aria-expanded="false" aria-controls="admSidebar">
                     <i class="fa-solid fa-bars" aria-hidden="true"></i>
                 </button>
+                <button type="button" class="adm-desktop-sb-toggle" id="admDesktopSidebarToggle" aria-label="Mở thanh điều hướng bên trái" aria-expanded="true" aria-controls="admSidebar" title="Mở thanh menu bên trái">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    <span>Menu</span>
+                </button>
                 <div class="adm-topbar-heading" style="min-width:0;flex:1">
                     <div class="adm-breadcrumb">
                         <a href="<?= BASE_URL ?>admin/"><?= e($_admRoleMeta['portal_name']) ?></a>
@@ -661,17 +589,163 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                     <?php else: ?>
                         <i class="fa-solid fa-hotel" aria-hidden="true"></i>
                     <?php endif; ?>
-                    <span class="adm-user-name ha-topbar-hotel-name">#<?= (int)$_haShellSelectedHotel['Ma_Khach_San'] ?> · <?= e(mb_substr((string)$_haShellSelectedHotel['Ten_Khach_San'], 0, 24, 'UTF-8')) ?></span>
-                    <a href="?switch_hotel_id=0" class="ha-topbar-hotel-reset" style="color:#0064d2;text-decoration:none;font-size:11px;font-weight:700" title="Xem tất cả khách sạn được giao">× Tất cả</a>
+                    <span class="adm-user-name ha-topbar-hotel-name"><?= e(mb_substr((string)$_haShellSelectedHotel['Ten_Khach_San'], 0, 28, 'UTF-8')) ?></span>
                 </div>
                 <?php endif; ?>
-                <?php if ($_admPendingNotif > 0): ?>
-                <a href="<?= e($_admNotifUrl) ?>" class="adm-notif-pill" title="Mục đang chờ xử lý">
-                    <i class="fa-solid fa-bell" aria-hidden="true"></i>
-                    <span><?= (int)$_admPendingNotif ?></span>
-                    <span class="adm-notif-label">chờ xử lý</span>
-                </a>
-                <?php endif; ?>
+                <?php
+                // Chuẩn bị danh sách mục cho Popover Chuông thông báo theo đúng vai trò (Traveloka Tera / Booking.com Extranet)
+                $_admPopItems = [];
+                if ($_isHotelAdmin) {
+                    $_hQs = $_haShellSelectedId > 0 ? ('&hotel_id=' . $_haShellSelectedId) : '';
+                    $_hQs1 = $_haShellSelectedId > 0 ? ('?hotel_id=' . $_haShellSelectedId) : '';
+                    if ((int)$_admShellCounts['bookings_pending'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-calendar-check', 'bg' => '#fffbeb', 'color' => '#d97706', 'label' => 'Đơn đặt phòng chờ xác nhận', 'sub' => 'Cần kiểm tra phòng trống & xác nhận đơn', 'count' => (int)$_admShellCounts['bookings_pending'], 'url' => BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan' . $_hQs . '#bookingListCard'];
+                    }
+                    if ((int)$_admShellCounts['extensions_pending'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-calendar-plus', 'bg' => '#eff6ff', 'color' => '#0284c7', 'label' => 'Yêu cầu gia hạn lưu trú', 'sub' => 'Khách đề xuất kéo dài ngày trả phòng', 'count' => (int)$_admShellCounts['extensions_pending'], 'url' => BASE_URL . 'admin/dat-phong/' . $_hQs1 . '#haExtensionQueue'];
+                    }
+                    if ((int)$_admShellCounts['messages_unread'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-comments', 'bg' => '#f5f3ff', 'color' => '#7c3aed', 'label' => 'Tin nhắn khách chưa đọc', 'sub' => 'Phản hồi tin nhắn mới từ khách hàng', 'count' => (int)$_admShellCounts['messages_unread'], 'url' => BASE_URL . 'admin/tin-nhan/' . $_hQs1];
+                    }
+                    if ((int)$_admShellCounts['payments_pending'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-credit-card', 'bg' => '#ecfdf5', 'color' => '#059669', 'label' => 'Giao dịch chờ đối soát', 'sub' => 'Đơn chưa hoàn tất đặt cọc / thanh toán', 'count' => (int)$_admShellCounts['payments_pending'], 'url' => BASE_URL . 'admin/thanh-toan/?status=cho_thanh_toan' . $_hQs];
+                    }
+                } elseif ($_isAdmin) {
+                    if ((int)$_admShellCounts['bookings_pending'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-calendar-check', 'bg' => '#fffbeb', 'color' => '#d97706', 'label' => 'Đơn đặt phòng chờ xác nhận', 'sub' => 'Giám sát đơn chưa có mã xác nhận KS', 'count' => (int)$_admShellCounts['bookings_pending'], 'url' => BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan#bookingListCard'];
+                    }
+                    if ((int)$_admModBadgeTotal > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-clipboard-check', 'bg' => '#f0fdfa', 'color' => '#0f766e', 'label' => 'Đối tác & khách sạn chờ duyệt', 'sub' => 'Hồ sơ đối tác và cơ sở lưu trú mới', 'count' => (int)$_admModBadgeTotal, 'url' => BASE_URL . 'admin/kiem-duyet-khach-san/' . ($_admShellCounts['hotels_pending'] > 0 ? '?tab=hotels&status=pending' : '?tab=applications')];
+                    }
+                    if ((int)$_admShellCounts['refunds_open'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-rotate-left', 'bg' => '#fff1f2', 'color' => '#e11d48', 'label' => 'Yêu cầu hoàn tiền chờ duyệt', 'sub' => 'Phê duyệt chi hoàn & đối soát chứng từ', 'count' => (int)$_admShellCounts['refunds_open'], 'url' => BASE_URL . 'admin/hoan-tien/'];
+                    }
+                } else {
+                    if ((int)$_admShellCounts['requests_open'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-paper-plane', 'bg' => '#eff6ff', 'color' => '#0284c7', 'label' => 'Yêu cầu đặt phòng đang mở', 'sub' => 'Khách cần tư vấn & hỗ trợ giữ phòng', 'count' => (int)$_admShellCounts['requests_open'], 'url' => BASE_URL . 'admin/yeu-cau-dat-phong/?status=cho_xu_ly#reqListCard'];
+                    }
+                    if ((int)$_admModBadgeTotal > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-clipboard-check', 'bg' => '#f0fdfa', 'color' => '#0f766e', 'label' => 'Đối tác & khách sạn chờ duyệt', 'sub' => 'Thẩm định hồ sơ đăng ký hợp tác mới', 'count' => (int)$_admModBadgeTotal, 'url' => BASE_URL . 'admin/kiem-duyet-khach-san/' . ($_admShellCounts['hotels_pending'] > 0 ? '?tab=hotels&status=pending' : '?tab=applications')];
+                    }
+                    if ((int)$_admShellCounts['refunds_open'] > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-rotate-left', 'bg' => '#fff1f2', 'color' => '#e11d48', 'label' => 'Yêu cầu hoàn tiền đang mở', 'sub' => 'Kiểm tra và chuyển duyệt hoàn tiền', 'count' => (int)$_admShellCounts['refunds_open'], 'url' => BASE_URL . 'admin/hoan-tien/'];
+                    }
+                    $_admPopInbox = (int)$_admShellCounts['messages_unread'] + (int)$_admShellCounts['tickets_open'];
+                    if ($_admPopInbox > 0) {
+                        $_admPopItems[] = ['icon' => 'fa-comments', 'bg' => '#f5f3ff', 'color' => '#7c3aed', 'label' => 'Tin nhắn & phiếu hỗ trợ mới', 'sub' => 'Phản hồi yêu cầu hỗ trợ khách hàng', 'count' => $_admPopInbox, 'url' => BASE_URL . 'admin/tin-nhan/'];
+                    }
+                }
+                $_admPopTotal = 0;
+                foreach ($_admPopItems as $_pi) { $_admPopTotal += (int)$_pi['count']; }
+                ?>
+                <style>
+                .adm-pop-wrap { position: relative; display: inline-flex; align-items: center; }
+                .adm-pop-trigger {
+                    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+                    background: <?= $_admPopTotal > 0 ? '#fff7ed' : '#f8fafc' ?>;
+                    border: 1px solid <?= $_admPopTotal > 0 ? '#fdba74' : '#e2e8f0' ?>;
+                    color: <?= $_admPopTotal > 0 ? '#c2410c' : '#475569' ?>;
+                    font-size: 12.6px; font-weight: 700; cursor: pointer; outline: none;
+                    transition: background .15s, border-color .15s, box-shadow .15s;
+                }
+                .adm-pop-trigger:hover {
+                    background: <?= $_admPopTotal > 0 ? '#ffedd5' : '#f1f5f9' ?>;
+                    border-color: <?= $_admPopTotal > 0 ? '#fb923c' : '#cbd5e1' ?>;
+                }
+                .adm-pop-trigger:focus { outline: none; }
+                .adm-pop-trigger:focus-visible { box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2); }
+                .adm-pop-card {
+                    position: absolute; top: calc(100% + 10px); right: 0; width: 360px; max-width: calc(100vw - 24px);
+                    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
+                    box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.22); z-index: 1050;
+                    opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .16s ease, transform .16s ease, visibility .16s;
+                }
+                .adm-pop-card.is-open { opacity: 1; visibility: visible; transform: translateY(0); }
+                .adm-pop-card::before {
+                    content: ''; position: absolute; top: -6px; right: 24px; width: 12px; height: 12px;
+                    background: #ffffff; border-left: 1px solid #e2e8f0; border-top: 1px solid #e2e8f0; transform: rotate(45deg);
+                }
+                .adm-pop-head {
+                    display: flex; align-items: center; justify-content: space-between; padding: 13px 16px;
+                    border-bottom: 1px solid #f1f5f9;
+                }
+                .adm-pop-head-title {
+                    display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; color: #0f172a;
+                }
+                .adm-pop-head-pill {
+                    font-size: 11.2px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+                    background: <?= $_admPopTotal > 0 ? '#fff7ed' : '#ecfdf5' ?>;
+                    color: <?= $_admPopTotal > 0 ? '#c2410c' : '#047857' ?>;
+                }
+                .adm-pop-list { padding: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+                .adm-pop-item {
+                    display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 11px;
+                    text-decoration: none; color: #0f172a; transition: background .14s ease;
+                }
+                .adm-pop-item:hover { background: #f8fafc; }
+                .adm-pop-item:hover .adm-pop-lbl { color: #0284c7; }
+                .adm-pop-ico {
+                    width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 14.5px; flex-shrink: 0;
+                }
+                .adm-pop-text { min-width: 0; flex: 1; }
+                .adm-pop-lbl { display: block; font-size: 13px; font-weight: 700; color: #0f172a; line-height: 1.3; }
+                .adm-pop-sub { display: block; font-size: 11.4px; color: #64748b; margin-top: 2px; line-height: 1.3; }
+                .adm-pop-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+                .adm-pop-cnt {
+                    background: #fee2e2; color: #b91c1c; font-size: 11.2px; font-weight: 800;
+                    min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px;
+                    display: inline-flex; align-items: center; justify-content: center;
+                }
+                .adm-pop-chev { font-size: 10.5px; color: #94a3b8; }
+                .adm-pop-foot {
+                    padding: 10px 16px; border-top: 1px solid #f1f5f9; text-align: center;
+                    background: #f8fafc; border-radius: 0 0 16px 16px;
+                }
+                .adm-pop-foot a {
+                    font-size: 12.2px; font-weight: 700; color: #0284c7; text-decoration: none;
+                }
+                .adm-pop-foot a:hover { text-decoration: underline; }
+                .adm-pop-empty { padding: 24px 16px; text-align: center; color: #64748b; font-size: 12.8px; line-height: 1.5; }
+                </style>
+                <div class="adm-pop-wrap" id="admNotifPopoverWrap">
+                    <button type="button" class="adm-pop-trigger" id="admNotifPopoverBtn" aria-expanded="false" aria-controls="admNotifPopoverCard" title="Xem nhanh các việc chờ xử lý">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                        <span class="adm-notif-label"><?= $_admPopTotal > 0 ? ((int)$_admPopTotal . ' chờ xử lý') : 'Thông báo' ?></span>
+                    </button>
+                    <div class="adm-pop-card" id="admNotifPopoverCard" role="dialog" aria-label="Thông báo việc chờ xử lý">
+                        <div class="adm-pop-head">
+                            <span class="adm-pop-head-title"><i class="fa-solid fa-bell" style="color:#0284c7"></i> Việc cần xử lý</span>
+                            <span class="adm-pop-head-pill"><?= $_admPopTotal > 0 ? ((int)$_admPopTotal . ' mục') : 'Ổn định' ?></span>
+                        </div>
+                        <?php if (empty($_admPopItems)): ?>
+                        <div class="adm-pop-empty">
+                            <i class="fa-solid fa-circle-check" style="color:#10b981;font-size:26px;display:block;margin-bottom:8px"></i>
+                            Tuyệt vời! Hiện không có mục nào tồn đọng cần xử lý gấp.
+                        </div>
+                        <?php else: ?>
+                        <div class="adm-pop-list">
+                            <?php foreach ($_admPopItems as $_pi): ?>
+                            <a href="<?= e($_pi['url']) ?>" class="adm-pop-item">
+                                <span class="adm-pop-ico" style="background:<?= e($_pi['bg']) ?>;color:<?= e($_pi['color']) ?>"><i class="fa-solid <?= e($_pi['icon']) ?>"></i></span>
+                                <span class="adm-pop-text">
+                                    <span class="adm-pop-lbl"><?= e($_pi['label']) ?></span>
+                                    <?php if (!empty($_pi['sub'])): ?>
+                                    <span class="adm-pop-sub"><?= e($_pi['sub']) ?></span>
+                                    <?php endif; ?>
+                                </span>
+                                <span class="adm-pop-right">
+                                    <span class="adm-pop-cnt"><?= (int)$_pi['count'] ?></span>
+                                    <i class="fa-solid fa-chevron-right adm-pop-chev" aria-hidden="true"></i>
+                                </span>
+                            </a>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="adm-pop-foot">
+                            <a href="<?= BASE_URL ?>admin/">Mở bảng điều khiển tổng quan <i class="fa-solid fa-arrow-right" style="font-size:10.5px;margin-left:3px"></i></a>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
                 <div class="adm-user-pill">
                     <span class="adm-user-avatar"><?= e(mb_substr((string)currentUserName(), 0, 1, 'UTF-8')) ?></span>
                     <span class="adm-user-name"><?= e(currentUserName()) ?></span>
@@ -689,9 +763,8 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <?php else: ?>
                     <i class="fa-solid fa-hotel" aria-hidden="true"></i>
                 <?php endif; ?>
-                <span>#<?= (int)$_haShellSelectedHotel['Ma_Khach_San'] ?> · <?= e((string)$_haShellSelectedHotel['Ten_Khach_San']) ?></span>
+                <span><?= e((string)$_haShellSelectedHotel['Ten_Khach_San']) ?></span>
             </span>
-            <a href="?switch_hotel_id=0" class="ha-mobile-scope-reset">× Tất cả</a>
         </div>
         <?php endif; ?>
         <main class="adm-content">

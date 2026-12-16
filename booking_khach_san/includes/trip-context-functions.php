@@ -1078,13 +1078,12 @@ if (!function_exists('boRenderTripContextSummaryBar')) {
             : '#filterSidebar';
         $compactCount = count($chips);
 
-        return '<details class="bo-trip-context-bar" open role="region" aria-label="Ngữ cảnh gợi ý chuyến đi hiện tại" '
-            . 'style="margin:' . htmlspecialchars($marginStyle, ENT_QUOTES, 'UTF-8') . ';padding:9px 13px;border-radius:12px;background:linear-gradient(135deg,#F8FAFC 0%,#F0F9FF 100%);border:1px solid #BAE6FD">'
-            . '<summary style="list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">'
-            . '<span style="font-size:12.5px;font-weight:800;color:#0C4A6E;display:inline-flex;align-items:center;gap:6px">'
-            . '<i class="fa-solid fa-compass" style="color:#0284C7" aria-hidden="true"></i> Đang gợi ý cho chuyến đi'
-            . '<span style="font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#E0F2FE;color:#0369A1">' . $compactCount . ' tiêu chí</span>'
-            . '<span style="font-size:11px;font-weight:500;color:#64748B">(Nhấn để thu gọn/mở rộng)</span>'
+        return '<details class="bo-trip-context-bar" role="region" aria-label="Ngữ cảnh gợi ý chuyến đi hiện tại" '
+            . 'style="margin:0 0 8px;padding:6px 12px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0">'
+            . '<summary style="list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px">'
+            . '<span style="font-size:12px;font-weight:700;color:#0F172A;display:inline-flex;align-items:center;gap:6px">'
+            . '<i class="fa-solid fa-compass" style="color:#0194F3" aria-hidden="true"></i> Đang gợi ý cho chuyến đi'
+            . '<span style="font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#EBF5FF;color:#0194F3">' . $compactCount . ' tiêu chí</span>'
             . '</span>'
             . '<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">'
             . '<a href="' . htmlspecialchars($editHref, ENT_QUOTES, 'UTF-8') . '" class="bo-trip-context-edit-btn" '

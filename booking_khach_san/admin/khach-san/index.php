@@ -1218,35 +1218,8 @@ if (!$selectedHotel) {
         </a>
     </section>
 
-    <!-- ═══ CHUYỂN PHẠM VI DỮ LIỆU CHÍNH THỨC (BC163) ═══ -->
+    <!-- ═══ BỘ LỌC DANH MỤC KHÁCH SẠN ═══ -->
     <section class="ha-card ha-card--tight">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-            <div style="font-size:12.5px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:6px">
-                <i class="fa-solid fa-layer-group" style="color:#2563eb"></i>
-                <span>Phạm vi dữ liệu danh mục:</span>
-                <span class="ha-badge <?= e((string)$activeScopeMeta['badge_class']) ?>"><?= e((string)$activeScopeMeta['label']) ?></span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px" role="navigation" aria-label="Chọn phạm vi dữ liệu khách sạn">
-                <?php foreach ($dataScopeOptions as $scKey => $scMeta):
-                    $isCurScope = ($dirFilters['scope'] === $scKey);
-                    $scCnt = (int)($scopeCounts[$scKey] ?? 0);
-                ?>
-                <a href="<?= BASE_URL ?>admin/khach-san/?scope=<?= urlencode($scKey) ?>"
-                   class="ha-btn ha-btn--sm <?= $isCurScope ? 'ha-btn--primary' : 'ha-btn--soft' ?>">
-                    <?= e((string)$scMeta['short_label']) ?> (<?= $fmtNum($scCnt) ?>)
-                </a>
-                <?php endforeach; ?>
-            </div>
-        </div>
-        <div style="font-size:12.2px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin-bottom:12px">
-            <i class="fa-solid fa-circle-info" style="color:#0284c7;margin-right:5px"></i>
-            <?= e((string)$activeScopeMeta['description']) ?>
-            <?php if ($dirFilters['scope'] === 'operational'): ?>
-                Để xem <?= $fmtNum($dirSummary['reference']) ?> hồ sơ tham khảo, <?= $fmtNum($dirSummary['pending']) ?> hồ sơ chờ duyệt hoặc <?= $fmtNum($dirSummary['historical_demo']) ?> khách sạn mẫu lịch sử đã cách ly, chọn nhanh trên dải thẻ phía trên hoặc chuyển phạm vi.
-            <?php elseif ($dirFilters['scope'] === 'historical_demo'): ?>
-                Các cơ sở này gắn với đơn, giao dịch và đánh giá lịch sử nên được cách ly khỏi danh mục công khai và không xóa cứng.
-            <?php endif; ?>
-        </div>
 
         <style>
             body.adm-v2 .adm-filter-bar.adm-ks-filter-bar {

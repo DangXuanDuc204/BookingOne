@@ -714,36 +714,130 @@ body.adm-v2 .ha-btn {
     white-space: nowrap;
     line-height: 1.2;
 }
-body.adm-v2 .ha-btn--sm { min-height: 30px; padding: 5px 10px; font-size: 12.2px; border-radius: 6px; }
-body.adm-v2 .ha-btn--primary { background: var(--bo-primary, #0064D2); border-color: var(--bo-primary, #0064D2); color: #FFFFFF; box-shadow: none; }
-body.adm-v2 .ha-btn--primary:hover { background: var(--bo-primary-hover, #0052AD); border-color: var(--bo-primary-hover, #0052AD); color: #FFFFFF; }
-body.adm-v2 .ha-btn--navy { background: #0F172A; border-color: #0F172A; color: #FFFFFF; }
-body.adm-v2 .ha-btn--navy:hover { background: #1E293B; color: #FFFFFF; }
-/* Neutralize legacy neon emerald/purple/cyan buttons into calm secondary outline */
-body.adm-v2 .ha-btn--emerald,
-body.adm-v2 .ha-btn--purple,
-body.adm-v2 .ha-btn--cyan,
+body.adm-v2 .ha-btn--sm { min-height: 32px; padding: 6px 12px; font-size: 12.4px; border-radius: 8px; }
+body.adm-v2 .ha-btn--primary {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+    border-color: #1d4ed8;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -3px rgba(37, 99, 235, 0.42);
+}
+body.adm-v2 .ha-btn--primary:hover {
+    background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
+    border-color: #1e40af;
+    color: #FFFFFF;
+    box-shadow: 0 6px 16px -3px rgba(29, 78, 216, 0.5);
+    transform: translateY(-1px);
+}
+body.adm-v2 .ha-btn--navy {
+    background: #0F172A;
+    border-color: #0F172A;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.35);
+}
+body.adm-v2 .ha-btn--navy:hover { background: #1E293B; color: #FFFFFF; transform: translateY(-1px); }
+
+/* Phân cấp màu sắc nút hành động rõ ràng, nổi bật trên nền thẻ trắng */
+body.adm-v2 .ha-btn--emerald {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    border-color: #059669;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -3px rgba(5, 150, 105, 0.4);
+}
+body.adm-v2 .ha-btn--emerald:hover {
+    background: linear-gradient(135deg, #047857 0%, #059669 100%);
+    border-color: #047857;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
+body.adm-v2 .ha-btn--purple {
+    background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
+    border-color: #6d28d9;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -3px rgba(109, 40, 217, 0.38);
+}
+body.adm-v2 .ha-btn--purple:hover {
+    background: linear-gradient(135deg, #5b21b6 0%, #6d28d9 100%);
+    border-color: #5b21b6;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
+body.adm-v2 .ha-btn--cyan {
+    background: linear-gradient(135deg, #0891b2 0%, #06b6d4 100%);
+    border-color: #0891b2;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -3px rgba(8, 145, 178, 0.38);
+}
+body.adm-v2 .ha-btn--cyan:hover {
+    background: linear-gradient(135deg, #0e7490 0%, #0891b2 100%);
+    border-color: #0e7490;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
 body.adm-v2 .ha-btn--outline {
-    background: #FFFFFF;
-    border-color: var(--bo-border-strong, #CBD5E1);
-    color: var(--bo-text, #0F172A);
-    box-shadow: none;
+    background: #EFF6FF;
+    border-color: #93C5FD;
+    color: #1D4ED8;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(29, 78, 216, 0.08);
 }
-body.adm-v2 .ha-btn--emerald:hover,
-body.adm-v2 .ha-btn--purple:hover,
-body.adm-v2 .ha-btn--cyan:hover,
 body.adm-v2 .ha-btn--outline:hover {
-    border-color: var(--bo-primary, #0064D2);
-    color: var(--bo-primary, #0064D2);
-    background: var(--bo-primary-soft, #EFF6FF);
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px -3px rgba(37, 99, 235, 0.4);
 }
-body.adm-v2 .ha-btn--soft { background: #F1F5F9; border-color: #E2E8F0; color: #334155; }
-body.adm-v2 .ha-btn--soft:hover { background: #E2E8F0; color: #0F172A; }
-body.adm-v2 .ha-btn--soft-blue { background: var(--bo-primary-soft, #EFF6FF); border-color: var(--bo-primary-border, #BFDBFE); color: var(--bo-primary, #0064D2); }
-body.adm-v2 .ha-btn--soft-blue:hover { background: #DBEAFE; color: var(--bo-primary-hover, #0052AD); }
-body.adm-v2 .ha-btn--soft-danger { background: var(--bo-danger-bg, #FEF2F2); border-color: var(--bo-danger-border, #FECACA); color: var(--bo-danger, #B91C1C); }
-body.adm-v2 .ha-btn--soft-danger:hover { background: var(--bo-danger, #B91C1C); border-color: var(--bo-danger, #B91C1C); color: #FFFFFF; }
-body.adm-v2 .ha-btn--soft-amber { background: var(--bo-warning-bg, #FFFBEB); border-color: var(--bo-warning-border, #FDE68A); color: var(--bo-warning, #B45309); }
+body.adm-v2 .ha-btn--soft {
+    background: #E2E8F0;
+    border-color: #CBD5E1;
+    color: #1E293B;
+    font-weight: 600;
+}
+body.adm-v2 .ha-btn--soft:hover {
+    background: #CBD5E1;
+    border-color: #94A3B8;
+    color: #0F172A;
+}
+body.adm-v2 .ha-btn--soft-blue {
+    background: #E0F2FE;
+    border-color: #7DD3FC;
+    color: #0369A1;
+    font-weight: 700;
+}
+body.adm-v2 .ha-btn--soft-blue:hover {
+    background: #0284C7;
+    border-color: #0284C7;
+    color: #FFFFFF;
+    box-shadow: 0 4px 10px -3px rgba(2, 132, 199, 0.4);
+}
+body.adm-v2 .ha-btn--soft-danger {
+    background: #FEE2E2;
+    border-color: #FCA5A5;
+    color: #B91C1C;
+    font-weight: 700;
+}
+body.adm-v2 .ha-btn--soft-danger:hover {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+    box-shadow: 0 4px 10px -3px rgba(220, 38, 38, 0.4);
+}
+body.adm-v2 .ha-btn--soft-amber {
+    background: #FEF3C7;
+    border-color: #FCD34D;
+    color: #B45309;
+    font-weight: 700;
+}
+body.adm-v2 .ha-btn--soft-amber:hover {
+    background: #D97706;
+    border-color: #D97706;
+    color: #FFFFFF;
+    box-shadow: 0 4px 10px -3px rgba(217, 119, 6, 0.4);
+}
 
 /* Inputs & Form Controls (Explicit Labels + WCAG 2.2 AA Focus Ring) */
 body.adm-v2 .ha-label {
@@ -2982,4 +3076,293 @@ body.adm-v2 .adm-content > div > .container {
     body.adm-v2 .ha-modal { max-width: calc(100vw - 24px); }
     body.adm-v2 .adm-report-canvas { padding: 8px; }
     body.adm-v2 .adm-report-sheet  { padding: 12px; }
+}
+
+
+/* ==========================================================================
+   [UX Polish] Phân tách rõ từng khu vực chức năng, khoảng thở rộng & màu sắc hài hòa
+   ========================================================================== */
+body.adm-v2 {
+    --v2-canvas: #eef2f7;
+    background: #eef2f7;
+}
+body.adm-v2 .adm-main {
+    background: #eef2f7;
+}
+body.adm-v2 .adm-content {
+    padding: 24px 28px 40px;
+}
+@media (max-width: 768px) {
+    body.adm-v2 .adm-content {
+        padding: 16px 14px 32px;
+    }
+}
+body.adm-v2 .ha-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+body.adm-v2 .ha-grid-2 {
+    gap: 22px;
+}
+body.adm-v2 .ha-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.07);
+}
+body.adm-v2 .ha-card--tight {
+    padding: 18px 22px;
+}
+body.adm-v2 .ha-card-head {
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
+}
+body.adm-v2 .ha-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+}
+body.adm-v2 .ha-card-sub {
+    margin-top: 4px;
+    font-size: 12.8px;
+    color: #64748b;
+}
+
+/* Phân nhóm menu bên trái rõ ràng, không dính sát nhau */
+body.adm-v2 .adm-nav {
+    padding: 10px 12px 18px;
+}
+body.adm-v2 .adm-nav-group + .adm-nav-group {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+body.adm-v2 .adm-nav-group-toggle {
+    padding: 6px 10px 8px;
+    font-size: 10.8px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: #94a3b8;
+}
+body.adm-v2 .adm-nav-group-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+body.adm-v2 .adm-nav-link {
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13.2px;
+    font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+body.adm-v2 .adm-nav-link.active {
+    background: linear-gradient(90deg, #0284c7 0%, #2563eb 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.55);
+}
+
+/* Bảng dữ liệu thoáng, dễ đọc, có đường phân tách nhẹ */
+body.adm-v2 .ha-table th,
+body.adm-v2 .adm-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11.8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 11px 14px;
+    border-bottom: 1.5px solid #e2e8f0;
+}
+body.adm-v2 .ha-table td,
+body.adm-v2 .adm-table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+body.adm-v2 .ha-table tbody tr:hover td,
+body.adm-v2 .adm-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+/* Thanh Tab phân tách từng khu vực chức năng (mỗi lần chỉ xem 1 phần, không rối mắt) */
+.bo-adm-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px;
+    background: #f1f5f9;
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+.bo-adm-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.bo-adm-tab-btn:hover {
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.65);
+}
+.bo-adm-tab-btn.is-active {
+    background: #ffffff;
+    color: #0284c7;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.bo-adm-tab-cnt {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+}
+.bo-adm-tab-btn.is-active .bo-adm-tab-cnt {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+.bo-adm-tab-pane {
+    display: none;
+}
+.bo-adm-tab-pane.is-active {
+    display: block;
+}
+
+/* ==========================================================================
+   [UX Polish] Floating Detail / Editor Modal Popup dùng chung cho toàn cổng Admin
+   ========================================================================== */
+.ha-bk-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: haBkFadeIn 0.16s ease-out;
+}
+.ha-bk-modal-backdrop.is-hidden {
+    display: none;
+}
+.ha-bk-modal-dialog {
+    width: 100%;
+    max-width: 980px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 18px;
+    padding: 22px 24px 24px;
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.38);
+    animation: haBkSlideUp 0.18s ease-out;
+}
+.ha-bk-modal-dialog--md {
+    max-width: 820px;
+}
+.ha-bk-modal-dialog .ha-card {
+    box-shadow: none;
+}
+@keyframes haBkFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes haBkSlideUp {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 768px) {
+    .ha-bk-modal-backdrop { padding: 10px; }
+    .ha-bk-modal-dialog {
+        padding: 16px;
+        border-radius: 14px;
+        max-height: calc(100vh - 20px);
+    }
+}
+
+/* ==========================================================================
+   [UX Polish] Đóng / mở toàn bộ thanh Sidebar bên trái trên Desktop + nhóm menu
+   ========================================================================== */
+body.adm-v2 .adm-nav-group.is-collapsed .adm-nav-group-items {
+    display: none !important;
+}
+body.adm-v2 .adm-sidebar {
+    transition: transform 0.22s ease, width 0.22s ease;
+}
+body.adm-v2 .adm-main {
+    transition: margin-left 0.22s ease;
+}
+.adm-sidebar-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.adm-sidebar-collapse-btn:hover {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+.adm-desktop-sb-toggle {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-right: 6px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.adm-desktop-sb-toggle:hover {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+    box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.5);
+}
+@media (max-width: 1024px) {
+    .adm-sidebar-collapse-btn,
+    .adm-desktop-sb-toggle {
+        display: none !important;
+    }
+}
+@media (min-width: 1025px) {
+    body.adm-v2.adm-sidebar-collapsed .adm-sidebar {
+        transform: translateX(-100%);
+    }
+    body.adm-v2.adm-sidebar-collapsed .adm-main {
+        margin-left: 0 !important;
+    }
+    body.adm-v2.adm-sidebar-collapsed .adm-desktop-sb-toggle {
+        display: inline-flex;
+    }
 }

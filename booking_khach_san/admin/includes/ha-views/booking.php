@@ -96,8 +96,12 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
     </div>
     <?php else: ?>
 
-    <?php if (!empty($bkAlertList) && function_exists('haRenderAlertStack')): ?>
-    <?= haRenderAlertStack($bkAlertList, ['heading' => 'Cảnh báo vận hành đơn đặt phòng', 'max_visible' => 3]) ?>
+    <?php
+    $bkAlertDisplay = ($filters['status'] ?? '') === 'cho_xac_nhan'
+        ? array_values(array_filter($bkAlertList ?? [], static fn($a) => !str_contains((string)($a['key'] ?? ''), 'pending')))
+        : ($bkAlertList ?? []);
+    if (!empty($bkAlertDisplay) && function_exists('haRenderAlertStack')): ?>
+    <?= haRenderAlertStack($bkAlertDisplay, ['heading' => 'Cảnh báo vận hành đơn đặt phòng', 'max_visible' => 3]) ?>
     <?php endif; ?>
 
     <!-- [BC173 / WR-ADM-014] Hàng đợi duyệt yêu cầu gia hạn lưu trú của Hotel Admin -->
@@ -180,24 +184,28 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
     <?php endif; ?>
 
     <!-- Hàng đợi duyệt yêu cầu đổi ngày lưu trú & cấu hình chế độ đổi ngày -->
-    <section class="ha-card" id="haRescheduleQueue" style="border:1px solid <?= !empty($pendingDateChangeRequests) ? '#fcd34d' : '#e2e8f0' ?>;<?= !empty($pendingDateChangeRequests) ? 'border-left:3px solid #d97706;' : '' ?>background:#ffffff">
+    <?php if (empty($pendingDateChangeRequests)): ?>
+    <details class="ha-card ha-card--tight" id="haRescheduleQueue">
+        <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;font-size:13.2px;font-weight:700;color:#334155">
+            <span><i class="fa-solid fa-sliders" style="color:#0284c7;margin-right:7px"></i>Cấu hình chế độ đổi ngày phòng</span>
+            <span class="ha-badge ha-badge--green" style="font-size:11.5px"><i class="fa-solid fa-circle-check"></i> 0 yêu cầu chờ duyệt</span>
+        </summary>
+        <div style="margin-top:12px">
+    <?php else: ?>
+    <section class="ha-card" id="haRescheduleQueue" style="border:1px solid #fcd34d;border-left:4px solid #d97706;background:#ffffff">
         <div class="ha-card-head">
             <div>
                 <span class="ha-eyebrow"><i class="fa-solid fa-calendar-days"></i> YÊU CẦU ĐỔI NGÀY LƯU TRÚ</span>
                 <h2 class="ha-card-title">Hàng đợi duyệt đổi ngày lưu trú (<?= count($pendingDateChangeRequests) ?> chờ duyệt)</h2>
                 <p class="ha-card-sub">
-                    Kiểm tra hạng phòng (1 hoặc nhiều hạng), chênh lệch tiền và xác nhận đổi ngày trước khi có hiệu lực. Hệ thống tự động dịch chuyển tồn phòng nguyên tử và mở thanh toán VNPAY nếu tổng tiền tăng.
+                    Kiểm tra hạng phòng, chênh lệch tiền và xác nhận đổi ngày trước khi có hiệu lực.
                 </p>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <span class="ha-badge <?= !empty($pendingDateChangeRequests) ? 'ha-badge--amber' : 'ha-badge--green' ?>">
-                    <i class="fa-solid <?= !empty($pendingDateChangeRequests) ? 'fa-clock' : 'fa-circle-check' ?>"></i>
-                    <?= count($pendingDateChangeRequests) ?> chờ xét duyệt
-                </span>
-            </div>
+            <span class="ha-badge ha-badge--amber"><i class="fa-solid fa-clock"></i> <?= count($pendingDateChangeRequests) ?> chờ xét duyệt</span>
         </div>
+    <?php endif; ?>
 
-        <!-- Cấu hình nhanh chế độ đổi ngày cho khách sạn -->
+        <!-- Cấu hình nhanh chế độ đổi ngày cho khách sạn đang làm việc -->
         <?php if (!empty($manageableHotels)):
             $haPolHotelId = $policyTargetHotelId > 0 ? $policyTargetHotelId : (int)($manageableHotels[0]['Ma_Khach_San'] ?? 0);
             $haPolMode    = (string)($activeHotelDateChangePolicy['mode'] ?? 'require_approval');
@@ -205,23 +213,11 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
         ?>
         <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>#haRescheduleQueue"
               id="haReschedulePolicyForm"
-              style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;margin-bottom:12px">
+              style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;margin-bottom:<?= !empty($pendingDateChangeRequests) ? '12px' : '0' ?>">
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="update_hotel_reschedule_policy">
-            <span style="font-size:12px;font-weight:800;color:#334155"><i class="fa-solid fa-sliders" style="color:#64748b;margin-right:4px"></i>Chế độ đổi ngày KS:</span>
-            <?php if (count($manageableHotels) > 1): ?>
-            <label for="haReschPolHotel" class="sr-only">Chọn khách sạn áp dụng chế độ đổi ngày</label>
-            <select id="haReschPolHotel" name="policy_hotel_id" class="ha-select" style="width:auto;max-width:210px;padding:5px 9px;font-size:12px">
-                <?php foreach ($manageableHotels as $mhPol): ?>
-                <option value="<?= (int)$mhPol['Ma_Khach_San'] ?>" <?= (int)$mhPol['Ma_Khach_San'] === $haPolHotelId ? 'selected' : '' ?>>
-                    #<?= (int)$mhPol['Ma_Khach_San'] ?> · <?= e((string)$mhPol['Ten_Khach_San']) ?>
-                </option>
-                <?php endforeach; ?>
-            </select>
-            <?php else: ?>
             <input type="hidden" name="policy_hotel_id" value="<?= $haPolHotelId ?>">
-            <span class="ha-badge ha-badge--blue"><?= e((string)($manageableHotels[0]['Ten_Khach_San'] ?? '')) ?></span>
-            <?php endif; ?>
+            <span style="font-size:12px;font-weight:800;color:#334155"><i class="fa-solid fa-sliders" style="color:#64748b;margin-right:4px"></i>Chế độ đổi ngày:</span>
             <label for="haReschPolMode" class="sr-only">Chế độ xử lý yêu cầu đổi ngày</label>
             <select id="haReschPolMode" name="che_do_doi_ngay" class="ha-select" style="width:auto;padding:5px 9px;font-size:12px">
                 <option value="require_approval" <?= $haPolMode === 'require_approval' ? 'selected' : '' ?>>Cần khách sạn xét duyệt (Mặc định)</option>
@@ -335,7 +331,12 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
             </table>
         </div>
         <?php endif; ?>
+    <?php if (empty($pendingDateChangeRequests)): ?>
+        </div>
+    </details>
+    <?php else: ?>
     </section>
+    <?php endif; ?>
 
     <!-- 4 Calm Neutral KPI Cards -->
     <section class="ha-grad-grid-4">
@@ -374,17 +375,7 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                 <label class="ha-label" for="haBkFilterCode">Từ khóa</label>
                 <input id="haBkFilterCode" type="text" name="booking_code" class="ha-input" placeholder="Mã đơn, tên khách..." value="<?= e($filters['booking_code']) ?>">
             </div>
-            <div>
-                <label class="ha-label" for="haBkFilterHotel">Khách sạn</label>
-                <select id="haBkFilterHotel" name="hotel_id" class="ha-select">
-                    <option value="0">Tất cả khách sạn (<?= count($manageableHotels) ?>)</option>
-                    <?php foreach ($manageableHotels as $h): ?>
-                    <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
-                        #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
-                    </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <input type="hidden" name="hotel_id" value="<?= (int)($filters['hotel_id'] ?: $activeScopeHid) ?>">
             <div>
                 <label class="ha-label" for="haBkFilterDate">Ngày lưu trú</label>
                 <input id="haBkFilterDate" type="date" name="stay_date" class="ha-input" value="<?= e($filters['stay_date']) ?>">
@@ -423,12 +414,32 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
         $lc       = $detailData['lifecycle'] ?? evaluateBookingLifecycleState($db, $dp, $payInfo);
         $nextOpts = $transitions[(string)$dp['Trang_Thai_Dat_Phong']] ?? [];
         $detailActionUrl = BASE_URL . 'admin/dat-phong/?view_id=' . (int)$dp['Ma_Dat_Phong'] . ($rawHotelId > 0 ? '&hotel_id=' . $rawHotelId : '');
+        $detailCloseUrl  = BASE_URL . 'admin/dat-phong/' . $scopeQuerySuffix;
     ?>
-    <section class="ha-card" style="border:2px solid #93c5fd;background:#fafdff">
+    <style>
+    .ha-bk-modal-backdrop {
+        position: fixed; inset: 0; z-index: 1200;
+        background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(3px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px; overflow-y: auto;
+    }
+    .ha-bk-modal-dialog {
+        width: 100%; max-width: 980px; max-height: 90vh; overflow-y: auto;
+        background: #ffffff; border: 1px solid #cbd5e1; border-radius: 18px;
+        padding: 24px 26px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.40);
+        animation: haBkPopIn .18s ease-out;
+    }
+    @keyframes haBkPopIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.985); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    </style>
+    <div class="ha-bk-modal-backdrop" id="haBkDetailModal" data-close-url="<?= e($detailCloseUrl) ?>" role="dialog" aria-modal="true" aria-label="Chi tiết đơn đặt phòng <?= e($dp['Ma_Don_Dat_Phong']) ?>">
+    <section class="ha-bk-modal-dialog">
         <div class="ha-card-head">
             <div>
-                <span class="ha-eyebrow">CHI TIẾT ĐƠN ĐẶT PHÒNG</span>
-                <h2 class="ha-card-title" style="font-size:18px"><?= e($dp['Ma_Don_Dat_Phong']) ?> <span style="color:#64748b;font-weight:600">(#<?= (int)$dp['Ma_Dat_Phong'] ?>)</span></h2>
+                <span class="ha-eyebrow"><i class="fa-solid fa-file-invoice"></i> CHI TIẾT ĐƠN ĐẶT PHÒNG</span>
+                <h2 class="ha-card-title" style="font-size:19px"><?= e($dp['Ma_Don_Dat_Phong']) ?> <span style="color:#64748b;font-weight:600">(#<?= (int)$dp['Ma_Dat_Phong'] ?>)</span></h2>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <?= haRenderBookingStatusBadge((string)$dp['Trang_Thai_Dat_Phong']) ?>
@@ -437,7 +448,7 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                 <?php if (!empty($lc['is_protected_booking'])): ?>
                 <span class="ha-badge ha-badge--amber" title="<?= e((string)($lc['protected_hold_note'] ?? 'Đơn nằm trong danh sách bảo vệ lịch sử/đối soát')) ?>"><i class="fa-solid fa-shield-halved"></i> Bảo vệ</span>
                 <?php endif; ?>
-                <a href="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>" class="ha-btn ha-btn--sm ha-btn--soft">Đóng chi tiết</a>
+                <a href="<?= e($detailCloseUrl) ?>" class="ha-btn ha-btn--sm ha-btn--soft" style="font-weight:800"><i class="fa-solid fa-xmark"></i> Đóng</a>
             </div>
         </div>
 
@@ -802,13 +813,18 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                 <input type="hidden" name="action" value="transition_status">
                 <input type="hidden" name="booking_id" value="<?= (int)$dp['Ma_Dat_Phong'] ?>">
                 <input type="hidden" name="target_status" value="<?= e($nextCode) ?>">
-                <?php if ($nextCode === 'da_xac_nhan'): ?>
+                <?php if ($nextCode === 'da_xac_nhan'):
+                    $autoConfirmCode = trim((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? ''));
+                    if ($autoConfirmCode === '') {
+                        $autoConfirmCode = 'BO-KS' . (int)$dp['Ma_Khach_San'] . '-' . (int)$dp['Ma_Dat_Phong'];
+                    }
+                ?>
                 <label for="haDetPmsCode" class="sr-only">Mã xác nhận khách sạn</label>
-                <input id="haDetPmsCode" type="text" name="ma_xac_nhan_khach_san" required minlength="4" maxlength="80" class="ha-input" style="width:240px"
-                       placeholder="Nhập Mã xác nhận KS (VD: HTL-CONF-01) *"
-                       value="<?= e((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? '')) ?>">
+                <input id="haDetPmsCode" type="text" name="ma_xac_nhan_khach_san" required minlength="4" maxlength="80" class="ha-input" style="width:220px"
+                       placeholder="Mã xác nhận KS (tự động sinh)"
+                       value="<?= e($autoConfirmCode) ?>">
                 <label for="haDetConfNote" class="sr-only">Ghi chú xác nhận</label>
-                <input id="haDetConfNote" type="text" name="ghi_chu_xac_nhan" maxlength="255" class="ha-input" style="width:210px"
+                <input id="haDetConfNote" type="text" name="ghi_chu_xac_nhan" maxlength="255" class="ha-input" style="width:200px"
                        placeholder="Ghi chú xác nhận (tùy chọn)">
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">
                     <i class="fa-solid fa-check"></i> <?= e($nextLabel) ?>
@@ -870,8 +886,9 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                 <input type="hidden" name="action" value="mark_no_show">
                 <input type="hidden" name="booking_id" value="<?= (int)$dp['Ma_Dat_Phong'] ?>">
                 <label for="haDetNoShowReason" class="sr-only">Ghi chú khách không đến nhận phòng</label>
-                <input id="haDetNoShowReason" type="text" name="ly_do_no_show" required minlength="4" maxlength="200" class="ha-input" style="width:200px;border-color:#fdba74"
-                       placeholder="Ghi chú No-Show (>= 4 ký tự)">
+                <input id="haDetNoShowReason" type="text" name="ly_do_no_show" required minlength="4" maxlength="200" class="ha-input" style="width:220px;border-color:#fdba74"
+                       placeholder="Ghi chú No-Show"
+                       value="Khách không đến nhận phòng theo lịch hẹn">
                 <button type="submit" class="ha-btn ha-btn--soft-amber ha-btn--sm" data-ha-confirm-title="Đánh dấu No-Show" data-ha-confirm="Xác nhận khách không đến nhận phòng (No-Show) và giải phóng tồn phòng cho đơn <?= e($dp['Ma_Don_Dat_Phong']) ?>?">
                     <i class="fa-solid fa-user-slash"></i> No-Show
                 </button>
@@ -883,10 +900,28 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
         </div>
         <?php endif; ?>
     </section>
+    </div>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    (function () {
+        var modal = document.getElementById('haBkDetailModal');
+        if (!modal) return;
+        var closeUrl = modal.getAttribute('data-close-url') || '';
+        modal.addEventListener('click', function (ev) {
+            if (ev.target === modal && closeUrl) {
+                window.location.href = closeUrl;
+            }
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && closeUrl) {
+                window.location.href = closeUrl;
+            }
+        });
+    })();
+    </script>
     <?php endif; ?>
 
     <!-- Booking Table (Hinh 5.17) -->
-    <section class="ha-card">
+    <section class="ha-card" id="bookingListCard" style="scroll-margin-top:84px">
         <div class="ha-card-head">
             <h2 class="ha-card-title">Danh sách booking</h2>
             <span class="ha-badge ha-badge--blue"><?= number_format($totalRows) ?> đơn</span>
@@ -900,35 +935,65 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
         </div>
         <?php else: ?>
         <style>
-            .ha-bk-table th,
-            .ha-bk-table td { padding: 10px 8px; vertical-align: middle; }
-            .ha-bk-table th { white-space: nowrap; font-size: 11px; }
+            .ha-bk-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+            .ha-bk-table th {
+                padding: 12px 14px;
+                white-space: nowrap;
+                font-size: 11.4px;
+                letter-spacing: 0.04em;
+                color: #475569;
+                background: #f8fafc;
+                border-bottom: 1.5px solid #e2e8f0;
+            }
+            .ha-bk-table td {
+                padding: 16px 14px;
+                vertical-align: top;
+                border-bottom: 1px solid #edf2f7;
+                line-height: 1.45;
+            }
+            .ha-bk-table tbody tr:hover td { background: #f8fafc; }
+            .ha-bk-date-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 7px;
+                padding: 4px 9px;
+                border-radius: 8px;
+                background: #f1f5f9;
+                color: #334155;
+                font-size: 11.8px;
+                font-weight: 600;
+                white-space: nowrap;
+            }
             .ha-bk-subbadge {
                 white-space: normal !important;
                 text-align: left;
-                line-height: 1.25;
-                max-width: 132px;
-                padding: 3px 7px;
-                font-size: 10.5px;
+                line-height: 1.3;
+                max-width: 170px;
+                padding: 3px 8px;
+                font-size: 11px;
                 border-radius: 8px;
             }
             .ha-bk-svcbadge {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
                 white-space: normal !important;
                 text-align: left;
-                line-height: 1.25;
-                padding: 2px 6px;
-                font-size: 10.3px;
+                line-height: 1.35;
+                padding: 4px 9px;
+                font-size: 11.2px;
                 border-radius: 8px;
             }
             .ha-bk-actions {
                 display: flex;
                 flex-direction: column;
-                gap: 5px;
+                gap: 7px;
                 align-items: flex-end;
             }
             .ha-bk-actions .ha-btn {
-                padding: 5px 10px;
-                font-size: 11.5px;
+                padding: 6px 12px;
+                font-size: 12px;
                 white-space: nowrap;
             }
         </style>
@@ -936,13 +1001,12 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
             <table class="ha-table ha-bk-table">
                 <thead>
                     <tr>
-                        <th>Mã đơn &amp; Khách sạn</th>
-                        <th>Khách hàng</th>
-                        <th>Phòng &amp; Ngày ở</th>
-                        <th class="adm-money">Tổng tiền / Đã trả</th>
-                        <th>Booking</th>
-                        <th>Thanh toán</th>
-                        <th style="text-align:right">Thao tác</th>
+                        <th style="min-width:195px">Mã đơn &amp; Khách sạn</th>
+                        <th style="min-width:185px">Khách hàng</th>
+                        <th style="min-width:260px">Phòng &amp; Lịch lưu trú</th>
+                        <th class="adm-money" style="min-width:135px">Tổng tiền</th>
+                        <th style="min-width:160px">Trạng thái</th>
+                        <th style="text-align:right;min-width:135px">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -954,26 +1018,32 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     ?>
                     <tr>
                         <td>
-                            <div style="display:flex;align-items:center;gap:7px;max-width:198px">
-                                <?= renderAdminHotelThumbHtml($bkCoverMap[(int)($bk['Ma_Khach_San'] ?? 0)] ?? null, (string)$bk['Ten_Khach_San'], 38, 28) ?>
+                            <div style="display:flex;align-items:flex-start;gap:10px">
+                                <?= renderAdminHotelThumbHtml($bkCoverMap[(int)($bk['Ma_Khach_San'] ?? 0)] ?? null, (string)$bk['Ten_Khach_San'], 44, 34) ?>
                                 <div style="min-width:0">
-                                    <a href="<?= e($rowViewUrl) ?>" style="font-weight:800;color:#2563eb;text-decoration:none;font-size:12px;display:block;white-space:nowrap"><?= e($bk['Ma_Don_Dat_Phong']) ?></a>
-                                    <div style="font-size:11px;color:#475569;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:152px"><?= e($bk['Ten_Khach_San']) ?> · #<?= (int)$bk['Ma_Dat_Phong'] ?></div>
+                                    <a href="<?= e($rowViewUrl) ?>" style="font-weight:800;color:#2563eb;text-decoration:none;font-size:13px;display:block;white-space:nowrap"><?= e($bk['Ma_Don_Dat_Phong']) ?></a>
+                                    <div style="font-size:12px;color:#475569;font-weight:600;margin-top:3px"><?= e($bk['Ten_Khach_San']) ?> <span style="color:#94a3b8">· #<?= (int)$bk['Ma_Dat_Phong'] ?></span></div>
                                     <?php if (!empty($bk['Ma_Xac_Nhan_Khach_San'])): ?>
-                                        <span style="font-size:10.5px;color:#0369a1;font-weight:700">PMS: <?= e($bk['Ma_Xac_Nhan_Khach_San']) ?></span>
+                                        <div style="margin-top:4px"><span style="font-size:11px;color:#0369a1;background:#e0f2fe;padding:2px 7px;border-radius:6px;font-weight:700">PMS: <?= e($bk['Ma_Xac_Nhan_Khach_San']) ?></span></div>
                                     <?php endif; ?>
                                     <?php if (!empty($lc['is_protected_booking'])): ?>
-                                        <div style="margin-top:2px"><span class="ha-badge ha-badge--amber" style="font-size:10px;padding:1px 6px" title="<?= e((string)($lc['protected_hold_note'] ?? 'Đơn được bảo vệ')) ?>"><i class="fa-solid fa-shield-halved"></i> Bảo vệ</span></div>
+                                        <div style="margin-top:4px"><span class="ha-badge ha-badge--amber" style="font-size:10.5px;padding:2px 7px" title="<?= e((string)($lc['protected_hold_note'] ?? 'Đơn được bảo vệ')) ?>"><i class="fa-solid fa-shield-halved"></i> Bảo vệ</span></div>
                                     <?php endif; ?>
                                 </div>
                             </div>
                         </td>
-                        <td style="max-width:148px">
-                            <strong style="font-size:12.2px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px"><?= e($bk['Ten_Nguoi_Lien_He']) ?></strong>
-                            <div style="font-size:10.8px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px" title="<?= e((string)($bk['Email_Lien_He'] ?? '')) ?>"><?= e((string)($bk['Email_Lien_He'] ?? '')) ?></div>
-                            <div style="font-size:10.8px;color:#64748b"><?= e($bk['So_Dien_Thoai_Lien_He']) ?></div>
+                        <td>
+                            <strong style="font-size:13.2px;color:#0f172a;display:block"><?= e($bk['Ten_Nguoi_Lien_He']) ?></strong>
+                            <div style="font-size:12px;color:#334155;margin-top:5px;white-space:nowrap">
+                                <i class="fa-solid fa-phone" style="font-size:10.5px;color:#0284c7;margin-right:4px"></i><?= e($bk['So_Dien_Thoai_Lien_He']) ?>
+                            </div>
+                            <?php if (!empty($bk['Email_Lien_He'])): ?>
+                            <div style="font-size:11.6px;color:#64748b;margin-top:3px;word-break:break-word" title="<?= e((string)$bk['Email_Lien_He']) ?>">
+                                <i class="fa-regular fa-envelope" style="font-size:10.5px;color:#94a3b8;margin-right:4px"></i><?= e((string)$bk['Email_Lien_He']) ?>
+                            </div>
+                            <?php endif; ?>
                         </td>
-                        <td style="max-width:225px">
+                        <td>
                             <?php
                             $haRowRooms = $dpRoomsMap[(int)$bk['Ma_Dat_Phong']] ?? [];
                             if (!empty($haRowRooms)):
@@ -982,39 +1052,42 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                     $haRowTotalQty += max(1, (int)($_hr['So_Luong_Phong'] ?? 1));
                                 }
                             ?>
-                            <div style="font-weight:700;color:#0f172a;font-size:11.8px;line-height:1.35">
+                            <div style="display:flex;flex-direction:column;gap:4px">
                                 <?php foreach ($haRowRooms as $_hrIdx => $_hr):
                                     $_hrBed = isset($dpFormatRoomBedSummary) && is_callable($dpFormatRoomBedSummary) ? $dpFormatRoomBedSummary($_hr) : trim((string)($_hr['Loai_Giuong'] ?? ''));
                                 ?>
                                     <div>
-                                        <?= e((string)$_hr['Ten_Loai_Phong']) ?> × <?= max(1, (int)($_hr['So_Luong_Phong'] ?? 1)) ?>
+                                        <span style="font-weight:700;color:#0f172a;font-size:13px"><?= e((string)$_hr['Ten_Loai_Phong']) ?> × <?= max(1, (int)($_hr['So_Luong_Phong'] ?? 1)) ?></span>
                                         <?php if ($_hrBed !== ''): ?>
-                                            <div style="font-size:10.5px;font-weight:600;color:#0369a1"><i class="fa-solid fa-bed" style="font-size:9.2px"></i> <?= e($_hrBed) ?></div>
+                                            <span style="font-size:11.5px;font-weight:600;color:#0369a1;margin-left:6px;white-space:nowrap"><i class="fa-solid fa-bed" style="font-size:10px"></i> <?= e($_hrBed) ?></span>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
                                 <?php if (count($haRowRooms) > 1): ?>
-                                    <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-top:2px">Đa phòng · <?= $haRowTotalQty ?>P</span>
+                                    <div><span class="ha-badge ha-badge--blue" style="font-size:10.5px;padding:2px 7px">Đa phòng · <?= $haRowTotalQty ?> phòng</span></div>
                                 <?php endif; ?>
                             </div>
                             <?php else: ?>
-                            <div style="font-weight:700;color:#0f172a;font-size:12px;line-height:1.3"><?= e((string)($bk['Ten_Loai_Phong'] ?? 'Hạng phòng')) ?> × <?= (int)($bk['So_Luong_Phong'] ?? 1) ?></div>
+                            <div style="font-weight:700;color:#0f172a;font-size:13px"><?= e((string)($bk['Ten_Loai_Phong'] ?? 'Hạng phòng')) ?> × <?= (int)($bk['So_Luong_Phong'] ?? 1) ?></div>
                             <?php endif; ?>
-                            <div style="font-size:11px;color:#334155;line-height:1.35;margin-top:2px">
-                                <div><?= e(haFormatDate($bk['Ngay_Nhan_Phong'])) ?></div>
-                                <div>→ <?= e(haFormatDate($bk['Ngay_Tra_Phong'])) ?> <span style="color:#64748b">(<?= (int)$bk['So_Dem'] ?>đ)</span></div>
+
+                            <div class="ha-bk-date-chip">
+                                <i class="fa-regular fa-calendar" style="color:#0284c7"></i>
+                                <span><?= e(haFormatDate($bk['Ngay_Nhan_Phong'])) ?> → <?= e(haFormatDate($bk['Ngay_Tra_Phong'])) ?></span>
+                                <span style="color:#64748b">· <?= (int)$bk['So_Dem'] ?> đêm</span>
                             </div>
+
                             <?php
                             $haRowAssigned = $dpAssignedRoomsMap[(int)$bk['Ma_Dat_Phong']] ?? [];
                             $haRowInc      = $dpIncidentalsMap[(int)$bk['Ma_Dat_Phong']] ?? null;
                             if (!empty($haRowAssigned) || ($haRowInc && $haRowInc['count'] > 0)):
                             ?>
-                            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px">
                                 <?php foreach ($haRowAssigned as $_hra): ?>
-                                <span class="ha-badge ha-badge--green" style="font-size:10px;padding:1px 6px"><i class="fa-solid fa-door-closed"></i> P.<?= e((string)$_hra['So_Phong']) ?></span>
+                                <span class="ha-badge ha-badge--green" style="font-size:11px;padding:2px 8px"><i class="fa-solid fa-door-closed"></i> P.<?= e((string)$_hra['So_Phong']) ?></span>
                                 <?php endforeach; ?>
                                 <?php if ($haRowInc && $haRowInc['count'] > 0): ?>
-                                <span class="ha-badge ha-badge--amber" style="font-size:10px;padding:1px 6px" title="Phụ thu phát sinh tại khách sạn">
+                                <span class="ha-badge ha-badge--amber" style="font-size:11px;padding:2px 8px" title="Phụ thu phát sinh tại khách sạn">
                                     <i class="fa-solid fa-receipt"></i> Phụ thu: <?= formatPrice((float)$haRowInc['total']) ?>
                                 </span>
                                 <?php endif; ?>
@@ -1024,7 +1097,7 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                             $rowSvcs = $dpServicesMap[(int)$bk['Ma_Dat_Phong']] ?? [];
                             if (!empty($rowSvcs)):
                             ?>
-                            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">
+                            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px">
                                 <?php foreach ($rowSvcs as $rsv):
                                     $rsvName = (string)($rsv['Ten_Dich_Vu'] ?? 'Dịch vụ');
                                     $rsvQty  = max(1, (int)($rsv['So_Luong'] ?? 1));
@@ -1034,20 +1107,23 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                 ?>
                                 <span class="ha-badge ha-bk-svcbadge <?= $rsvLate ? 'ha-badge--amber' : 'ha-badge--blue' ?>" title="<?= e($rsvName . ' × ' . $rsvQty . ' (' . ($rsvAmt > 0 ? formatPrice($rsvAmt) : 'Miễn phí') . ')') ?>">
                                     <i class="fa-solid <?= $rsvLate ? 'fa-clock' : 'fa-concierge-bell' ?>"></i>
-                                    <?= e($rsvName) ?> ×<?= $rsvQty ?> (<?= $rsvAmt > 0 ? formatPrice($rsvAmt) : 'Miễn phí' ?>)
+                                    <span><?= e($rsvName) ?> ×<?= $rsvQty ?> · <?= $rsvAmt > 0 ? formatPrice($rsvAmt) : 'Miễn phí' ?></span>
                                 </span>
                                 <?php endforeach; ?>
                             </div>
                             <?php endif; ?>
                         </td>
-                        <td class="adm-money">
-                            <div style="font-weight:800;color:#0f172a;font-size:12.5px"><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></div>
-                            <div style="font-size:11px;color:#047857;font-weight:600">Đã trả: <?= formatPrice($payInfo['da_thanh_toan']) ?></div>
-                            <div style="font-size:11px;color:<?= (float)$payInfo['con_lai'] > 0 ? '#b45309' : '#64748b' ?>;font-weight:600">Còn lại: <?= formatPrice($payInfo['con_lai']) ?></div>
+                        <td class="adm-money" style="white-space:nowrap">
+                            <div style="font-weight:800;color:#0f172a;font-size:13.5px"><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></div>
+                            <div style="font-size:11.8px;color:#047857;font-weight:600;margin-top:4px">Đã trả: <?= formatPrice($payInfo['da_thanh_toan']) ?></div>
+                            <?php if ((float)$payInfo['con_lai'] > 0): ?>
+                            <div style="font-size:11.8px;color:#b45309;font-weight:700;margin-top:2px">Còn lại: <?= formatPrice($payInfo['con_lai']) ?></div>
+                            <?php endif; ?>
                         </td>
                         <td>
-                            <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+                            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
                                 <?= haRenderBookingStatusBadge((string)$bk['Trang_Thai_Dat_Phong']) ?>
+                                <?= haRenderPaymentStatusBadge((string)$payInfo['status']) ?>
                                 <?php if (!empty($dpDateChangeMap[(int)$bk['Ma_Dat_Phong']]['pending_count'])): ?>
                                 <span class="ha-badge ha-bk-subbadge ha-badge--amber"><i class="fa-solid fa-calendar-days"></i> YC đổi ngày chờ duyệt</span>
                                 <?php endif; ?>
@@ -1055,9 +1131,6 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                 <span class="ha-badge ha-bk-subbadge <?= e($lc['schedule_badge_class']) ?>"><?= e($lc['schedule_badge_label']) ?></span>
                                 <?php endif; ?>
                             </div>
-                        </td>
-                        <td>
-                            <?= haRenderPaymentStatusBadge((string)$payInfo['status']) ?>
                         </td>
                         <td style="text-align:right">
                             <div class="ha-bk-actions">
@@ -1067,7 +1140,17 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                 <?php foreach ($nextOpts as $nextCode => $nextLabel): ?>
                                     <?php if ($nextCode === 'da_xac_nhan'): ?>
                                         <?php if (!empty($lc['can_confirm'])): ?>
-                                        <a href="<?= e($rowViewUrl) ?>" class="ha-btn ha-btn--sm ha-btn--primary">Xác nhận</a>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>" style="display:inline">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="transition_status">
+                                            <input type="hidden" name="booking_id" value="<?= (int)$bk['Ma_Dat_Phong'] ?>">
+                                            <input type="hidden" name="target_status" value="da_xac_nhan">
+                                            <input type="hidden" name="ma_xac_nhan_khach_san" value="<?= e('BO-KS' . (int)$bk['Ma_Khach_San'] . '-' . (int)$bk['Ma_Dat_Phong']) ?>">
+                                            <input type="hidden" name="ghi_chu_xac_nhan" value="Xác nhận nhanh">
+                                            <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary" title="Tự sinh mã xác nhận và duyệt đơn ngay" data-ha-confirm-title="Xác nhận nhanh đơn đặt phòng" data-ha-confirm="Xác nhận đơn <?= e($bk['Ma_Don_Dat_Phong']) ?> với mã tự sinh BO-KS<?= (int)$bk['Ma_Khach_San'] ?>-<?= (int)$bk['Ma_Dat_Phong'] ?>?">
+                                                <i class="fa-solid fa-check"></i> Xác nhận nhanh
+                                            </button>
+                                        </form>
                                         <?php elseif (!empty($lc['can_release_expired_hold'])): ?>
                                             <?php if (!empty($lc['is_protected_booking'])): ?>
                                             <a href="<?= e($rowViewUrl) ?>" class="ha-btn ha-btn--sm ha-btn--soft-amber" title="<?= e((string)($lc['protected_hold_note'] ?? 'Đơn được bảo vệ')) ?>"><i class="fa-solid fa-shield-halved"></i> Bảo vệ</a>

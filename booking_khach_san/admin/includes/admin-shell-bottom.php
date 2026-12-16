@@ -49,6 +49,62 @@ $_admV2Bottom = (function_exists('isHotelAdmin') && isHotelAdmin())
     if (btnClose) btnClose.addEventListener('click', function () { setDrawer(false); });
     if (backdrop) backdrop.addEventListener('click', function () { setDrawer(false); });
 
+    // Đóng / mở thanh điều hướng bên trái trên Desktop (nhớ trạng thái trong localStorage)
+    var desktopSbOpenBtn  = document.getElementById('admDesktopSidebarToggle');
+    var desktopSbCloseBtn = document.getElementById('admSidebarCollapseBtn');
+    var SB_KEY = 'bo_adm_sidebar_collapsed_v1';
+    function applyDesktopSidebar(collapsed) {
+        document.body.classList.toggle('adm-sidebar-collapsed', collapsed);
+        if (desktopSbOpenBtn) {
+            desktopSbOpenBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+        if (desktopSbCloseBtn) {
+            desktopSbCloseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+    }
+    try {
+        if (window.localStorage.getItem(SB_KEY) === '1') {
+            applyDesktopSidebar(true);
+        }
+    } catch (e) {}
+    if (desktopSbCloseBtn) {
+        desktopSbCloseBtn.addEventListener('click', function () {
+            applyDesktopSidebar(true);
+            try { window.localStorage.setItem(SB_KEY, '1'); } catch (e) {}
+        });
+    }
+    if (desktopSbOpenBtn) {
+        desktopSbOpenBtn.addEventListener('click', function () {
+            applyDesktopSidebar(false);
+            try { window.localStorage.setItem(SB_KEY, '0'); } catch (e) {}
+        });
+    }
+
+    // Popover Chuông thông báo việc chờ xử lý trên Topbar Admin (click-outside & Esc để đóng)
+    var notifWrap = document.getElementById('admNotifPopoverWrap');
+    var notifBtn  = document.getElementById('admNotifPopoverBtn');
+    var notifCard = document.getElementById('admNotifPopoverCard');
+    if (notifWrap && notifBtn && notifCard) {
+        function setNotifPop(open) {
+            notifCard.classList.toggle('is-open', open);
+            notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        notifBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            setNotifPop(!notifCard.classList.contains('is-open'));
+        });
+        document.addEventListener('click', function (ev) {
+            if (notifCard.classList.contains('is-open') && !notifWrap.contains(ev.target)) {
+                setNotifPop(false);
+            }
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && notifCard.classList.contains('is-open')) {
+                setNotifPop(false);
+            }
+        });
+    }
+
     // Tự động bọc các bảng dữ liệu trong .adm-table-wrap để không tràn ngang trên Mobile/Tablet
     document.querySelectorAll('.adm-content table').forEach(function (tbl) {
         if (tbl.closest('.adm-table-wrap') || tbl.closest('.ha-table-wrap') || tbl.closest('.ha-planner-scroll') || tbl.closest('.table-responsive')) return;

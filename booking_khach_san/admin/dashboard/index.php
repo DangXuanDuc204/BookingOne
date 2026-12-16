@@ -12,7 +12,7 @@ require_once __DIR__ . '/../../includes/dashboard-export-functions.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
 require_once __DIR__ . '/../../includes/vnpay-functions.php';
 
-requireAdminStrict();
+requireOperatorOrAdmin();
 
 $db = (new Database())->getConnection();
 
@@ -319,55 +319,32 @@ $curStageVi   = $opStageLabelMap[$curStageCode] ?? 'Chế độ thử nghiệm n
 ?>
 
 <div class="ha-page">
-    <!-- ═══ HEADER THỐNG KÊ DOANH THU (Nhóm 9 Hình 5.33) ═══ -->
-    <section class="ha-page-hero">
+    <!-- ═══ HEADER THỐNG KÊ DOANH THU (Ocean-blue modern theme) ═══ -->
+    <section class="ha-page-hero" style="background:linear-gradient(135deg,#0c4a6e 0%,#0284c7 58%,#0ea5e9 100%);color:#fff;border:0;box-shadow:0 12px 30px -12px rgba(2,132,199,0.5)">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-chart-line"></i> BÁO CÁO &amp; THỐNG KÊ TÀI CHÍNH · TOÀN HỆ THỐNG</span>
-            <h1>Thống kê Doanh thu Toàn hệ thống</h1>
-            <p>
-                Phân tách minh bạch 6 phạm vi dữ liệu chuẩn: <strong>Vận hành hiện tại</strong>, <strong>Nội bộ đồ án</strong>, <strong>Lịch sử mẫu</strong>, <strong>Sandbox VNPAY</strong>, <strong>Thương mại xác minh</strong> và <strong>Toàn bộ dữ liệu</strong> · Hỗ trợ xuất Excel, PDF &amp; CSV đồng nhất theo phạm vi.
+            <span class="ha-eyebrow" style="color:#bae6fd"><i class="fa-solid fa-chart-line"></i> BÁO CÁO &amp; THỐNG KÊ TÀI CHÍNH · TOÀN HỆ THỐNG</span>
+            <h1 style="color:#fff">Thống kê Doanh thu Toàn hệ thống</h1>
+            <p style="color:#e0f2fe">
+                Theo dõi giá trị đơn (GMV), thực thu thuần, doanh thu theo khách sạn, đối tác, tỉnh/thành và hỗ trợ xuất báo cáo Excel, PDF, CSV.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <a class="ha-btn ha-btn--outline ha-btn--sm" href="<?= BASE_URL ?>admin/dashboard/export-excel.php?<?= e($exportQuery) ?>">
+            <a class="ha-btn ha-btn--sm" style="background:#fff;color:#0369a1;border-color:#fff;font-weight:700" href="<?= BASE_URL ?>admin/dashboard/export-excel.php?<?= e($exportQuery) ?>">
                 <i class="fa-solid fa-file-excel"></i> Xuất Excel
             </a>
-            <a class="ha-btn ha-btn--outline ha-btn--sm" target="_blank" href="<?= BASE_URL ?>admin/dashboard/export-pdf.php?<?= e($exportQuery) ?>">
+            <a class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)" target="_blank" href="<?= BASE_URL ?>admin/dashboard/export-pdf.php?<?= e($exportQuery) ?>">
                 <i class="fa-solid fa-file-pdf"></i> Xuất PDF
             </a>
-            <a class="ha-btn ha-btn--outline ha-btn--sm" href="<?= BASE_URL ?>admin/dashboard/?<?= e($exportQuery) ?>&amp;export=csv">
+            <a class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)" href="<?= BASE_URL ?>admin/dashboard/?<?= e($exportQuery) ?>&amp;export=csv">
                 <i class="fa-solid fa-file-csv"></i> Xuất CSV
             </a>
-            <a href="<?= BASE_URL ?>admin/dashboard/phan-loai-du-lieu.php" class="ha-btn ha-btn--soft ha-btn--sm">
-                <i class="fa-solid fa-tags"></i> Phân loại dữ liệu
-            </a>
-            <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft ha-btn--sm">
-                <i class="fa-solid fa-arrow-left"></i> Tổng quan
+            <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
+                <i class="fa-solid fa-chart-pie"></i> Báo cáo đối tác
             </a>
         </div>
     </section>
 
-    <!-- ═══ CHUYỂN NHANH 6 PHẠM VI DỮ LIỆU MINH BẠCH (BC163) ═══ -->
-    <div class="ha-pill-tabs" role="tablist" aria-label="Phạm vi dữ liệu báo cáo tài chính">
-        <?php foreach ($modeMeta as $mKey => $mInfo):
-            $mQuery = http_build_query([
-                'scope'     => $mKey,
-                'grain'     => $filters['grain'],
-                'hotel_id'  => $filters['hotel_id'],
-                'from_date' => $filters['from_date'],
-                'to_date'   => $filters['to_date'],
-            ]);
-            $isActMode = ($activeScope === $mKey);
-            $scRow     = $sixScopeSummary[$mKey] ?? ['bookings' => 0, 'net_collected' => 0.0];
-        ?>
-        <a href="<?= BASE_URL ?>admin/dashboard/?<?= e($mQuery) ?>" class="ha-pill-tab <?= $isActMode ? 'is-active' : '' ?>" title="<?= e($mInfo['note']) ?>">
-            <span><?= e($mInfo['short']) ?></span>
-            <span class="ha-badge <?= $isActMode ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= $fmtNum($scRow['bookings'] ?? 0) ?> đơn</span>
-        </a>
-        <?php endforeach; ?>
-    </div>
-
-    <!-- ═══ BỘ LỌC BÁO CÁO (Không lặp dropdown Phạm vi dữ liệu — đã chọn ở thanh tab phía trên) ═══ -->
+    <!-- ═══ BỘ LỌC BÁO CÁO ═══ -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/dashboard/" class="adm-filter-bar adm-filter-bar--4">
             <input type="hidden" name="scope" value="<?= e($activeScope) ?>">
@@ -403,28 +380,6 @@ $curStageVi   = $opStageLabelMap[$curStageCode] ?? 'Chế độ thử nghiệm n
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-filter"></i> Áp dụng bộ lọc</button>
             </div>
         </form>
-
-        <div class="ha-alert ha-alert--info" style="margin-top:12px">
-            <i class="fa-solid fa-circle-info" style="margin-top:2px"></i>
-            <div>
-                <strong><?= e($metrics['scope_meta']['label']) ?>:</strong> <?= e($metrics['scope_meta']['note']) ?>
-                <?php if ($activeScope === 'commercial_verified'): ?>
-                    Hệ thống hiện giữ chế độ thanh toán thật ở trạng thái tắt nên doanh thu thương mại xác minh là <strong>0 ₫</strong>.
-                <?php elseif ($activeScope === 'operational'): ?>
-                    <br>Phân tách nguồn thực thu trong phạm vi vận hành hiện tại (<strong><?= $fmtMoney($k['net_collected']) ?></strong>):
-                    Thương mại xác minh <strong><?= $fmtMoney($k['commercial_paid_value'] ?? 0) ?></strong> ·
-                    Sandbox VNPAY <strong><?= $fmtMoney($k['sandbox_paid_value'] ?? 0) ?></strong> (<?= (int)($k['sandbox_paid_count'] ?? 0) ?> GD) ·
-                    Nội bộ đồ án <strong><?= $fmtMoney($k['internal_paid_value'] ?? 0) ?></strong> (<?= (int)($k['internal_paid_count'] ?? 0) ?> GD).
-                <?php elseif ($activeScope === 'historical_demo'): ?>
-                    <br>Kho lưu trữ lịch sử mẫu đã tách khỏi vận hành hiện tại (116 đơn trên 46 khách sạn mẫu ẩn · Thực thu mẫu <strong><?= $fmtMoney($k['net_collected']) ?></strong>; cộng với đơn nội bộ tháng 05/2026 trên KS công khai = 321.400.000 ₫ theo nhóm lịch sử cũ).
-                <?php elseif ($activeScope === 'all'): ?>
-                    <br>Đối chiếu tổng thể: Thương mại xác minh <strong><?= $fmtMoney($k['commercial_paid_value'] ?? 0) ?></strong> ·
-                    Sandbox VNPAY <strong><?= $fmtMoney($k['sandbox_paid_value'] ?? 0) ?></strong> ·
-                    Nội bộ đồ án <strong><?= $fmtMoney($k['internal_paid_value'] ?? 0) ?></strong> ·
-                    Lịch sử mẫu <strong><?= $fmtMoney($k['historical_demo_paid_value'] ?? 0) ?></strong>.
-                <?php endif; ?>
-            </div>
-        </div>
 
         <?php if (!empty($k['unverified_refund_count'])): ?>
         <div id="refundReconcileAlert" class="ha-alert ha-alert--warn" style="margin-top:10px">
@@ -508,24 +463,27 @@ $curStageVi   = $opStageLabelMap[$curStageCode] ?? 'Chế độ thử nghiệm n
         </div>
     </section>
 
-    <!-- Dải phân tách trung thực Thương mại thật vs Sandbox vs Học thuật/Nội bộ -->
-    <div class="adm-scope-banner" aria-label="Phân tách nguồn thực thu trung thực">
-        <span>
-            <i class="fa-solid fa-scale-balanced" style="color:#0064D2;margin-right:6px"></i>
-            <strong>Đối chiếu minh bạch:</strong>
-            Thương mại xác minh <strong><?= $fmtMoney($k['commercial_paid_value'] ?? 0) ?></strong> ·
-            Sandbox VNPAY <strong><?= $fmtMoney($k['sandbox_paid_value'] ?? 0) ?></strong> ·
-            Dữ liệu nội bộ/học thuật <strong><?= $fmtMoney($k['internal_paid_value'] ?? 0) ?></strong>
-            <?php if ($activeScope === 'all' || $activeScope === 'historical_demo'): ?>
-            · Lịch sử mẫu <strong><?= $fmtMoney($k['historical_demo_paid_value'] ?? 0) ?></strong>
-            <?php endif; ?>
-        </span>
-        <span style="font-size:12px;color:#64748b">
-            Phòng trước VAT: <?= $fmtMoney($k['valid_room_subtotal'] ?? 0) ?><?= ((float)($k['all_service_revenue'] ?? 0) > $validSvcRev) ? (' · DV trên đơn hủy: ' . $fmtMoney((float)$k['all_service_revenue'] - $validSvcRev)) : '' ?>
-        </span>
+    <!-- ═══ THANH SHEET PHÂN KHU THỐNG KÊ DOANH THU ═══ -->
+    <div class="bo-adm-tabs" role="tablist" aria-label="Phân khu thống kê doanh thu" style="margin-bottom:0">
+        <button type="button" class="bo-adm-tab-btn is-active" data-dash-sheet="charts" role="tab" aria-selected="true">
+            <i class="fa-solid fa-chart-column" style="color:#0284c7"></i>
+            <span>Biểu đồ doanh thu &amp; Đơn đặt</span>
+            <span class="bo-adm-tab-cnt"><?= count($metrics['series']) ?> kỳ</span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn" data-dash-sheet="breakdown" role="tab" aria-selected="false">
+            <i class="fa-solid fa-table-list" style="color:#059669"></i>
+            <span>Tổng hợp doanh thu chi tiết</span>
+            <span class="bo-adm-tab-cnt"><?= count($hotelBreakdown) ?> KS</span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn" data-dash-sheet="partners" role="tab" aria-selected="false">
+            <i class="fa-solid fa-handshake" style="color:#7c3aed"></i>
+            <span>Tăng trưởng đối tác &amp; Quy mô</span>
+            <span class="bo-adm-tab-cnt"><?= $fmtNum($partnerGrowthTotals['partners_total']) ?></span>
+        </button>
     </div>
 
-    <!-- ═══ BIỂU ĐỒ CHART.JS (BL-02 FIXED: r.period formatted across day/month/year) ═══ -->
+    <!-- ═══ SHEET 1: BIỂU ĐỒ CHART.JS ═══ -->
+    <div class="bo-adm-tab-pane is-active" data-dash-pane="charts" style="display:flex;flex-direction:column;gap:20px">
     <?php if ($totalBookingsK === 0 && empty($metrics['series'])): ?>
     <section class="ha-card">
         <?= function_exists('admRenderEmptyState')
@@ -556,8 +514,10 @@ $curStageVi   = $opStageLabelMap[$curStageCode] ?? 'Chế độ thử nghiệm n
         </div>
     </section>
     <?php endif; ?>
+    </div><!-- /SHEET 1 -->
 
-    <!-- ═══ BÁO CÁO CHI TIẾT ĐA CHIỀU (Nhóm 9 Hình 5.33: Theo kỳ / Khách sạn / Đối tác / Tỉnh thành / Cổng TT) ═══ -->
+    <!-- ═══ SHEET 2: BÁO CÁO CHI TIẾT ĐA CHIỀU ═══ -->
+    <div class="bo-adm-tab-pane" data-dash-pane="breakdown" style="display:none;flex-direction:column;gap:20px">
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
@@ -768,8 +728,10 @@ $curStageVi   = $opStageLabelMap[$curStageCode] ?? 'Chế độ thử nghiệm n
             <?php endif; ?>
         </div>
     </section>
+    </div><!-- /SHEET 2 -->
 
-    <!-- ═══ TĂNG TRƯỞNG ĐỐI TÁC & QUY MÔ KHÁCH SẠN ═══ -->
+    <!-- ═══ SHEET 3: TĂNG TRƯỞNG ĐỐI TÁC & QUY MÔ KHÁCH SẠN ═══ -->
+    <div class="bo-adm-tab-pane" data-dash-pane="partners" style="display:none;flex-direction:column;gap:20px">
     <section class="ha-card" id="admPartnerGrowthCard">
         <div class="ha-card-head">
             <div>
@@ -867,18 +829,32 @@ $curStageVi   = $opStageLabelMap[$curStageCode] ?? 'Chế độ thử nghiệm n
             <?php endforeach; ?>
         </div>
     </section>
-
-    <!-- ═══ LIÊN KẾT SANG TRUNG TÂM GIÁM SÁT HỆ THỐNG & AI (TÁCH BIỆT KỸ THUẬT KHỎI BÁO CÁO KINH DOANH) ═══ -->
-    <div class="adm-scope-banner">
-        <span>
-            <i class="fa-solid fa-server" style="color:#0064D2;margin-right:6px"></i>
-            <strong>Quản trị mô hình AI &amp; Giám sát hạ tầng:</strong> Trạng thái mô hình giá VNĐ, Flask AI, Scheduler, Hàng đợi Email và Sao lưu mã hóa được quản lý tập trung tại Trung tâm Giám sát Hệ thống.
-        </span>
-        <a href="<?= BASE_URL ?>admin/he-thong/" class="ha-btn ha-btn--outline ha-btn--sm">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Giám sát Hệ thống &amp; AI
-        </a>
-    </div>
+    </div><!-- /SHEET 3 -->
 </div>
+
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var btns = document.querySelectorAll('[data-dash-sheet]');
+    var panes = document.querySelectorAll('[data-dash-pane]');
+    if (!btns.length || !panes.length) return;
+    btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-dash-sheet');
+            btns.forEach(function (b) {
+                var act = (b === btn);
+                b.classList.toggle('is-active', act);
+                b.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            panes.forEach(function (p) {
+                var act = (p.getAttribute('data-dash-pane') === target);
+                p.classList.toggle('is-active', act);
+                p.style.display = act ? 'flex' : 'none';
+            });
+            window.dispatchEvent(new Event('resize'));
+        });
+    });
+})();
+</script>
 
 <script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">

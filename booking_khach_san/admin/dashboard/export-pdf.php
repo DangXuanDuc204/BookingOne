@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/dashboard-revenue-functions.php';
 require_once __DIR__ . '/../../includes/dashboard-export-functions.php';
 
-requireAdminStrict();
+requireOperatorOrAdmin();
 
 $db = (new Database())->getConnection();
 

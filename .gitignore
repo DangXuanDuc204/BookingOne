@@ -29,23 +29,9 @@ tools/*.exe
 *.tar.gz
 *.pdf
 
-# 3. Database Dumps (Exclude all *.sql EXCEPT tracked BC161-BC165 migrations)
+# 3. Database Dumps (Include clean final SQL dump for deployment)
 *.sql
-!database/migrations_bc161/*.sql
-!database/migrations_bc162/*.sql
-!database/migrations_bc163/*.sql
-!database/migrations_bc164/*.sql
-!database/migrations_bc165/*.sql
-!database/migrations_bc16*/**/*.sql
-!database/bc173_*.sql
-!database/bc174_*.sql
-!database/bc175_*.sql
-!database/bc176_*.sql
-!database/bc177_*.sql
-!database/bc178_*.sql
-!database/bc178_*.py
-!database/run_bc178_migrations.php
-!database/bc181_*.sql
+!database/ql_datphongkhachsan_clean_final.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/
@@ -66,6 +52,7 @@ __pycache__/
 .pytest_cache/
 BookingOne_AI/models/
 BookingOne_AI/data/*.csv
+!BookingOne_AI/data/bo_du_lieu_huan_luyen_he_tu_van.csv
 *.joblib
 *.pkl
 

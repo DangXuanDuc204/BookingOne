@@ -518,7 +518,9 @@ include 'includes/navbar.php';
                     require_once __DIR__ . '/includes/deposit-policy-functions.php';
                     $snapHuyArr = !empty($dp['Snapshot_Chinh_Sach_Huy']) ? json_decode((string)$dp['Snapshot_Chinh_Sach_Huy'], true) : null;
                     $isCancelledOrder = (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy');
+                    $isPaidInFull = (!$isCancelledOrder && ((float)($payInfo['con_lai'] ?? 0) <= 0.01) && ((float)($payInfo['da_thanh_toan'] ?? 0) > 0.01));
                 ?>
+                <?php if (!$isPaidInFull): ?>
                 <div class="bd-pay-row">
                     <span>Số tiền đặt cọc / trả trước (<?= e($payInfo['deposit_vn_short']) ?>)</span>
                     <span class="bo-tabular" style="color:<?= $isCancelledOrder ? '#64748b' : 'var(--bo-primary,#0064D2)' ?>;font-weight:700"><?= formatPrice($payInfo['so_tien_can_coc']) ?></span>
@@ -540,6 +542,7 @@ include 'includes/navbar.php';
                     <span>Thời hạn thanh toán phần còn lại</span>
                     <span><?= e(getBalanceTimingLabel((string)$dp['Thoi_Diem_Thanh_Toan_Con_Lai'])) ?></span>
                 </div>
+                <?php endif; ?>
                 <?php endif; ?>
                 <?php if (is_array($snapHuyArr) && !empty($snapHuyArr['summary'])): ?>
                 <div class="bd-pay-row" style="font-size:12px;color:#475569">
@@ -629,10 +632,23 @@ include 'includes/navbar.php';
                 <?php endif; ?>
                 <?php endif; ?>
 
-                <?php if (!empty($danhSachThanhToan)): ?>
+                <?php if (!empty($danhSachThanhToan)):
+                    $txPrimaryList = [];
+                    $txCancelledList = [];
+                    foreach ($danhSachThanhToan as $txItem) {
+                        $txSt = strtolower(trim((string)($txItem['Trang_Thai'] ?? '')));
+                        if (in_array($txSt, ['that_bai', 'da_huy', 'het_han'], true)) {
+                            $txCancelledList[] = $txItem;
+                        } else {
+                            $txPrimaryList[] = $txItem;
+                        }
+                    }
+                    $txVisibleList = !empty($txPrimaryList) ? $txPrimaryList : $danhSachThanhToan;
+                    $txCollapsedList = !empty($txPrimaryList) ? $txCancelledList : [];
+                ?>
                 <div style="margin-top:10px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px">
-                    <div id="paymentHistory" style="font-weight:700;color:#334155;margin-bottom:5px">Lịch sử giao dịch thanh toán (<?= count($danhSachThanhToan) ?>):</div>
-                    <?php foreach ($danhSachThanhToan as $txRow):
+                    <div id="paymentHistory" style="font-weight:700;color:#334155;margin-bottom:5px">Lịch sử giao dịch thanh toán (<?= count($txVisibleList) ?>):</div>
+                    <?php foreach ($txVisibleList as $txRow):
                         $txMeta = getTransactionStatusMeta((string)($txRow['Trang_Thai'] ?? ''));
                         $txMetaLabel = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)($txMeta['label'] ?? ''));
                     ?>
@@ -644,6 +660,25 @@ include 'includes/navbar.php';
                         <span class="booking-status-badge <?= e($txMeta['class']) ?>" style="font-size:11px;padding:2px 7px"><?= e($txMetaLabel) ?></span>
                     </div>
                     <?php endforeach; ?>
+                    <?php if (!empty($txCollapsedList)): ?>
+                    <details style="margin-top:6px">
+                        <summary style="cursor:pointer;color:#64748b;font-size:11.5px;user-select:none">Xem thêm <?= count($txCollapsedList) ?> lượt thử đã hủy / chưa hoàn tất</summary>
+                        <div style="margin-top:4px;opacity:0.85">
+                        <?php foreach ($txCollapsedList as $txRow):
+                            $txMeta = getTransactionStatusMeta((string)($txRow['Trang_Thai'] ?? ''));
+                            $txMetaLabel = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)($txMeta['label'] ?? ''));
+                        ?>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #e2e8f0">
+                                <div>
+                                    <code class="bo-col-code" style="font-size:11.5px;color:#475569"><?= e((string)($txRow['Ma_Giao_Dich'] ?: '#' . (int)$txRow['Ma_Thanh_Toan'])) ?></code>
+                                    <span class="bo-tabular" style="color:#64748b">· <?= formatPrice((float)$txRow['So_Tien']) ?></span>
+                                </div>
+                                <span class="booking-status-badge <?= e($txMeta['class']) ?>" style="font-size:11px;padding:2px 7px"><?= e($txMetaLabel) ?></span>
+                            </div>
+                        <?php endforeach; ?>
+                        </div>
+                    </details>
+                    <?php endif; ?>
                 </div>
                 <?php endif; ?>
 

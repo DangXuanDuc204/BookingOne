@@ -658,10 +658,13 @@ body.adm-v2 .ha-rt-thumb {
             <h2 class="ha-card-title" style="margin-bottom:12px">Lọc loại phòng</h2>
 
             <form method="GET" action="<?= BASE_URL ?>admin/loai-phong/" style="display:flex;flex-direction:column;gap:11px">
+                <?php if ($userRole === 'hotel_admin'): ?>
+                <input type="hidden" name="hotel_id" value="<?= (int)($rawHotelId ?: $activeScopeHid) ?>">
+                <?php else: ?>
                 <div>
                     <label class="ha-label" for="lpFilterHotel">Khách sạn</label>
                     <select id="lpFilterHotel" name="hotel_id" class="ha-select">
-                        <option value="0">Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
+                        <option value="0">Tất cả KS (<?= count($manageableHotels) ?>)</option>
                         <?php foreach ($manageableHotels as $h): ?>
                         <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
                             #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
@@ -669,6 +672,7 @@ body.adm-v2 .ha-rt-thumb {
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <?php endif; ?>
                 <div>
                     <label class="ha-label" for="lpFilterQ">Từ khóa</label>
                     <input id="lpFilterQ" type="text" name="q" class="ha-input" placeholder="Tên phòng, loại giường, mô tả..." value="<?= e($filterQ) ?>">

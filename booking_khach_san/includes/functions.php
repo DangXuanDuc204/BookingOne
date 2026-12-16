@@ -979,40 +979,12 @@ function resolveCustomerDestination(array $params, bool $useSession = true): arr
             'error_message'   => '',
         ];
 
-        if ($useSession) {
-            $_SESSION['customer_destination'] = [
-                'dest_lat'      => $destData['dest_lat'],
-                'dest_lng'      => $destData['dest_lng'],
-                'dest_place'    => $destData['dest_place'],
-                'dest_source'   => $destData['dest_source'],
-                'landmark_id'   => $destData['landmark_id'],
-                'landmark_slug' => $destData['landmark_slug'],
-            ];
-        }
-
         return $destData;
     }
 
-    // Nếu URL truyền dest_lat='' & dest_lng='' (submit form trống tọa độ), không tự lấy session cũ
-    // Trừ khi người dùng chuyển trang qua link nội bộ mà chưa truyền tham số dest_lat/dest_lng
-    if (!$hasLatKey && !$hasLngKey && $useSession && !empty($_SESSION['customer_destination'])) {
-        $sess = $_SESSION['customer_destination'];
-        $checkSess = validateHotelCoordinates($sess['dest_lat'] ?? null, $sess['dest_lng'] ?? null);
-        if ($checkSess['valid'] && !$checkSess['is_null']) {
-            return [
-                'has_destination' => true,
-                'valid'           => true,
-                'is_null'         => false,
-                'dest_lat'        => (float)$checkSess['vi_do'],
-                'dest_lng'        => (float)$checkSess['kinh_do'],
-                'dest_place'      => (string)($sess['dest_place'] ?? ''),
-                'dest_source'     => (string)($sess['dest_source'] ?? 'session'),
-                'landmark_id'     => (int)($sess['landmark_id'] ?? 0),
-                'landmark_slug'   => (string)($sess['landmark_slug'] ?? ''),
-                'error_reason'    => 'ok',
-                'error_message'   => '',
-            ];
-        }
+    // Không ghim/lưu giữ vị trí cũ qua $_SESSION khi chuyển trang hoặc tải lại mà URL không truyền dest_lat/dest_lng
+    if ($useSession && isset($_SESSION['customer_destination'])) {
+        unset($_SESSION['customer_destination']);
     }
 
     return [

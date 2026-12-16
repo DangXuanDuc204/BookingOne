@@ -248,10 +248,201 @@ if (!empty($haManaged)) {
 
 $haDashboardAlerts = $haDashboardAlerts ?? [];
 $haHeroTitle = $haSelectedHotel
-    ? ('Tổng quan vận hành — ' . (string)$haSelectedHotel['Ten_Khach_San'])
-    : (!empty($haManaged) ? ('Tổng quan vận hành ' . count($haManaged) . ' khách sạn đối tác') : 'Trung tâm điều hành khách sạn đối tác');
+    ? (string)$haSelectedHotel['Ten_Khach_San']
+    : (!empty($haManaged) ? (string)$haManaged[0]['Ten_Khach_San'] : 'Bảng điều khiển khách sạn');
+$haHeroCover = $haSelectedHotel ? ($haCoverMap[(int)$haSelectedHotel['Ma_Khach_San']] ?? null) : null;
+$haOpsAlertsClean = array_values(array_filter($haDashboardAlerts, static function ($al) {
+    $sc = strtolower((string)($al['scope'] ?? $al['alert_scope'] ?? 'operational'));
+    $cat = strtolower((string)($al['category'] ?? ''));
+    $key = strtolower((string)($al['key'] ?? ''));
+    if ($sc !== 'operational') {
+        return false;
+    }
+    if (in_array($cat, ['commission', 'contract', 'commercial', 'hoa hồng', 'hợp đồng'], true)) {
+        return false;
+    }
+    if (str_contains($key, 'commission') || str_contains($key, 'contract') || str_contains($key, 'hoa_hong') || str_contains($key, 'hop_dong')) {
+        return false;
+    }
+    return true;
+}));
 ?>
+<style>
+.ha-hero-pro {
+    background: linear-gradient(135deg, #0057b8 0%, #0284c7 58%, #0ea5e9 100%);
+    border-radius: 16px;
+    padding: 20px 24px;
+    color: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 10px 28px -10px rgba(0, 87, 184, 0.42);
+    margin-bottom: 18px;
+}
+.ha-hero-pro-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+.ha-hero-thumb {
+    width: 66px;
+    height: 66px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.16);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    color: #fff;
+}
+.ha-hero-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ha-hero-pro h1 {
+    margin: 2px 0 4px;
+    font-size: 21px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.25;
+}
+.ha-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.6px;
+    color: rgba(255, 255, 255, 0.9);
+}
+.ha-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+}
+.ha-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.ha-btn-hero-white {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 15px;
+    border-radius: 10px;
+    background: #fff;
+    color: #0057b8;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    transition: transform .15s, box-shadow .15s;
+}
+.ha-btn-hero-white:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.16); color: #004494; }
+.ha-btn-hero-glass {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    cursor: pointer;
+    transition: background .15s;
+}
+.ha-btn-hero-glass:hover { background: rgba(255, 255, 255, 0.26); color: #fff; }
+
+.ha-kpi-pro-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+@media (max-width: 1024px) { .ha-kpi-pro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ha-kpi-pro-grid { grid-template-columns: 1fr; } }
+.ha-kpi-pro {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.ha-kpi-pro:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -12px rgba(15, 23, 42, 0.18);
+    border-color: #cbd5e1;
+}
+.ha-kpi-pro-lbl { font-size: 12.2px; font-weight: 600; color: #64748b; margin-bottom: 6px; }
+.ha-kpi-pro-val { font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+.ha-kpi-pro-sub { font-size: 11.8px; color: #64748b; margin-top: 6px; }
+.ha-kpi-pro-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+.ha-ico-emerald { background: #ecfdf5; color: #059669; }
+.ha-ico-amber   { background: #fffbeb; color: #d97706; }
+.ha-ico-sky     { background: #eff6ff; color: #0284c7; }
+.ha-ico-violet  { background: #f5f3ff; color: #7c3aed; }
+
+.ha-alert-slim-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.ha-alert-slim {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: 12px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 13px;
+}
+.ha-alert-slim-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ha-alert-slim-left i { color: #d97706; font-size: 16px; flex-shrink: 0; }
+</style>
+
 <div class="ha-page">
+    <?php if (!empty($haAutoSyncMessage)): ?>
+    <div class="ha-alert ha-alert--success" style="margin-bottom:14px">
+        <i class="fa-solid fa-circle-check"></i>
+        <span><?= e($haAutoSyncMessage) ?></span>
+    </div>
+    <?php endif; ?>
+    <?php if (!empty($haAutoSyncError)): ?>
+    <div class="ha-alert ha-alert--error" style="margin-bottom:14px">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span><?= e($haAutoSyncError) ?></span>
+    </div>
+    <?php endif; ?>
     <?php if (empty($haManaged)): ?>
     <?= haRenderAlertBanner([
         'key'      => 'scope.no_assigned_hotels',
@@ -262,205 +453,164 @@ $haHeroTitle = $haSelectedHotel
     ]) ?>
     <?php endif; ?>
 
-    <!-- ═══ COMPACT PAGE HEADER (Single-row calm layout, zero KPI duplication) ═══ -->
-    <section class="ha-page-hero">
-        <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-gauge-high"></i> TỔNG QUAN VẬN HÀNH KHÁCH SẠN</span>
-            <h1><?= e($haHeroTitle) ?></h1>
-            <p>
-                <?php if ($haSelectedHotel): ?>
-                    #<?= (int)$haSelectedHotel['Ma_Khach_San'] ?> · <?= e((string)($haSelectedHotel['Ten_Tinh_Thanh'] ?? 'Việt Nam')) ?> · <?= (int)$haDash['room_types_total'] ?> loại phòng
-                <?php elseif (!empty($haManaged)): ?>
-                    Phạm vi tổng hợp <?= count($haManaged) ?> khách sạn đối tác · <?= (int)$haDash['room_types_total'] ?> loại phòng đang cấu hình
+    <!-- ═══ HERO BANNER HIỆN ĐẠI THEO 1 KHÁCH SẠN CỤ THỂ ═══ -->
+    <section class="ha-hero-pro">
+        <div class="ha-hero-pro-left">
+            <div class="ha-hero-thumb">
+                <?php if (!empty($haHeroCover['has_real_image'])): ?>
+                    <img src="<?= e($haHeroCover['url']) ?>" alt="<?= e($haHeroTitle) ?>">
                 <?php else: ?>
-                    Tài khoản chưa được phân công cơ sở lưu trú.
+                    <i class="fa-solid fa-hotel"></i>
                 <?php endif; ?>
-            </p>
+            </div>
+            <div style="min-width:0">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px">
+                    <span class="ha-hero-pill"><i class="fa-solid fa-circle-check" style="color:#86efac"></i> Đang hoạt động</span>
+                    <span style="font-size:12px;color:rgba(255,255,255,0.85)"><i class="fa-regular fa-calendar"></i> Hôm nay, <?= date('d/m/Y') ?></span>
+                </div>
+                <h1><?= e($haHeroTitle) ?></h1>
+                <div class="ha-hero-meta">
+                    <?php if ($haSelectedHotel): ?>
+                        <span><i class="fa-solid fa-location-dot"></i> <?= e((string)($haSelectedHotel['Ten_Tinh_Thanh'] ?? 'Việt Nam')) ?></span>
+                        <span>·</span>
+                        <span><i class="fa-solid fa-bed"></i> <?= (int)$haDash['room_types_total'] ?> loại phòng</span>
+                        <span>·</span>
+                        <span><i class="fa-solid fa-door-open"></i> Còn <?= number_format($haDash['avail_rooms_today']) ?> phòng trống hôm nay</span>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <?php if ($haSelectedHotel): ?>
-                <?= haRenderEntityStatusBadge((string)$haSelectedHotel['Trang_Thai'], 'hotel') ?>
-            <?php elseif (!empty($haManaged)): ?>
-                <span class="ha-badge ha-badge--green"><i class="fa-solid fa-circle-check"></i> Đang hoạt động</span>
-            <?php endif; ?>
-            <a href="<?= BASE_URL ?>admin/dat-phong/" class="ha-btn ha-btn--sm ha-btn--primary">
+        <div class="ha-hero-actions">
+            <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-btn-hero-white">
+                <i class="fa-solid fa-bell-concierge"></i> Check-in / Check-out
+            </a>
+            <a href="<?= BASE_URL ?>admin/dat-phong/<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-btn-hero-glass">
                 <i class="fa-solid fa-calendar-check"></i> Quản lý booking
             </a>
-            <a href="<?= BASE_URL ?>admin/ton-phong/" class="ha-btn ha-btn--sm ha-btn--outline">
-                <i class="fa-solid fa-calendar-days"></i> Lịch tồn phòng
-            </a>
-            <a href="<?= BASE_URL ?>admin/loai-phong/" class="ha-btn ha-btn--sm ha-btn--outline">
-                <i class="fa-solid fa-bed"></i> Loại phòng
-            </a>
-            <?php if ($haSelectedHotelId > 0): ?>
-            <a href="<?= BASE_URL ?>admin/?switch_hotel_id=0" class="ha-btn ha-btn--sm ha-btn--soft">
-                <i class="fa-solid fa-layer-group"></i> Xem tất cả (<?= count($haManaged) ?>)
-            </a>
+            <?php if (!empty($haManaged)): ?>
+            <form method="POST" action="<?= BASE_URL ?>admin/<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" style="display:inline;margin:0">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="ha_auto_ops_sync">
+                <button type="submit" class="ha-btn-hero-glass" title="Tự động giải phóng giữ chỗ quá hạn, đồng bộ phòng bảo trì và bổ sung tồn phòng 30 ngày tới">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Đồng bộ tự động
+                </button>
+            </form>
             <?php endif; ?>
         </div>
     </section>
 
-    <!-- ═══ TỔNG QUAN HÔM NAY — 4 CALM NEUTRAL KPI CARDS (Single Source of Truth) ═══ -->
-    <section class="ha-grad-grid-4">
-        <div class="ha-kpi-accent">
-            <div class="ha-kpi-accent-top">
-                <span>Thực thu thuần lũy kế</span>
-                <i class="fa-solid fa-wallet" style="color:#64748b"></i>
+    <!-- ═══ 4 THẺ KPI HIỆN ĐẠI (BẤM ĐỂ MỞ NHANH TỪNG NGHIỆP VỤ) ═══ -->
+    <section class="ha-kpi-pro-grid">
+        <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-kpi-pro">
+            <div>
+                <div class="ha-kpi-pro-lbl">Thực thu tháng <?= date('m/Y') ?></div>
+                <div class="ha-kpi-pro-val"><?= formatPrice($kpi['month_revenue_net']) ?></div>
+                <div class="ha-kpi-pro-sub">Lũy kế: <?= formatPrice($kpi['all_time_revenue_net']) ?></div>
             </div>
-            <div class="ha-kpi-accent-val" style="font-size:20px"><?= formatPrice($kpi['all_time_revenue_net']) ?></div>
-            <div class="ha-kpi-accent-sub">Tháng <?= date('m/Y') ?>: <?= formatPrice($kpi['month_revenue_net']) ?></div>
-        </div>
+            <div class="ha-kpi-pro-ico ha-ico-emerald"><i class="fa-solid fa-wallet"></i></div>
+        </a>
 
-        <div class="ha-kpi-accent<?= (int)$kpi['bookings_pending'] > 0 ? ' ha-kpi-accent--warn' : '' ?>">
-            <div class="ha-kpi-accent-top">
-                <span>Booking chờ xác nhận</span>
-                <i class="fa-solid fa-hourglass-half" style="color:#64748b"></i>
+        <a href="<?= BASE_URL ?>admin/dat-phong/?status=cho_xac_nhan<?= $haSelectedHotelId > 0 ? '&hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-kpi-pro" style="<?= (int)$kpi['bookings_pending'] > 0 ? 'border-color:#fcd34d;background:#fffdf5' : '' ?>">
+            <div>
+                <div class="ha-kpi-pro-lbl">Booking chờ xác nhận</div>
+                <div class="ha-kpi-pro-val" style="<?= (int)$kpi['bookings_pending'] > 0 ? 'color:#d97706' : '' ?>"><?= number_format($kpi['bookings_pending']) ?></div>
+                <div class="ha-kpi-pro-sub">Tổng đơn: <?= number_format($kpi['bookings_total']) ?> đơn</div>
             </div>
-            <div class="ha-kpi-accent-val"><?= number_format($kpi['bookings_pending']) ?></div>
-            <div class="ha-kpi-accent-sub">Tổng phạm vi: <?= number_format($kpi['bookings_total']) ?> đơn đặt phòng</div>
-        </div>
+            <div class="ha-kpi-pro-ico ha-ico-amber"><i class="fa-solid fa-clock"></i></div>
+        </a>
 
-        <div class="ha-kpi-accent">
-            <div class="ha-kpi-accent-top">
-                <span>Nhận / Trả hôm nay</span>
-                <i class="fa-solid fa-door-open" style="color:#64748b"></i>
+        <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-kpi-pro">
+            <div>
+                <div class="ha-kpi-pro-lbl">Nhận / Trả hôm nay</div>
+                <div class="ha-kpi-pro-val"><?= number_format($kpi['checkin_today']) ?> / <?= number_format($haDash['checkout_today']) ?></div>
+                <div class="ha-kpi-pro-sub">Đang lưu trú: <?= number_format($haDash['in_house_now']) ?> phòng</div>
             </div>
-            <div class="ha-kpi-accent-val"><?= number_format($kpi['checkin_today']) ?> / <?= number_format($haDash['checkout_today']) ?></div>
-            <div class="ha-kpi-accent-sub">Đang lưu trú: <?= number_format($haDash['in_house_now']) ?> · Trống: <?= number_format($haDash['avail_rooms_today']) ?> phòng</div>
-        </div>
+            <div class="ha-kpi-pro-ico ha-ico-sky"><i class="fa-solid fa-bell-concierge"></i></div>
+        </a>
 
-        <div class="ha-kpi-accent">
-            <div class="ha-kpi-accent-top">
-                <span>Hạng phòng &amp; Đánh giá TB</span>
-                <i class="fa-solid fa-star" style="color:#64748b"></i>
+        <a href="<?= BASE_URL ?>admin/ton-phong/<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-kpi-pro">
+            <div>
+                <div class="ha-kpi-pro-lbl">Phòng trống &amp; Đánh giá</div>
+                <div class="ha-kpi-pro-val"><?= number_format($haDash['avail_rooms_today']) ?> phòng</div>
+                <div class="ha-kpi-pro-sub">
+                    <?= ($haDash['review_count'] > 0 && $haDash['avg_rating'] !== null) ? ('★ ' . number_format((float)$haDash['avg_rating'], 1) . '/10 (' . $haDash['review_count'] . ' đánh giá)') : ($haDash['room_types_total'] . ' loại phòng') ?>
+                </div>
             </div>
-            <div class="ha-kpi-accent-val">
-                <?= ($haDash['review_count'] > 0 && $haDash['avg_rating'] !== null) ? (number_format((float)$haDash['avg_rating'], 1) . ' ★') : ($haDash['room_types_total'] . ' loại') ?>
-            </div>
-            <div class="ha-kpi-accent-sub">
-                <?= number_format($haDash['room_types_total']) ?> loại phòng ·
-                <?= $haDash['review_count'] > 0 ? ($haDash['review_count'] . ' đánh giá') : 'Chưa có đánh giá' ?>
-            </div>
-        </div>
+            <div class="ha-kpi-pro-ico ha-ico-violet"><i class="fa-solid fa-bed"></i></div>
+        </a>
     </section>
 
-    <!-- ═══ VIỆC CẦN XỬ LÝ NGAY (Actionable Operational Queue Strip) ═══ -->
+    <!-- ═══ VIỆC CẦN XỬ LÝ GỌN NHẸ (CHỈ HIỆN KHI CÓ VIỆC THỰC SỰ) ═══ -->
     <?php
     $haScopeQs = $haSelectedHotelId > 0 ? ('&hotel_id=' . $haSelectedHotelId) : '';
     $haActionItems = [
-        [
-            'label' => 'Đơn chờ xác nhận',
-            'count' => (int)$kpi['bookings_pending'],
-            'icon'  => 'fa-clock',
-            'url'   => BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan' . $haScopeQs,
-        ],
-        [
-            'label' => 'Check-in hôm nay',
-            'count' => (int)$kpi['checkin_today'],
-            'icon'  => 'fa-bell-concierge',
-            'url'   => BASE_URL . 'admin/dat-phong/check-in-out.php' . ($haSelectedHotelId > 0 ? ('?hotel_id=' . $haSelectedHotelId) : ''),
-        ],
-        [
-            'label' => 'Yêu cầu đổi ngày',
-            'count' => (int)$haDash['date_changes_pending'],
-            'icon'  => 'fa-calendar-days',
-            'url'   => BASE_URL . 'admin/dat-phong/' . ($haSelectedHotelId > 0 ? ('?hotel_id=' . $haSelectedHotelId) : '') . '#haRescheduleQueue',
-        ],
-        [
-            'label' => 'Yêu cầu gia hạn',
-            'count' => (int)$haDash['extensions_pending'],
-            'icon'  => 'fa-calendar-plus',
-            'url'   => BASE_URL . 'admin/dat-phong/' . ($haSelectedHotelId > 0 ? ('?hotel_id=' . $haSelectedHotelId) : '') . '#haExtensionQueue',
-        ],
-        [
-            'label' => 'Tin nhắn chưa đọc',
-            'count' => (int)$haDash['messages_unread'],
-            'icon'  => 'fa-comments',
-            'url'   => BASE_URL . 'admin/tin-nhan/',
-        ],
+        ['label' => 'Đơn chờ xác nhận', 'count' => (int)$kpi['bookings_pending'], 'icon' => 'fa-clock', 'url' => BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan' . $haScopeQs],
+        ['label' => 'Check-in hôm nay', 'count' => (int)$kpi['checkin_today'], 'icon' => 'fa-bell-concierge', 'url' => BASE_URL . 'admin/dat-phong/check-in-out.php' . ($haSelectedHotelId > 0 ? ('?hotel_id=' . $haSelectedHotelId) : '')],
+        ['label' => 'Yêu cầu đổi ngày', 'count' => (int)$haDash['date_changes_pending'], 'icon' => 'fa-calendar-days', 'url' => BASE_URL . 'admin/dat-phong/' . ($haSelectedHotelId > 0 ? ('?hotel_id=' . $haSelectedHotelId) : '') . '#haRescheduleQueue'],
+        ['label' => 'Yêu cầu gia hạn', 'count' => (int)$haDash['extensions_pending'], 'icon' => 'fa-calendar-plus', 'url' => BASE_URL . 'admin/dat-phong/' . ($haSelectedHotelId > 0 ? ('?hotel_id=' . $haSelectedHotelId) : '') . '#haExtensionQueue'],
+        ['label' => 'Tin nhắn chưa đọc', 'count' => (int)$haDash['messages_unread'], 'icon' => 'fa-comments', 'url' => BASE_URL . 'admin/tin-nhan/'],
     ];
+    $haUrgentOnly = array_values(array_filter($haActionItems, static fn($it) => (int)$it['count'] > 0));
     ?>
-    <section class="ha-card ha-card--tight">
+    <?php if (!empty($haUrgentOnly)): ?>
+    <section class="ha-card ha-card--tight" style="margin-bottom:14px">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
             <div style="font-size:12.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.04em">
-                <i class="fa-solid fa-list-check" style="color:#0064d2;margin-right:6px"></i>Việc cần xử lý ngay
+                <i class="fa-solid fa-bolt" style="color:#f59e0b;margin-right:6px"></i>Cần xử lý ngay
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-                <?php foreach ($haActionItems as $_ai):
-                    $_hasNeed = ($_ai['count'] > 0);
-                ?>
-                <a href="<?= e($_ai['url']) ?>"
-                   style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600;border:1px solid <?= $_hasNeed ? '#fde68a' : '#e2e8f0' ?>;background:<?= $_hasNeed ? '#fffbeb' : '#f8fafc' ?>;color:<?= $_hasNeed ? '#92400e' : '#334155' ?>;transition:border-color 0.15s">
-                    <i class="fa-solid <?= e($_ai['icon']) ?>" style="font-size:12px;color:<?= $_hasNeed ? '#d97706' : '#64748b' ?>"></i>
+                <?php foreach ($haUrgentOnly as $_ai): ?>
+                <a href="<?= e($_ai['url']) ?>" style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:600;border:1px solid #fde68a;background:#fffbeb;color:#92400e">
+                    <i class="fa-solid <?= e($_ai['icon']) ?>" style="font-size:12px;color:#d97706"></i>
                     <span><?= e($_ai['label']) ?></span>
-                    <span class="ha-badge <?= $_hasNeed ? 'ha-badge--amber' : 'ha-badge--slate' ?>" style="padding:1px 7px;font-size:11px"><?= number_format($_ai['count']) ?></span>
+                    <span class="ha-badge ha-badge--amber" style="padding:1px 7px;font-size:11px"><?= number_format($_ai['count']) ?></span>
                 </a>
                 <?php endforeach; ?>
             </div>
         </div>
     </section>
-
-    <!-- ═══ UNIFIED SEVERITY-TIERED OPERATIONAL ALERTS (BC158 / BC163) ═══ -->
-    <?php if (!empty($haManaged)): ?>
-        <?= haRenderAlertStack($haDashboardAlerts, [
-            'heading'                 => 'Trung tâm cảnh báo vận hành',
-            'group_by_scope'          => true,
-            'max_visible_operational' => 8,
-            'max_visible_archive'     => 6,
-            'all_clear_title'         => 'Tình trạng vận hành 14 ngày tới ổn định',
-            'all_clear_cause'         => 'Lịch giá, lịch tồn kho, đơn đặt phòng và cấu hình đối tác trong phạm vi đang chọn đều không phát hiện cảnh báo.',
-        ]) ?>
     <?php endif; ?>
 
-    <!-- ═══ COMBO CHART: DOANH THU & BOOKING THEO THỜI GIAN (Hinh 5.16) ═══ -->
-    <section class="ha-card">
-        <div class="ha-card-head">
-            <div>
-                <div class="ha-eyebrow" style="margin-bottom:4px">THỐNG KÊ KHÁCH SẠN</div>
-                <h2 class="ha-card-title">Doanh thu thực thu và số booking theo thời gian</h2>
-                <p class="ha-card-sub">Tổng hợp thực tế từ đơn đặt phòng và giao dịch thanh toán thành công (đã trừ hoàn tiền) trong phạm vi đang chọn.</p>
+    <!-- ═══ LƯU Ý VẬN HÀNH 1 DÒNG GỌN GÀNG (BỎ HẲN CẢNH BÁO KỸ THUẬT DÀI DÒNG) ═══ -->
+    <?php if (!empty($haOpsAlertsClean)): ?>
+    <div class="ha-alert-slim-list">
+        <?php foreach (array_slice($haOpsAlertsClean, 0, 3) as $_oa): ?>
+        <div class="ha-alert-slim">
+            <div class="ha-alert-slim-left">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <div><strong><?= e((string)($_oa['title'] ?? 'Lưu ý vận hành')) ?></strong></div>
             </div>
-            <div class="ha-seg-group" role="tablist" aria-label="Chọn chu kỳ biểu đồ">
-                <?php foreach (['day' => 'Ngày', 'week' => 'Tuần', 'month' => 'Tháng', 'year' => 'Năm'] as $pk => $pl): ?>
-                <a href="<?= BASE_URL ?>admin/?period=<?= $pk ?>" class="ha-seg-btn <?= $haPeriod === $pk ? 'is-active' : '' ?>"><?= e($pl) ?></a>
-                <?php endforeach; ?>
-            </div>
+            <?php if (!empty($_oa['action_url'])): ?>
+            <a href="<?= e((string)$_oa['action_url']) ?>" class="ha-btn ha-btn--sm ha-btn--primary" style="padding:5px 12px;font-size:12px">
+                <?= e((string)($_oa['action_label'] ?? 'Xử lý ngay')) ?>
+            </a>
+            <?php endif; ?>
         </div>
-        <div style="height:285px;position:relative">
-            <canvas id="haDashComboChart"></canvas>
-        </div>
-        <?php
-        $haChartRevMax = !empty($haDash['chart_revenue']) ? max($haDash['chart_revenue']) : 0.0;
-        $haChartBkMax  = !empty($haDash['chart_bookings']) ? max($haDash['chart_bookings']) : 0;
-        if ((float)$haChartRevMax <= 0.0 && (int)$haChartBkMax <= 0):
-        ?>
-        <div style="margin-top:8px;font-size:12px;color:#64748b;text-align:center">
-            <i class="fa-solid fa-circle-info" style="color:#64748b;margin-right:4px"></i>Chưa có doanh thu thực thu và đơn đặt phòng phát sinh trong chu kỳ đã chọn.
-        </div>
-        <?php endif; ?>
-    </section>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
 
-    <!-- ═══ MIDDLE 2-COL: PENDING BOOKINGS & FRONT DESK ARRIVALS ═══ -->
-    <div class="ha-grid-2">
+    <!-- ═══ KHU VỰC LỄ TÂN ƯU TIÊN HÀNG ĐẦU: ĐƠN CHỜ DUYỆT & KHÁCH LƯU TRÚ ═══ -->
+    <div class="ha-grid-2" style="margin-bottom:16px">
         <section class="ha-card">
             <div class="ha-card-head">
                 <div>
-                    <h2 class="ha-card-title"><i class="fa-solid fa-bell" style="color:#f97316;margin-right:6px"></i>Đơn đặt phòng cần xác nhận (<?= (int)$kpi['bookings_pending'] ?>)</h2>
-                    <p class="ha-card-sub">Các đơn mới chờ khách sạn đối chiếu phòng và cấp mã xác nhận.</p>
+                    <h2 class="ha-card-title"><i class="fa-solid fa-bell" style="color:#f59e0b;margin-right:6px"></i>Đơn đặt phòng cần xác nhận (<?= (int)$kpi['bookings_pending'] ?>)</h2>
+                    <p class="ha-card-sub">Bấm Duyệt nhanh để tự sinh mã xác nhận ngay.</p>
                 </div>
                 <a href="<?= BASE_URL ?>admin/dat-phong/?status=cho_xac_nhan<?= $haSelectedHotelId > 0 ? '&hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue">Xem tất cả</a>
             </div>
             <?php if (empty($haPendingRows)): ?>
-            <div class="ha-empty" style="padding:22px 12px">
-                <i class="fa-solid fa-circle-check" style="color:#10b981;font-size:28px"></i>
-                <div>Không có đơn đặt phòng nào đang chờ xác nhận.</div>
+            <div class="ha-empty" style="padding:20px 12px">
+                <i class="fa-solid fa-circle-check" style="color:#10b981;font-size:26px"></i>
+                <div style="font-size:13px;color:#475569">Tất cả đơn đặt phòng đã được xác nhận.</div>
             </div>
             <?php else: ?>
             <div class="ha-table-wrap">
                 <table class="ha-table ha-table--compact">
                     <thead>
                         <tr>
-                            <th>Đơn &amp; Khách sạn</th>
+                            <th>Đơn đặt phòng</th>
                             <th>Lưu trú</th>
                             <th class="adm-money">Tổng tiền</th>
                             <th style="text-align:right">Thao tác</th>
@@ -470,24 +620,29 @@ $haHeroTitle = $haSelectedHotel
                         <?php foreach ($haPendingRows as $pr): ?>
                         <tr>
                             <td style="min-width:0">
-                                <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                                    <?= renderAdminHotelThumbHtml($haCoverMap[(int)$pr['Ma_Khach_San']] ?? null, (string)$pr['Ten_Khach_San'], 36, 26) ?>
-                                    <div style="min-width:0">
-                                        <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$pr['Ma_Dat_Phong'] ?>" style="font-weight:800;color:#1d4ed8;text-decoration:none;font-size:12px;display:block;white-space:nowrap"><?= e((string)$pr['Ma_Don_Dat_Phong']) ?></a>
-                                        <div style="font-size:11px;color:#475569;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:165px">#<?= (int)$pr['Ma_Dat_Phong'] ?> · <?= e((string)$pr['Ten_Khach_San']) ?></div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td style="white-space:nowrap;font-size:11.6px;line-height:1.35">
-                                <div><?= e(haFormatDate((string)$pr['Ngay_Nhan_Phong'])) ?></div>
-                                <div style="color:#64748b">→ <?= e(haFormatDate((string)$pr['Ngay_Tra_Phong'])) ?></div>
+                                <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$pr['Ma_Dat_Phong'] ?>" style="font-weight:800;color:#0284c7;text-decoration:none;font-size:12.5px;display:block;white-space:nowrap"><?= e((string)$pr['Ma_Don_Dat_Phong']) ?></a>
                                 <?php if (!empty($pr['Trang_Thai_Thanh_Toan'])): ?>
                                 <div style="margin-top:3px"><?= haRenderPaymentStatusBadge((string)$pr['Trang_Thai_Thanh_Toan']) ?></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="adm-money" style="font-size:12px"><?= formatPrice((float)$pr['Tong_Tien']) ?></td>
+                            <td style="white-space:nowrap;font-size:12px;line-height:1.35">
+                                <div><?= e(haFormatDate((string)$pr['Ngay_Nhan_Phong'])) ?></div>
+                                <div style="color:#64748b">→ <?= e(haFormatDate((string)$pr['Ngay_Tra_Phong'])) ?></div>
+                            </td>
+                            <td class="adm-money" style="font-size:12.2px;font-weight:700"><?= formatPrice((float)$pr['Tong_Tien']) ?></td>
                             <td style="text-align:right;white-space:nowrap">
-                                <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$pr['Ma_Dat_Phong'] ?>" class="ha-btn ha-btn--sm ha-btn--primary" style="padding:5px 10px;font-size:11.6px">Xử lý</a>
+                                <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" style="display:inline;margin-right:4px">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="transition_status">
+                                    <input type="hidden" name="booking_id" value="<?= (int)$pr['Ma_Dat_Phong'] ?>">
+                                    <input type="hidden" name="target_status" value="da_xac_nhan">
+                                    <input type="hidden" name="ma_xac_nhan_khach_san" value="<?= e('BO-KS' . (int)$pr['Ma_Khach_San'] . '-' . (int)$pr['Ma_Dat_Phong']) ?>">
+                                    <input type="hidden" name="ghi_chu_xac_nhan" value="Xác nhận nhanh từ Bảng điều khiển">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary" style="padding:5px 10px;font-size:11.6px">
+                                        <i class="fa-solid fa-check"></i> Duyệt nhanh
+                                    </button>
+                                </form>
+                                <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$pr['Ma_Dat_Phong'] ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue" style="padding:5px 9px;font-size:11.6px">Xem</a>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -500,15 +655,15 @@ $haHeroTitle = $haSelectedHotel
         <section class="ha-card">
             <div class="ha-card-head">
                 <div>
-                    <h2 class="ha-card-title"><i class="fa-solid fa-bell-concierge" style="color:#0064d2;margin-right:6px"></i>Khách dự kiến nhận / đang lưu trú</h2>
-                    <p class="ha-card-sub">Chuyển nhanh sang màn hình lễ tân Check-in / Check-out.</p>
+                    <h2 class="ha-card-title"><i class="fa-solid fa-bell-concierge" style="color:#0284c7;margin-right:6px"></i>Khách sắp nhận / đang lưu trú</h2>
+                    <p class="ha-card-sub">Theo dõi khách lưu trú và thực hiện Check-in / Check-out nhanh.</p>
                 </div>
-                <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php" class="ha-btn ha-btn--sm ha-btn--outline">Mở Check-in/Out</a>
+                <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php<?= $haSelectedHotelId > 0 ? '?hotel_id=' . $haSelectedHotelId : '' ?>" class="ha-btn ha-btn--sm ha-btn--outline">Mở Lễ tân</a>
             </div>
             <?php if (empty($haDash['upcoming_frontdesk'])): ?>
-            <div class="ha-empty" style="padding:22px 12px">
-                <i class="fa-solid fa-bed" style="font-size:28px"></i>
-                <div>Hiện chưa có khách đang lưu trú hoặc đã xác nhận chờ nhận phòng.</div>
+            <div class="ha-empty" style="padding:20px 12px">
+                <i class="fa-solid fa-bed" style="font-size:26px;color:#94a3b8"></i>
+                <div style="font-size:13px;color:#475569">Hiện chưa có khách đang lưu trú hoặc sắp nhận phòng.</div>
             </div>
             <?php else: ?>
             <div class="ha-table-wrap">
@@ -516,7 +671,7 @@ $haHeroTitle = $haSelectedHotel
                     <thead>
                         <tr>
                             <th>Khách / Mã đơn</th>
-                            <th>Phòng &amp; KS</th>
+                            <th>Hạng phòng</th>
                             <th>Ngày ở</th>
                             <th>Trạng thái</th>
                         </tr>
@@ -525,24 +680,19 @@ $haHeroTitle = $haSelectedHotel
                         <?php foreach ($haDash['upcoming_frontdesk'] as $uf): ?>
                         <tr>
                             <td>
-                                <strong style="font-size:12.2px"><?= e((string)$uf['Ten_Nguoi_Lien_He']) ?></strong>
-                                <div style="font-size:11px;color:#2563eb;font-weight:700;white-space:nowrap"><?= e((string)$uf['Ma_Don_Dat_Phong']) ?></div>
+                                <strong style="font-size:12.4px"><?= e((string)$uf['Ten_Nguoi_Lien_He']) ?></strong>
+                                <div style="font-size:11px;color:#0284c7;font-weight:700;white-space:nowrap"><?= e((string)$uf['Ma_Don_Dat_Phong']) ?></div>
                             </td>
                             <td>
-                                <div style="font-weight:600;font-size:12px"><?= e((string)$uf['Ten_Khach_San']) ?></div>
                                 <?php
                                 $ufRoomSum = trim((string)($uf['Room_Summary'] ?? ''));
                                 $ufTotalRm = max(1, (int)($uf['Total_Rooms'] ?? 1));
-                                $ufTypeCnt = (int)($uf['Room_Type_Count'] ?? 1);
                                 ?>
-                                <div style="font-size:11.2px;color:#64748b">
+                                <div style="font-size:12px;font-weight:600;color:#334155">
                                     <?= $ufRoomSum !== '' ? e($ufRoomSum) : ('Hạng phòng ×' . $ufTotalRm) ?>
                                 </div>
-                                <?php if ($ufTypeCnt > 1): ?>
-                                <span class="ha-badge ha-badge--blue" style="font-size:10px;padding:1px 6px;margin-top:2px">Nhiều hạng phòng · <?= $ufTotalRm ?>P</span>
-                                <?php endif; ?>
                             </td>
-                            <td style="white-space:nowrap;font-size:11.6px;line-height:1.35">
+                            <td style="white-space:nowrap;font-size:11.8px;line-height:1.35">
                                 <div><?= e(haFormatDate((string)$uf['Ngay_Nhan_Phong'])) ?></div>
                                 <div style="color:#64748b">→ <?= e(haFormatDate((string)$uf['Ngay_Tra_Phong'])) ?></div>
                             </td>
@@ -558,51 +708,32 @@ $haHeroTitle = $haSelectedHotel
         </section>
     </div>
 
-    <!-- ═══ ASSIGNED HOTELS GALLERY (BookingOne Multi-Hotel Feature) ═══ -->
-    <?php if (!empty($haManaged)): ?>
+    <!-- ═══ BIỂU ĐỒ DOANH THU & LƯỢT ĐẶT PHÒNG ═══ -->
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-building-circle-check" style="color:#2563eb;margin-right:6px"></i>Danh sách khách sạn được phân công (<?= count($haManaged) ?> cơ sở)</h2>
-                <p class="ha-card-sub">Chuyển nhanh khách sạn đang làm việc hoặc mở trực tiếp hồ sơ, loại phòng và báo cáo.</p>
+                <h2 class="ha-card-title"><i class="fa-solid fa-chart-line" style="color:#0284c7;margin-right:6px"></i>Doanh thu thực thu &amp; số booking</h2>
+                <p class="ha-card-sub">Thống kê riêng cho <?= e($haHeroTitle) ?> (đã trừ hoàn tiền).</p>
             </div>
-            <a href="<?= BASE_URL ?>admin/?switch_hotel_id=0" class="ha-btn ha-btn--sm <?= $haSelectedHotelId === 0 ? 'ha-btn--primary' : 'ha-btn--outline' ?>">
-                Tổng hợp tất cả (<?= count($haManaged) ?>)
-            </a>
-        </div>
-        <div class="ha-grid-hotels">
-            <?php foreach ($haManaged as $hm):
-                $hid   = (int)$hm['Ma_Khach_San'];
-                $cov   = $haCoverMap[$hid] ?? ['has_real_image' => false, 'url' => ''];
-                $stMeta = haGetEntityStatusMeta((string)$hm['Trang_Thai'], 'hotel');
-                $isSel = ($haSelectedHotelId === $hid);
-            ?>
-            <div style="border:<?= $isSel ? '2px solid #2563eb' : '1px solid #e2e8f0' ?>;border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column;transition:transform 0.15s">
-                <div style="position:relative;height:142px;background:#f1f5f9">
-                    <?php if (!empty($cov['has_real_image'])): ?>
-                        <img src="<?= e($cov['url']) ?>" alt="<?= e($hm['Ten_Khach_San']) ?>" style="width:100%;height:100%;object-fit:cover;display:block">
-                    <?php else: ?>
-                        <?= haRenderMissingImagePlaceholder('Chưa có ảnh đại diện', '', 'md') ?>
-                    <?php endif; ?>
-                    <span class="ha-badge <?= e($stMeta['badge_class']) ?>" style="position:absolute;top:10px;left:10px;box-shadow:0 2px 8px rgba(0,0,0,0.12)"><?= e($stMeta['label']) ?></span>
-                    <span class="ha-badge" style="position:absolute;top:10px;right:10px;background:rgba(15,23,42,0.8);color:#facc15"><i class="fa-solid fa-star"></i> <?= (int)($hm['So_Sao'] ?? 3) ?></span>
-                </div>
-                <div style="padding:13px 14px;display:flex;flex-direction:column;gap:6px;flex:1">
-                    <div style="font-size:14.2px;font-weight:800;color:#0f172a">#<?= $hid ?> · <?= e($hm['Ten_Khach_San']) ?></div>
-                    <div style="font-size:12px;color:#64748b;flex:1"><i class="fa-solid fa-location-dot" style="color:#0284c7"></i> <?= e($hm['Dia_Chi']) ?><?= !empty($hm['Ten_Tinh_Thanh']) ? ' · ' . e($hm['Ten_Tinh_Thanh']) : '' ?></div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid #f1f5f9">
-                        <a href="<?= BASE_URL ?>admin/?switch_hotel_id=<?= $hid ?>" class="ha-btn ha-btn--sm <?= $isSel ? 'ha-btn--primary' : 'ha-btn--soft-blue' ?>">
-                            <?= $isSel ? 'Đang chọn' : 'Chọn quản lý' ?>
-                        </a>
-                        <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= $hid ?>" class="ha-btn ha-btn--sm ha-btn--soft">Hồ sơ</a>
-                        <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $hid ?>" class="ha-btn ha-btn--sm ha-btn--soft">Phòng</a>
-                    </div>
-                </div>
+            <div class="ha-seg-group" role="tablist" aria-label="Chọn chu kỳ biểu đồ">
+                <?php foreach (['day' => 'Ngày', 'week' => 'Tuần', 'month' => 'Tháng', 'year' => 'Năm'] as $pk => $pl): ?>
+                <a href="<?= BASE_URL ?>admin/?period=<?= $pk ?>" class="ha-seg-btn <?= $haPeriod === $pk ? 'is-active' : '' ?>"><?= e($pl) ?></a>
+                <?php endforeach; ?>
             </div>
-            <?php endforeach; ?>
         </div>
+        <div style="height:245px;position:relative">
+            <canvas id="haDashComboChart"></canvas>
+        </div>
+        <?php
+        $haChartRevMax = !empty($haDash['chart_revenue']) ? max($haDash['chart_revenue']) : 0.0;
+        $haChartBkMax  = !empty($haDash['chart_bookings']) ? max($haDash['chart_bookings']) : 0;
+        if ((float)$haChartRevMax <= 0.0 && (int)$haChartBkMax <= 0):
+        ?>
+        <div style="margin-top:8px;font-size:12px;color:#64748b;text-align:center">
+            <i class="fa-solid fa-circle-info" style="color:#64748b;margin-right:4px"></i>Chưa có doanh thu phát sinh trong chu kỳ đã chọn.
+        </div>
+        <?php endif; ?>
     </section>
-    <?php endif; ?>
 </div>
 
 <script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>

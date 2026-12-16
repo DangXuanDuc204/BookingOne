@@ -259,7 +259,13 @@
 
         input.addEventListener('focus', function () {
             openDrop();
-            loadSuggestions(input.value.trim());
+            var curQ = input.value.trim();
+            if (curQ === 'Vị trí của tôi' || curQ === 'Gần tôi' || curQ === 'Vị trí đã ghim trên bản đồ') {
+                input.select();
+                loadSuggestions('');
+            } else {
+                loadSuggestions(curQ);
+            }
         });
 
         input.addEventListener('input', function () {
@@ -359,7 +365,6 @@
                 ensureHidden(form, 'near_me', '1');
                 ensureHidden(form, 'sort', 'khoang_cach');
                 if (!ensureHidden(form, 'radius').value) ensureHidden(form, 'radius', '10');
-                ensureHidden(form, 'open_map', '1');
                 // Clear keyword "Vị trí của tôi" so it searches all nearby public hotels
                 if (input.value.trim() === 'Vị trí của tôi') {
                     input.value = '';

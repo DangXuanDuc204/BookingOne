@@ -27,36 +27,22 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
   #customerDestPickerWrap .dest-map-picker-actions{width:100%;justify-content:flex-start}
 }
 </style>
-<div class="dest-map-picker-wrap" id="customerDestPickerWrap" style="margin-top:10px;text-align:left">
-    <div class="dest-map-picker-bar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:12px;padding:9px 14px">
-        <div class="dest-map-picker-info" style="display:flex;align-items:center;gap:10px;min-width:0">
-            <span style="width:32px;height:32px;border-radius:8px;background:var(--bo-primary-soft,#EFF6FF);color:var(--bo-primary,#0064D2);display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">
-                <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
-            </span>
-            <div style="font-size:13px;line-height:1.4;color:var(--bo-text-secondary,#475569);min-width:0;flex:1">
-                <div style="font-weight:700;color:var(--bo-text,#0F172A);display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:2px">
-                    <span>Vị trí tìm kiếm:</span>
-                    <span id="selectedDestBadge" style="display:inline-block;margin-top:3px;max-width:100%;font-size:11.5px;padding:2px 8px;border-radius:20px;font-weight:600;line-height:1.3;<?= $hasValidDest ? 'background:var(--bo-success-bg,#F0FDF4);color:var(--bo-success,#15803D);' : 'background:var(--bo-surface-subtle,#F1F5F9);color:var(--bo-text-muted,#475569);' ?>">
-                        <?= $hasValidDest ? e($displayLabel) : 'Chưa chọn ghim bản đồ' ?>
-                    </span>
-                </div>
-                <div id="selectedDestSummaryLine" style="color:var(--bo-text-muted,#475569);font-size:12px;margin-top:2px;overflow-wrap:break-word">
-                    <?= $hasValidDest ? 'Đang sắp xếp theo khoảng cách ước tính đến điểm đã chọn.' : 'Tùy chọn: ghim điểm đến trên bản đồ để tìm nơi lưu trú gần nhất.' ?>
-                </div>
-            </div>
-        </div>
-
-        <div class="dest-map-picker-actions" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;max-width:100%">
+<div class="dest-map-picker-wrap" id="customerDestPickerWrap" style="margin-top:0;text-align:left;display:inline-flex;flex-direction:column;align-items:flex-start;max-width:100%">
+    <div class="dest-map-picker-bar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;background:transparent;border:0;padding:0">
+        <span id="selectedDestBadge" style="display:none"><?= $hasValidDest ? e($displayLabel) : '' ?></span>
+        <span id="selectedDestSummaryLine" style="display:none"></span>
+        <div class="dest-map-picker-actions" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
             <button type="button" id="btnToggleDestMap"
                     aria-expanded="false"
                     aria-controls="customerDestMapPanel"
-                    style="background:var(--bo-primary,#0064D2);color:#fff;border:none;border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+                    style="background:#FFFFFF;color:#0194F3;border:1px solid #BAE6FD;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
-                <span id="btnToggleDestMapLabel"><?= $hasValidDest ? 'Đổi vị trí ghim' : 'Ghim trên bản đồ' ?></span>
+                <span id="btnToggleDestMapLabel"><?= $hasValidDest ? e($displayLabel) : 'Chọn điểm trên bản đồ' ?></span>
             </button>
             <button type="button" id="btnClearDestPin"
-                    style="<?= $hasValidDest ? 'display:inline-flex;' : 'display:none;' ?>background:var(--bo-danger-bg,#FEF2F2);color:var(--bo-danger,#B91C1C);border:1px solid var(--bo-danger-border,#FECACA);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;align-items:center;gap:5px">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Xóa ghim
+                    title="Xóa vị trí đang chọn"
+                    style="<?= $hasValidDest ? 'display:inline-flex;' : 'display:none;' ?>background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;align-items:center;gap:4px">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Bỏ vị trí
             </button>
         </div>
     </div>
@@ -103,7 +89,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
     var btnRetry  = document.getElementById('btnRetryDestMapTiles');
     if (!wrap || !form || !btnToggle || !panel) return;
 
-    var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+    var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/bright';
     var OSM_RASTER_FALLBACK_STYLE = {
         version: 8,
         sources: {
@@ -248,6 +234,28 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             return;
         }
         mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+        mapInstance.on('style.load', function () {
+            try {
+                var st = mapInstance.getStyle();
+                if (!st || !Array.isArray(st.layers)) return;
+                st.layers.forEach(function (layer) {
+                    var id = String(layer.id || '').toLowerCase();
+                    try {
+                        if (layer.type === 'background') mapInstance.setPaintProperty(layer.id, 'background-color', '#F1F5F2');
+                        else if (layer.type === 'fill') {
+                            if (id.indexOf('water') !== -1) mapInstance.setPaintProperty(layer.id, 'fill-color', '#AADAFF');
+                            else if (id.indexOf('park') !== -1 || id.indexOf('grass') !== -1 || id.indexOf('wood') !== -1 || id.indexOf('forest') !== -1 || id.indexOf('landcover') !== -1 || id.indexOf('meadow') !== -1) mapInstance.setPaintProperty(layer.id, 'fill-color', '#D7F0DC');
+                            else if (id.indexOf('building') !== -1) mapInstance.setPaintProperty(layer.id, 'fill-color', '#E8ECEF');
+                            else if (id.indexOf('residential') !== -1 || id.indexOf('landuse') !== -1) mapInstance.setPaintProperty(layer.id, 'fill-color', '#F4F6F8');
+                        } else if (layer.type === 'line') {
+                            if (id.indexOf('water') !== -1) mapInstance.setPaintProperty(layer.id, 'line-color', '#AADAFF');
+                            else if (id.indexOf('casing') !== -1) mapInstance.setPaintProperty(layer.id, 'line-color', '#D1D9E0');
+                            else if (id.indexOf('motorway') !== -1 || id.indexOf('trunk') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('primary') !== -1 || id.indexOf('secondary') !== -1) mapInstance.setPaintProperty(layer.id, 'line-color', '#FFFFFF');
+                        }
+                    } catch (e) {}
+                });
+            } catch (e) {}
+        });
 
         mapInstance.on('error', function () {
             if (!fallbackApplied) {
@@ -367,7 +375,6 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             ensureH('near_me').value = '1';
             ensureH('sort').value = 'khoang_cach';
             if (!ensureH('radius').value) ensureH('radius').value = '10';
-            ensureH('open_map').value = '1';
             if (kwInput && (kwInput.value.trim() === 'Vị trí của tôi' || kwInput.value.trim() === 'Vị trí đã ghim trên bản đồ')) {
                 kwInput.value = '';
             }

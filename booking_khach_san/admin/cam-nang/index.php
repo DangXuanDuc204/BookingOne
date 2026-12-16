@@ -110,6 +110,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ha-btn ha-btn--primary" id="btnOpenGuideEditor">
+                <i class="fa-solid fa-plus"></i> Soạn bài viết mới
+            </button>
             <a href="<?= BASE_URL ?>cam-nang.php" target="_blank" rel="noopener" class="ha-btn ha-btn--outline">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem trang Cẩm nang
             </a>
@@ -150,8 +153,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><?= e($actionError) ?></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- ═══ BIỂU MẪU SOẠN / CHỈNH SỬA BÀI VIẾT ═══ -->
-    <section class="ha-card" id="guideEditorCard">
+    <!-- ═══ MODAL POPUP SOẠN / CHỈNH SỬA BÀI VIẾT ═══ -->
+    <?php $guideModalOpen = ($editing !== null || $actionError !== ''); ?>
+    <div class="ha-bk-modal-backdrop <?= $guideModalOpen ? '' : 'is-hidden' ?>" id="admGuideEditorModal" role="dialog" aria-modal="true" aria-label="Biên tập bài viết Cẩm nang" data-is-editing="<?= $editing ? '1' : '0' ?>" data-close-url="<?= e(BASE_URL . 'admin/cam-nang/') ?>">
+    <section class="ha-bk-modal-dialog ha-bk-modal-dialog--md" id="guideEditorCard">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title">
@@ -161,7 +166,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <p class="ha-card-sub">Hỗ trợ tải ảnh đại diện (JPG/PNG/WebP tối đa 5MB) hoặc chọn đường dẫn ảnh có sẵn trong hệ thống.</p>
             </div>
             <?php if ($editing): ?>
-            <a href="<?= BASE_URL ?>admin/cam-nang/" class="ha-btn ha-btn--sm ha-btn--soft">Hủy sửa &amp; Tạo bài mới</a>
+            <a href="<?= BASE_URL ?>admin/cam-nang/" class="ha-btn ha-btn--sm ha-btn--soft" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i> Đóng</a>
+            <?php else: ?>
+            <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" id="btnCloseGuideEditor" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i> Đóng</button>
             <?php endif; ?>
         </div>
 
@@ -226,10 +233,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </button>
                 <?php if ($editing): ?>
                 <a href="<?= BASE_URL ?>admin/cam-nang/" class="ha-btn ha-btn--soft">Hủy sửa</a>
+                <?php else: ?>
+                <button type="button" class="ha-btn ha-btn--soft" id="btnCancelGuideEditor">Hủy</button>
                 <?php endif; ?>
             </div>
         </form>
     </section>
+    </div>
 
     <!-- ═══ BỘ LỌC & DANH SÁCH BÀI VIẾT ═══ -->
     <section class="ha-card ha-card--tight">
@@ -338,4 +348,41 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
     </section>
 </div>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var modal = document.getElementById('admGuideEditorModal');
+    var btnOpen = document.getElementById('btnOpenGuideEditor');
+    var btnClose = document.getElementById('btnCloseGuideEditor');
+    var btnCancel = document.getElementById('btnCancelGuideEditor');
+    if (!modal) return;
+    var isEditing = modal.getAttribute('data-is-editing') === '1';
+    var closeUrl = modal.getAttribute('data-close-url') || '';
+
+    function closeModal() {
+        if (isEditing && closeUrl) {
+            window.location.href = closeUrl;
+            return;
+        }
+        modal.classList.add('is-hidden');
+        document.body.style.overflow = '';
+    }
+    function openModal() {
+        modal.classList.remove('is-hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    if (!modal.classList.contains('is-hidden')) {
+        document.body.style.overflow = 'hidden';
+    }
+    if (btnOpen) btnOpen.addEventListener('click', openModal);
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (btnCancel) btnCancel.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('is-hidden')) closeModal();
+    });
+})();
+</script>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

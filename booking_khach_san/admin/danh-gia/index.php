@@ -415,36 +415,7 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><?= e($actionError) ?></div><?php endif; ?>
     <?php endif; ?>
 
-    <?php if ($hasScopeHelper): ?>
-    <!-- ═══ PHẠM VI DỮ LIỆU ĐÁNH GIÁ (BC163: TÁCH VẬN HÀNH HIỆN TẠI VS LỊCH SỬ MẪU) ═══ -->
-    <section class="ha-card ha-card--tight" data-review-scope-switcher="1">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-            <div class="ha-pill-tabs" style="margin:0">
-                <?php foreach ([
-                    'operational'         => 'Vận hành hiện tại (' . $scopeCounts['operational'] . ')',
-                    'historical_demo'     => 'Lịch sử mẫu (' . $scopeCounts['historical_demo'] . ')',
-                    'all'                 => 'Toàn bộ dữ liệu (' . $scopeCounts['all'] . ')',
-                    'internal_thesis'     => 'Nội bộ đồ án (' . $scopeCounts['internal_thesis'] . ')',
-                    'sandbox'             => 'Sandbox (' . $scopeCounts['sandbox'] . ')',
-                    'commercial_verified' => 'Thương mại xác minh (' . $scopeCounts['commercial_verified'] . ')',
-                ] as $scKey => $scLabel): ?>
-                <a href="<?= BASE_URL ?>admin/danh-gia/?data_scope=<?= urlencode($scKey) ?>"
-                   class="ha-pill-tab <?= $dataScope === $scKey ? 'is-active' : '' ?>">
-                    <?= e($scLabel) ?>
-                </a>
-                <?php endforeach; ?>
-            </div>
-            <span class="ha-badge <?= e((string)($scopeMeta['badge_class'] ?? 'ha-badge--blue')) ?>">
-                Phạm vi: <?= e((string)($scopeMeta['label'] ?? 'Vận hành hiện tại')) ?>
-            </span>
-        </div>
-        <?php if (!empty($scopeMeta['description'])): ?>
-        <p style="margin:8px 0 0;font-size:12.2px;color:#475569;line-height:1.45">
-            <i class="fa-solid fa-layer-group" style="color:#2563eb"></i> <?= e((string)$scopeMeta['description']) ?>
-        </p>
-        <?php endif; ?>
-    </section>
-    <?php endif; ?>
+    <!-- (Đã gỡ thanh chuyển Lịch sử mẫu thừa — hệ thống chỉ vận hành trên dữ liệu thực) -->
 
     <!-- ═══ TỔNG QUAN ĐIỂM SAO & PHÂN BỐ ═══ -->
     <section class="ha-card">
@@ -486,12 +457,10 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                 <?php if (!empty($ratingSummary['scale_note'])): ?>
                 <div style="font-size:11.3px;color:#64748b;margin-top:4px"><?= e((string)$ratingSummary['scale_note']) ?></div>
                 <?php endif; ?>
-                <?php if ($stats['uncompleted_link_cnt'] > 0 || $stats['unlinked_cnt'] > 0): ?>
+                <?php if ($stats['uncompleted_link_cnt'] > 0): ?>
                 <div style="font-size:11.3px;color:#b45309;margin-top:4px">
                     <i class="fa-solid fa-shield-halved"></i>
-                    <?= $stats['uncompleted_link_cnt'] > 0 ? ($stats['uncompleted_link_cnt'] . ' đánh giá cách ly — chưa đủ điều kiện sau lưu trú (loại khỏi điểm công khai & AI)') : '' ?>
-                    <?= ($stats['uncompleted_link_cnt'] > 0 && $stats['unlinked_cnt'] > 0) ? ' · ' : '' ?>
-                    <?= $stats['unlinked_cnt'] > 0 ? ($stats['unlinked_cnt'] . ' đánh giá mẫu không gắn đơn') : '' ?>
+                    <?= $stats['uncompleted_link_cnt'] ?> đánh giá đang cách ly — chưa đủ điều kiện sau lưu trú
                 </div>
                 <?php endif; ?>
             </div>

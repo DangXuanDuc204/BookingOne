@@ -706,26 +706,7 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><div><?= e($actionError) ?></div></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- [BC163] Bộ chuyển phạm vi dữ liệu: Vận hành hiện tại (mặc định) / Lịch sử mẫu / Toàn bộ dữ liệu -->
-    <section class="ha-card ha-card--tight" aria-label="Phạm vi dữ liệu đơn đặt phòng">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span style="font-size:12.4px;font-weight:800;color:#334155"><i class="fa-solid fa-layer-group" style="color:#2563eb;margin-right:4px"></i>Phạm vi dữ liệu:</span>
-                <div class="ha-pill-tabs">
-                    <?php foreach ($scopeSwitcherTabs as $sk => $sm):
-                        $tabQs = http_build_query(array_merge($scopeBaseQuery, ['data_scope' => $sk]));
-                    ?>
-                    <a href="<?= BASE_URL ?>admin/dat-phong/?<?= e($tabQs) ?>" class="ha-pill-tab <?= $dataScope === $sk ? 'is-active' : '' ?>">
-                        <?= e($sm['label']) ?> (<?= $fmtNum($sm['count']) ?>)
-                    </a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <div style="font-size:12px;color:#475569;max-width:520px">
-                <?= e((string)($scopeMeta['description'] ?? 'Mặc định hiển thị đơn vận hành hiện tại, tách riêng kho lịch sử mẫu.')) ?>
-            </div>
-        </div>
-    </section>
+    <!-- (Đã gỡ thanh chuyển Lịch sử mẫu thừa — mặc định hiển thị toàn bộ dữ liệu vận hành thực) -->
 
     <section class="adm-stat-strip-4">
         <div class="adm-stat-card">
@@ -750,8 +731,16 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
         </div>
     </section>
 
-    <?php if (!empty($bookingAlertsSummary['alerts']) && function_exists('admRenderAlertStack')): ?>
-        <?= admRenderAlertStack($bookingAlertsSummary['alerts'], [
+    <?php
+    $admVisibleBkAlerts = $bookingAlertsSummary['alerts'] ?? [];
+    if ($filterStatus === 'cho_xac_nhan' && !empty($admVisibleBkAlerts)) {
+        $admVisibleBkAlerts = array_values(array_filter(
+            $admVisibleBkAlerts,
+            static fn(array $al): bool => ($al['key'] ?? '') !== 'booking.pending_actionable'
+        ));
+    }
+    if (!empty($admVisibleBkAlerts) && function_exists('admRenderAlertStack')): ?>
+        <?= admRenderAlertStack($admVisibleBkAlerts, [
             'heading'     => 'Cảnh báo vòng đời đơn đặt phòng',
             'max_visible' => 3,
         ]) ?>
@@ -1197,11 +1186,13 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
     </section>
 
     <?php if ($detailData):
-        $dp       = $detailData['booking'];
-        $payInfo  = $detailData['pay_info'];
-        $nextOpts = $transitions[(string)$dp['Trang_Thai_Dat_Phong']] ?? [];
+        $dp             = $detailData['booking'];
+        $payInfo        = $detailData['pay_info'];
+        $nextOpts       = $transitions[(string)$dp['Trang_Thai_Dat_Phong']] ?? [];
+        $detailCloseUrl = BASE_URL . 'admin/dat-phong/?data_scope=' . urlencode($dataScope);
     ?>
-    <section class="ha-card" style="border:1.5px solid #93c5fd">
+    <div class="ha-bk-modal-backdrop" id="admBkDetailModal" role="dialog" aria-modal="true" aria-label="Chi tiết đơn đặt phòng <?= e($dp['Ma_Don_Dat_Phong']) ?>" data-close-url="<?= e($detailCloseUrl) ?>">
+    <section class="ha-bk-modal-dialog">
         <div class="ha-card-head">
             <div>
                 <span class="ha-eyebrow"><i class="fa-solid fa-file-invoice"></i> CHI TIẾT ĐƠN ĐẶT PHÒNG</span>
@@ -1216,7 +1207,7 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                 <?= function_exists('admRenderStatusBadge')
                     ? admRenderStatusBadge('booking', (string)$dp['Trang_Thai_Dat_Phong'])
                     : '<span class="ha-badge ha-badge--blue">' . e((string)$dp['Trang_Thai_Dat_Phong']) . '</span>' ?>
-                <a href="<?= BASE_URL ?>admin/dat-phong/?data_scope=<?= urlencode($dataScope) ?>" class="ha-btn ha-btn--soft ha-btn--sm">Đóng chi tiết</a>
+                <a href="<?= e($detailCloseUrl) ?>" class="ha-btn ha-btn--soft ha-btn--sm" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i> Đóng</a>
             </div>
         </div>
 
@@ -1576,11 +1567,16 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                 <input type="hidden" name="action" value="transition_status">
                 <input type="hidden" name="booking_id" value="<?= (int)$dp['Ma_Dat_Phong'] ?>">
                 <input type="hidden" name="target_status" value="<?= e($nextCode) ?>">
-                <?php if ($nextCode === 'da_xac_nhan'): ?>
+                <?php if ($nextCode === 'da_xac_nhan'):
+                    $autoAdmConfirmCode = trim((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? ''));
+                    if ($autoAdmConfirmCode === '') {
+                        $autoAdmConfirmCode = 'BO-KS' . (int)$dp['Ma_Khach_San'] . '-' . (int)$dp['Ma_Dat_Phong'];
+                    }
+                ?>
                 <label class="sr-only" for="dpHotelConfirmCode">Mã xác nhận khách sạn</label>
                 <input id="dpHotelConfirmCode" type="text" name="ma_xac_nhan_khach_san" required minlength="4" maxlength="80"
-                       placeholder="Nhập Mã xác nhận KS *" value="<?= e((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? '')) ?>"
-                       class="ha-input" style="width:220px;padding:7px 10px">
+                       placeholder="Mã xác nhận KS *" value="<?= e($autoAdmConfirmCode) ?>"
+                       class="ha-input" style="width:190px;padding:7px 10px;font-weight:700;color:#0369a1" title="Tự động gợi ý mã xác nhận — có thể chỉnh sửa nếu khách sạn cấp mã PMS riêng">
                 <label class="sr-only" for="dpHotelConfirmNote">Ghi chú xác nhận</label>
                 <input id="dpHotelConfirmNote" type="text" name="ghi_chu_xac_nhan" maxlength="255" placeholder="Ghi chú xác nhận (tùy chọn)"
                        class="ha-input" style="width:200px;padding:7px 10px">
@@ -1655,9 +1651,24 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
         </div>
         <?php endif; ?>
     </section>
+    </div>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    (function () {
+        var modal = document.getElementById('admBkDetailModal');
+        if (!modal) return;
+        var closeUrl = modal.getAttribute('data-close-url') || '';
+        document.body.style.overflow = 'hidden';
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal && closeUrl) window.location.href = closeUrl;
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && closeUrl) window.location.href = closeUrl;
+        });
+    })();
+    </script>
     <?php endif; ?>
 
-    <section class="ha-card">
+    <section class="ha-card" id="bookingListCard" style="scroll-margin-top:84px">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title">Danh sách Đơn đặt phòng (<?= count($bookings) ?>)</h2>

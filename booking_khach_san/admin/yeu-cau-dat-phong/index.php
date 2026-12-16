@@ -8,6 +8,8 @@
  */
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/inventory-functions.php';
+require_once __DIR__ . '/../../includes/price-functions.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
 require_once __DIR__ . '/../../includes/booking-request-functions.php';
 if (is_file(__DIR__ . '/../../includes/admin-v2-helpers.php')) {
@@ -254,6 +256,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: ' . BASE_URL . 'admin/yeu-cau-dat-phong/');
                 exit;
             }
+        } elseif (($_POST['request_action'] ?? '') === 'quick_claim') {
+            $claimId = (int)($_POST['request_id'] ?? $_POST['id'] ?? 0);
+            $stClaim = $db->prepare('SELECT Ma_Yeu_Cau, Ma_Khach_San, Trang_Thai FROM YEU_CAU_DAT_PHONG WHERE Ma_Yeu_Cau = :id LIMIT 1');
+            $stClaim->execute([':id' => $claimId]);
+            $claimReq = $stClaim->fetch(PDO::FETCH_ASSOC);
+            if (!$claimReq) {
+                $flashErr = 'Không tìm thấy yêu cầu đặt phòng.';
+            } elseif ($allowedIds !== null && !in_array((int)$claimReq['Ma_Khach_San'], $allowedIds, true)) {
+                http_response_code(403);
+                $flashErr = 'Bạn không có quyền tiếp nhận yêu cầu này.';
+            } elseif ((string)$claimReq['Trang_Thai'] !== 'cho_xu_ly') {
+                $flash = 'Yêu cầu #' . $claimId . ' đã được tiếp nhận trước đó.';
+            } else {
+                $db->prepare("UPDATE YEU_CAU_DAT_PHONG SET Trang_Thai = 'dang_lien_he', Ghi_Chu_Xu_Ly = COALESCE(NULLIF(Ghi_Chu_Xu_Ly,''), 'Nhân viên vận hành tiếp nhận xử lý nhanh') WHERE Ma_Yeu_Cau = :id")
+                   ->execute([':id' => $claimId]);
+                try {
+                    $db->prepare("INSERT INTO LICH_SU_YEU_CAU_DAT_PHONG (Ma_Yeu_Cau, Trang_Thai_Cu, Trang_Thai_Moi, Ghi_Chu, Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien) VALUES (:id, 'cho_xu_ly', 'dang_lien_he', 'Nhận xử lý nhanh (1-click)', :uid, :role)")
+                       ->execute([':id' => $claimId, ':uid' => $userId, ':role' => $userRole]);
+                } catch (Throwable $e) {
+                    // Bỏ qua an toàn nếu bảng lịch sử khác cột
+                }
+                $flash = 'Đã tiếp nhận xử lý nhanh yêu cầu #' . $claimId . ' (chuyển sang Đang liên hệ).';
+            }
         } elseif (($_POST['request_action'] ?? '') === 'close_expired') {
             $expId     = (int)($_POST['id'] ?? 0);
             $expReason = (string)($_POST['expiry_reason'] ?? '');
@@ -483,51 +508,92 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
 $pageTitle = 'Yêu cầu đặt phòng – ' . SITE_NAME;
 include __DIR__ . '/../includes/admin-shell-top.php';
 ?>
+<style>
+.yc-hero-pro {
+    background: linear-gradient(135deg, #0f766e 0%, #0284c7 62%, #0ea5e9 100%);
+    border-radius: 16px; padding: 20px 24px; color: #fff;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    box-shadow: 0 10px 26px -10px rgba(2, 132, 199, 0.38);
+}
+.yc-hero-pro h1 { margin: 2px 0 4px; font-size: 20px; font-weight: 800; color: #fff; }
+.yc-hero-pro p { margin: 0; font-size: 13px; color: rgba(255,255,255,0.92); }
+.yc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1024px) { .yc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .yc-kpi-grid { grid-template-columns: 1fr; } }
+.yc-kpi-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px;
+    text-decoration: none; color: inherit; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    box-shadow: 0 4px 14px -6px rgba(15,23,42,0.06); transition: transform .15s, border-color .15s;
+}
+.yc-kpi-card:hover { transform: translateY(-2px); border-color: #cbd5e1; }
+.yc-kpi-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.yc-filter-grid {
+    display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end;
+}
+@media (max-width: 900px) { .yc-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .yc-filter-grid { grid-template-columns: 1fr; } }
+.yc-log-details summary {
+    cursor: pointer; font-size: 12.4px; font-weight: 700; color: #475569; user-select: none; list-style: none;
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 0;
+}
+.yc-log-details summary::-webkit-details-marker { display: none; }
+</style>
 <div class="ha-page">
     <!-- ═══ HERO HEADER ═══ -->
-    <section class="ha-page-hero">
+    <section class="yc-hero-pro">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-paper-plane"></i> ĐIỀU PHỐI TƯ VẤN &amp; ĐẶT PHÒNG</span>
+            <div style="font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,0.86)">
+                <i class="fa-solid fa-paper-plane"></i> Điều phối tư vấn &amp; đặt phòng
+            </div>
             <h1>Quản lý Yêu cầu Đặt phòng</h1>
-            <p>
-                Vai trò: <strong><?= e($roleLabel) ?></strong> · Tiếp nhận, liên hệ khách hàng và xác nhận thủ công với khách sạn tham khảo.
-                Xác nhận ở đây <strong>không thu tiền trực tuyến</strong> và không tự động trừ tồn kho.
-            </p>
+            <p>Tiếp nhận, liên hệ khách hàng và xác nhận phòng theo yêu cầu — không thu tiền trực tuyến.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
             <?php if ($isOps): ?>
-            <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="ha-btn ha-btn--outline">
-                <i class="fa-solid fa-headset"></i> Hỗ trợ đơn đặt phòng
+            <a href="<?= BASE_URL ?>admin/ho-tro-don/" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:rgba(255,255,255,0.18);color:#fff;font-weight:600;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,0.32)">
+                <i class="fa-solid fa-headset"></i> Hỗ trợ đơn
             </a>
             <?php endif; ?>
-            <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft">
-                <i class="fa-solid fa-arrow-left"></i> Về trang tổng quan
+            <a href="<?= BASE_URL ?>admin/" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:#fff;color:#0f766e;font-weight:700;font-size:13px;text-decoration:none">
+                <i class="fa-solid fa-arrow-left"></i> Về tổng quan
             </a>
         </div>
     </section>
 
     <!-- ═══ KPI TỔNG QUAN YÊU CẦU ═══ -->
-    <section class="adm-stat-strip-4">
-        <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Tổng yêu cầu trong phạm vi</div>
-            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($scopeTotal) ?></div>
-            <div style="font-size:12px;color:#64748b">Khớp bộ lọc: <?= number_format($totalRows) ?></div>
-        </div>
-        <div class="adm-stat-card" style="<?= $openTotal > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Đang mở cần xử lý</div>
-            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($openTotal) ?></div>
-            <div style="font-size:12px;color:#64748b">Chờ xử lý: <?= (int)$kpiCounts['cho_xu_ly'] ?> · Đang liên hệ: <?= (int)$kpiCounts['dang_lien_he'] ?></div>
-        </div>
-        <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Đã được KS xác nhận</div>
-            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($confirmedTotal) ?></div>
-            <div style="font-size:12px;color:#64748b">Đã lưu nguồn &amp; bằng chứng xác nhận</div>
-        </div>
-        <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Không đáp ứng / Đã hủy</div>
-            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($closedOtherTotal) ?></div>
-            <div style="font-size:12px;color:#64748b">Từ chối: <?= (int)$kpiCounts['tu_choi'] ?> · Khách hủy: <?= (int)$kpiCounts['da_huy'] ?></div>
-        </div>
+    <section class="yc-kpi-grid">
+        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="yc-kpi-card">
+            <div>
+                <div style="font-size:12.2px;font-weight:600;color:#64748b">Tổng yêu cầu</div>
+                <div style="font-size:24px;font-weight:800;color:#0f172a;margin:4px 0"><?= number_format($scopeTotal) ?></div>
+                <div style="font-size:11.8px;color:#64748b">Khớp bộ lọc: <?= number_format($totalRows) ?></div>
+            </div>
+            <div class="yc-kpi-ico" style="background:#eff6ff;color:#0284c7"><i class="fa-solid fa-inbox"></i></div>
+        </a>
+        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?status=cho_xu_ly" class="yc-kpi-card" style="<?= $openTotal > 0 ? 'border-color:#fcd34d;background:#fffdf5' : '' ?>">
+            <div>
+                <div style="font-size:12.2px;font-weight:600;color:#64748b">Đang mở cần xử lý</div>
+                <div style="font-size:24px;font-weight:800;color:<?= $openTotal > 0 ? '#d97706' : '#0f172a' ?>;margin:4px 0"><?= number_format($openTotal) ?></div>
+                <div style="font-size:11.8px;color:#64748b">Chờ xử lý: <?= (int)$kpiCounts['cho_xu_ly'] ?> · Đang liên hệ: <?= (int)$kpiCounts['dang_lien_he'] ?></div>
+            </div>
+            <div class="yc-kpi-ico" style="background:#fffbeb;color:#d97706"><i class="fa-solid fa-clock"></i></div>
+        </a>
+        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?status=da_xac_nhan" class="yc-kpi-card">
+            <div>
+                <div style="font-size:12.2px;font-weight:600;color:#64748b">Đã được KS xác nhận</div>
+                <div style="font-size:24px;font-weight:800;color:#059669;margin:4px 0"><?= number_format($confirmedTotal) ?></div>
+                <div style="font-size:11.8px;color:#64748b">Đã lưu bằng chứng xác nhận</div>
+            </div>
+            <div class="yc-kpi-ico" style="background:#ecfdf5;color:#059669"><i class="fa-solid fa-circle-check"></i></div>
+        </a>
+        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?status=tu_choi" class="yc-kpi-card">
+            <div>
+                <div style="font-size:12.2px;font-weight:600;color:#64748b">Không đáp ứng / Đã hủy</div>
+                <div style="font-size:24px;font-weight:800;color:#475569;margin:4px 0"><?= number_format($closedOtherTotal) ?></div>
+                <div style="font-size:11.8px;color:#64748b">Từ chối: <?= (int)$kpiCounts['tu_choi'] ?> · Khách hủy: <?= (int)$kpiCounts['da_huy'] ?></div>
+            </div>
+            <div class="yc-kpi-ico" style="background:#f1f5f9;color:#64748b"><i class="fa-solid fa-ban"></i></div>
+        </a>
     </section>
 
     <?php if (function_exists('admRenderFlashBanner')): ?>
@@ -537,71 +603,191 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php if ($flashErr !== ''): ?><div class="ha-alert ha-alert--error"><?= e($flashErr) ?></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- ═══ THANH TAB LỌC NHANH TRẠNG THÁI ═══ -->
-    <div class="ha-pill-tabs">
-        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ha-pill-tab <?= ($filterSt === '' && $focusId === 0) ? 'is-active' : '' ?>">
-            Tất cả (<?= $scopeTotal ?>)
-        </a>
-        <?php foreach ($meta as $mk => $mv): ?>
-        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?status=<?= urlencode($mk) ?>"
-           class="ha-pill-tab <?= $filterSt === $mk ? 'is-active' : '' ?>">
-            <?= e($mv['label']) ?> (<?= (int)($kpiCounts[$mk] ?? 0) ?>)
-        </a>
-        <?php endforeach; ?>
-    </div>
-
-    <!-- ═══ BỘ LỌC TÌM KIẾM & NGÀY LƯU TRÚ ═══ -->
+    <!-- ═══ BỘ LỌC & TAB TRẠNG THÁI GỌN GÀNG TRONG 1 KHỐI RÕ RÀNG ═══ -->
     <section class="ha-card ha-card--tight">
-        <form method="GET" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="adm-filter-bar adm-filter-bar--5">
-            <div class="adm-filter-field">
-                <label class="ha-label" for="ycFilterQ">Từ khóa tra cứu</label>
-                <input id="ycFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã tra cứu, KS, tên, email, SĐT...">
+        <div class="bo-adm-tabs" style="margin-bottom:14px">
+            <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="bo-adm-tab-btn <?= ($filterSt === '' && $focusId === 0) ? 'is-active' : '' ?>" style="text-decoration:none">
+                Tất cả <span class="bo-adm-tab-cnt"><?= $scopeTotal ?></span>
+            </a>
+            <?php foreach ($meta as $mk => $mv): ?>
+            <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?status=<?= urlencode($mk) ?>"
+               class="bo-adm-tab-btn <?= $filterSt === $mk ? 'is-active' : '' ?>" style="text-decoration:none">
+                <?= e($mv['label']) ?> <span class="bo-adm-tab-cnt"><?= (int)($kpiCounts[$mk] ?? 0) ?></span>
+            </a>
+            <?php endforeach; ?>
+        </div>
+
+        <form method="GET" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="yc-filter-grid">
+            <?php if ($filterSt !== ''): ?>
+            <input type="hidden" name="status" value="<?= e($filterSt) ?>">
+            <?php endif; ?>
+            <div>
+                <label class="ha-label" for="ycFilterQ">Tìm kiếm nhanh</label>
+                <input id="ycFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã tra cứu, khách sạn, tên khách, SĐT...">
             </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="ycFilterStatus">Trạng thái xử lý</label>
-                <select id="ycFilterStatus" name="status" class="ha-select">
-                    <option value="">Tất cả trạng thái</option>
-                    <?php foreach ($meta as $k => $m): ?>
-                    <option value="<?= e($k) ?>" <?= $filterSt === $k ? 'selected' : '' ?>><?= e($m['label']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="adm-filter-field">
+            <div>
                 <label class="ha-label" for="ycFilterFrom">Nhận phòng từ ngày</label>
                 <input id="ycFilterFrom" type="date" name="date_from" class="ha-input" value="<?= e($dateFrom) ?>">
             </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="ycFilterTo">Nhận phòng đến ngày</label>
+            <div>
+                <label class="ha-label" for="ycFilterTo">Đến ngày</label>
                 <input id="ycFilterTo" type="date" name="date_to" class="ha-input" value="<?= e($dateTo) ?>">
             </div>
-            <div class="adm-filter-actions">
+            <div style="display:flex;gap:8px">
                 <button class="ha-btn ha-btn--primary" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Lọc</button>
                 <a class="ha-btn ha-btn--soft" href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/">Đặt lại</a>
             </div>
         </form>
     </section>
 
-    <!-- ═══ DANH SÁCH YÊU CẦU TƯ VẤN & QUY TRÌNH XỬ LÝ ═══ -->
+    <!-- ═══ DANH SÁCH YÊU CẦU TƯ VẤN (BẢNG GỌN) + POPUP XỬ LÝ NỔI ═══ -->
+    <?php
+    $reqBaseParams = array_filter([
+        'status'    => $filterSt,
+        'q'         => $searchQ,
+        'date_from' => $dateFrom,
+        'date_to'   => $dateTo,
+        'page'      => $page > 1 ? $page : '',
+    ], static fn($v) => $v !== '' && $v !== 0);
+    $reqCloseUrl = BASE_URL . 'admin/yeu-cau-dat-phong/' . (!empty($reqBaseParams) ? ('?' . http_build_query($reqBaseParams)) : '');
+    $reqBuildRowUrl = static function (int $rid) use ($reqBaseParams): string {
+        $p = $reqBaseParams;
+        $p['id'] = $rid;
+        return BASE_URL . 'admin/yeu-cau-dat-phong/?' . http_build_query($p);
+    };
+    $focusRow = null;
+    if ($focusId > 0) {
+        foreach ($rows as $_candidateRow) {
+            if ((int)$_candidateRow['Ma_Yeu_Cau'] === $focusId) {
+                $focusRow = $_candidateRow;
+                break;
+            }
+        }
+    }
+    ?>
     <?php if (empty($rows)): ?>
     <section class="ha-card">
         <?= function_exists('admRenderEmptyState')
             ? admRenderEmptyState('Không có yêu cầu đặt phòng phù hợp', 'Thử thay đổi từ khóa tìm kiếm, trạng thái hoặc khoảng ngày nhận phòng.', 'fa-inbox', 'Xem tất cả yêu cầu', BASE_URL . 'admin/yeu-cau-dat-phong/')
             : '<div class="ha-empty"><i class="fa-solid fa-inbox"></i><p>Chưa có yêu cầu đặt phòng nào phù hợp.</p></div>' ?>
     </section>
-    <?php else: foreach ($rows as $r):
-        $reqId    = (int)$r['Ma_Yeu_Cau'];
-        $isOpen   = in_array((string)$r['Trang_Thai'], brOpenStatuses(), true);
-        $isPast   = !empty($r['Ngay_Tra']) && substr((string)$r['Ngay_Tra'], 0, 10) < $todayYmd;
-        $dateRng  = function_exists('admFormatDateRange') ? admFormatDateRange((string)$r['Ngay_Nhan'], (string)$r['Ngay_Tra']) : (date('d/m/Y', strtotime((string)$r['Ngay_Nhan'])) . ' → ' . date('d/m/Y', strtotime((string)$r['Ngay_Tra'])));
+    <?php else: ?>
+    <section class="ha-card" id="reqListCard" style="scroll-margin-top:84px">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title">Danh sách yêu cầu đặt phòng (<?= number_format($totalRows) ?>)</h2>
+                <p class="ha-card-sub">Bấm <strong>Xem / Xử lý</strong> để mở bảng chi tiết nổi, xem gợi ý tổ hợp phòng và cập nhật tiến độ tư vấn.</p>
+            </div>
+        </div>
+        <div class="ha-table-wrap">
+            <table class="ha-table">
+                <thead>
+                    <tr>
+                        <th style="min-width:155px">Mã yêu cầu</th>
+                        <th style="min-width:230px">Khách sạn &amp; Hạng phòng</th>
+                        <th style="min-width:190px">Khách hàng</th>
+                        <th style="min-width:210px">Lịch lưu trú</th>
+                        <th style="min-width:145px">Trạng thái</th>
+                        <th style="text-align:right;min-width:140px">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($rows as $r):
+                        $reqId      = (int)$r['Ma_Yeu_Cau'];
+                        $isOpen     = in_array((string)$r['Trang_Thai'], brOpenStatuses(), true);
+                        $isPast     = !empty($r['Ngay_Tra']) && substr((string)$r['Ngay_Tra'], 0, 10) < $todayYmd;
+                        $dateRng    = function_exists('admFormatDateRange') ? admFormatDateRange((string)$r['Ngay_Nhan'], (string)$r['Ngay_Tra']) : (date('d/m/Y', strtotime((string)$r['Ngay_Nhan'])) . ' → ' . date('d/m/Y', strtotime((string)$r['Ngay_Tra'])));
+                        $createdFmt = function_exists('admFormatDateTime') ? admFormatDateTime((string)$r['Ngay_Tao']) : date('d/m/Y H:i', strtotime((string)$r['Ngay_Tao']));
+                        $typeLabel  = ((string)($r['Loai_Yeu_Cau'] ?? '') === 'tu_van_khach_san') ? 'Tư vấn cấp KS' : 'Chọn hạng phòng';
+                        $rowOpenUrl = $reqBuildRowUrl($reqId);
+                    ?>
+                    <tr <?= $focusId === $reqId ? 'style="background:#eff6ff"' : '' ?>>
+                        <td style="vertical-align:top">
+                            <a href="<?= e($rowOpenUrl) ?>" style="font-weight:800;color:#2563eb;text-decoration:none;font-size:13px;display:block">
+                                #<?= $reqId ?> · <?= e((string)$r['Ma_Tra_Cuu']) ?>
+                            </a>
+                            <div style="font-size:11.6px;color:#64748b;margin-top:4px"><?= e($createdFmt) ?></div>
+                            <span class="ha-badge ha-badge--slate" style="font-size:10.5px;padding:2px 7px;margin-top:5px"><?= e($typeLabel) ?></span>
+                        </td>
+                        <td style="vertical-align:top">
+                            <strong style="font-size:13.2px;color:#0f172a;display:block"><?= e((string)$r['Ten_Khach_San']) ?></strong>
+                            <div style="font-size:12px;color:#475569;margin-top:4px">
+                                <i class="fa-solid fa-bed" style="font-size:10.5px;color:#0284c7;margin-right:4px"></i><?= e((string)$r['Ten_Loai_Phong']) ?>
+                            </div>
+                            <?php if (!empty($serviceByReq[$reqId])): ?>
+                            <div style="margin-top:5px">
+                                <span class="ha-badge ha-badge--blue" style="font-size:10.5px;padding:2px 7px">
+                                    <i class="fa-solid fa-concierge-bell"></i> <?= count($serviceByReq[$reqId]) ?> dịch vụ quan tâm
+                                </span>
+                            </div>
+                            <?php endif; ?>
+                        </td>
+                        <td style="vertical-align:top">
+                            <strong style="font-size:13px;color:#0f172a;display:block"><?= e((string)$r['Ho_Ten_Lien_He']) ?></strong>
+                            <div style="font-size:12px;color:#334155;margin-top:4px;white-space:nowrap">
+                                <i class="fa-solid fa-phone" style="font-size:10.5px;color:#0284c7;margin-right:4px"></i><?= e((string)$r['SDT_Lien_He']) ?>
+                            </div>
+                            <?php if (!empty($r['Email_Lien_He'])): ?>
+                            <div style="font-size:11.5px;color:#64748b;margin-top:2px;word-break:break-word"><?= e((string)$r['Email_Lien_He']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td style="vertical-align:top">
+                            <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:11.8px;font-weight:600;white-space:nowrap">
+                                <i class="fa-regular fa-calendar" style="color:#0284c7"></i> <?= e($dateRng) ?>
+                            </div>
+                            <div style="font-size:12px;color:#475569;margin-top:5px">
+                                <strong><?= (int)$r['So_Phong'] ?> phòng</strong> · <?= (int)$r['So_Nguoi_Lon'] ?> người lớn<?= (int)$r['So_Tre_Em'] > 0 ? (', ' . (int)$r['So_Tre_Em'] . ' trẻ em') : '' ?>
+                            </div>
+                        </td>
+                        <td style="vertical-align:top">
+                            <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">
+                                <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('request', (string)$r['Trang_Thai']) : '<span class="ha-badge ha-badge--amber">' . e($meta[$r['Trang_Thai']]['label'] ?? 'Chờ xử lý') . '</span>' ?>
+                                <?php if ($isOpen && $isPast): ?>
+                                <span class="ha-badge ha-badge--red" style="font-size:10.5px;padding:2px 7px"><i class="fa-solid fa-clock"></i> Ngày ở đã qua</span>
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                        <td style="vertical-align:top;text-align:right">
+                            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                                <a href="<?= e($rowOpenUrl) ?>" class="ha-btn ha-btn--sm <?= $isOpen ? 'ha-btn--primary' : 'ha-btn--soft-blue' ?>" style="white-space:nowrap">
+                                    <i class="fa-regular <?= $isOpen ? 'fa-pen-to-square' : 'fa-eye' ?>"></i> <?= $isOpen ? 'Xử lý' : 'Xem' ?>
+                                </a>
+                                <?php if ((string)$r['Trang_Thai'] === 'cho_xu_ly' && !$isPast): ?>
+                                <form method="POST" action="<?= e($reqCloseUrl) ?>" style="margin:0">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="request_action" value="quick_claim">
+                                    <input type="hidden" name="id" value="<?= $reqId ?>">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-blue" style="white-space:nowrap" title="Nhận xử lý & chuyển sang Đang liên hệ">
+                                        <i class="fa-solid fa-phone-volume"></i> Nhận xử lý
+                                    </button>
+                                </form>
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($focusRow):
+        $r          = $focusRow;
+        $reqId      = (int)$r['Ma_Yeu_Cau'];
+        $isOpen     = in_array((string)$r['Trang_Thai'], brOpenStatuses(), true);
+        $isPast     = !empty($r['Ngay_Tra']) && substr((string)$r['Ngay_Tra'], 0, 10) < $todayYmd;
+        $dateRng    = function_exists('admFormatDateRange') ? admFormatDateRange((string)$r['Ngay_Nhan'], (string)$r['Ngay_Tra']) : (date('d/m/Y', strtotime((string)$r['Ngay_Nhan'])) . ' → ' . date('d/m/Y', strtotime((string)$r['Ngay_Tra'])));
         $createdFmt = function_exists('admFormatDateTime') ? admFormatDateTime((string)$r['Ngay_Tao']) : date('d/m/Y H:i', strtotime((string)$r['Ngay_Tao']));
-        $typeLabel = ((string)($r['Loai_Yeu_Cau'] ?? '') === 'tu_van_khach_san') ? 'Tư vấn cấp khách sạn' : 'Chọn hạng phòng';
+        $typeLabel  = ((string)($r['Loai_Yeu_Cau'] ?? '') === 'tu_van_khach_san') ? 'Tư vấn cấp khách sạn' : 'Chọn hạng phòng';
     ?>
-    <section class="ha-card" <?= $focusId === $reqId ? 'style="border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)"' : '' ?>>
-        <div class="ha-card-head" style="margin-bottom:12px">
+    <div class="ha-bk-modal-backdrop" id="admReqDetailModal" role="dialog" aria-modal="true" aria-label="Chi tiết yêu cầu #<?= $reqId ?>" data-close-url="<?= e($reqCloseUrl) ?>">
+    <section class="ha-bk-modal-dialog">
+        <div class="ha-card-head" style="margin-bottom:14px">
             <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
                     <span class="adm-code-pill">#<?= $reqId ?> · <?= e((string)$r['Ma_Tra_Cuu']) ?></span>
-                    <strong style="font-size:15.5px;color:#0f172a"><?= e((string)$r['Ten_Khach_San']) ?></strong>
+                    <strong style="font-size:16px;color:#0f172a"><?= e((string)$r['Ten_Khach_San']) ?></strong>
                     <span class="ha-badge ha-badge--slate"><?= e($typeLabel) ?></span>
                     <?php if ($isOpen && $isPast): ?>
                     <span class="ha-badge ha-badge--red"><i class="fa-solid fa-clock"></i> Ngày lưu trú đã qua</span>
@@ -611,12 +797,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     Tạo lúc <?= e($createdFmt) ?> · Hạng phòng: <strong style="color:#334155"><?= e((string)$r['Ten_Loai_Phong']) ?></strong>
                 </div>
             </div>
-            <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('request', (string)$r['Trang_Thai']) : '<span class="ha-badge ha-badge--amber">' . e($meta[$r['Trang_Thai']]['label'] ?? 'Chờ xử lý') . '</span>' ?>
+                <a href="<?= e($reqCloseUrl) ?>" class="ha-btn ha-btn--soft ha-btn--sm" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i> Đóng</a>
             </div>
         </div>
 
-        <div class="ha-field-grid-2" style="margin-bottom:12px">
+        <div class="ha-field-grid-2" style="margin-bottom:14px">
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Thông tin lưu trú</div>
                 <div class="ha-field-val">
@@ -625,20 +812,27 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </div>
                 <?php if ($isOpen && !$isPast):
                     $reqNightsAdv = max(1, (int)round((strtotime((string)$r['Ngay_Tra']) - strtotime((string)$r['Ngay_Nhan'])) / 86400));
-                    $reqCtxAdv = function_exists('boInferSituationalTripPersona')
-                        ? boInferSituationalTripPersona((int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], $reqNightsAdv, max(1, (int)$r['So_Phong']), substr((string)$r['Ngay_Nhan'], 0, 10), '')
-                        : ['label_vi' => 'Tư vấn lưu trú'];
-                    $reqComboAdv = function_exists('brSuggestMultiRoomCombosForHotel')
-                        ? brSuggestMultiRoomCombosForHotel($db, (int)$r['Ma_Khach_San'], (int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], substr((string)$r['Ngay_Nhan'], 0, 10), substr((string)$r['Ngay_Tra'], 0, 10), 'auto')
-                        : null;
-                    $reqSvcAdv = function_exists('brRecommendServicesForCheckout')
-                        ? brRecommendServicesForCheckout($db, (int)$r['Ma_Khach_San'], !empty($r['Ma_Loai_Phong']) ? (int)$r['Ma_Loai_Phong'] : null, (int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], $reqNightsAdv, '', [], 2, null, substr((string)$r['Ngay_Tra'], 0, 10), max(1, (int)$r['So_Phong']), !empty($r['Ma_Loai_Phong']) ? [(int)$r['Ma_Loai_Phong']] : [], substr((string)$r['Ngay_Nhan'], 0, 10))
-                        : null;
+                    $reqCtxAdv    = ['label_vi' => 'Tư vấn lưu trú'];
+                    $reqComboAdv  = null;
+                    $reqSvcAdv    = null;
+                    try {
+                        if (function_exists('boInferSituationalTripPersona')) {
+                            $reqCtxAdv = boInferSituationalTripPersona((int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], $reqNightsAdv, max(1, (int)$r['So_Phong']), substr((string)$r['Ngay_Nhan'], 0, 10), '');
+                        }
+                        if (function_exists('brSuggestMultiRoomCombosForHotel')) {
+                            $reqComboAdv = brSuggestMultiRoomCombosForHotel($db, (int)$r['Ma_Khach_San'], (int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], substr((string)$r['Ngay_Nhan'], 0, 10), substr((string)$r['Ngay_Tra'], 0, 10), 'auto');
+                        }
+                        if (function_exists('brRecommendServicesForCheckout')) {
+                            $reqSvcAdv = brRecommendServicesForCheckout($db, (int)$r['Ma_Khach_San'], !empty($r['Ma_Loai_Phong']) ? (int)$r['Ma_Loai_Phong'] : null, (int)$r['So_Nguoi_Lon'], (int)$r['So_Tre_Em'], $reqNightsAdv, '', [], 2, null, substr((string)$r['Ngay_Tra'], 0, 10), max(1, (int)$r['So_Phong']), !empty($r['Ma_Loai_Phong']) ? [(int)$r['Ma_Loai_Phong']] : [], substr((string)$r['Ngay_Nhan'], 0, 10));
+                        }
+                    } catch (Throwable $_advEx) {
+                        // Không để lỗi phụ trợ làm ngắt giao diện popup
+                    }
                 ?>
-                <div style="margin-top:8px;padding:7px 9px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;font-size:11.6px;color:#0c4a6e;line-height:1.45">
+                <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;font-size:12px;color:#0c4a6e;line-height:1.5">
                     <div><strong>Ngữ cảnh chuyến đi:</strong> <?= e((string)($reqCtxAdv['label_vi'] ?? 'Tiêu chuẩn')) ?> (<?= $reqNightsAdv ?> đêm)</div>
                     <?php if (is_array($reqComboAdv) && !empty($reqComboAdv['best_plan'])): ?>
-                    <div><strong>Tổ hợp phòng đề xuất (mỗi phòng ≥ 1 NL):</strong> <?= e((string)$reqComboAdv['best_plan']['label']) ?></div>
+                    <div><strong>Tổ hợp phòng đề xuất:</strong> <?= e((string)$reqComboAdv['best_plan']['label']) ?></div>
                     <?php endif; ?>
                     <?php if (is_array($reqSvcAdv) && !empty($reqSvcAdv['recommended'])): ?>
                     <div><strong>Dịch vụ phù hợp gợi ý tư vấn:</strong> <?= e(implode(', ', array_map(static fn($s) => (string)$s['service_name'], array_slice($reqSvcAdv['recommended'], 0, 2)))) ?></div>
@@ -648,21 +842,23 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Thông tin liên hệ khách hàng</div>
-                <div class="ha-field-val">
-                    <?= e((string)$r['Ho_Ten_Lien_He']) ?> · <?= e((string)$r['SDT_Lien_He']) ?> · <?= e((string)$r['Email_Lien_He']) ?>
+                <div class="ha-field-val" style="line-height:1.6">
+                    <strong><?= e((string)$r['Ho_Ten_Lien_He']) ?></strong><br>
+                    SĐT: <?= e((string)$r['SDT_Lien_He']) ?><br>
+                    Email: <?= e((string)$r['Email_Lien_He']) ?>
                 </div>
             </div>
         </div>
 
         <?php if (!empty($r['Ghi_Chu_Khach'])): ?>
-        <div style="margin-bottom:12px;padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#334155">
+        <div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#334155">
             <strong><i class="fa-regular fa-comment-dots" style="color:#0284c7"></i> Ghi chú từ khách hàng:</strong>
             <?= e((string)$r['Ghi_Chu_Khach']) ?>
         </div>
         <?php endif; ?>
 
         <?php if (!empty($serviceByReq[$reqId])): ?>
-        <div style="margin-bottom:12px;padding:10px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;font-size:13px">
+        <div style="margin-bottom:14px;padding:10px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;font-size:13px">
             <div style="font-weight:800;color:#0369a1;margin-bottom:6px"><i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm khách quan tâm</div>
             <div style="display:flex;flex-direction:column;gap:8px">
                 <?php foreach ($serviceByReq[$reqId] as $sv):
@@ -673,7 +869,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <strong><?= e((string)$sv['Ten_Dich_Vu']) ?></strong>
                         <span class="ha-badge <?= e($svCls) ?>" style="margin-left:6px"><?= e($svLbl) ?></span>
                     </div>
-                    <form method="POST" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0">
+                    <form method="POST" action="<?= e($reqBuildRowUrl($reqId)) ?>" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0">
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="service_action" value="update">
                         <input type="hidden" name="service_id" value="<?= (int)$sv['Ma_Yeu_Cau_Dich_Vu'] ?>">
@@ -699,39 +895,39 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             ));
             $pendingSvcIdsTxt = implode(', ', array_map(static fn(array $sv): string => '#' . (int)$sv['Ma_Yeu_Cau_Dich_Vu'], $pendingLinkedSvcs));
         ?>
-        <form method="POST" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/<?= $filterSt !== '' ? ('?status=' . urlencode($filterSt)) : '' ?>"
-              style="padding:12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;margin-bottom:10px">
+        <form method="POST" action="<?= e($reqCloseUrl) ?>"
+              style="padding:12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;margin-bottom:12px">
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="request_action" value="close_expired">
             <input type="hidden" name="id" value="<?= $reqId ?>">
             <div style="font-size:12.5px;font-weight:800;color:#991b1b;margin-bottom:6px">
-                <i class="fa-solid fa-calendar-xmark"></i> Đóng do quá hạn lưu trú (Nội bộ — không đánh dấu tư vấn thành công, không gửi email khách)
+                <i class="fa-solid fa-calendar-xmark"></i> Đóng do quá hạn lưu trú (Nội bộ — không gửi email khách)
             </div>
             <div style="font-size:12px;color:#7f1d1d;margin-bottom:8px">
-                Ngày trả phòng (<?= e(!empty($r['Ngay_Tra']) ? date('d/m/Y', strtotime((string)$r['Ngay_Tra'])) : '—') ?>) đã qua. Thao tác này chuyển yêu cầu #<?= $reqId ?> sang <strong>Không thể đáp ứng</strong>, ghi nhật ký kiểm toán yêu cầu<?= !empty($pendingLinkedSvcs) ? (' và đồng thời đóng ' . count($pendingLinkedSvcs) . ' dịch vụ đi kèm đang chờ (' . e($pendingSvcIdsTxt) . ') sang <strong>Từ chối dịch vụ</strong>') : '' ?>.
+                Ngày trả phòng (<?= e(!empty($r['Ngay_Tra']) ? date('d/m/Y', strtotime((string)$r['Ngay_Tra'])) : '—') ?>) đã qua. Thao tác này chuyển yêu cầu #<?= $reqId ?> sang <strong>Không thể đáp ứng</strong><?= !empty($pendingLinkedSvcs) ? (' và đóng ' . count($pendingLinkedSvcs) . ' dịch vụ đi kèm đang chờ (' . e($pendingSvcIdsTxt) . ')') : '' ?>.
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
                 <div style="flex:1 1 320px">
                     <label class="ha-label" for="ycExpReason_<?= $reqId ?>" style="color:#991b1b">Lý do đóng do quá hạn lưu trú (bắt buộc)</label>
                     <input id="ycExpReason_<?= $reqId ?>" type="text" name="expiry_reason" required minlength="5" maxlength="450" class="ha-input"
-                           placeholder="VD: Ngày lưu trú đã qua (quá hạn), đóng nội bộ theo xác nhận vận hành — không gửi email khách">
+                           placeholder="VD: Ngày lưu trú đã qua (quá hạn), đóng nội bộ theo xác nhận vận hành">
                 </div>
                 <div>
                     <button type="submit" class="ha-btn" style="background:#b91c1c;color:#fff;border-color:#b91c1c">
-                        <i class="fa-solid fa-box-archive"></i> Đóng do quá hạn lưu trú
+                        <i class="fa-solid fa-box-archive"></i> Đóng do quá hạn
                     </button>
                 </div>
             </div>
         </form>
         <?php endif; ?>
-        <form method="POST" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/<?= $filterSt !== '' ? ('?status=' . urlencode($filterSt)) : '' ?>"
-              style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+        <form method="POST" action="<?= e($reqCloseUrl) ?>"
+              style="padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="id" value="<?= $reqId ?>">
-            <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:8px">
+            <div style="font-size:12.5px;font-weight:800;color:#334155;margin-bottom:10px">
                 <i class="fa-solid fa-sliders" style="color:#2563eb"></i> Cập nhật tiến độ xử lý yêu cầu #<?= $reqId ?>
             </div>
-            <div class="adm-filter-bar adm-filter-bar--5" style="gap:8px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
                 <div>
                     <label class="ha-label" for="ycUpdSt_<?= $reqId ?>">Trạng thái mới</label>
                     <select id="ycUpdSt_<?= $reqId ?>" name="trang_thai" class="ha-select">
@@ -745,19 +941,20 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </div>
                 <div>
                     <label class="ha-label" for="ycUpdSrc_<?= $reqId ?>">Nguồn xác nhận</label>
-                    <input id="ycUpdSrc_<?= $reqId ?>" type="text" name="nguon_xac_nhan" maxlength="255" class="ha-input" placeholder="Email/SĐT khách sạn (bắt buộc khi xác nhận)">
+                    <input id="ycUpdSrc_<?= $reqId ?>" type="text" name="nguon_xac_nhan" maxlength="255" class="ha-input" placeholder="Email/SĐT KS (khi xác nhận)">
                 </div>
                 <div>
                     <label class="ha-label" for="ycUpdProof_<?= $reqId ?>">Bằng chứng / Mã KS</label>
-                    <input id="ycUpdProof_<?= $reqId ?>" type="text" name="bang_chung_xac_nhan" maxlength="500" class="ha-input" placeholder="Mã xác nhận / ảnh chụp (bắt buộc khi xác nhận)">
+                    <input id="ycUpdProof_<?= $reqId ?>" type="text" name="bang_chung_xac_nhan" maxlength="500" class="ha-input" placeholder="Mã xác nhận KS (khi xác nhận)">
                 </div>
                 <div>
                     <label class="ha-label" for="ycUpdNote_<?= $reqId ?>">Ghi chú / Lý do từ chối</label>
-                    <input id="ycUpdNote_<?= $reqId ?>" type="text" name="ghi_chu" maxlength="500" class="ha-input" placeholder="Bắt buộc nhập khi chọn Không thể đáp ứng">
+                    <input id="ycUpdNote_<?= $reqId ?>" type="text" name="ghi_chu" maxlength="500" class="ha-input" placeholder="Nhập ghi chú xử lý...">
                 </div>
-                <div class="adm-filter-actions">
-                    <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-check"></i> Lưu cập nhật</button>
-                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+                <a href="<?= e($reqCloseUrl) ?>" class="ha-btn ha-btn--soft ha-btn--sm">Hủy</a>
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-check"></i> Lưu cập nhật</button>
             </div>
         </form>
         <?php else:
@@ -786,11 +983,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
 
         <?php if (!empty($logsByReq[$reqId])): ?>
-        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #e2e8f0">
-            <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px">
-                <i class="fa-solid fa-clock-rotate-left"></i> Nhật ký xử lý (<?= count($logsByReq[$reqId]) ?>)
-            </div>
-            <div style="display:flex;flex-direction:column;gap:5px;font-size:12.3px;color:#475569">
+        <details class="yc-log-details" style="margin-top:12px;padding-top:10px;border-top:1px dashed #e2e8f0">
+            <summary>
+                <i class="fa-solid fa-clock-rotate-left" style="color:#0284c7"></i>
+                <span>Xem nhật ký xử lý (<?= count($logsByReq[$reqId]) ?> mục)</span>
+            </summary>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:10px 12px;border-radius:10px;background:#f8fafc;font-size:12.3px;color:#475569">
                 <?php foreach ($logsByReq[$reqId] as $lg):
                     $lgTime = function_exists('admFormatDateTime') ? admFormatDateTime((string)$lg['Ngay_Tao']) : date('d/m/Y H:i', strtotime((string)$lg['Ngay_Tao']));
                     $lgActor = trim((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? '')) ?: ('Tài khoản #' . (int)$lg['Nguoi_Thuc_Hien']);
@@ -809,11 +1007,26 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </div>
                 <?php endforeach; ?>
             </div>
-        </div>
+        </details>
         <?php endif; ?>
     </section>
-    <?php endforeach; ?>
-    <?php
+    </div>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    (function () {
+        var modal = document.getElementById('admReqDetailModal');
+        if (!modal) return;
+        var closeUrl = modal.getAttribute('data-close-url') || '';
+        document.body.style.overflow = 'hidden';
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal && closeUrl) window.location.href = closeUrl;
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && closeUrl) window.location.href = closeUrl;
+        });
+    })();
+    </script>
+    <?php endif; ?>
+    <?php if (!empty($rows)):
     $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
     $pgTo   = min($totalRows, $offset + count($rows));
     $pgParams = array_filter([

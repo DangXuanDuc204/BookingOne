@@ -143,15 +143,7 @@ $isWkNight = static function (string $d): bool {
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <form method="GET" action="<?= BASE_URL ?>admin/ton-phong/" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">
-                <label for="haInvHotelSel" class="sr-only">Chọn khách sạn xem tồn phòng</label>
-                <select id="haInvHotelSel" name="hotel_id" class="ha-select" style="width:auto;padding:6px 10px;font-size:12.5px" data-auto-submit="1">
-                    <option value="0">Tất cả KS (<?= count($manageableHotels) ?>)</option>
-                    <?php foreach ($manageableHotels as $mh): ?>
-                    <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $filterHotelId ? 'selected' : '' ?>>
-                        #<?= (int)$mh['Ma_Khach_San'] ?> · <?= e($mh['Ten_Khach_San']) ?>
-                    </option>
-                    <?php endforeach; ?>
-                </select>
+                <input type="hidden" name="hotel_id" value="<?= (int)$filterHotelId ?>">
                 <label for="haInvViewStart" class="sr-only">Ngày bắt đầu lịch tồn phòng</label>
                 <input id="haInvViewStart" type="date" name="view_start" class="ha-input" style="width:auto;padding:6px 9px;font-size:12.5px" value="<?= e($viewStart) ?>">
                 <label for="haInvDaysSel" class="sr-only">Số ngày hiển thị</label>

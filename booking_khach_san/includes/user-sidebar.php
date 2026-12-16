@@ -106,26 +106,17 @@ function _sidebarLink(string $href, string $icon, string $label, string $active,
         </div>
     </div>
     <nav class="user-menu" aria-label="Menu tài khoản">
-        <div class="tva-menu-group">Tài khoản &amp; Chuyến đi</div>
-        <?= _sidebarLink(BASE_URL.'tai-khoan.php',         'fa-house-user',        'Tổng quan',            $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'dat-phong-cua-toi.php', 'fa-calendar-check',    'Đặt chỗ của tôi',      $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'yeu-cau-cua-toi.php',   'fa-paper-plane',       'Yêu cầu đặt phòng',    $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'yeu-thich.php',         'fa-heart',             'Khách sạn yêu thích',  $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'khach-san-da-xem.php',  'fa-clock-rotate-left', 'Khách sạn đã xem',     $_activePage) ?>
+        <div class="tva-menu-group">Chuyến đi &amp; Ưu đãi</div>
+        <?= _sidebarLink(BASE_URL.'tai-khoan.php',         'fa-house-user',     'Tổng quan',           $_activePage) ?>
+        <?= _sidebarLink(BASE_URL.'dat-phong-cua-toi.php', 'fa-calendar-check', 'Đặt chỗ của tôi',     $_activePage) ?>
+        <?= _sidebarLink(BASE_URL.'yeu-thich.php',         'fa-heart',          'Khách sạn yêu thích', $_activePage) ?>
+        <?= _sidebarLink(BASE_URL.'diem-thuong.php',       'fa-star',           'Điểm thưởng',         $_activePage) ?>
+        <?= _sidebarLink(BASE_URL.'ma-giam-gia.php',       'fa-ticket',         'Mã giảm giá',         $_activePage) ?>
 
-        <div class="tva-menu-group">Ưu đãi &amp; Giao dịch</div>
-        <?= _sidebarLink(BASE_URL.'diem-thuong.php',       'fa-star',              'Điểm thưởng',          $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'ma-giam-gia.php',       'fa-ticket',            'Mã giảm giá',          $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'giao-dich.php',         'fa-list-check',        'Danh sách giao dịch',  $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'thanh-toan-cua-toi.php','fa-credit-card',       'Thanh toán',           $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'hoan-tien.php',         'fa-rotate-left',       'Hoàn tiền',            $_activePage) ?>
-
-        <div class="tva-menu-group">Hồ sơ &amp; Hỗ trợ</div>
-        <?= _sidebarLink(BASE_URL.'tin-nhan.php',          'fa-comments',          'Tin nhắn',             $_activePage, $_unreadMsg) ?>
-        <?= _sidebarLink(BASE_URL.'thong-bao.php',         'fa-bell',              'Thông báo',            $_activePage, $_unreadNotif) ?>
-        <?= _sidebarLink(BASE_URL.'ho-so.php',             'fa-user-pen',          'Hồ sơ cá nhân',        $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'hanh-khach.php',        'fa-users',             'Hành khách đã lưu',    $_activePage) ?>
-        <?= _sidebarLink(BASE_URL.'chinh-sach-huy.php',    'fa-file-lines',        'Chính sách hủy',       $_activePage) ?>
+        <div class="tva-menu-group">Tài khoản</div>
+        <?= _sidebarLink(BASE_URL.'giao-dich.php',         'fa-receipt',        'Lịch sử giao dịch',   $_activePage) ?>
+        <?= _sidebarLink(BASE_URL.'thong-bao.php',         'fa-bell',           'Thông báo',           $_activePage, $_unreadNotif) ?>
+        <?= _sidebarLink(BASE_URL.'ho-so.php',             'fa-user-pen',       'Hồ sơ cá nhân',       $_activePage) ?>
 
         <div class="user-menu-divider"></div>
 
@@ -140,28 +131,17 @@ function _sidebarLink(string $href, string $icon, string $label, string $active,
 
     <?php
     $mobileGroups = [
-        'Đặt phòng' => [
-            ['tai-khoan.php',         'fa-house-user',        'Tổng quan'],
-            ['dat-phong-cua-toi.php', 'fa-calendar-check',    'Đặt chỗ của tôi'],
-            ['yeu-cau-cua-toi.php',   'fa-paper-plane',       'Yêu cầu đặt phòng'],
-            ['yeu-thich.php',         'fa-heart',             'Yêu thích'],
-            ['khach-san-da-xem.php',  'fa-clock-rotate-left', 'Đã xem'],
+        'Chuyến đi & Ưu đãi' => [
+            ['tai-khoan.php',         'fa-house-user',     'Tổng quan'],
+            ['dat-phong-cua-toi.php', 'fa-calendar-check', 'Đặt chỗ của tôi'],
+            ['yeu-thich.php',         'fa-heart',          'Yêu thích'],
+            ['diem-thuong.php',       'fa-star',           'Điểm thưởng'],
+            ['ma-giam-gia.php',       'fa-ticket',         'Mã giảm giá'],
         ],
         'Tài khoản' => [
-            ['ho-so.php',             'fa-user-pen',          'Hồ sơ cá nhân'],
-            ['hanh-khach.php',        'fa-users',             'Hành khách đã lưu'],
-            ['tin-nhan.php',          'fa-comments',          'Tin nhắn'],
-            ['thong-bao.php',         'fa-bell',              'Thông báo'],
-        ],
-        'Ưu đãi' => [
-            ['diem-thuong.php',       'fa-star',              'Điểm thưởng'],
-            ['ma-giam-gia.php',       'fa-ticket',            'Mã giảm giá'],
-        ],
-        'Hỗ trợ' => [
-            ['giao-dich.php',         'fa-list-check',        'Giao dịch'],
-            ['thanh-toan-cua-toi.php','fa-credit-card',       'Thanh toán'],
-            ['hoan-tien.php',         'fa-rotate-left',       'Hoàn tiền'],
-            ['chinh-sach-huy.php',    'fa-file-lines',        'Chính sách hủy'],
+            ['giao-dich.php',         'fa-receipt',        'Lịch sử giao dịch'],
+            ['thong-bao.php',         'fa-bell',           'Thông báo'],
+            ['ho-so.php',             'fa-user-pen',       'Hồ sơ cá nhân'],
         ],
     ];
     $activeLabel = 'Tổng quan';

@@ -508,7 +508,7 @@ function getHotelBookingAlertsSummary(PDO $db, array $hotelIds, ?int $nowTs = nu
             'cause'        => 'Các đơn lịch sử không có mốc giữ chỗ tự động nên không bị hủy tự động; hệ thống đã chặn xác nhận để tránh sai lệch vận hành.',
             'count'        => $counts['past_stay_unpaid_pending'],
             'action_label' => 'Xem đơn chờ',
-            'action_url'   => $baseUrl . 'admin/dat-phong/?status=cho_xac_nhan' . $hParam . $scopeParam,
+            'action_url'   => $baseUrl . 'admin/dat-phong/?status=cho_xac_nhan' . $hParam . $scopeParam . '#bookingListCard',
         ];
     }
 
@@ -521,7 +521,7 @@ function getHotelBookingAlertsSummary(PDO $db, array $hotelIds, ?int $nowTs = nu
             'cause'        => 'Cần kiểm tra phòng trống và nhập mã xác nhận khách sạn (PMS) trong thời hạn giữ chỗ.',
             'count'        => $counts['pending_actionable'],
             'action_label' => 'Xác nhận ngay',
-            'action_url'   => $baseUrl . 'admin/dat-phong/?status=cho_xac_nhan' . $hParam . $scopeParam,
+            'action_url'   => $baseUrl . 'admin/dat-phong/?status=cho_xac_nhan' . $hParam . $scopeParam . '#bookingListCard',
         ];
     }
 

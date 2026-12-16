@@ -381,16 +381,7 @@ foreach ($allPartners as $pItem) {
 
 $roleLabelTxt = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : ($userRole === 'operator' ? 'Vận hành' : 'Admin Tổng');
 
-$contractAlerts = [
-    [
-        'key'            => 'contract.sha256_integrity_disclaimer',
-        'severity'       => 'info',
-        'category'       => 'contract',
-        'category_label' => 'Toàn vẹn văn bản',
-        'title'          => 'Mã băm SHA-256 chỉ là mã kiểm chứng toàn vẹn nội dung nội bộ — KHÔNG phải chữ ký số pháp lý độc lập',
-        'cause'          => 'Hệ thống sử dụng SHA-256 kết hợp khóa giao dịch để phát hiện chỉnh sửa trái phép nội dung hợp đồng sau khi soạn. Khi triển khai thương mại chính thức, hợp đồng cần được ký số qua tổ chức chứng thực (CA / USB Token) hoặc ký đóng dấu bản giấy có giá trị pháp lý theo Luật Giao dịch điện tử.',
-    ],
-];
+$contractAlerts = [];
 if ($contractStats['total'] === 0) {
     $contractAlerts[] = [
         'key'            => 'contract.no_commercial_records',
@@ -438,23 +429,24 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
 ?>
 <div class="ha-page">
     <!-- Hero Header -->
-    <section class="ha-page-hero">
+    <section style="background:linear-gradient(135deg,#0f766e 0%,#0284c7 62%,#0ea5e9 100%);border-radius:16px;padding:20px 24px;color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 10px 26px -10px rgba(2,132,199,0.38)">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-file-contract"></i> HỢP ĐỒNG HỢP TÁC ĐỐI TÁC</span>
-            <h1>Quản lý hợp đồng hợp tác BookingOne</h1>
-            <p>
-                Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabelTxt) ?>) ·
-                Quy trình 6 bước: Đăng ký → Kiểm tra pháp lý → Soạn hợp đồng → Đối tác chấp thuận → Admin xác minh → Kích hoạt kinh doanh.
+            <div style="font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,0.86)">
+                <i class="fa-solid fa-file-contract"></i> Hợp đồng hợp tác đối tác
+            </div>
+            <h1 style="margin:2px 0 4px;font-size:20px;font-weight:800;color:#fff">Quản lý hợp đồng hợp tác BookingOne</h1>
+            <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.92)">
+                Soạn thảo, ký kết điện tử, xác minh hiệu lực và xuất bản in PDF cho các đối tác khách sạn.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <a href="#contractDraftForm" class="ha-btn ha-btn--primary ha-btn--sm">
+            <a href="#contractDraftForm" style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;background:#fff;color:#0f766e;font-weight:700;font-size:13px;text-decoration:none">
                 <i class="fa-solid fa-pen-to-square"></i> Soạn hợp đồng mới
             </a>
-            <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" class="ha-btn ha-btn--outline ha-btn--sm">
+            <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:rgba(255,255,255,0.18);color:#fff;font-weight:600;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,0.32)">
                 <i class="fa-solid fa-clipboard-check"></i> Kiểm duyệt đối tác
             </a>
-            <a href="<?= BASE_URL ?>admin/hoa-hong/" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+            <a href="<?= BASE_URL ?>admin/hoa-hong/" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:rgba(255,255,255,0.18);color:#fff;font-weight:600;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,0.32)">
                 <i class="fa-solid fa-percent"></i> Hoa hồng
             </a>
         </div>
@@ -496,15 +488,44 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
         </div>
     </section>
 
-    <!-- Mandatory SHA-256 Integrity Disclaimer & Missing Contract Notice -->
-    <?php if (function_exists('admRenderAlertStack')): ?>
-        <?= admRenderAlertStack($contractAlerts, ['max_visible' => 3, 'heading' => 'Nguyên tắc kiểm chứng nội dung & hiện trạng hợp đồng']) ?>
-    <?php elseif (function_exists('haRenderAlertStack')): ?>
-        <?= haRenderAlertStack($contractAlerts, ['max_visible' => 3, 'heading' => 'Nguyên tắc kiểm chứng nội dung & hiện trạng hợp đồng']) ?>
+    <?php if (!empty($contractAlerts)): ?>
+        <?php if (function_exists('admRenderAlertStack')): ?>
+            <?= admRenderAlertStack($contractAlerts, ['max_visible' => 3, 'heading' => 'Lưu ý hợp đồng cần xử lý']) ?>
+        <?php elseif (function_exists('haRenderAlertStack')): ?>
+            <?= haRenderAlertStack($contractAlerts, ['max_visible' => 3, 'heading' => 'Lưu ý hợp đồng cần xử lý']) ?>
+        <?php endif; ?>
     <?php endif; ?>
 
-    <!-- Hồ sơ pháp lý đối tác hiện có (DOITAC) -->
-    <section class="ha-card">
+    <?php
+    $hdDefaultSheet = (!empty($editingContract) || !empty($renewSourceContract) || !empty($_GET['prefill_partner_id']) || !empty($_GET['prefill_req_id']))
+        ? 'draft'
+        : 'contracts';
+    ?>
+    <!-- ═══ THANH CHUYỂN SHEET (4 SHEET ĐỘC LẬP — KHÔNG PHẢI KÉO DÀI TRANG) ═══ -->
+    <div class="bo-adm-tabs" id="hdSheetTabs" role="tablist" aria-label="Các sheet quản lý hợp đồng" style="margin-bottom:0">
+        <button type="button" class="bo-adm-tab-btn <?= $hdDefaultSheet === 'contracts' ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $hdDefaultSheet === 'contracts' ? 'true' : 'false' ?>" data-hd-sheet="contracts">
+            <i class="fa-solid fa-file-contract" style="color:#0284c7"></i>
+            <span>Danh sách hợp đồng</span>
+            <span class="bo-adm-tab-cnt"><?= number_format($totalRows) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $hdDefaultSheet === 'partners' ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $hdDefaultSheet === 'partners' ? 'true' : 'false' ?>" data-hd-sheet="partners">
+            <i class="fa-solid fa-building-shield" style="color:#0f766e"></i>
+            <span>Hồ sơ pháp lý đối tác</span>
+            <span class="bo-adm-tab-cnt"><?= count($allPartners) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $hdDefaultSheet === 'draft' ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $hdDefaultSheet === 'draft' ? 'true' : 'false' ?>" data-hd-sheet="draft">
+            <i class="fa-solid fa-pen-to-square" style="color:#7c3aed"></i>
+            <span><?= !empty($editingContract) ? 'Chỉnh sửa bản thảo' : 'Soạn hợp đồng mới' ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $hdDefaultSheet === 'audit' ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $hdDefaultSheet === 'audit' ? 'true' : 'false' ?>" data-hd-sheet="audit">
+            <i class="fa-solid fa-clock-rotate-left" style="color:#64748b"></i>
+            <span>Nhật ký kiểm toán</span>
+            <span class="bo-adm-tab-cnt"><?= count($contractAuditLogs ?? []) ?></span>
+        </button>
+    </div>
+
+    <!-- SHEET: Hồ sơ pháp lý đối tác hiện có (DOITAC) -->
+    <section class="ha-card bo-adm-tab-pane <?= $hdDefaultSheet === 'partners' ? 'is-active' : '' ?>" data-hd-pane="partners">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title"><i class="fa-solid fa-building-shield" style="color:#2563eb;margin-right:6px"></i>Hồ sơ pháp lý đối tác hiện có (<?= count($allPartners) ?>)</h2>
@@ -561,10 +582,16 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                             <div style="font-size:11.2px;color:#64748b;word-break:break-all"><?= e((string)$pt['User_Email']) ?></div>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td style="max-width:250px">
                             <span class="ha-badge ha-badge--blue"><?= (int)$pt['Hotel_Count'] ?> KS</span>
-                            <?php if (!empty($pt['Hotel_Names'])): ?>
-                            <div style="font-size:11.2px;color:#475569;margin-top:3px"><?= e((string)$pt['Hotel_Names']) ?></div>
+                            <?php if (!empty($pt['Hotel_Names'])):
+                                $_hnArr = array_values(array_filter(array_map('trim', explode(',', (string)$pt['Hotel_Names']))));
+                                $_hnPreview = implode(', ', array_slice($_hnArr, 0, 2));
+                                $_hnMore = max(0, (int)$pt['Hotel_Count'] - count(array_slice($_hnArr, 0, 2)));
+                            ?>
+                            <div style="font-size:11.6px;color:#475569;margin-top:4px;line-height:1.4">
+                                <?= e($_hnPreview) ?><?= $_hnMore > 0 ? (' <span style="color:#0284c7;font-weight:700">+' . $_hnMore . ' cơ sở khác</span>') : '' ?>
+                            </div>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -605,8 +632,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
         <?php endif; ?>
     </section>
 
-    <!-- Danh sách hợp đồng hợp tác -->
-    <section class="ha-card">
+    <!-- SHEET: Danh sách hợp đồng hợp tác -->
+    <section class="ha-card bo-adm-tab-pane <?= $hdDefaultSheet === 'contracts' ? 'is-active' : '' ?>" data-hd-pane="contracts">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title">Danh sách hợp đồng hợp tác (<?= number_format($totalRows) ?><?= $totalRows !== (int)$contractStats['total'] ? (' / ' . (int)$contractStats['total']) : '' ?>)</h2>
@@ -848,7 +875,7 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
     </section>
 
     <!-- Biểu mẫu soạn / chỉnh sửa bản thảo hợp đồng hợp tác (Operator & Admin Tổng) -->
-    <section class="ha-card" id="contractDraftForm">
+    <section class="ha-card bo-adm-tab-pane <?= $hdDefaultSheet === 'draft' ? 'is-active' : '' ?>" id="contractDraftForm" data-hd-pane="draft">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title">
@@ -975,8 +1002,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
         </form>
     </section>
 
-    <!-- Nhật ký kiểm toán hợp đồng & xác minh đối tác -->
-    <section class="ha-card">
+    <!-- SHEET: Nhật ký kiểm toán hợp đồng & xác minh đối tác -->
+    <section class="ha-card bo-adm-tab-pane <?= $hdDefaultSheet === 'audit' ? 'is-active' : '' ?>" data-hd-pane="audit">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Nhật ký kiểm toán hợp đồng &amp; xác minh đối tác (<?= count($contractAuditLogs) ?>)</h2>
@@ -1041,4 +1068,38 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
         <?php endif; ?>
     </section>
 </div>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var tabsRoot = document.getElementById('hdSheetTabs');
+    if (!tabsRoot) return;
+    var btns = tabsRoot.querySelectorAll('[data-hd-sheet]');
+    var panes = document.querySelectorAll('[data-hd-pane]');
+    function openSheet(name) {
+        btns.forEach(function (b) {
+            var active = b.getAttribute('data-hd-sheet') === name;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        panes.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-hd-pane') === name);
+        });
+    }
+    btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            openSheet(btn.getAttribute('data-hd-sheet'));
+        });
+    });
+    document.querySelectorAll('a[href="#contractDraftForm"]').forEach(function (lnk) {
+        lnk.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            openSheet('draft');
+            var el = document.getElementById('contractDraftForm');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+    if (window.location.hash === '#contractDraftForm') {
+        openSheet('draft');
+    }
+})();
+</script>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

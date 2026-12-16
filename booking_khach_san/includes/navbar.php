@@ -87,6 +87,44 @@ if ($_navUid > 0) {
     $_navTierLabel  = (string)($_navProfile['tier_label'] ?? 'Thành viên Đồng');
     $_navTierIcon   = (string)($_navProfile['tier_icon'] ?? 'fa-medal');
     $_navAvatarUrl  = (string)($_navProfile['avatar_url'] ?? '');
+
+    // Lấy tối đa 5 cập nhật đặt phòng gần nhất cho Popover Chuông thông báo khách hàng
+    $_navNotifs = [];
+    try {
+        $_navDb2 = isset($db) && $db instanceof PDO ? $db : (class_exists('Database') ? (new Database())->getConnection() : null);
+        if ($_navDb2 instanceof PDO) {
+            $_stN = $_navDb2->prepare("
+                SELECT dp.Ma_Dat_Phong, dp.Ma_Don_Dat_Phong, dp.Trang_Thai_Dat_Phong, dp.Trang_Thai_Thanh_Toan,
+                       dp.Ngay_Nhan_Phong, dp.Ngay_Cap_Nhat, dp.Ngay_Tao, ks.Ten_Khach_San
+                FROM DATPHONG dp
+                LEFT JOIN KHACHSAN ks ON ks.Ma_Khach_San = dp.Ma_Khach_San
+                WHERE dp.Ma_Nguoi_Dung = :uid
+                ORDER BY COALESCE(dp.Ngay_Cap_Nhat, dp.Ngay_Tao) DESC
+                LIMIT 5
+            ");
+            $_stN->execute([':uid' => $_navUid]);
+            foreach ($_stN->fetchAll(PDO::FETCH_ASSOC) as $_nr) {
+                $_stCode = (string)($_nr['Trang_Thai_Dat_Phong'] ?? '');
+                $_stInfo = match ($_stCode) {
+                    'da_xac_nhan'   => ['ico' => 'fa-circle-check', 'bg' => '#ecfdf5', 'col' => '#059669', 'txt' => 'Đơn đã được xác nhận'],
+                    'da_nhan_phong' => ['ico' => 'fa-door-open',    'bg' => '#eff6ff', 'col' => '#0284c7', 'txt' => 'Đã nhận phòng'],
+                    'da_tra_phong'  => ['ico' => 'fa-star',         'bg' => '#fefce8', 'col' => '#ca8a04', 'txt' => 'Đã hoàn tất lưu trú'],
+                    'da_huy'        => ['ico' => 'fa-ban',          'bg' => '#fef2f2', 'col' => '#dc2626', 'txt' => 'Đơn đã hủy'],
+                    default         => ['ico' => 'fa-clock',        'bg' => '#fffbeb', 'col' => '#d97706', 'txt' => 'Đơn đang chờ xác nhận'],
+                };
+                $_navNotifs[] = [
+                    'title' => $_stInfo['txt'] . ' · ' . (string)$_nr['Ma_Don_Dat_Phong'],
+                    'sub'   => (string)($_nr['Ten_Khach_San'] ?? 'Khách sạn') . (!empty($_nr['Ngay_Nhan_Phong']) ? (' · Nhận ' . date('d/m', strtotime((string)$_nr['Ngay_Nhan_Phong']))) : ''),
+                    'ico'   => $_stInfo['ico'],
+                    'bg'    => $_stInfo['bg'],
+                    'col'   => $_stInfo['col'],
+                    'url'   => BASE_URL . 'chi-tiet-dat-phong.php?id=' . (int)$_nr['Ma_Dat_Phong'],
+                ];
+            }
+        }
+    } catch (\Throwable $_e) {
+        $_navNotifs = [];
+    }
 }
 
 // i18n đơn giản
@@ -192,6 +230,44 @@ $_navIsAllStaysTab = (
                 <div class="header-auth" id="headerAuth">
                 <?php if ($isLoggedIn): ?>
 
+                <!-- ── Popover Chuông thông báo chuẩn OTA ── -->
+                <div class="bo-nav-notif-wrap" id="boNavNotifWrap" style="position:relative;display:inline-flex;align-items:center;margin-right:6px">
+                    <button type="button" id="boNavNotifBtn" aria-expanded="false" aria-controls="boNavNotifPop" title="Thông báo của bạn"
+                            style="position:relative;width:36px;height:36px;border-radius:50%;border:1px solid #e2e8f0;background:#fff;color:#334155;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                        <?php if (!empty($_navNotifs)): ?>
+                        <span style="position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff"><?= count($_navNotifs) ?></span>
+                        <?php endif; ?>
+                    </button>
+                    <div id="boNavNotifPop" role="dialog" aria-label="Thông báo gần đây"
+                         style="display:none;position:absolute;top:calc(100% + 10px);right:0;width:320px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 40px -12px rgba(15,23,42,0.22);z-index:1100;overflow:hidden">
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:800;color:#0f172a">
+                            <span><i class="fa-solid fa-bell" style="color:#0194f3;margin-right:6px"></i>Thông báo của bạn</span>
+                            <a href="<?= BASE_URL ?>thong-bao.php" style="font-size:12px;font-weight:700;color:#0194f3;text-decoration:none">Xem tất cả</a>
+                        </div>
+                        <?php if (empty($_navNotifs)): ?>
+                        <div style="padding:22px 16px;text-align:center;color:#64748b;font-size:12.8px">
+                            <i class="fa-regular fa-bell-slash" style="font-size:22px;color:#94a3b8;display:block;margin-bottom:6px"></i>
+                            Bạn chưa có thông báo đặt phòng nào.
+                        </div>
+                        <?php else: ?>
+                        <div style="max-height:300px;overflow-y:auto;padding:6px">
+                            <?php foreach ($_navNotifs as $_ni): ?>
+                            <a href="<?= e($_ni['url']) ?>" style="display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:10px;text-decoration:none;color:#1e293b">
+                                <span style="width:32px;height:32px;border-radius:9px;background:<?= e($_ni['bg']) ?>;color:<?= e($_ni['col']) ?>;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13.5px;margin-top:1px">
+                                    <i class="fa-solid <?= e($_ni['ico']) ?>"></i>
+                                </span>
+                                <span style="min-width:0;flex:1">
+                                    <span style="display:block;font-size:12.6px;font-weight:700;color:#0f172a;line-height:1.3"><?= e($_ni['title']) ?></span>
+                                    <span style="display:block;font-size:11.6px;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($_ni['sub']) ?></span>
+                                </span>
+                            </a>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
                 <!-- ── Tài khoản kiểu Traveloka ── -->
                 <div class="tv-account-wrap" id="tvAccountWrap">
                     <button class="tv-account-btn" id="tvAccountBtn" type="button" aria-expanded="false">
@@ -203,106 +279,81 @@ $_navIsAllStaysTab = (
                         <i class="fa-solid fa-chevron-down tv-chevron" id="tvChevron"></i>
                     </button>
 
-                    <!-- Dropdown lớn kiểu Traveloka -->
+                    <!-- Dropdown tài khoản chuyên nghiệp -->
                     <div class="tv-dropdown" id="tvDropdown">
 
-                        <!-- Header dropdown -->
+                        <!-- Header gọn sang trọng -->
                         <div class="tv-dropdown-header">
                             <div class="tv-dd-avatar"<?= $_navAvatarUrl !== '' ? ' style="overflow:hidden;padding:0"' : '' ?>><?php if ($_navAvatarUrl !== ''): ?><img src="<?= htmlspecialchars($_navAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($avatarChar) ?><?php endif; ?></div>
                             <div class="tv-dd-info">
                                 <strong><?= e($userName) ?></strong>
-                                <span class="tv-member-badge">
-                                    <i class="fa-solid <?= htmlspecialchars($_navTierIcon, ENT_QUOTES, 'UTF-8') ?>"></i>
-                                    <?= htmlspecialchars($_navTierLabel, ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Điểm thưởng -->
-                        <div class="tv-dd-points">
-                            <div class="tv-dd-points-inner">
-                                <i class="fa-solid fa-star"></i>
-                                <div>
-                                    <span class="tv-dd-pts-num"><?= number_format($_navUserPoints, 0, ',', '.') ?></span>
-                                    <span class="tv-dd-pts-label">Điểm tích lũy</span>
+                                <div class="tv-dd-badges">
+                                    <span class="tv-member-badge">
+                                        <i class="fa-solid <?= htmlspecialchars($_navTierIcon, ENT_QUOTES, 'UTF-8') ?>"></i>
+                                        <?= htmlspecialchars($_navTierLabel, ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
+                                    <a href="<?= BASE_URL ?>diem-thuong.php" class="tv-pts-pill">
+                                        <i class="fa-solid fa-star"></i> <?= number_format($_navUserPoints, 0, ',', '.') ?> Điểm
+                                    </a>
                                 </div>
-                                <a href="<?= BASE_URL ?>tai-khoan.php" class="tv-dd-pts-link">Xem chi tiết</a>
                             </div>
                         </div>
 
-                        <!-- Menu items -->
+                        <!-- Lối tắt nhanh 2x2 -->
+                        <div class="tv-dd-quickgrid">
+                            <a href="<?= BASE_URL ?>dat-phong-cua-toi.php" class="tv-dd-qcard">
+                                <span class="tv-dd-qicon" style="background:#ECFDF5;color:#16A34A"><i class="fa-solid fa-calendar-check"></i></span>
+                                <span>Đặt chỗ của tôi</span>
+                            </a>
+                            <a href="<?= BASE_URL ?>yeu-thich.php" class="tv-dd-qcard">
+                                <span class="tv-dd-qicon" style="background:#FDF2F8;color:#DB2777"><i class="fa-solid fa-heart"></i></span>
+                                <span>Đã lưu</span>
+                            </a>
+                            <a href="<?= BASE_URL ?>diem-thuong.php" class="tv-dd-qcard">
+                                <span class="tv-dd-qicon" style="background:#FFFBEB;color:#D97706"><i class="fa-solid fa-star"></i></span>
+                                <span>Điểm thưởng</span>
+                            </a>
+                            <a href="<?= BASE_URL ?>ma-giam-gia.php" class="tv-dd-qcard">
+                                <span class="tv-dd-qicon" style="background:#FFF7ED;color:#EA580C"><i class="fa-solid fa-ticket"></i></span>
+                                <span>Khuyến mãi</span>
+                            </a>
+                        </div>
+
+                        <!-- Danh sách quản lý gọn gàng -->
                         <div class="tv-dd-menu">
                             <?php if ($isAdminUser): ?>
                             <a href="<?= BASE_URL ?>admin/index.php" class="tv-dd-item tv-dd-item--admin">
-                                <div class="tv-dd-icon" style="background:#fef3c7;color:#d97706"><i class="fa-solid fa-gauge"></i></div>
+                                <div class="tv-dd-icon" style="background:#FEF3C7;color:#D97706"><i class="fa-solid fa-gauge"></i></div>
                                 <span>Quản trị hệ thống</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
+                                <i class="fa-solid fa-chevron-right tv-dd-arrow"></i>
                             </a>
                             <div class="tv-dd-divider"></div>
                             <?php endif; ?>
 
                             <a href="<?= BASE_URL ?>ho-so.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#EFF6FF;color:#0064D2"><i class="fa-solid fa-user-pen"></i></div>
-                                <span>Chỉnh sửa hồ sơ</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <a href="<?= BASE_URL ?>dat-phong-cua-toi.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#f0fdf4;color:#16a34a"><i class="fa-solid fa-calendar-check"></i></div>
-                                <span>Đặt chỗ của tôi</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <a href="<?= BASE_URL ?>yeu-thich.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#fdf2f8;color:#db2777"><i class="fa-solid fa-heart"></i></div>
-                                <span>Khách sạn đã lưu</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <a href="<?= BASE_URL ?>khach-san-da-xem.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#f6f8fb;color:#64748b"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                                <span>Khách sạn đã xem</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <a href="<?= BASE_URL ?>diem-thuong.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#fffbeb;color:#f59e0b"><i class="fa-solid fa-star"></i></div>
-                                <span>Điểm thưởng</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <a href="<?= BASE_URL ?>ma-giam-gia.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#fff7ed;color:#ea580c"><i class="fa-solid fa-ticket"></i></div>
-                                <span>Khuyến mãi</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <a href="<?= BASE_URL ?>thong-bao.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#fdf4ff;color:#9333ea"><i class="fa-solid fa-bell"></i></div>
-                                <span>Thông báo</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <div class="tv-dd-divider"></div>
-                            <a href="<?= BASE_URL ?>thanh-toan-cua-toi.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#f0f9ff;color:#0284c7"><i class="fa-solid fa-credit-card"></i></div>
-                                <span>Thanh toán</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
+                                <div class="tv-dd-icon" style="background:#EFF6FF;color:#0194F3"><i class="fa-solid fa-user-pen"></i></div>
+                                <span>Hồ sơ cá nhân</span>
+                                <i class="fa-solid fa-chevron-right tv-dd-arrow"></i>
                             </a>
                             <a href="<?= BASE_URL ?>giao-dich.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#f0fdf4;color:#059669"><i class="fa-solid fa-list-check"></i></div>
-                                <span>Danh sách giao dịch</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
+                                <div class="tv-dd-icon" style="background:#F0F9FF;color:#0284C7"><i class="fa-solid fa-receipt"></i></div>
+                                <span>Lịch sử giao dịch</span>
+                                <i class="fa-solid fa-chevron-right tv-dd-arrow"></i>
                             </a>
-                            <a href="<?= BASE_URL ?>hoan-tien.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#fff1f2;color:#e11d48"><i class="fa-solid fa-rotate-left"></i></div>
-                                <span>Hoàn tiền</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
+                            <a href="<?= BASE_URL ?>thong-bao.php" class="tv-dd-item">
+                                <div class="tv-dd-icon" style="background:#F5F3FF;color:#7C3AED"><i class="fa-solid fa-bell"></i></div>
+                                <span>Thông báo</span>
+                                <i class="fa-solid fa-chevron-right tv-dd-arrow"></i>
                             </a>
-                            <a href="<?= BASE_URL ?>hanh-khach.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#f8fafc;color:#475569"><i class="fa-solid fa-users"></i></div>
-                                <span>Thông tin hành khách đã lưu</span>
-                                <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
-                            </a>
-                            <div class="tv-dd-divider"></div>
+                        </div>
+
+                        <!-- Chân khung cố định: Đăng xuất -->
+                        <div class="tv-dd-footer">
                             <?php $_navLogoutCsrf = function_exists('generateCsrfToken') ? generateCsrfToken() : ''; ?>
                             <form method="POST" action="<?= BASE_URL ?>dang-xuat.php" style="margin:0">
                                 <input type="hidden" name="csrf_token" value="<?= e($_navLogoutCsrf) ?>">
-                                <button type="submit" class="tv-dd-item tv-dd-item--logout" style="width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer">
-                                    <div class="tv-dd-icon" style="background:#fef2f2;color:#dc2626"><i class="fa-solid fa-right-from-bracket"></i></div>
+                                <button type="submit" class="tv-dd-logout-btn">
+                                    <i class="fa-solid fa-right-from-bracket"></i>
                                     <span>Đăng xuất</span>
                                 </button>
                             </form>
@@ -476,6 +527,32 @@ $_navIsAllStaysTab = (
         new MutationObserver(syncDrawerInert).observe(drawer, {
             attributes: true,
             attributeFilter: ['class']
+        });
+    }
+
+    // Popover Chuông thông báo Khách hàng trên Navbar
+    var cNotifWrap = document.getElementById('boNavNotifWrap');
+    var cNotifBtn  = document.getElementById('boNavNotifBtn');
+    var cNotifPop  = document.getElementById('boNavNotifPop');
+    if (cNotifWrap && cNotifBtn && cNotifPop) {
+        function setCNotif(open) {
+            cNotifPop.style.display = open ? 'block' : 'none';
+            cNotifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        cNotifBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            var want = cNotifPop.style.display !== 'block';
+            setCNotif(want);
+        });
+        document.addEventListener('click', function (ev) {
+            if (cNotifPop.style.display === 'block' && !cNotifWrap.contains(ev.target)) {
+                setCNotif(false);
+            }
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && cNotifPop.style.display === 'block') {
+                setCNotif(false);
+            }
         });
     }
 })();

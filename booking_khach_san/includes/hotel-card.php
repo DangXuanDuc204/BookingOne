@@ -137,9 +137,6 @@ $planBedSummary = trim((string)($dEval['best_plan']['bed_summary_vi'] ?? ''));
             <span class="tvl-hcard__type"><?= e($ks['Loai_Hinh']) ?></span>
             <?php endif; ?>
         </a>
-        <?php if ($cardCoverIllusNote !== ''): ?>
-        <span class="bo-media-illus-note"><?= e($cardCoverIllusNote) ?></span>
-        <?php endif; ?>
     </div>
 
     <!-- Cột 2: Thông tin cốt lõi -->
@@ -189,21 +186,21 @@ $planBedSummary = trim((string)($dEval['best_plan']['bed_summary_vi'] ?? ''));
         <?php elseif ($distKmVal !== null && $distStatus === 'valid'):
             $isRoadDistCard = (($ks['Loai_Khoang_Cach'] ?? 'straight_line') === 'road');
         ?>
-        <div class="tvl-hcard__dist" title="<?= $isRoadDistCard ? 'Khoảng cách đường bộ ước tính đến điểm đến đã chọn' : 'Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ' ?>">
-            <i class="fa-solid <?= $isRoadDistCard ? 'fa-road' : 'fa-compass' ?>" aria-hidden="true"></i>
-            <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 1, ',', '.') . ' km')) ?><?= $isRoadDistCard ? ' (đường bộ)' : ' (đường chim bay)' ?></span>
+        <div class="tvl-hcard__dist" style="background:transparent;border:0;padding:0;margin:2px 0 4px;color:#0194F3;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px" title="<?= $isRoadDistCard ? 'Khoảng cách đường bộ ước tính đến điểm đến đã chọn' : 'Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ' ?>">
+            <i class="fa-solid fa-location-dot" style="font-size:11px" aria-hidden="true"></i>
+            <span><?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 1, ',', '.') . ' km')) ?> từ điểm đến</span>
         </div>
         <?php endif; ?>
 
         <?php if ($isInstantBook || $hasRoomPlan || $cardCapState === 'VERIFIED_FIT' || $cardCapState === 'CONDITIONAL_FIT' || $cardCapState === 'UNKNOWN_CAPACITY'): ?>
         <div style="margin-top:2px;display:flex;flex-direction:column;gap:4px">
             <?php if ($isInstantBook): ?>
-            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46" data-capacity-fit-state="VERIFIED_FIT">
-                <i class="fa-solid fa-bolt" aria-hidden="true"></i> Đặt ngay trực tuyến · Đáp ứng xác thực sức chứa
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#EBF5FF;color:#0194F3" data-capacity-fit-state="VERIFIED_FIT">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i> Đặt ngay trực tuyến
             </span>
             <?php elseif ($cardCapState === 'VERIFIED_FIT'): ?>
-            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46" data-capacity-fit-state="VERIFIED_FIT">
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đáp ứng xác thực sức chứa<?= $isReference ? ' · Gửi yêu cầu kiểm tra phòng' : '' ?>
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:0;font-size:12px;font-weight:600;color:#0F766E" data-capacity-fit-state="VERIFIED_FIT">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Phù hợp nhu cầu khách
             </span>
             <?php elseif ($cardCapState === 'CONDITIONAL_FIT'): ?>
             <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#fffbeb;border:1px solid #fcd34d;color:#92400e" data-capacity-fit-state="CONDITIONAL_FIT">

@@ -365,298 +365,257 @@ $opsChangesExtTotal = $opsStats['date_changes_pending'] + $opsStats['extensions_
 $opsInboxOpenTotal  = $opsStats['messages_unread'] + $opsStats['tickets_open'];
 $opsModOpenTotal    = $opsStats['hotels_pending'] + $opsStats['partners_pending'];
 $opsFinOpenTotal    = $opsStats['refunds_open'] + $opsStats['contracts_pending'];
+$opsUrgentSupportTotal = $opsStats['overdue_public_count'] + $opsChangesExtTotal + $opsStats['late_payment_count'];
+$opsModAndRefundTotal  = $opsModOpenTotal + $opsStats['refunds_open'];
+$opsAlertsSlim = array_values(array_filter($opsAlerts, static function ($al) {
+    $sc = strtolower((string)($al['scope'] ?? $al['alert_scope'] ?? 'operational'));
+    return $sc === 'operational';
+}));
 ?>
+<style>
+.ops-hero-pro {
+    background: linear-gradient(135deg, #0f766e 0%, #0284c7 62%, #0ea5e9 100%);
+    border-radius: 16px;
+    padding: 20px 24px;
+    color: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 10px 28px -10px rgba(2, 132, 199, 0.4);
+    margin-bottom: 18px;
+}
+.ops-hero-left { display: flex; align-items: center; gap: 15px; min-width: 0; }
+.ops-hero-ico {
+    width: 58px; height: 58px; border-radius: 14px;
+    background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.35);
+    display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; flex-shrink: 0;
+}
+.ops-hero-pro h1 { margin: 2px 0 4px; font-size: 20px; font-weight: 800; color: #fff; line-height: 1.25; }
+.ops-hero-sub { font-size: 12.8px; color: rgba(255,255,255,0.92); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ops-hero-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.2); color: #fff;
+}
+.ops-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ops-btn-white {
+    display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 10px;
+    background: #fff; color: #0f766e; font-weight: 700; font-size: 13px; text-decoration: none;
+    border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.12); transition: transform .15s;
+}
+.ops-btn-white:hover { transform: translateY(-1px); color: #115e59; }
+.ops-btn-glass {
+    display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.16); color: #fff; font-weight: 600; font-size: 13px; text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.32); cursor: pointer; transition: background .15s;
+}
+.ops-btn-glass:hover { background: rgba(255,255,255,0.26); color: #fff; }
+
+.ops-kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
+}
+@media (max-width: 1024px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ops-kpi-grid { grid-template-columns: 1fr; } }
+.ops-kpi-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px;
+    text-decoration: none; color: inherit; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.ops-kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(15,23,42,0.18); border-color: #cbd5e1; }
+.ops-kpi-lbl { font-size: 12.2px; font-weight: 600; color: #64748b; margin-bottom: 6px; }
+.ops-kpi-val { font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+.ops-kpi-sub { font-size: 11.8px; color: #64748b; margin-top: 6px; }
+.ops-kpi-ico {
+    width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+}
+.ops-ico-rose   { background: #fff1f2; color: #e11d48; }
+.ops-ico-sky    { background: #eff6ff; color: #0284c7; }
+.ops-ico-violet { background: #f5f3ff; color: #7c3aed; }
+.ops-ico-teal   { background: #f0fdfa; color: #0f766e; }
+
+.ops-alert-slim-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.ops-alert-slim {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 16px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13px;
+}
+.ops-alert-slim-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ops-alert-slim-left i { color: #d97706; font-size: 16px; flex-shrink: 0; }
+</style>
+
 <div class="ha-page">
-    <!-- ═══ COMPACT SINGLE-ROW OPERATOR HEADER (No Dual Hero+KPI Duplication) ═══ -->
-    <section class="ha-page-hero">
-        <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-headset"></i> TRUNG TÂM VẬN HÀNH NỀN TẢNG</span>
-            <h1>Điều phối hàng đợi &amp; Kiểm duyệt vận hành</h1>
-            <p>
-                Xin chào <strong><?= e(currentUserName()) ?></strong> (<?= function_exists('admGetRoleLabel') ? e(admGetRoleLabel($userRole)) : 'Vận hành' ?>) ·
-                Hàng đợi ưu tiên đang mở: <strong><?= number_format($totalActionableQueue) ?> hạng mục</strong>.
-            </p>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">
-                <span style="font-size:12px;font-weight:700;color:#64748b"><i class="fa-regular fa-clock"></i> Kỳ nhật ký:</span>
-                <div class="ha-seg-group">
-                    <?php foreach ($periodLabels as $pKey => $pLbl): ?>
-                    <a href="<?= BASE_URL ?>admin/?period=<?= urlencode($pKey) ?>"
-                       class="ha-seg-btn <?= $opsPeriod === $pKey ? 'is-active' : '' ?>"
-                       style="text-decoration:none"><?= e($pLbl) ?></a>
-                    <?php endforeach; ?>
+    <?php if (!empty($opsAutoSyncMessage)): ?>
+    <div class="ha-alert ha-alert--success" style="margin-bottom:14px">
+        <i class="fa-solid fa-circle-check"></i>
+        <span><?= e($opsAutoSyncMessage) ?></span>
+    </div>
+    <?php endif; ?>
+    <?php if (!empty($opsAutoSyncError)): ?>
+    <div class="ha-alert ha-alert--error" style="margin-bottom:14px">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span><?= e($opsAutoSyncError) ?></span>
+    </div>
+    <?php endif; ?>
+
+    <!-- ═══ HERO BANNER TRUNG TÂM VẬN HÀNH BOOKINGONE ═══ -->
+    <section class="ops-hero-pro">
+        <div class="ops-hero-left">
+            <div class="ops-hero-ico"><i class="fa-solid fa-headset"></i></div>
+            <div style="min-width:0">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px">
+                    <span class="ops-hero-pill"><i class="fa-solid fa-bolt" style="color:#fde047"></i> <?= number_format($totalActionableQueue) ?> việc đang chờ</span>
+                    <span style="font-size:12px;color:rgba(255,255,255,0.88)"><i class="fa-regular fa-calendar"></i> Hôm nay, <?= date('d/m/Y') ?></span>
+                </div>
+                <h1>Trung tâm Vận hành &amp; Hỗ trợ Khách hàng</h1>
+                <div class="ops-hero-sub">
+                    <span>Xin chào <strong><?= e(currentUserName()) ?></strong></span>
+                    <span>·</span>
+                    <span>Hỗ trợ đặt phòng, hủy/đổi ngày, hoàn tiền &amp; kiểm duyệt đối tác</span>
                 </div>
             </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational&amp;overdue=1" class="ha-btn ha-btn--sm <?= $opsStats['overdue_public_count'] > 0 ? 'ha-btn--soft-danger' : 'ha-btn--outline' ?>">
-                <i class="fa-solid fa-clock-rotate-left"></i> Quá hạn (<?= $opsStats['overdue_public_count'] ?>)
+        <div class="ops-hero-actions">
+            <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ops-btn-white">
+                <i class="fa-solid fa-paper-plane"></i> Yêu cầu đặt phòng<?= $opsStats['requests_open'] > 0 ? (' (' . $opsStats['requests_open'] . ')') : '' ?>
             </a>
-            <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ha-btn ha-btn--sm ha-btn--primary">
-                <i class="fa-solid fa-paper-plane"></i> Yêu cầu đặt phòng (<?= $opsStats['requests_open'] ?>)
+            <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="ops-btn-glass">
+                <i class="fa-solid fa-headset"></i> Hỗ trợ đơn
             </a>
-            <a href="<?= BASE_URL ?>admin/tin-nhan/" class="ha-btn ha-btn--sm ha-btn--outline">
-                <i class="fa-solid fa-comments"></i> Tin nhắn &amp; Ticket (<?= $opsInboxOpenTotal ?>)
-            </a>
-            <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="ha-btn ha-btn--sm ha-btn--outline">
-                <i class="fa-solid fa-clipboard-check"></i> Duyệt KS (<?= $opsStats['hotels_pending'] ?>)
-            </a>
+            <form method="POST" action="<?= BASE_URL ?>admin/" style="display:inline;margin:0">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="ops_auto_sync">
+                <button type="submit" class="ops-btn-glass" title="Tự động giải phóng giữ chỗ quá hạn chưa thanh toán và đóng yêu cầu đặt phòng quá ngày">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Đồng bộ tự động
+                </button>
+            </form>
         </div>
     </section>
 
-    <!-- ═══ 6 PRIORITY WORK QUEUE CARDS (Calm White Neutral — Semantic Left Accent Only When > 0) ═══ -->
-    <section class="ha-kpi-strip-6">
-        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational&amp;overdue=1" class="ha-kpi-accent<?= $opsStats['overdue_public_count'] > 0 ? ' ha-kpi-accent--alert' : '' ?>" style="text-decoration:none;color:inherit">
-            <div class="ha-kpi-accent-top">
-                <span>Đơn quá hạn (KS công khai)</span>
-                <i class="fa-solid fa-triangle-exclamation" style="color:<?= $opsStats['overdue_public_count'] > 0 ? '#b91c1c' : '#64748b' ?>"></i>
-            </div>
-            <div class="ha-kpi-accent-val"><?= number_format($opsStats['overdue_public_count']) ?> <span style="font-size:13px;font-weight:700;color:#64748b">/ <?= number_format($opsStats['overdue_total']) ?></span></div>
-            <div class="ha-kpi-accent-sub"><?= $opsStats['overdue_public_count'] ?> vận hành · <?= $opsStats['overdue_demo_count'] ?> lưu trữ mẫu</div>
-        </a>
-
-        <a href="<?= BASE_URL ?>admin/ho-tro-don/#reschedule-requests" class="ha-kpi-accent<?= ($opsChangesExtTotal + $opsStats['late_payment_count']) > 0 ? ' ha-kpi-accent--warn' : '' ?>" style="text-decoration:none;color:inherit">
-            <div class="ha-kpi-accent-top">
-                <span>Đổi ngày, Gia hạn &amp; TT muộn</span>
-                <i class="fa-solid fa-calendar-days" style="color:#64748b"></i>
-            </div>
-            <div class="ha-kpi-accent-val"><?= number_format($opsChangesExtTotal + $opsStats['late_payment_count']) ?></div>
-            <div class="ha-kpi-accent-sub"><?= $opsStats['date_changes_pending'] ?> đổi ngày · <?= $opsStats['extensions_pending'] ?> gia hạn · <?= $opsStats['late_payment_count'] ?> TT muộn</div>
-        </a>
-
-        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ha-kpi-accent<?= $opsStats['requests_open'] > 0 ? ' ha-kpi-accent--warn' : '' ?>" style="text-decoration:none;color:inherit">
-            <div class="ha-kpi-accent-top">
-                <span>Yêu cầu đặt phòng mở</span>
-                <i class="fa-solid fa-paper-plane" style="color:#64748b"></i>
-            </div>
-            <div class="ha-kpi-accent-val"><?= number_format($opsStats['requests_open']) ?></div>
-            <div class="ha-kpi-accent-sub">Chờ liên hệ &amp; xác nhận khách sạn</div>
-        </a>
-
-        <a href="<?= BASE_URL ?>admin/tin-nhan/" class="ha-kpi-accent<?= $opsInboxOpenTotal > 0 ? ' ha-kpi-accent--warn' : '' ?>" style="text-decoration:none;color:inherit">
-            <div class="ha-kpi-accent-top">
-                <span>Tin nhắn &amp; Phiếu hỗ trợ</span>
-                <i class="fa-solid fa-comments" style="color:#64748b"></i>
-            </div>
-            <div class="ha-kpi-accent-val"><?= number_format($opsInboxOpenTotal) ?></div>
-            <div class="ha-kpi-accent-sub"><?= $opsStats['messages_unread'] ?> tin chưa đọc · <?= $opsStats['tickets_open'] ?> ticket đang mở</div>
-        </a>
-
-        <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="ha-kpi-accent<?= $opsModOpenTotal > 0 ? ' ha-kpi-accent--warn' : '' ?>" style="text-decoration:none;color:inherit">
-            <div class="ha-kpi-accent-top">
-                <span>KS &amp; Đối tác chờ duyệt</span>
-                <i class="fa-solid fa-clipboard-check" style="color:#64748b"></i>
-            </div>
-            <div class="ha-kpi-accent-val"><?= number_format($opsModOpenTotal) ?></div>
-            <div class="ha-kpi-accent-sub"><?= $opsStats['hotels_pending'] ?> KS chờ duyệt · <?= $opsStats['partners_pending'] ?> hồ sơ hợp tác</div>
-        </a>
-
-        <a href="<?= BASE_URL ?>admin/hoan-tien/" class="ha-kpi-accent<?= $opsFinOpenTotal > 0 ? ' ha-kpi-accent--warn' : '' ?>" style="text-decoration:none;color:inherit">
-            <div class="ha-kpi-accent-top">
-                <span>Hoàn tiền &amp; Hợp đồng</span>
-                <i class="fa-solid fa-rotate-left" style="color:#64748b"></i>
-            </div>
-            <div class="ha-kpi-accent-val"><?= number_format($opsFinOpenTotal) ?></div>
-            <div class="ha-kpi-accent-sub"><?= $opsStats['refunds_open'] ?> hoàn tiền · <?= $opsStats['contracts_pending'] ?> hợp đồng chờ</div>
-        </a>
-    </section>
-
-    <!-- ═══ [BC177 Section XVIII] QC ĐẦY ĐỦ DANH MỤC HẠNG PHÒNG, TỌA ĐỘ & ẢNH THẬT (DANH MỤC CÔNG KHAI) ═══ -->
-    <section class="ha-card ha-card--tight" aria-label="Kiểm soát chất lượng phòng, tọa độ và kho ảnh thật">
-        <div class="ha-card-head" style="margin-bottom:10px">
+    <!-- ═══ 4 THẺ KPI HIỆN ĐẠI (BẤM ĐỂ MỞ THẲNG HÀNG ĐỢI) ═══ -->
+    <section class="ops-kpi-grid">
+        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational<?= $opsStats['overdue_public_count'] > 0 ? '&amp;overdue=1' : '' ?>" class="ops-kpi-card" style="<?= $opsUrgentSupportTotal > 0 ? 'border-color:#fda4af;background:#fffafb' : '' ?>">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-bed" style="color:#0284c7"></i> QC Danh mục Công khai (<?= number_format($opsStats['qc_hotels_public_total']) ?> KS), Hạng phòng &amp; Tọa độ</h2>
-                <p class="ha-card-sub">Theo dõi trực tiếp độ đầy đủ hạng phòng, cấu trúc giường, độ chính xác tọa độ và kho ảnh thật Governance v2.3 (loại trừ 46 mẫu ẩn · doanh thu thương mại xác minh: <strong>0 ₫</strong> · ML: <code>CHUA_DU_DU_LIEU</code>).</p>
+                <div class="ops-kpi-lbl">Hỗ trợ đơn &amp; Quá hạn</div>
+                <div class="ops-kpi-val" style="<?= $opsUrgentSupportTotal > 0 ? 'color:#e11d48' : '' ?>"><?= number_format($opsUrgentSupportTotal) ?></div>
+                <div class="ops-kpi-sub"><?= $opsStats['overdue_public_count'] ?> quá hạn · <?= $opsChangesExtTotal ?> đổi/gia hạn</div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <a href="<?= BASE_URL ?>admin/ho-tro-don/#multi-room-combo-helper" class="ha-btn ha-btn--sm ha-btn--soft-blue">
-                    <i class="fa-solid fa-layer-group"></i> Tra cứu tổ hợp đa phòng
-                </a>
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/?tab=governance" class="ha-btn ha-btn--sm ha-btn--outline">
-                    <i class="fa-solid fa-images"></i> Kho ảnh (<?= number_format($opsStats['qc_tracked_images']) ?>)
-                </a>
-                <a href="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="ha-btn ha-btn--sm ha-btn--outline">
-                    <i class="fa-solid fa-clipboard-list"></i> Kiểm kê danh mục
-                </a>
-            </div>
-        </div>
-        <div class="adm-pulse-grid">
-            <div class="adm-pulse-tile">
-                <span>KS công khai có / chưa có hạng phòng</span>
-                <strong style="color:#0f172a"><?= number_format($opsStats['qc_hotels_with_rooms']) ?> <span style="font-size:12.5px;color:#b45309">/ <?= number_format($opsStats['qc_hotels_missing_rooms']) ?> chờ</span></strong>
-            </div>
-            <div class="adm-pulse-tile">
-                <span>Tổng hạng phòng / dòng giường chuẩn</span>
-                <strong style="color:#0f172a"><?= number_format($opsStats['qc_rooms_total']) ?> <span style="font-size:12.5px;color:#475569">/ <?= number_format($opsStats['qc_bed_rows_total']) ?> giường</span></strong>
-            </div>
-            <div class="adm-pulse-tile">
-                <span>Tọa độ chính xác / ước lượng (công khai)</span>
-                <strong style="color:#0f172a"><?= number_format($opsStats['qc_exact_coords']) ?> <span style="font-size:12.5px;color:<?= $opsStats['qc_estimated_coords'] > 0 ? '#b45309' : '#047857' ?>">/ <?= number_format($opsStats['qc_estimated_coords']) ?> ước lượng</span></strong>
-            </div>
-            <div class="adm-pulse-tile">
-                <span>Phòng mở bán / chờ QC / ảnh theo dõi</span>
-                <strong style="color:#047857"><?= number_format($opsStats['qc_rooms_bookable']) ?> <span style="font-size:12px;color:#475569">· <?= number_format($opsStats['qc_rooms_need_verify']) ?> QC · <?= number_format($opsStats['qc_tracked_images']) ?> ảnh</span></strong>
-            </div>
-        </div>
-    </section>
+            <div class="ops-kpi-ico ops-ico-rose"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        </a>
 
-    <!-- ═══ CẢNH BÁO VẬN HÀNH 4 CẤP ĐỘ PHÂN TÁCH PHẠM VI (CHỈ THUỘC QUYỀN OPERATOR) ═══ -->
-    <?php
-    if (function_exists('admRenderAlertStack')) {
-        echo admRenderAlertStack($opsAlerts, [
-            'heading'                 => 'Trung tâm cảnh báo vận hành',
-            'group_by_scope'          => true,
-            'max_visible_operational' => 10,
-            'max_visible_archive'     => 10,
-            'all_clear_title'         => 'Các hàng đợi vận hành đang ổn định',
-            'all_clear_cause'         => 'Không phát hiện đơn quá hạn, yêu cầu tư vấn tồn đọng hoặc hồ sơ chờ kiểm duyệt khẩn cấp.',
-        ]);
-    } elseif (function_exists('haRenderAlertStack')) {
-        echo haRenderAlertStack($opsAlerts, [
-            'heading'                 => 'Trung tâm cảnh báo vận hành',
-            'group_by_scope'          => true,
-            'max_visible_operational' => 10,
-            'max_visible_archive'     => 10,
-            'all_clear_title'         => 'Các hàng đợi vận hành đang ổn định',
-            'all_clear_cause'         => 'Không phát hiện đơn quá hạn, yêu cầu tư vấn tồn đọng hoặc hồ sơ chờ kiểm duyệt khẩn cấp.',
-        ]);
-    }
-    ?>
-
-    <!-- ═══ NHỊP HOẠT ĐỘNG THEO KỲ ĐÃ CHỌN ═══ -->
-    <section class="ha-card ha-card--tight">
-        <div class="ha-card-head" style="margin-bottom:10px">
+        <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ops-kpi-card" style="<?= $opsStats['requests_open'] > 0 ? 'border-color:#93c5fd;background:#f8fbff' : '' ?>">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-chart-simple" style="color:#2563eb"></i> Nhịp hoạt động vận hành (<?= e($periodLabels[$opsPeriod]) ?>)</h2>
-                <p class="ha-card-sub">Thống kê phát sinh theo bộ lọc thời gian — các hàng đợi tồn đọng bên dưới luôn hiển thị toàn bộ để tránh bỏ sót.</p>
+                <div class="ops-kpi-lbl">Yêu cầu đặt phòng</div>
+                <div class="ops-kpi-val" style="<?= $opsStats['requests_open'] > 0 ? 'color:#0284c7' : '' ?>"><?= number_format($opsStats['requests_open']) ?></div>
+                <div class="ops-kpi-sub">Đang chờ liên hệ &amp; xác nhận</div>
             </div>
-        </div>
-        <div class="adm-pulse-grid">
-            <div class="adm-pulse-tile">
-                <span>Yêu cầu tư vấn phát sinh</span>
-                <strong><?= number_format($opsStats['period_requests']) ?></strong>
-            </div>
-            <div class="adm-pulse-tile">
-                <span>Lượt kiểm duyệt KS</span>
-                <strong><?= number_format($opsStats['period_mod_logs']) ?></strong>
-            </div>
-            <div class="adm-pulse-tile">
-                <span>Lượt hỗ trợ hủy / đổi ngày</span>
-                <strong><?= number_format($opsStats['period_support_logs']) ?></strong>
-            </div>
-            <div class="adm-pulse-tile">
-                <span>Đơn hủy ghi nhận</span>
-                <strong><?= number_format($opsStats['period_cancellations']) ?></strong>
-            </div>
-        </div>
-    </section>
+            <div class="ops-kpi-ico ops-ico-sky"><i class="fa-solid fa-paper-plane"></i></div>
+        </a>
 
-    <!-- ═══ HÀNG ĐỢI ƯU TIÊN 1: ĐƠN QUÁ HẠN KS CÔNG KHAI (FULL WIDTH — 0 CLIPPING) ═══ -->
-    <section class="ha-card">
-        <div class="ha-card-head">
+        <a href="<?= BASE_URL ?>admin/tin-nhan/" class="ops-kpi-card">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#dc2626"></i> Đơn quá hạn trên khách sạn công khai (<?= count($opsOverduePublic) ?>)</h2>
-                <p class="ha-card-sub">Phân loại theo chuẩn vòng đời đơn BookingOne · Bảo vệ đơn đã đặt cọc khỏi tự động hủy.</p>
+                <div class="ops-kpi-lbl">Tin nhắn &amp; Hỗ trợ</div>
+                <div class="ops-kpi-val"><?= number_format($opsInboxOpenTotal) ?></div>
+                <div class="ops-kpi-sub"><?= $opsStats['messages_unread'] ?> tin chưa đọc · <?= $opsStats['tickets_open'] ?> phiếu mở</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational&amp;overdue=1" class="ha-btn ha-btn--sm ha-btn--outline">Xử lý tất cả</a>
-                <?php if ($opsStats['overdue_demo_count'] > 0): ?>
-                <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=historical_demo&amp;overdue=1" class="ha-btn ha-btn--sm ha-btn--soft">Kho lịch sử mẫu (<?= (int)$opsStats['overdue_demo_count'] ?>)</a>
-                <?php endif; ?>
+            <div class="ops-kpi-ico ops-ico-violet"><i class="fa-solid fa-comments"></i></div>
+        </a>
+
+        <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="ops-kpi-card">
+            <div>
+                <div class="ops-kpi-lbl">Kiểm duyệt &amp; Hoàn tiền</div>
+                <div class="ops-kpi-val"><?= number_format($opsModAndRefundTotal) ?></div>
+                <div class="ops-kpi-sub"><?= $opsModOpenTotal ?> duyệt đối tác · <?= $opsStats['refunds_open'] ?> hoàn tiền</div>
             </div>
-        </div>
-        <?php if (empty($opsOverduePublic)): ?>
-            <?= function_exists('admRenderEmptyState') ? admRenderEmptyState('Không có đơn quá hạn trên KS công khai', 'Tất cả đơn đặt phòng thuộc các khách sạn đang công khai đều đúng tiến độ.', 'fa-circle-check') : '<div class="ha-empty"><p>Không có đơn quá hạn trên KS công khai.</p></div>' ?>
-        <?php else: ?>
-        <div class="ha-table-wrap">
-            <table class="adm-table adm-table--dense">
-                <thead>
-                    <tr>
-                        <th>Mã đơn &amp; Khách sạn</th>
-                        <th>Khách hàng</th>
-                        <th>Lưu trú</th>
-                        <th class="adm-money">Thanh toán</th>
-                        <th>Cảnh báo vòng đời</th>
-                        <th class="adm-col-actions">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (array_slice($opsOverduePublic, 0, 6) as $od):
-                        $odLc = $od['_lifecycle'];
-                        $odPaid = (float)$od['_paid'];
-                    ?>
-                    <tr>
-                        <td>
-                            <span class="adm-code-pill">#<?= (int)$od['Ma_Dat_Phong'] ?> · <?= e((string)$od['Ma_Don_Dat_Phong']) ?></span>
-                            <div style="font-size:12px;color:#334155;font-weight:600;margin-top:2px"><?= e((string)$od['Ten_Khach_San']) ?></div>
-                        </td>
-                        <td>
-                            <strong><?= e((string)$od['Ten_Nguoi_Lien_He']) ?></strong>
-                            <div style="font-size:11.5px;color:#64748b"><?= e((string)$od['So_Dien_Thoai_Lien_He']) ?></div>
-                        </td>
-                        <td class="adm-nowrap">
-                            <?= function_exists('admFormatDateRange') ? e(admFormatDateRange((string)$od['Ngay_Nhan_Phong'], (string)$od['Ngay_Tra_Phong'])) : e(date('d/m/Y', strtotime((string)$od['Ngay_Nhan_Phong'])) . ' → ' . date('d/m/Y', strtotime((string)$od['Ngay_Tra_Phong']))) ?>
-                        </td>
-                        <td class="adm-money">
-                            <div style="font-weight:700;color:<?= $odPaid > 0 ? '#047857' : '#64748b' ?>">
-                                <?= $odPaid > 0 ? formatPrice($odPaid) : 'Chưa thanh toán' ?>
-                            </div>
-                            <div style="font-size:11.3px;color:#64748b;font-weight:500">Tổng: <?= formatPrice((float)$od['Tong_Tien']) ?></div>
-                        </td>
-                        <td>
-                            <span class="ha-badge <?= e((string)($odLc['schedule_badge_class'] ?? 'ha-badge--red')) ?>">
-                                <i class="fa-solid fa-clock"></i>
-                                <?= e((string)($odLc['schedule_badge_label'] ?? 'Quá hạn')) ?>
-                            </span>
-                        </td>
-                        <td class="adm-col-actions">
-                            <a href="<?= BASE_URL ?>admin/ho-tro-don/?keyword=<?= urlencode((string)$od['Ma_Don_Dat_Phong']) ?>&amp;data_scope=operational" class="ha-btn ha-btn--sm ha-btn--soft-blue">Hỗ trợ</a>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-        <?php endif; ?>
+            <div class="ops-kpi-ico ops-ico-teal"><i class="fa-solid fa-clipboard-check"></i></div>
+        </a>
     </section>
 
-    <!-- ═══ HÀNG ĐỢI ƯU TIÊN 2: YÊU CẦU ĐẶT PHÒNG + KS CHỜ KIỂM DUYỆT ═══ -->
-    <div class="ha-grid-2">
-        <!-- Cột trái: Hàng đợi Yêu cầu đặt phòng / Tư vấn đang mở -->
-        <section class="ha-card">
+    <!-- ═══ LƯU Ý VẬN HÀNH 1 DÒNG GỌN NHẸ ═══ -->
+    <?php if (!empty($opsAlertsSlim)): ?>
+    <div class="ops-alert-slim-list">
+        <?php foreach (array_slice($opsAlertsSlim, 0, 3) as $_oa): ?>
+        <div class="ops-alert-slim">
+            <div class="ops-alert-slim-left">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <div><strong><?= e((string)($_oa['title'] ?? 'Lưu ý vận hành')) ?></strong></div>
+            </div>
+            <?php if (!empty($_oa['action_url'])): ?>
+            <a href="<?= e((string)$_oa['action_url']) ?>" class="ha-btn ha-btn--sm ha-btn--primary" style="padding:5px 12px;font-size:12px">
+                <?= e((string)($_oa['action_label'] ?? 'Xử lý ngay')) ?>
+            </a>
+            <?php endif; ?>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
+    <!-- ═══ KHU VỰC XỬ LÝ TÁCH BIỆT THEO TAB (MỖI LẦN CHỈ XEM 1 PHẦN — KHÔNG RỐI MẮT) ═══ -->
+    <section class="ha-card" id="opsWorkspaceCard">
+        <div class="bo-adm-tabs" role="tablist" aria-label="Phân khu công việc vận hành">
+            <button type="button" class="bo-adm-tab-btn is-active" role="tab" aria-selected="true" data-ops-tab="requests">
+                <i class="fa-solid fa-paper-plane" style="color:#0284c7"></i>
+                <span>Yêu cầu đặt phòng</span>
+                <span class="bo-adm-tab-cnt"><?= count($opsOpenRequests) ?></span>
+            </button>
+            <button type="button" class="bo-adm-tab-btn" role="tab" aria-selected="false" data-ops-tab="hotels">
+                <i class="fa-solid fa-hotel" style="color:#0f766e"></i>
+                <span>Khách sạn chờ duyệt</span>
+                <span class="bo-adm-tab-cnt"><?= (int)$opsStats['hotels_pending'] ?></span>
+            </button>
+            <button type="button" class="bo-adm-tab-btn" role="tab" aria-selected="false" data-ops-tab="overdue">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#e11d48"></i>
+                <span>Đơn quá hạn</span>
+                <span class="bo-adm-tab-cnt"><?= count($opsOverduePublic) ?></span>
+            </button>
+            <button type="button" class="bo-adm-tab-btn" role="tab" aria-selected="false" data-ops-tab="logs">
+                <i class="fa-solid fa-list-ul" style="color:#6366f1"></i>
+                <span>Nhật ký gần đây</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: YÊU CẦU ĐẶT PHÒNG -->
+        <div class="bo-adm-tab-pane is-active" data-ops-pane="requests">
             <div class="ha-card-head">
                 <div>
-                    <h2 class="ha-card-title"><i class="fa-solid fa-paper-plane" style="color:#ea580c"></i> Yêu cầu đặt phòng mở (<?= count($opsOpenRequests) ?>)</h2>
-                    <p class="ha-card-sub">Yêu cầu tư vấn khách sạn tham khảo cần liên hệ &amp; xác nhận.</p>
+                    <h2 class="ha-card-title">Yêu cầu đặt phòng đang mở (<?= count($opsOpenRequests) ?>)</h2>
+                    <p class="ha-card-sub">Bấm Nhận xử lý để tiếp nhận ngay trong 1 lần click mà không cần nhập tay.</p>
                 </div>
-                <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ha-btn ha-btn--sm ha-btn--outline">Mở hàng đợi</a>
+                <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ha-btn ha-btn--sm ha-btn--outline">Mở trang đầy đủ</a>
             </div>
             <?php if (empty($opsOpenRequests)): ?>
-                <?= function_exists('admRenderEmptyState') ? admRenderEmptyState('Không có yêu cầu chờ xử lý', 'Tất cả yêu cầu tư vấn đặt phòng đã được phản hồi.', 'fa-inbox') : '<div class="ha-empty"><p>Không có yêu cầu chờ xử lý.</p></div>' ?>
+                <?= function_exists('admRenderEmptyState') ? admRenderEmptyState('Không có yêu cầu chờ xử lý', 'Tất cả yêu cầu đặt phòng đã được phản hồi.', 'fa-circle-check') : '<div class="ha-empty"><p>Không có yêu cầu chờ xử lý.</p></div>' ?>
             <?php else: ?>
             <div class="ha-table-wrap">
-                <table class="adm-table adm-table--dense">
+                <table class="adm-table">
                     <thead>
                         <tr>
                             <th>Yêu cầu &amp; Khách sạn</th>
+                            <th>Khách hàng</th>
                             <th>Trạng thái</th>
-                            <th class="adm-col-actions">Xử lý</th>
+                            <th class="adm-col-actions">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($opsOpenRequests as $qr): ?>
                         <tr>
+                            <td><strong>#<?= (int)$qr['Ma_Yeu_Cau'] ?> · <?= e((string)($qr['Ten_Khach_San'] ?? '—')) ?></strong></td>
                             <td>
-                                <strong>#<?= (int)$qr['Ma_Yeu_Cau'] ?> · <?= e((string)($qr['Ten_Khach_San'] ?? '—')) ?></strong>
-                                <div style="font-size:11.6px;color:#64748b">
-                                    <?= e((string)($qr['Ho_Ten_Lien_He'] ?? '—')) ?> · <?= e((string)($qr['SDT_Lien_He'] ?? '—')) ?> ·
-                                    <?= function_exists('admFormatDateRange') ? e(admFormatDateRange((string)($qr['Ngay_Nhan'] ?? ''), (string)($qr['Ngay_Tra'] ?? ''))) : '' ?>
-                                </div>
+                                <div><?= e((string)($qr['Ho_Ten_Lien_He'] ?? $qr['Ho_Ten_Khach'] ?? '—')) ?></div>
+                                <div style="font-size:12px;color:#64748b"><?= e((string)($qr['SDT_Lien_He'] ?? $qr['So_Dien_Thoai'] ?? '—')) ?></div>
                             </td>
-                            <td>
-                                <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('request', (string)$qr['Trang_Thai']) : '<span class="ha-badge ha-badge--amber">Chờ xử lý</span>' ?>
-                            </td>
-                            <td class="adm-col-actions">
-                                <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?id=<?= (int)$qr['Ma_Yeu_Cau'] ?>" class="ha-btn ha-btn--sm ha-btn--primary">Xử lý</a>
+                            <td><?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('request', (string)$qr['Trang_Thai']) : '<span class="ha-badge ha-badge--amber">Chờ xử lý</span>' ?></td>
+                            <td class="adm-col-actions" style="white-space:nowrap">
+                                <?php if ((string)$qr['Trang_Thai'] === 'cho_xu_ly'): ?>
+                                <form method="POST" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" style="display:inline;margin-right:6px">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="request_action" value="quick_claim">
+                                    <input type="hidden" name="request_id" value="<?= (int)$qr['Ma_Yeu_Cau'] ?>">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary">
+                                        <i class="fa-solid fa-hand"></i> Nhận xử lý
+                                    </button>
+                                </form>
+                                <?php endif; ?>
+                                <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/?id=<?= (int)$qr['Ma_Yeu_Cau'] ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue">Xem chi tiết</a>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -664,38 +623,37 @@ $opsFinOpenTotal    = $opsStats['refunds_open'] + $opsStats['contracts_pending']
                 </table>
             </div>
             <?php endif; ?>
-        </section>
+        </div>
 
-        <!-- Cột phải: Khách sạn chờ kiểm duyệt -->
-        <section class="ha-card">
+        <!-- TAB 2: KHÁCH SẠN CHỜ DUYỆT -->
+        <div class="bo-adm-tab-pane" data-ops-pane="hotels">
             <div class="ha-card-head">
                 <div>
-                    <h2 class="ha-card-title"><i class="fa-solid fa-hotel" style="color:#4f46e5"></i> Khách sạn chờ duyệt (<?= $opsStats['hotels_pending'] ?>)</h2>
-                    <p class="ha-card-sub">Kiểm tra địa chỉ, tọa độ, hồ sơ đối tác trước khi phê duyệt.</p>
+                    <h2 class="ha-card-title">Khách sạn chờ kiểm duyệt (<?= (int)$opsStats['hotels_pending'] ?>)</h2>
+                    <p class="ha-card-sub">Kiểm tra hồ sơ cơ sở lưu trú trước khi mở bán trên sàn.</p>
                 </div>
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="ha-btn ha-btn--sm ha-btn--outline">Mở kiểm duyệt</a>
+                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="ha-btn ha-btn--sm ha-btn--outline">Mở trang kiểm duyệt</a>
             </div>
             <?php if (empty($opsPendingHotels)): ?>
                 <?= function_exists('admRenderEmptyState') ? admRenderEmptyState('Không có khách sạn chờ duyệt', 'Toàn bộ hồ sơ khách sạn đã được xử lý.', 'fa-building-circle-check') : '<div class="ha-empty"><p>Không có khách sạn chờ duyệt.</p></div>' ?>
             <?php else: ?>
             <div class="ha-table-wrap">
-                <table class="adm-table adm-table--dense">
+                <table class="adm-table">
                     <thead>
                         <tr>
                             <th>Cơ sở lưu trú</th>
-                            <th>Điều kiện</th>
-                            <th class="adm-col-actions">Xử lý</th>
+                            <th>Khu vực</th>
+                            <th>Điều kiện hồ sơ</th>
+                            <th class="adm-col-actions">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($opsPendingHotels as $ph):
-                            $rd = function_exists('evaluateHotelVerificationReadiness') ? evaluateHotelVerificationReadiness($ph) : ['ready' => false, 'ready_reference' => false, 'label' => 'Chờ kiểm tra'];
+                            $rd = function_exists('evaluateHotelVerificationReadiness') ? evaluateHotelVerificationReadiness($ph) : ['ready' => false, 'ready_reference' => false];
                         ?>
                         <tr>
-                            <td>
-                                <strong>#<?= (int)$ph['Ma_Khach_San'] ?> · <?= e((string)$ph['Ten_Khach_San']) ?></strong>
-                                <div style="font-size:11.6px;color:#64748b"><?= e((string)($ph['Ten_Tinh_Thanh'] ?? '—')) ?></div>
-                            </td>
+                            <td><strong>#<?= (int)$ph['Ma_Khach_San'] ?> · <?= e((string)$ph['Ten_Khach_San']) ?></strong></td>
+                            <td><?= e((string)($ph['Ten_Tinh_Thanh'] ?? '—')) ?></td>
                             <td>
                                 <?php if (!empty($rd['ready'])): ?>
                                     <span class="ha-badge ha-badge--green"><i class="fa-solid fa-circle-check"></i> Đủ ĐK mở bán</span>
@@ -706,7 +664,7 @@ $opsFinOpenTotal    = $opsStats['refunds_open'] + $opsStats['contracts_pending']
                                 <?php endif; ?>
                             </td>
                             <td class="adm-col-actions">
-                                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending&amp;q=<?= urlencode((string)$ph['Ten_Khach_San']) ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue">Duyệt</a>
+                                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending&amp;q=<?= urlencode((string)$ph['Ten_Khach_San']) ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue">Duyệt hồ sơ</a>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -714,121 +672,122 @@ $opsFinOpenTotal    = $opsStats['refunds_open'] + $opsStats['contracts_pending']
                 </table>
             </div>
             <?php endif; ?>
-        </section>
-    </div>
+        </div>
 
-    <!-- ═══ NHẬT KÝ HOẠT ĐỘNG VẬN HÀNH GẦN ĐÂY (FULL WIDTH — 0 CLIPPING) ═══ -->
-    <section class="ha-card">
-        <div class="ha-card-head">
-            <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#0284c7"></i> Nhật ký hoạt động vận hành gần đây</h2>
-                <p class="ha-card-sub">Bộ lọc hiện tại: <strong><?= e($periodLabels[$opsPeriod]) ?></strong> · Tổng hợp tư vấn, hỗ trợ đơn, hồ sơ hợp tác và kiểm duyệt.</p>
+        <!-- TAB 3: ĐƠN QUÁ HẠN -->
+        <div class="bo-adm-tab-pane" data-ops-pane="overdue">
+            <div class="ha-card-head">
+                <div>
+                    <h2 class="ha-card-title">Đơn quá hạn cần hỗ trợ (<?= count($opsOverduePublic) ?>)</h2>
+                    <p class="ha-card-sub">Đơn chưa thanh toán quá hạn sẽ tự giải phóng khi bấm Đồng bộ tự động; đơn đã cọc cần hỗ trợ trực tiếp.</p>
+                </div>
+                <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational&amp;overdue=1" class="ha-btn ha-btn--sm ha-btn--outline">Mở trang hỗ trợ đơn</a>
             </div>
-            <?php if ($opsPeriod !== 'all'): ?>
-            <a href="<?= BASE_URL ?>admin/?period=all" class="ha-btn ha-btn--sm ha-btn--soft">Xem toàn thời gian</a>
+            <?php if (empty($opsOverduePublic)): ?>
+                <?= function_exists('admRenderEmptyState') ? admRenderEmptyState('Không có đơn quá hạn', 'Tất cả đơn đặt phòng đang hoạt động đúng tiến độ.', 'fa-circle-check') : '<div class="ha-empty"><p>Không có đơn quá hạn.</p></div>' ?>
+            <?php else: ?>
+            <div class="ha-table-wrap">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn &amp; Khách sạn</th>
+                            <th>Khách hàng</th>
+                            <th>Lưu trú</th>
+                            <th class="adm-money">Thanh toán</th>
+                            <th class="adm-col-actions">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach (array_slice($opsOverduePublic, 0, 8) as $od):
+                            $odPaid = (float)$od['_paid'];
+                        ?>
+                        <tr>
+                            <td>
+                                <span class="adm-code-pill">#<?= (int)$od['Ma_Dat_Phong'] ?> · <?= e((string)$od['Ma_Don_Dat_Phong']) ?></span>
+                                <div style="font-size:12px;color:#475569;margin-top:3px"><?= e((string)$od['Ten_Khach_San']) ?></div>
+                            </td>
+                            <td>
+                                <strong><?= e((string)$od['Ten_Nguoi_Lien_He']) ?></strong>
+                                <div style="font-size:12px;color:#64748b"><?= e((string)$od['So_Dien_Thoai_Lien_He']) ?></div>
+                            </td>
+                            <td class="adm-nowrap">
+                                <?= function_exists('admFormatDateRange') ? e(admFormatDateRange((string)$od['Ngay_Nhan_Phong'], (string)$od['Ngay_Tra_Phong'])) : e(date('d/m/Y', strtotime((string)$od['Ngay_Nhan_Phong'])) . ' → ' . date('d/m/Y', strtotime((string)$od['Ngay_Tra_Phong']))) ?>
+                            </td>
+                            <td class="adm-money">
+                                <strong style="color:<?= $odPaid > 0 ? '#059669' : '#64748b' ?>"><?= $odPaid > 0 ? formatPrice($odPaid) : 'Chưa thanh toán' ?></strong>
+                            </td>
+                            <td class="adm-col-actions">
+                                <a href="<?= BASE_URL ?>admin/ho-tro-don/?keyword=<?= urlencode((string)$od['Ma_Don_Dat_Phong']) ?>&amp;data_scope=operational" class="ha-btn ha-btn--sm ha-btn--soft-blue">Hỗ trợ</a>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
             <?php endif; ?>
         </div>
-        <?php if (empty($opsFilteredLogs)): ?>
-            <?= function_exists('admRenderEmptyState')
-                ? admRenderEmptyState('Chưa có nhật ký trong khoảng "' . $periodLabels[$opsPeriod] . '"', 'Chọn "Toàn thời gian" để xem lịch sử kiểm duyệt và vận hành trước đó.', 'fa-clock-rotate-left', $opsPeriod !== 'all' ? 'Xem toàn thời gian' : '', $opsPeriod !== 'all' ? (BASE_URL . 'admin/?period=all') : '')
-                : '<div class="ha-empty"><p>Chưa có nhật ký trong khoảng thời gian đã chọn.</p></div>' ?>
-        <?php else: ?>
-        <div class="ha-table-wrap">
-            <table class="adm-table adm-table--dense">
-                <thead>
-                    <tr>
-                        <th>Thời điểm</th>
-                        <th>Người thực hiện</th>
-                        <th>Phân hệ</th>
-                        <th>Nội dung xử lý</th>
-                        <th>Kết quả</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($opsFilteredLogs as $lg):
-                        $actorName = trim((string)($lg['Nguoi_Thuc_Hien'] ?? ''));
-                        $actorRoleLbl = function_exists('admGetRoleLabel') ? admGetRoleLabel((string)($lg['Vai_Tro'] ?? 'operator')) : 'Vận hành';
-                    ?>
-                    <tr>
-                        <td class="adm-nowrap"><?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$lg['Thoi_Gian'])) : e(date('d/m/Y H:i', strtotime((string)$lg['Thoi_Gian']))) ?></td>
-                        <td>
-                            <strong><?= e($actorName !== '' ? $actorName : $actorRoleLbl) ?></strong>
-                            <div style="font-size:11.3px;color:#64748b"><?= e($actorRoleLbl) ?></div>
-                        </td>
-                        <td><span class="ha-badge ha-badge--slate"><?= e((string)$lg['Phan_He']) ?></span></td>
-                        <td style="font-size:12.5px;color:#334155"><?= e(mb_substr((string)$lg['Chi_Tiet'], 0, 110, 'UTF-8')) ?></td>
-                        <td>
-                            <?php if (!empty($lg['Target_Status']) && function_exists('admRenderStatusBadge')): ?>
-                                <?= admRenderStatusBadge((string)$lg['Domain'], (string)$lg['Target_Status']) ?>
-                            <?php else: ?>
-                                <span class="ha-badge ha-badge--slate">Đã ghi nhận</span>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-        <?php endif; ?>
-    </section>
 
-    <!-- ═══ TRUY CẬP NHANH PHÂN HỆ VẬN HÀNH (CHỈ CÁC ROUTE ĐƯỢC PHÉP) ═══ -->
-    <section class="ha-card">
-        <div class="ha-card-head">
-            <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-table-cells-large" style="color:#2563eb"></i> Phân hệ nghiệp vụ vận hành</h2>
-                <p class="ha-card-sub">Danh sách các chức năng thuộc thẩm quyền Nhân viên vận hành BookingOne.</p>
+        <!-- TAB 4: NHẬT KÝ GẦN ĐÂY -->
+        <div class="bo-adm-tab-pane" data-ops-pane="logs">
+            <div class="ha-card-head">
+                <div>
+                    <h2 class="ha-card-title">Nhật ký hoạt động gần đây</h2>
+                    <p class="ha-card-sub">Theo dõi lịch sử xử lý yêu cầu đặt phòng, hỗ trợ đơn và kiểm duyệt.</p>
+                </div>
+                <?php if ($opsPeriod !== 'all'): ?>
+                <a href="<?= BASE_URL ?>admin/?period=all" class="ha-btn ha-btn--sm ha-btn--soft">Xem toàn thời gian</a>
+                <?php endif; ?>
             </div>
-        </div>
-        <div class="ha-quick-tiles" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
-            <a href="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="ha-qtile">
-                <i class="fa-solid fa-paper-plane"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Yêu cầu đặt phòng</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= $opsStats['requests_open'] ?> yêu cầu đang mở</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="ha-qtile">
-                <i class="fa-solid fa-headset"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Hỗ trợ hủy / đổi ngày</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= $opsStats['overdue_public_count'] ?> quá hạn · <?= $opsChangesExtTotal ?> đổi/gia hạn</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/tin-nhan/" class="ha-qtile">
-                <i class="fa-solid fa-comments"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Tin nhắn &amp; Phiếu hỗ trợ</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= $opsStats['messages_unread'] ?> tin mới · <?= $opsStats['tickets_open'] ?> ticket mở</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" class="ha-qtile">
-                <i class="fa-solid fa-clipboard-check"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Đối tác &amp; Kiểm duyệt KS</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= $opsStats['partners_active'] ?> đối tác · <?= $opsStats['hotels_pending'] ?> KS chờ</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="ha-qtile">
-                <i class="fa-solid fa-file-contract"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Hợp đồng đối tác</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35">Soạn thảo &amp; theo dõi ký kết</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/" class="ha-qtile">
-                <i class="fa-solid fa-images"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Kiểm duyệt hình ảnh</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35">Đối chiếu ảnh &amp; nhật ký áp dụng</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="ha-qtile">
-                <i class="fa-solid fa-clipboard-list"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Kiểm kê dữ liệu KS</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35">Rà soát chất lượng hồ sơ</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/danh-gia/" class="ha-qtile">
-                <i class="fa-solid fa-star"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Đánh giá khách hàng</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= number_format($opsStats['reviews_total']) ?> đánh giá đang hiển thị</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/thanh-toan/" class="ha-qtile">
-                <i class="fa-solid fa-credit-card"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Nhật ký thanh toán</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35">Tra soát giao dịch VNPay</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/hoan-tien/" class="ha-qtile">
-                <i class="fa-solid fa-rotate-left"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Hoàn tiền</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= $opsStats['refunds_open'] ?> yêu cầu chờ xử lý</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/hoa-hong/" class="ha-qtile">
-                <i class="fa-solid fa-percent"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Chiết khấu hoa hồng</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35">Cấu hình &amp; đối soát đối tác</span></div>
-            </a>
-            <a href="<?= BASE_URL ?>admin/cam-nang/" class="ha-qtile">
-                <i class="fa-solid fa-book-open"></i>
-                <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><strong style="display:block;font-size:13.5px;font-weight:800;line-height:1.3">Cẩm nang du lịch</strong><span style="display:block;font-size:11.8px;font-weight:500;color:#64748b;line-height:1.35"><?= $opsStats['guides_published'] ?> bài viết đã xuất bản</span></div>
-            </a>
+            <?php if (empty($opsFilteredLogs)): ?>
+                <?= function_exists('admRenderEmptyState') ? admRenderEmptyState('Chưa có nhật ký gần đây', 'Các thao tác vận hành mới nhất sẽ hiển thị tại đây.', 'fa-clock-rotate-left') : '<div class="ha-empty"><p>Chưa có nhật ký.</p></div>' ?>
+            <?php else: ?>
+            <div class="ha-table-wrap">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th>Thời điểm</th>
+                            <th>Người thực hiện</th>
+                            <th>Phân hệ</th>
+                            <th>Nội dung xử lý</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($opsFilteredLogs as $lg):
+                            $actorName = trim((string)($lg['Nguoi_Thuc_Hien'] ?? ''));
+                            $actorRoleLbl = function_exists('admGetRoleLabel') ? admGetRoleLabel((string)($lg['Vai_Tro'] ?? 'operator')) : 'Vận hành';
+                        ?>
+                        <tr>
+                            <td class="adm-nowrap"><?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$lg['Thoi_Gian'])) : e(date('d/m/Y H:i', strtotime((string)$lg['Thoi_Gian']))) ?></td>
+                            <td><strong><?= e($actorName !== '' ? $actorName : $actorRoleLbl) ?></strong></td>
+                            <td><span class="ha-badge ha-badge--slate"><?= e((string)$lg['Phan_He']) ?></span></td>
+                            <td style="font-size:12.8px;color:#334155"><?= e(mb_substr((string)$lg['Chi_Tiet'], 0, 110, 'UTF-8')) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
         </div>
     </section>
 </div>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var root = document.getElementById('opsWorkspaceCard');
+    if (!root) return;
+    var btns = root.querySelectorAll('[data-ops-tab]');
+    var panes = root.querySelectorAll('[data-ops-pane]');
+    btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-ops-tab');
+            btns.forEach(function (b) {
+                var active = b === btn;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            panes.forEach(function (p) {
+                p.classList.toggle('is-active', p.getAttribute('data-ops-pane') === target);
+            });
+        });
+    });
+})();
+</script>

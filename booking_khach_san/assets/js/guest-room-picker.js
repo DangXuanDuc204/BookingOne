@@ -35,7 +35,7 @@
             adults: Math.max(1, parseInt(inAdults.value || '2', 10) || 2),
             children: Math.max(0, parseInt(inChildren.value || '0', 10) || 0),
             childAges: (inChildAges.value || '').split(',').filter(function (x) { return x !== ''; }).map(function (x) { return parseInt(x, 10); }),
-            roomMode: (inMode.value === 'manual') ? 'manual' : 'auto',
+            roomMode: 'manual',
             rooms: Math.max(1, parseInt(inRooms.value || '1', 10) || 1),
             allocOpen: false,
             alloc: []
@@ -70,14 +70,10 @@
             if (valChildren) valChildren.textContent = String(state.children);
             if (valRooms) valRooms.textContent = String(state.rooms);
 
-            var gText = state.children > 0
-                ? (state.adults + ' người lớn, ' + state.children + ' trẻ em')
-                : (state.adults === 1 ? '1 người' : state.adults + ' người');
-            var rText = state.roomMode === 'auto' ? 'Tự đề xuất phòng' : (state.rooms + ' phòng');
-            if (labelEl) labelEl.textContent = gText + ' · ' + rText;
+            if (labelEl) labelEl.textContent = state.adults + ' người lớn, ' + state.children + ' trẻ em, ' + state.rooms + ' phòng';
 
-            if (roomsRow) roomsRow.style.display = state.roomMode === 'manual' ? 'flex' : 'none';
-            if (allocBox) allocBox.style.display = (state.roomMode === 'manual' && state.rooms >= 2) ? 'block' : 'none';
+            if (roomsRow) roomsRow.style.display = 'flex';
+            if (allocBox) allocBox.style.display = (state.rooms >= 2) ? 'block' : 'none';
 
             modeBtns.forEach(function (b) {
                 b.classList.toggle('is-active', b.dataset.mode === state.roomMode);

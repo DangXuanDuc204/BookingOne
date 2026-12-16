@@ -2583,19 +2583,14 @@ function resolvePartnerActiveHotelScope(array $manageableHotels): int
     }
     if (isset($_GET['switch_hotel_id'])) {
         $req = (int)$_GET['switch_hotel_id'];
-        if ($req === 0) {
-            $_SESSION['ha_selected_hotel_id'] = 0;
-        } elseif ($req > 0 && isset($allowedIds[$req])) {
+        if ($req > 0 && isset($allowedIds[$req])) {
             $_SESSION['ha_selected_hotel_id'] = $req;
         }
     } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isset($_GET['export'])) {
-        // [BC158 SW-01] Đồng bộ ngược bộ lọc khách sạn hợp lệ trên trang (hotel_id / ma_khach_san) vào phiên Hotel Switcher.
-        // Tuyệt đối không ghi nhận mã khách sạn ngoài phạm vi phân công để các chốt chặn HTTP 403 trên từng trang hoạt động nguyên vẹn.
+        // Đồng bộ bộ lọc khách sạn hợp lệ trên trang vào phiên làm việc 1 khách sạn duy nhất
         if (isset($_GET['hotel_id']) && $_GET['hotel_id'] !== '') {
             $req = (int)$_GET['hotel_id'];
-            if ($req === 0) {
-                $_SESSION['ha_selected_hotel_id'] = 0;
-            } elseif ($req > 0 && isset($allowedIds[$req])) {
+            if ($req > 0 && isset($allowedIds[$req])) {
                 $_SESSION['ha_selected_hotel_id'] = $req;
             }
         } elseif (isset($_GET['ma_khach_san']) && $_GET['ma_khach_san'] !== '') {
@@ -2605,10 +2600,11 @@ function resolvePartnerActiveHotelScope(array $manageableHotels): int
             }
         }
     }
+    $defaultHid = !empty($manageableHotels) ? (int)$manageableHotels[0]['Ma_Khach_San'] : 0;
     $cur = (int)($_SESSION['ha_selected_hotel_id'] ?? 0);
-    if ($cur > 0 && !isset($allowedIds[$cur])) {
-        $_SESSION['ha_selected_hotel_id'] = 0;
-        return 0;
+    if ($cur <= 0 || !isset($allowedIds[$cur])) {
+        $_SESSION['ha_selected_hotel_id'] = $defaultHid;
+        return $defaultHid;
     }
     return $cur;
 }

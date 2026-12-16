@@ -2,7 +2,7 @@
 window.BookingOneMap = (function () {
     'use strict';
 
-    var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+    var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/bright';
     var OSM_RASTER_FALLBACK_STYLE = {
         version: 8,
         sources: {
@@ -68,8 +68,102 @@ window.BookingOneMap = (function () {
             + '.tvl-map-cluster:hover{background:#0052AD}'
             + '.tvl-map-landmark-pin{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#B45309;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(15,23,42,.28);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
             + '.tvl-map-landmark-pin i{color:#FEF08A}'
+            + '.bo-tvl-expand-btn{position:absolute;top:12px;left:12px;z-index:12;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.18);transition:background .15s,transform .15s}'
+            + '.bo-tvl-expand-btn:hover{background:#F8FAFC;color:#0064D2;transform:translateY(-1px)}'
+            + '.bo-tvl-expand-btn--listing{position:relative;z-index:15;pointer-events:auto;padding:5px 10px;font-size:12px;box-shadow:0 2px 6px rgba(15,23,42,.12)}'
+            + '.bo-tvl-modal{position:fixed;inset:0;z-index:99990;background:#FFFFFF;display:flex;flex-direction:row;overflow:hidden;font-family:inherit}'
+            + '.bo-tvl-sidebar{width:410px;max-width:90vw;height:100%;background:#FFFFFF;border-right:1px solid #E2E8F0;display:flex;flex-direction:column;position:relative;z-index:5;box-shadow:4px 0 20px rgba(15,23,42,.08);transition:margin-left .22s ease}'
+            + '.bo-tvl-sidebar.is-collapsed{margin-left:-410px}'
+            + '.bo-tvl-sidebar-head{padding:14px 16px;border-bottom:1px solid #E2E8F0;font-size:14px;font-weight:800;color:#0F172A;background:#FFFFFF;flex-shrink:0}'
+            + '.bo-tvl-collapse-btn{position:absolute;top:16px;right:-48px;width:36px;height:36px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#0194F3;box-shadow:0 3px 10px rgba(15,23,42,.18);z-index:12}'
+            + '.bo-tvl-collapse-btn:hover{background:#F0F9FF}'
+            + '.bo-tvl-tabs{display:flex;border-bottom:1px solid #E2E8F0;background:#FFFFFF;flex-shrink:0}'
+            + '.bo-tvl-tab{flex:1;padding:13px 10px;border:0;background:transparent;font-size:13px;font-weight:700;color:#64748B;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-bottom:2.5px solid transparent;transition:color .15s,border-color .15s}'
+            + '.bo-tvl-tab.is-active{color:#0194F3;border-bottom-color:#0194F3}'
+            + '.bo-tvl-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 6px;background:#FFFFFF;border-bottom:1px solid #F1F5F9}'
+            + '.bo-tvl-chip{border:0;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;background:#F1F5F9;color:#0F172A;transition:background .12s,color .12s}'
+            + '.bo-tvl-chip:hover{background:#E2E8F0}'
+            + '.bo-tvl-chip.is-active{background:#0194F3;color:#FFFFFF}'
+            + '.bo-tvl-list{flex:1;overflow-y:auto;padding:10px 12px;background:#F7F9FA}'
+            + '.bo-tvl-hcard{display:flex;gap:12px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,box-shadow .15s}'
+            + '.bo-tvl-hcard:hover,.bo-tvl-hcard.is-active{border-color:#0194F3;box-shadow:0 4px 14px rgba(1,148,243,.16)}'
+            + '.bo-tvl-hcard-img{width:112px;height:96px;border-radius:8px;overflow:hidden;background:#E2E8F0;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#64748B;font-size:22px}'
+            + '.bo-tvl-hcard-img img{width:100%;height:100%;object-fit:cover;display:block}'
+            + '.bo-tvl-hcard-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}'
+            + '.bo-tvl-hcard-title{font-size:13.5px;font-weight:700;color:#0F172A;line-height:1.3;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+            + '.bo-tvl-hcard-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}'
+            + '.bo-tvl-hcard-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:#EBF5FF;color:#0194F3;font-size:11px;font-weight:700}'
+            + '.bo-tvl-hcard-stars{color:#F59E0B;font-size:11px;letter-spacing:1px}'
+            + '.bo-tvl-hcard-addr{font-size:11.5px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}'
+            + '.bo-tvl-hcard-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:4px}'
+            + '.bo-tvl-hcard-price{font-size:14.5px;font-weight:800;color:#FF5E1F;font-variant-numeric:tabular-nums;line-height:1.2}'
+            + '.bo-tvl-hcard-price.is-ref{font-size:12px;font-weight:600;color:#475569}'
+            + '.bo-tvl-hcard-cta{font-size:11.5px;font-weight:700;color:#0194F3;text-decoration:none;white-space:nowrap}'
+            + '.bo-tvl-hcard-cta:hover{text-decoration:underline}'
+            + '.bo-tvl-item{width:100%;text-align:left;background:#FFFFFF;border:0;border-bottom:1px solid #F1F5F9;padding:12px 14px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:background .12s;border-radius:8px;margin-bottom:4px}'
+            + '.bo-tvl-item:hover,.bo-tvl-item.is-active{background:#EBF5FF}'
+            + '.bo-tvl-icon{width:30px;height:30px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:13px;flex-shrink:0;margin-top:2px}'
+            + '.bo-tvl-item-body{flex:1;min-width:0}'
+            + '.bo-tvl-item-title{font-size:13.5px;font-weight:700;color:#0F172A;line-height:1.35;margin-bottom:2px;word-break:break-word}'
+            + '.bo-tvl-item-sub{font-size:12px;color:#64748B;line-height:1.35}'
+            + '.bo-tvl-item-dist{font-size:12px;font-weight:600;color:#334155;margin-top:3px}'
+            + '.bo-tvl-item-chev{color:#94A3B8;font-size:11px;align-self:center;flex-shrink:0}'
+            + '.bo-tvl-empty{padding:24px 16px;text-align:center;color:#64748B;font-size:13px}'
+            + '.bo-tvl-stage{flex:1;position:relative;height:100%;min-width:0;background:#E6F2EA}'
+            + '.bo-tvl-map-canvas{position:absolute;inset:0;width:100%;height:100%}'
+            + '.bo-tvl-top-left{position:absolute;top:14px;left:64px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100% - 140px)}'
+            + '.bo-tvl-search-form{display:flex;align-items:center;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;box-shadow:0 4px 14px rgba(15,23,42,.15);overflow:hidden;width:300px;max-width:100%}'
+            + '.bo-tvl-search-form i{padding:0 8px 0 12px;color:#64748B;font-size:13px}'
+            + '.bo-tvl-search-input{flex:1;border:0;outline:0;padding:9px 8px 9px 0;font-size:13px;color:#0F172A;min-width:0;background:transparent}'
+            + '.bo-tvl-search-btn{border:0;background:#0194F3;color:#FFFFFF;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}'
+            + '.bo-tvl-search-btn:hover{background:#0284C7}'
+            + '.bo-tvl-search-msg{background:#FFFFFF;color:#334155;font-size:11.5px;padding:5px 10px;border-radius:6px;box-shadow:0 2px 8px rgba(15,23,42,.12);display:none}'
+            + '.bo-tvl-recenter{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0194F3;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.14)}'
+            + '.bo-tvl-recenter:hover{background:#F0F9FF}'
+            + '.bo-tvl-close{position:absolute;top:14px;right:16px;z-index:12;width:38px;height:38px;border-radius:999px;border:1px solid #E2E8F0;background:#FFFFFF;color:#0194F3;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(15,23,42,.2)}'
+            + '.bo-tvl-close:hover{background:#0194F3;color:#FFFFFF}'
+            + '.bo-tvl-pin-main{width:38px;height:38px;border-radius:999px;background:#0194F3;color:#FFFFFF;border:3px solid #FFFFFF;box-shadow:0 4px 14px rgba(1,148,243,.48);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}'
+            + '.bo-tvl-pin-poi{width:28px;height:28px;border-radius:999px;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 3px 8px rgba(15,23,42,.26);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}'
+            + '.bo-tvl-pin-price{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:#FFFFFF;color:#0F172A;border:1.5px solid #E2E8F0;box-shadow:0 3px 10px rgba(15,23,42,.22);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;transition:background .12s,color .12s,transform .12s}'
+            + '.bo-tvl-pin-price:hover,.bo-tvl-pin-price.is-active{background:#0194F3;color:#FFFFFF;border-color:#FFFFFF;transform:scale(1.06);z-index:20}'
+            + '@media (max-width:768px){.bo-tvl-modal{flex-direction:column-reverse}.bo-tvl-sidebar{width:100%;max-width:100%;height:46%;border-right:0;border-top:1px solid #E2E8F0}.bo-tvl-sidebar.is-collapsed{margin-left:0;height:46px}.bo-tvl-collapse-btn{display:none}.bo-tvl-stage{height:54%}.bo-tvl-top-left{left:12px}.bo-tvl-search-form{width:215px}}'
             + '@media (max-width:992px){.tvl-split-wrap.is-map-open .tvl-map-pane{height:100vh;height:100dvh;width:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}';
         document.head.appendChild(st);
+    }
+
+    function applyGoogleTravelokaTheme(map) {
+        if (!map || !map.getStyle) return;
+        try {
+            var style = map.getStyle();
+            if (!style || !Array.isArray(style.layers)) return;
+            style.layers.forEach(function (layer) {
+                var id = String(layer.id || '').toLowerCase();
+                var type = layer.type;
+                try {
+                    if (type === 'background') {
+                        map.setPaintProperty(layer.id, 'background-color', '#F1F5F2');
+                    } else if (type === 'fill') {
+                        if (id.indexOf('water') !== -1) {
+                            map.setPaintProperty(layer.id, 'fill-color', '#AADAFF');
+                        } else if (id.indexOf('park') !== -1 || id.indexOf('grass') !== -1 || id.indexOf('wood') !== -1 || id.indexOf('forest') !== -1 || id.indexOf('landcover') !== -1 || id.indexOf('meadow') !== -1) {
+                            map.setPaintProperty(layer.id, 'fill-color', '#D7F0DC');
+                        } else if (id.indexOf('building') !== -1) {
+                            map.setPaintProperty(layer.id, 'fill-color', '#E8ECEF');
+                        } else if (id.indexOf('residential') !== -1 || id.indexOf('landuse') !== -1) {
+                            map.setPaintProperty(layer.id, 'fill-color', '#F4F6F8');
+                        }
+                    } else if (type === 'line') {
+                        if (id.indexOf('water') !== -1) {
+                            map.setPaintProperty(layer.id, 'line-color', '#AADAFF');
+                        } else if (id.indexOf('casing') !== -1) {
+                            map.setPaintProperty(layer.id, 'line-color', '#D1D9E0');
+                        } else if (id.indexOf('motorway') !== -1 || id.indexOf('trunk') !== -1 || id.indexOf('highway') !== -1 || id.indexOf('primary') !== -1 || id.indexOf('secondary') !== -1) {
+                            map.setPaintProperty(layer.id, 'line-color', '#FFFFFF');
+                        }
+                    }
+                } catch (e) {}
+            });
+        } catch (err) {}
     }
 
     function createMap(containerEl, centerLngLat, zoom, onCreatedError) {
@@ -83,6 +177,7 @@ window.BookingOneMap = (function () {
                 attributionControl: true
             });
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+            map.on('style.load', function () { applyGoogleTravelokaTheme(map); });
             var fallbackApplied = false;
             map.on('error', function (e) {
                 if (typeof onCreatedError === 'function') {
@@ -553,27 +648,50 @@ window.BookingOneMap = (function () {
         });
 
         function setMapOpen(open) {
-            splitWrap.classList.toggle('is-map-open', open);
-            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggleBtn.innerHTML = open
-                ? '<i class="fa-solid fa-list" aria-hidden="true"></i> Ẩn bản đồ'
-                : '<i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Xem bản đồ';
-            if (window.innerWidth <= 992) {
-                document.body.style.overflow = open ? 'hidden' : '';
-                mapPane.style.height = open ? '100dvh' : '';
-            } else {
-                mapPane.style.height = '';
-            }
             if (open) {
-                requestAnimationFrame(ensureMapInitialized);
+                openTravelokaModal({
+                    mode: 'listing',
+                    hotels: validHotels,
+                    userLoc: userLoc,
+                    geocodeUrl: opts.geocodeUrl || 'ajax/geocode-cache.php',
+                    detailBaseUrl: opts.detailBaseUrl || 'chi-tiet-khach-san.php?id='
+                });
+                return;
             }
+            splitWrap.classList.remove('is-map-open');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.innerHTML = '<i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Xem bản đồ';
         }
 
         toggleBtn.addEventListener('click', function () {
-            setMapOpen(!splitWrap.classList.contains('is-map-open'));
+            setMapOpen(true);
+        });
+        document.querySelectorAll('[data-open-traveloka-map="1"]').forEach(function (el) {
+            el.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                setMapOpen(true);
+            });
         });
         if (closeBtn) {
             closeBtn.addEventListener('click', function () { setMapOpen(false); });
+            if (closeBtn.parentNode && !document.getElementById('btnExpandListingMapModal')) {
+                var expandListingBtn = document.createElement('button');
+                expandListingBtn.type = 'button';
+                expandListingBtn.id = 'btnExpandListingMapModal';
+                expandListingBtn.className = 'bo-tvl-expand-btn bo-tvl-expand-btn--listing';
+                expandListingBtn.innerHTML = '<i class="fa-solid fa-expand" aria-hidden="true"></i> Toàn màn hình';
+                expandListingBtn.addEventListener('click', function () {
+                    openTravelokaModal({
+                        mode: 'listing',
+                        hotels: validHotels,
+                        userLoc: userLoc,
+                        geocodeUrl: opts.geocodeUrl || 'ajax/geocode-cache.php',
+                        detailBaseUrl: opts.detailBaseUrl || 'chi-tiet-khach-san.php?id='
+                    });
+                });
+                closeBtn.parentNode.insertBefore(expandListingBtn, closeBtn);
+            }
         }
 
         document.querySelectorAll('.tvl-hcard[data-hotel-id]').forEach(function (card) {
@@ -592,6 +710,385 @@ window.BookingOneMap = (function () {
         }
     }
 
+    function landmarkCategoryStyle(cat) {
+        var c = String(cat || '').toLowerCase();
+        if (c === 'san_bay') return { color: '#0284C7', icon: 'fa-plane-departure', label: 'Sân bay / Giao thông' };
+        if (c === 'bai_bien') return { color: '#0EA5E9', icon: 'fa-umbrella-beach', label: 'Bãi biển' };
+        if (c === 'ho_cong_vien') return { color: '#16A34A', icon: 'fa-tree', label: 'Công viên & Hồ' };
+        if (c === 'cho_dem' || c === 'trung_tam_thuong_mai') return { color: '#EA580C', icon: 'fa-bag-shopping', label: 'Mua sắm & Chợ' };
+        if (c === 'di_tich') return { color: '#9333EA', icon: 'fa-landmark', label: 'Di tích & Văn hóa' };
+        if (c === 'khu_du_lich') return { color: '#0D9488', icon: 'fa-compass', label: 'Khu du lịch' };
+        if (c === 'khu_cong_nghiep') return { color: '#475569', icon: 'fa-industry', label: 'Khu công nghiệp' };
+        return { color: '#DC2626', icon: 'fa-location-dot', label: 'Địa điểm nổi bật' };
+    }
+
+    function formatDistShort(km) {
+        var n = parseFloat(km);
+        if (!Number.isFinite(n) || n < 0) return '';
+        if (n < 1) return Math.round(n * 1000) + ' m từ nơi nghỉ';
+        return n.toFixed(2) + ' km từ nơi nghỉ';
+    }
+
+    function openTravelokaModal(opts) {
+        opts = opts || {};
+        ensurePopupStyles();
+        var existing = document.getElementById('boTravelokaMapModal');
+        if (existing) existing.remove();
+
+        var isDetail = (opts.mode === 'detail');
+        var mainLat = parseFloat(opts.lat);
+        var mainLng = parseFloat(opts.lng);
+        var landmarks = Array.isArray(opts.nearbyLandmarks) ? opts.nearbyLandmarks : [];
+        var hotels = Array.isArray(opts.hotels) ? opts.hotels : (Array.isArray(opts.nearbyHotels) ? opts.nearbyHotels : []);
+        var geocodeUrl = opts.geocodeUrl || 'ajax/geocode-cache.php';
+        var detailBaseUrl = opts.detailBaseUrl || 'chi-tiet-khach-san.php?id=';
+
+        var modal = document.createElement('div');
+        modal.id = 'boTravelokaMapModal';
+        modal.className = 'bo-tvl-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', 'Bản đồ toàn màn hình BookingOne');
+
+        var tab1Label = isDetail ? 'Địa điểm lân cận' : ('Chỗ nghỉ (' + hotels.length + ')');
+        var tab2Label = isDetail ? ('Chỗ nghỉ quanh đây (' + hotels.length + ')') : 'Địa điểm lân cận';
+
+        modal.innerHTML = ''
+            + '<aside class="bo-tvl-sidebar" id="boTvlSidebar">'
+            + (isDetail
+                ? ('  <div class="bo-tvl-tabs" role="tablist">'
+                    + '    <button type="button" class="bo-tvl-tab is-active" data-tab="tab1" role="tab" aria-selected="true"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>' + esc(tab1Label) + '</span></button>'
+                    + '    <button type="button" class="bo-tvl-tab" data-tab="tab2" role="tab" aria-selected="false"><i class="fa-solid fa-hotel" aria-hidden="true"></i><span>' + esc(tab2Label) + '</span></button>'
+                    + '  </div>')
+                : ('  <div class="bo-tvl-sidebar-head">Tìm thấy ' + hotels.length + ' chỗ nghỉ trong khu vực</div>'))
+            + '  <div class="bo-tvl-list" id="boTvlList"></div>'
+            + '  <button type="button" class="bo-tvl-collapse-btn" id="boTvlCollapseBtn" title="Thu gọn / mở rộng danh sách"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>'
+            + '</aside>'
+            + '<div class="bo-tvl-stage">'
+            + '  <div class="bo-tvl-top-left">'
+            + '    <form class="bo-tvl-search-form" id="boTvlSearchForm">'
+            + '      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>'
+            + '      <input type="text" class="bo-tvl-search-input" id="boTvlSearchInput" placeholder="Tìm kiếm địa điểm (vd: Chợ Bến Thành...)" autocomplete="off">'
+            + '      <button type="submit" class="bo-tvl-search-btn">Tìm</button>'
+            + '    </form>'
+            + '    <div class="bo-tvl-search-msg" id="boTvlSearchMsg"></div>'
+            + '    <button type="button" class="bo-tvl-recenter" id="boTvlRecenterBtn"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Định vị lại bản đồ</button>'
+            + '  </div>'
+            + '  <button type="button" class="bo-tvl-close" id="boTvlCloseBtn" title="Đóng bản đồ" aria-label="Đóng bản đồ"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>'
+            + '  <div class="bo-tvl-map-canvas" id="boTvlMapCanvas"></div>'
+            + '</div>';
+
+        document.body.appendChild(modal);
+        var prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        var mapCanvas = document.getElementById('boTvlMapCanvas');
+        var listEl = document.getElementById('boTvlList');
+        var sidebarEl = document.getElementById('boTvlSidebar');
+        var collapseBtn = document.getElementById('boTvlCollapseBtn');
+        var closeBtn = document.getElementById('boTvlCloseBtn');
+        var recenterBtn = document.getElementById('boTvlRecenterBtn');
+        var searchForm = document.getElementById('boTvlSearchForm');
+        var searchInput = document.getElementById('boTvlSearchInput');
+        var searchMsg = document.getElementById('boTvlSearchMsg');
+
+        var startCenter = [106.7009, 10.7769];
+        var startZoom = 14;
+        if (isDetail && isValidVietnamCoord(mainLat, mainLng)) {
+            startCenter = [mainLng, mainLat];
+            startZoom = 14.2;
+        } else if (hotels.length > 0 && isValidVietnamCoord(parseFloat(hotels[0].lat), parseFloat(hotels[0].lng))) {
+            startCenter = [parseFloat(hotels[0].lng), parseFloat(hotels[0].lat)];
+            startZoom = 12.5;
+        }
+
+        var modalMap = createMap(mapCanvas, startCenter, startZoom);
+        var markerMap = {};
+        var searchMarker = null;
+
+        function closeModal() {
+            if (modalMap) {
+                try { modalMap.remove(); } catch (e) {}
+                modalMap = null;
+            }
+            modal.remove();
+            document.body.style.overflow = prevOverflow;
+            document.removeEventListener('keydown', onEscKey);
+        }
+        function onEscKey(e) {
+            if (e.key === 'Escape') closeModal();
+        }
+        document.addEventListener('keydown', onEscKey);
+        closeBtn.addEventListener('click', closeModal);
+        collapseBtn.addEventListener('click', function () {
+            var collapsed = sidebarEl.classList.toggle('is-collapsed');
+            collapseBtn.innerHTML = collapsed
+                ? '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-chevron-left" aria-hidden="true"></i>';
+            setTimeout(function () { if (modalMap) modalMap.resize(); }, 240);
+        });
+
+        function recenterMap() {
+            if (!modalMap) return;
+            if (isDetail && isValidVietnamCoord(mainLat, mainLng)) {
+                modalMap.flyTo({ center: [mainLng, mainLat], zoom: 14.5, duration: 500 });
+            } else if (hotels.length > 0) {
+                var bounds = new maplibregl.LngLatBounds();
+                var added = 0;
+                hotels.forEach(function (h) {
+                    var la = parseFloat(h.lat), lo = parseFloat(h.lng);
+                    if (isValidVietnamCoord(la, lo)) { bounds.extend([lo, la]); added++; }
+                });
+                if (added === 1) {
+                    modalMap.flyTo({ center: [parseFloat(hotels[0].lng), parseFloat(hotels[0].lat)], zoom: 14, duration: 500 });
+                } else if (added > 1) {
+                    modalMap.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 500 });
+                }
+            }
+        }
+        recenterBtn.addEventListener('click', recenterMap);
+
+        if (modalMap) {
+            if (isDetail && isValidVietnamCoord(mainLat, mainLng)) {
+                var mEl = document.createElement('div');
+                mEl.className = 'bo-tvl-pin-main';
+                mEl.title = opts.name || 'Khách sạn đang xem';
+                mEl.innerHTML = '<i class="fa-solid ' + propertyTypeIcon(opts.propertyType) + '" aria-hidden="true"></i>';
+                var mPop = new maplibregl.Popup({ offset: 20 }).setHTML(
+                    '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
+                    + '<h4 class="tvl-map-popup-title">' + esc(opts.name || '') + '</h4>'
+                    + '<p class="tvl-map-popup-addr">' + esc(opts.address || '') + '</p>'
+                    + '</div></div>'
+                );
+                new maplibregl.Marker({ element: mEl }).setLngLat([mainLng, mainLat]).setPopup(mPop).addTo(modalMap);
+            }
+
+            landmarks.forEach(function (lm, idx) {
+                var la = parseFloat(lm.lat), lo = parseFloat(lm.lng);
+                if (!isValidVietnamCoord(la, lo)) return;
+                var st = landmarkCategoryStyle(lm.type);
+                var pEl = document.createElement('div');
+                pEl.className = 'bo-tvl-pin-poi';
+                pEl.style.background = st.color;
+                pEl.title = lm.name || '';
+                pEl.innerHTML = '<i class="fa-solid ' + st.icon + '" aria-hidden="true"></i>';
+                var pPop = new maplibregl.Popup({ offset: 16 }).setHTML(
+                    '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
+                    + '<h4 class="tvl-map-popup-title">' + esc(lm.name || '') + '</h4>'
+                    + '<p class="tvl-map-popup-addr">' + esc(st.label) + (lm.dist_km !== undefined ? (' · ' + esc(formatDistShort(lm.dist_km))) : '') + '</p>'
+                    + '</div></div>'
+                );
+                var mk = new maplibregl.Marker({ element: pEl }).setLngLat([lo, la]).setPopup(pPop).addTo(modalMap);
+                markerMap['lm_' + idx] = { marker: mk, popup: pPop, lngLat: [lo, la] };
+            });
+
+            hotels.forEach(function (h, idx) {
+                var la = parseFloat(h.lat), lo = parseFloat(h.lng);
+                if (!isValidVietnamCoord(la, lo)) return;
+                var hEl = document.createElement('div');
+                hEl.className = 'bo-tvl-pin-price';
+                hEl.setAttribute('data-pin-key', 'ht_' + idx);
+                var hasNumericPrice = (h.priceVerified && h.priceText) || (h.price && Number(h.price) > 0);
+                var pillLabel = hasNumericPrice
+                    ? (h.priceText || (Number(h.price).toLocaleString('vi-VN') + ' VND'))
+                    : (String(h.name || 'Chỗ nghỉ').slice(0, 18) + (String(h.name || '').length > 18 ? '…' : ''));
+                hEl.textContent = pillLabel;
+                var href = h.url || (detailBaseUrl + encodeURIComponent(String(h.id || '')));
+                var hPop = new maplibregl.Popup({ offset: 16 }).setHTML(
+                    '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
+                    + '<h4 class="tvl-map-popup-title">' + esc(h.name || '') + '</h4>'
+                    + (h.address ? '<p class="tvl-map-popup-addr">' + esc(h.address) + '</p>' : '')
+                    + '<div class="tvl-map-popup-foot"><span class="tvl-map-popup-price">' + esc(h.priceText || 'Liên hệ xem giá') + '</span>'
+                    + '<a class="tvl-map-popup-link" href="' + esc(href) + '">Xem phòng →</a></div>'
+                    + '</div></div>'
+                );
+                var mk = new maplibregl.Marker({ element: hEl }).setLngLat([lo, la]).setPopup(hPop).addTo(modalMap);
+                markerMap['ht_' + idx] = { marker: mk, popup: hPop, lngLat: [lo, la], el: hEl };
+            });
+
+            if (!isDetail) {
+                modalMap.on('load', recenterMap);
+            }
+        }
+
+        function focusKey(key) {
+            var rec = markerMap[key];
+            if (!rec || !modalMap) return;
+            modalMap.flyTo({ center: rec.lngLat, zoom: 15.2, duration: 450 });
+            try { rec.marker.togglePopup(); } catch (e) {}
+        }
+
+        var activeLandmarkCat = 'all';
+        function landmarkGroupOf(type) {
+            var c = String(type || '').toLowerCase();
+            if (c === 'san_bay') return 'transport';
+            if (c === 'cho_dem' || c === 'trung_tam_thuong_mai') return 'shopping';
+            if (c === 'ho_cong_vien' || c === 'bai_bien' || c === 'khu_du_lich') return 'leisure';
+            return 'other';
+        }
+
+        function renderTab(tabKey) {
+            listEl.innerHTML = '';
+            if (isDetail && tabKey === 'tab1') {
+                if (!landmarks.length) {
+                    listEl.innerHTML = '<div class="bo-tvl-empty">Chưa có địa điểm lân cận trong bán kính 25 km. Bạn có thể gõ tên địa điểm vào ô tìm kiếm phía trên.</div>';
+                    return;
+                }
+                var chipBar = document.createElement('div');
+                chipBar.className = 'bo-tvl-chips';
+                var chipDefs = [
+                    { key: 'all', label: 'Tất cả' },
+                    { key: 'transport', label: 'Giao thông' },
+                    { key: 'leisure', label: 'Giải trí & Công viên' },
+                    { key: 'shopping', label: 'Mua sắm & Chợ' },
+                    { key: 'other', label: 'Di tích & Khác' }
+                ];
+                chipDefs.forEach(function (cd) {
+                    var cb = document.createElement('button');
+                    cb.type = 'button';
+                    cb.className = 'bo-tvl-chip' + (activeLandmarkCat === cd.key ? ' is-active' : '');
+                    cb.textContent = cd.label;
+                    cb.addEventListener('click', function () {
+                        activeLandmarkCat = cd.key;
+                        renderTab('tab1');
+                    });
+                    chipBar.appendChild(cb);
+                });
+                listEl.appendChild(chipBar);
+
+                var shown = 0;
+                landmarks.forEach(function (lm, idx) {
+                    if (activeLandmarkCat !== 'all' && landmarkGroupOf(lm.type) !== activeLandmarkCat) return;
+                    shown++;
+                    var st = landmarkCategoryStyle(lm.type);
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'bo-tvl-item';
+                    btn.innerHTML = ''
+                        + '<span class="bo-tvl-icon" style="background:' + st.color + '"><i class="fa-solid ' + st.icon + '" aria-hidden="true"></i></span>'
+                        + '<span class="bo-tvl-item-body">'
+                        + '  <span class="bo-tvl-item-title" style="display:block">' + esc(lm.name || '') + '</span>'
+                        + '  <span class="bo-tvl-item-sub" style="display:block">' + esc(st.label) + '</span>'
+                        + '  <span class="bo-tvl-item-dist" style="display:block">' + esc(formatDistShort(lm.dist_km)) + '</span>'
+                        + '</span>'
+                        + '<i class="fa-solid fa-chevron-right bo-tvl-item-chev" aria-hidden="true"></i>';
+                    btn.addEventListener('click', function () {
+                        listEl.querySelectorAll('.bo-tvl-item').forEach(function (el) { el.classList.remove('is-active'); });
+                        btn.classList.add('is-active');
+                        focusKey('lm_' + idx);
+                    });
+                    listEl.appendChild(btn);
+                });
+                if (shown === 0) {
+                    var em = document.createElement('div');
+                    em.className = 'bo-tvl-empty';
+                    em.textContent = 'Không có địa điểm thuộc nhóm này trong khu vực.';
+                    listEl.appendChild(em);
+                }
+            } else {
+                if (!hotels.length) {
+                    listEl.innerHTML = '<div class="bo-tvl-empty">Không có chỗ nghỉ khác có tọa độ xác minh trong khu vực này.</div>';
+                    return;
+                }
+                hotels.forEach(function (h, idx) {
+                    var hasRealImg = isSafeRealPhotoUrl(h.image);
+                    var stars = parseInt(h.stars || 0, 10);
+                    var starStr = stars > 0 ? '★'.repeat(Math.min(5, stars)) : '';
+                    var href = h.url || (detailBaseUrl + encodeURIComponent(String(h.id || '')));
+                    var hasPrice = (h.priceVerified && h.priceText) || (h.price && Number(h.price) > 0);
+                    var priceDisplay = hasPrice ? (h.priceText || (Number(h.price).toLocaleString('vi-VN') + ' VND')) : 'Chưa mở đặt trực tuyến';
+                    var card = document.createElement('div');
+                    card.className = 'bo-tvl-hcard';
+                    card.setAttribute('tabindex', '0');
+                    card.innerHTML = ''
+                        + '<div class="bo-tvl-hcard-img">'
+                        + (hasRealImg
+                            ? '<img src="' + esc(h.image) + '" alt="' + esc(h.name || '') + '" loading="lazy">'
+                            : '<i class="fa-solid ' + propertyTypeIcon(h.propertyType || h.type) + '" aria-hidden="true"></i>')
+                        + '</div>'
+                        + '<div class="bo-tvl-hcard-body">'
+                        + '  <div>'
+                        + '    <div class="bo-tvl-hcard-title">' + esc(h.name || '') + '</div>'
+                        + '    <div class="bo-tvl-hcard-meta">'
+                        + '      <span class="bo-tvl-hcard-badge"><i class="fa-solid ' + propertyTypeIcon(h.propertyType || h.type) + '" aria-hidden="true"></i> ' + esc(h.propertyType || 'Khách sạn') + '</span>'
+                        + (starStr ? '      <span class="bo-tvl-hcard-stars">' + starStr + '</span>' : '')
+                        + '    </div>'
+                        + (h.distanceText ? '    <div class="bo-tvl-hcard-addr">' + esc(h.distanceText) + '</div>' : (h.dist_km !== undefined ? '    <div class="bo-tvl-hcard-addr">' + esc(formatDistShort(h.dist_km)) + '</div>' : (h.address ? '    <div class="bo-tvl-hcard-addr">' + esc(h.address) + '</div>' : '')))
+                        + '  </div>'
+                        + '  <div class="bo-tvl-hcard-foot">'
+                        + '    <span class="bo-tvl-hcard-price' + (hasPrice ? '' : ' is-ref') + '">' + esc(priceDisplay) + '</span>'
+                        + '    <a class="bo-tvl-hcard-cta" href="' + esc(href) + '">Xem phòng →</a>'
+                        + '  </div>'
+                        + '</div>';
+                    card.addEventListener('mouseenter', function () {
+                        var rec = markerMap['ht_' + idx];
+                        if (rec && rec.el) rec.el.classList.add('is-active');
+                    });
+                    card.addEventListener('mouseleave', function () {
+                        var rec = markerMap['ht_' + idx];
+                        if (rec && rec.el) rec.el.classList.remove('is-active');
+                    });
+                    card.addEventListener('click', function (ev) {
+                        if (ev.target.closest('a')) return;
+                        listEl.querySelectorAll('.bo-tvl-hcard').forEach(function (el) { el.classList.remove('is-active'); });
+                        Object.keys(markerMap).forEach(function (k) { if (markerMap[k].el) markerMap[k].el.classList.remove('is-active'); });
+                        card.classList.add('is-active');
+                        var rec = markerMap['ht_' + idx];
+                        if (rec && rec.el) rec.el.classList.add('is-active');
+                        focusKey('ht_' + idx);
+                    });
+                    listEl.appendChild(card);
+                });
+            }
+        }
+
+        modal.querySelectorAll('.bo-tvl-tab').forEach(function (tBtn) {
+            tBtn.addEventListener('click', function () {
+                modal.querySelectorAll('.bo-tvl-tab').forEach(function (b) {
+                    b.classList.remove('is-active');
+                    b.setAttribute('aria-selected', 'false');
+                });
+                tBtn.classList.add('is-active');
+                tBtn.setAttribute('aria-selected', 'true');
+                renderTab(tBtn.getAttribute('data-tab'));
+            });
+        });
+        renderTab('tab1');
+
+        searchForm.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var q = (searchInput.value || '').trim();
+            if (!q) return;
+            searchMsg.style.display = 'block';
+            searchMsg.textContent = 'Đang tìm "' + q + '"...';
+            fetch(geocodeUrl + '?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var item = null;
+                    if (data && Array.isArray(data.results) && data.results.length > 0) item = data.results[0];
+                    else if (Array.isArray(data) && data.length > 0) item = data[0];
+                    else if (data && data.lat && data.lng) item = data;
+                    if (item && isValidVietnamCoord(parseFloat(item.lat), parseFloat(item.lon || item.lng))) {
+                        var la = parseFloat(item.lat), lo = parseFloat(item.lon || item.lng);
+                        var lbl = item.display_name || item.name || q;
+                        searchMsg.textContent = 'Đã định vị: ' + lbl.slice(0, 70);
+                        if (searchMarker) searchMarker.remove();
+                        searchMarker = new maplibregl.Marker({ color: '#DC2626' })
+                            .setLngLat([lo, la])
+                            .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML('<div class="tvl-map-popup"><div class="tvl-map-popup-body"><h4 class="tvl-map-popup-title">' + esc(lbl) + '</h4></div></div>'))
+                            .addTo(modalMap);
+                        modalMap.flyTo({ center: [lo, la], zoom: 15, duration: 500 });
+                        try { searchMarker.togglePopup(); } catch (e) {}
+                    } else {
+                        searchMsg.textContent = 'Không tìm thấy địa điểm phù hợp tại Việt Nam.';
+                    }
+                })
+                .catch(function () {
+                    searchMsg.textContent = 'Không thể tra cứu địa điểm lúc này.';
+                });
+        });
+    }
+
     function initDetailMap(opts) {
         var mapEl = document.getElementById(opts.mapId || 'tvdDetailMap');
         if (!mapEl) return;
@@ -602,12 +1099,38 @@ window.BookingOneMap = (function () {
 
         ensurePopupStyles();
 
-        var map = createMap(mapEl, [destLng, destLat], 14);
+        var map = createMap(mapEl, [destLng, destLat], 14.5);
         if (!map) return;
 
+        if (!mapEl.querySelector('.bo-tvl-expand-btn')) {
+            mapEl.style.position = 'relative';
+            var expandBtn = document.createElement('button');
+            expandBtn.type = 'button';
+            expandBtn.id = 'btnOpenTravelokaDetailMap';
+            expandBtn.className = 'bo-tvl-expand-btn';
+            expandBtn.innerHTML = '<i class="fa-solid fa-expand" aria-hidden="true"></i> Xem bản đồ lớn';
+            expandBtn.addEventListener('click', function () {
+                openTravelokaModal({
+                    mode: 'detail',
+                    lat: destLat,
+                    lng: destLng,
+                    name: opts.name,
+                    address: opts.address,
+                    propertyType: opts.propertyType,
+                    coordsEstimated: opts.coordsEstimated,
+                    nearbyLandmarks: opts.nearbyLandmarks || [],
+                    nearbyHotels: opts.nearbyHotels || [],
+                    geocodeUrl: opts.geocodeUrl || 'ajax/geocode-cache.php',
+                    detailBaseUrl: opts.detailBaseUrl || 'chi-tiet-khach-san.php?id='
+                });
+            });
+            mapEl.appendChild(expandBtn);
+        }
+
         var hotelMarkerEl = document.createElement('div');
-        hotelMarkerEl.className = 'tvl-map-marker';
-        hotelMarkerEl.innerHTML = '<i class="fa-solid ' + propertyTypeIcon(opts.propertyType) + '" aria-hidden="true"></i><span>' + esc(opts.name) + '</span>';
+        hotelMarkerEl.className = 'bo-tvl-pin-main';
+        hotelMarkerEl.title = opts.name || 'Khách sạn';
+        hotelMarkerEl.innerHTML = '<i class="fa-solid ' + propertyTypeIcon(opts.propertyType) + '" aria-hidden="true"></i>';
 
         var popup = new maplibregl.Popup({ offset: 18 }).setHTML(
             '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
@@ -910,6 +1433,7 @@ window.BookingOneMap = (function () {
     return {
         initListingMap: initListingMap,
         initDetailMap: initDetailMap,
-        initCoordinatePicker: initCoordinatePicker
+        initCoordinatePicker: initCoordinatePicker,
+        openTravelokaModal: openTravelokaModal
     };
 })();

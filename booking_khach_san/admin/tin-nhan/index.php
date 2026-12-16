@@ -756,10 +756,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <label class="ha-label" for="tnFilterQ">Tìm kiếm hội thoại</label>
                 <input id="tnFilterQ" type="text" name="q" class="ha-input" value="<?= e($msgSearchQ) ?>" placeholder="Tên khách, email, khách sạn, nội dung...">
             </div>
+            <?php if ($isHotelAdm): ?>
+            <input type="hidden" name="hotel_id" value="<?= (int)($filterHotelId ?: $activeScopeHid) ?>">
+            <?php else: ?>
             <div>
                 <label class="ha-label" for="tnFilterHotel">Khách sạn</label>
                 <select id="tnFilterHotel" name="hotel_id" class="ha-select">
-                    <option value="0"><?= $isHotelAdm ? 'Tất cả KS được giao' : 'Tất cả khách sạn' ?></option>
+                    <option value="0">Tất cả khách sạn</option>
                     <?php foreach ($manageableHotels as $mh): ?>
                     <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $filterHotelId ? 'selected' : '' ?>>
                         #<?= (int)$mh['Ma_Khach_San'] ?> · <?= e((string)$mh['Ten_Khach_San']) ?>
@@ -767,6 +770,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?php endforeach; ?>
                 </select>
             </div>
+            <?php endif; ?>
             <div style="display:flex;align-items:center;gap:8px;padding-bottom:6px">
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#334155;cursor:pointer">
                     <input type="checkbox" name="unread_only" value="1" <?= $unreadOnly ? 'checked' : '' ?>>

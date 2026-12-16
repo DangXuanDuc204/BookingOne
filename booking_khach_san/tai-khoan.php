@@ -95,25 +95,6 @@ include 'includes/navbar.php';
         </a>
     </div>
 
-    <!-- Truy cập nhanh -->
-    <div class="user-card">
-        <h2 class="user-card-title">Truy cập nhanh</h2>
-        <div class="quick-links">
-            <a href="<?= BASE_URL ?>dat-phong-cua-toi.php" class="quick-link">
-                <i class="fa-solid fa-calendar-check"></i><span>Đặt phòng của tôi</span>
-            </a>
-            <a href="<?= BASE_URL ?>yeu-thich.php" class="quick-link">
-                <i class="fa-solid fa-heart"></i><span>Yêu thích</span>
-            </a>
-            <a href="<?= BASE_URL ?>ma-giam-gia.php" class="quick-link">
-                <i class="fa-solid fa-ticket"></i><span>Mã giảm giá</span>
-            </a>
-            <a href="<?= BASE_URL ?>ho-so.php" class="quick-link">
-                <i class="fa-solid fa-user-pen"></i><span>Hồ sơ</span>
-            </a>
-        </div>
-    </div>
-
     <!-- Đơn gần nhất -->
     <div class="user-card">
         <div class="user-card-header">

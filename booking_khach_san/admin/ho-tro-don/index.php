@@ -1071,31 +1071,22 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         }
     </style>
     <!-- ═══ HERO HEADER ═══ -->
-    <section class="ha-page-hero">
+    <section style="background:linear-gradient(135deg,#0f766e 0%,#0284c7 62%,#0ea5e9 100%);border-radius:16px;padding:20px 24px;color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 10px 26px -10px rgba(2,132,199,0.38)">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-headset"></i> CHĂM SÓC KHÁCH HÀNG &amp; VÒNG ĐỜI ĐƠN</span>
-            <h1>Hỗ trợ Hủy, Đổi ngày &amp; Đơn quá hạn</h1>
-            <p>
-                Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabel) ?>) ·
-                Kiểm tra tồn phòng, giá từng đêm mới, công nợ đặt cọc và phân loại đơn quá hạn theo chuẩn BookingOne (không tự ý sửa giao dịch VNPay hay tự động hoàn tiền).
+            <div style="font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,0.86)">
+                <i class="fa-solid fa-headset"></i> Chăm sóc khách hàng &amp; Vòng đời đơn
+            </div>
+            <h1 style="margin:2px 0 4px;font-size:20px;font-weight:800;color:#fff">Hỗ trợ Hủy, Đổi ngày &amp; Đơn quá hạn</h1>
+            <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.92)">
+                Kiểm tra tồn phòng, đổi ngày lưu trú, hỗ trợ hủy đơn và theo dõi các yêu cầu phát sinh của khách hàng.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <?php if ($hasReschedReqTable): ?>
-            <a href="#reschedule-requests" class="ha-btn <?= $pendingReschedReqCount > 0 ? 'ha-btn--soft-amber' : 'ha-btn--outline' ?>">
-                <i class="fa-solid fa-calendar-days"></i> Yêu cầu đổi ngày (<?= $pendingReschedReqCount ?> chờ duyệt)
-            </a>
-            <?php endif; ?>
-            <?php if ($hasExtReqTable): ?>
-            <a href="#extension-requests" class="ha-btn <?= $pendingExtReqCount > 0 ? 'ha-btn--soft-amber' : 'ha-btn--outline' ?>">
-                <i class="fa-solid fa-calendar-plus"></i> Yêu cầu gia hạn (<?= $pendingExtReqCount ?> chờ duyệt)
-            </a>
-            <?php endif; ?>
-            <a href="<?= BASE_URL ?>admin/hoan-tien/" class="ha-btn ha-btn--outline">
+            <a href="<?= BASE_URL ?>admin/hoan-tien/" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:rgba(255,255,255,0.18);color:#fff;font-weight:600;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,0.32)">
                 <i class="fa-solid fa-rotate-left"></i> Hàng đợi hoàn tiền
             </a>
-            <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft">
-                <i class="fa-solid fa-arrow-left"></i> Về trang tổng quan
+            <a href="<?= BASE_URL ?>admin/" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:#fff;color:#0f766e;font-weight:700;font-size:13px;text-decoration:none">
+                <i class="fa-solid fa-arrow-left"></i> Về tổng quan
             </a>
         </div>
     </section>
@@ -1109,10 +1100,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?= !empty($overdueSummary['public_ids']) ? ('Mã đơn: ' . e(implode(', ', array_slice($overdueSummary['public_ids'], 0, 6)))) : 'Không có đơn quá hạn' ?>
             </div>
         </a>
-        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=historical_demo&amp;overdue=1" class="adm-stat-card" style="text-decoration:none;color:inherit">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Lưu trữ lịch sử mẫu quá hạn</div>
-            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($overdueSummary['demo_total']) ?></div>
-            <div style="font-size:11.8px;color:#64748b">Tổng toàn hệ thống: <?= $overdueSummary['all_total'] ?> (<?= $overdueSummary['public_total'] ?> vận hành · <?= $overdueSummary['demo_total'] ?> lịch sử mẫu)</div>
+        <a href="#reschedule-requests" class="adm-stat-card" style="text-decoration:none;color:inherit;<?= ((int)$pendingReschedReqCount + (int)$pendingExtReqCount) > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Yêu cầu đổi ngày &amp; Gia hạn</div>
+            <div style="font-size:26px;font-weight:800;color:<?= ((int)$pendingReschedReqCount + (int)$pendingExtReqCount) > 0 ? '#d97706' : '#0f172a' ?>;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format((int)$pendingReschedReqCount + (int)$pendingExtReqCount) ?></div>
+            <div style="font-size:11.8px;color:#64748b"><?= (int)$pendingReschedReqCount ?> đổi ngày · <?= (int)$pendingExtReqCount ?> gia hạn chờ duyệt</div>
         </a>
         <a href="#late-payments" class="adm-stat-card" style="text-decoration:none;color:inherit;<?= count($lateExceptions) > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
             <div style="font-size:12px;font-weight:700;color:#64748b">Thanh toán muộn cần xử lý</div>
@@ -1125,6 +1116,34 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <div style="font-size:11.8px;color:#64748b">Ghi nhận đầy đủ nhật ký thao tác</div>
         </a>
     </section>
+
+    <!-- ═══ THANH CHUYỂN 4 SHEET ĐỘC LẬP (KHÔNG KÉO DÀI TRANG) ═══ -->
+    <?php
+    $htReqCount = (int)$pendingReschedReqCount + (int)$pendingExtReqCount;
+    $htHoldLateCount = (int)($holdPreview['eligible_count'] ?? 0) + count($lateExceptions);
+    ?>
+    <div class="bo-adm-tabs" id="htSheetTabs" role="tablist" aria-label="Phân khu hỗ trợ đơn đặt phòng" style="margin-bottom:0">
+        <button type="button" class="bo-adm-tab-btn is-active" role="tab" aria-selected="true" data-ht-sheet="bookings">
+            <i class="fa-solid fa-list-check" style="color:#0284c7"></i>
+            <span>Danh sách đơn đặt phòng</span>
+            <span class="bo-adm-tab-cnt"><?= number_format($totalRows) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn" role="tab" aria-selected="false" data-ht-sheet="requests">
+            <i class="fa-solid fa-calendar-days" style="color:#d97706"></i>
+            <span>Đổi ngày &amp; Gia hạn</span>
+            <span class="bo-adm-tab-cnt"><?= $htReqCount ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn" role="tab" aria-selected="false" data-ht-sheet="holds">
+            <i class="fa-solid fa-clock-rotate-left" style="color:#e11d48"></i>
+            <span>Giữ chỗ &amp; TT muộn</span>
+            <span class="bo-adm-tab-cnt"><?= $htHoldLateCount ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn" role="tab" aria-selected="false" data-ht-sheet="tools">
+            <i class="fa-solid fa-layer-group" style="color:#0f766e"></i>
+            <span>Tổ hợp đa phòng &amp; Lịch sử</span>
+            <span class="bo-adm-tab-cnt"><?= count($history) ?></span>
+        </button>
+    </div>
 
     <?php if ($overdueSummary['public_total'] > 0): ?>
     <!-- Chi tiết phân rã đơn quá hạn trên KS công khai -->
@@ -1162,7 +1181,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?php endif; ?>
 
     <!-- ═══ QUÉT & GIẢI PHÓNG GIỮ CHỖ QUÁ HẠN (COLLAPSIBLE SUMMARY BAR) ═══ -->
-    <section id="controlled-hold-panel" class="ha-card ha-card--tight" style="border-color:#e2e8f0;background:#ffffff">
+    <section id="controlled-hold-panel" class="ha-card ha-card--tight bo-adm-tab-pane" data-ht-pane="holds" style="border-color:#e2e8f0;background:#ffffff">
         <details <?= $expandHoldPreview ? 'open' : '' ?>>
             <summary style="cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1319,36 +1338,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </details>
     </section>
 
-    <!-- ═══ [BC163] BỘ CHUYỂN PHẠM VI DỮ LIỆU (MẶC ĐỊNH: VẬN HÀNH HIỆN TẠI) ═══ -->
-    <section class="ha-card ha-card--tight" aria-label="Phạm vi dữ liệu hỗ trợ đơn">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span style="font-size:12.4px;font-weight:800;color:#334155"><i class="fa-solid fa-layer-group" style="color:#2563eb;margin-right:4px"></i>Phạm vi dữ liệu:</span>
-                <div class="ha-pill-tabs">
-                    <?php foreach ($opsScopeTabs as $sk => $sm):
-                        $tabUrl = BASE_URL . 'admin/ho-tro-don/?' . http_build_query(array_filter([
-                            'data_scope' => $sk,
-                            'keyword'    => $keyword,
-                            'status'     => $status,
-                            'date_from'  => $dateFrom,
-                            'date_to'    => $dateTo,
-                            'overdue'    => $overdueOnly ? '1' : '',
-                        ], static fn($v) => $v !== ''));
-                    ?>
-                    <a href="<?= e($tabUrl) ?>" class="ha-pill-tab <?= $dataScope === $sk ? 'is-active' : '' ?>">
-                        <?= e($sm['label']) ?> (<?= number_format($sm['count'], 0, ',', '.') ?>)
-                    </a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <div style="font-size:12px;color:#475569;max-width:520px">
-                <?= e((string)($scopeMeta['description'] ?? 'Mặc định hiển thị đơn vận hành hiện tại, tách riêng kho lịch sử mẫu.')) ?>
-            </div>
-        </div>
-    </section>
-
-    <!-- ═══ BỘ LỌC TRA CỨU ĐƠN (Sync data_scope with top tabs, zero duplication) ═══ -->
-    <section class="ha-card ha-card--tight">
+    <!-- ═══ BỘ LỌC TRA CỨU ĐƠN ═══ -->
+    <section class="ha-card ha-card--tight bo-adm-tab-pane is-active" data-ht-pane="bookings">
         <form method="GET" action="<?= BASE_URL ?>admin/ho-tro-don/" style="display:flex;flex-direction:column;gap:10px">
             <input type="hidden" name="data_scope" value="<?= e($dataScope) ?>">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
@@ -1393,7 +1384,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <!-- ═══ DANH SÁCH ĐƠN ĐẶT PHÒNG CẦN HỖ TRỢ ═══ -->
-    <section class="ha-card">
+    <section class="ha-card bo-adm-tab-pane is-active" data-ht-pane="bookings">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title"><i class="fa-solid fa-list-check" style="color:#2563eb"></i> Danh sách đơn đặt phòng · <?= e((string)($scopeMeta['label'] ?? 'Vận hành hiện tại')) ?> (<?= number_format($totalRows) ?>)</h2>
@@ -1408,7 +1399,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 ? admRenderEmptyState('Không tìm thấy đơn đặt phòng phù hợp', 'Hãy thử nới rộng bộ lọc trạng thái, ngày lưu trú hoặc chuyển phạm vi sang Toàn bộ dữ liệu.', 'fa-calendar-xmark', 'Xem toàn bộ dữ liệu', BASE_URL . 'admin/ho-tro-don/?data_scope=all')
                 : '<div class="ha-empty"><p>Không tìm thấy đơn đặt phòng phù hợp.</p></div>' ?>
         <?php else: ?>
-        <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:20px;background:#edf2f7;padding:16px;border-radius:14px">
             <?php foreach ($pagedBookings as $bk):
                 $bid          = (int)$bk['Ma_Dat_Phong'];
                 $allowSupport = in_array((string)$bk['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan'], true);
@@ -1424,9 +1415,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 $netPaid      = (float)($pi['da_thanh_toan'] ?? $bk['_confirmed_paid']);
                 $refundedAmt  = (float)($pi['da_hoan_tien'] ?? 0.0);
                 $remainingAmt = (float)($pi['con_lai'] ?? max(0.0, (float)$bk['Tong_Tien'] - $netPaid));
+                $_bkAccent = !empty($lc['is_overdue']) ? '#dc2626'
+                    : ((string)$bk['Trang_Thai_Dat_Phong'] === 'da_tra_phong' ? '#059669'
+                    : ((string)$bk['Trang_Thai_Dat_Phong'] === 'da_huy' ? '#94a3b8' : '#0284c7'));
             ?>
-            <div style="border:1px solid <?= !empty($lc['is_overdue']) ? '#fca5a5' : '#e2e8f0' ?>;border-radius:14px;padding:15px 16px;background:<?= !empty($lc['is_overdue']) ? '#fffdfd' : '#fcfdff' ?>">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
+            <div style="border:1.5px solid <?= !empty($lc['is_overdue']) ? '#fca5a5' : '#cbd5e1' ?>;border-left:5px solid <?= $_bkAccent ?>;border-radius:14px;padding:18px 20px;background:#ffffff;box-shadow:0 6px 18px -8px rgba(15,23,42,0.12)">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #e2e8f0">
                     <div>
                         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:4px">
                             <span class="adm-code-pill">#<?= $bid ?> · <?= e((string)$bk['Ma_Don_Dat_Phong']) ?></span>
@@ -1626,7 +1620,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?php endif; ?>
 
                 <?php if ($allowSupport): ?>
-                <div style="display:grid;gap:8px;padding-top:8px;border-top:1px dashed #e2e8f0">
+                <details style="margin-top:8px;padding-top:10px;border-top:1px dashed #cbd5e1">
+                    <summary style="cursor:pointer;font-size:12.6px;font-weight:700;color:#0284c7;user-select:none;display:inline-flex;align-items:center;gap:6px">
+                        <i class="fa-solid fa-sliders"></i> Mở thao tác hỗ trợ (Hủy đơn / Đổi ngày / No-Show)
+                    </summary>
+                <div style="display:grid;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0">
                     <!-- Hỗ trợ hủy đơn -->
                     <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>"
                           style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"
@@ -1718,6 +1716,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
+                </details>
                 <?php else: ?>
                 <div style="font-size:12.5px;color:#64748b;padding-top:6px;border-top:1px dashed #e2e8f0">
                     Đơn ở trạng thái <strong><?= function_exists('admGetStatusMeta') ? e(admGetStatusMeta('booking', (string)$bk['Trang_Thai_Dat_Phong'])['label']) : 'Đã kết thúc' ?></strong> không hỗ trợ hủy hoặc đổi ngày.
@@ -1734,7 +1733,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <!-- ═══ [BC176 Section XXII] HỖ TRỢ NHANH TỔ HỢP ĐA PHÒNG & CẤU HÌNH GIƯỜNG THAY THẾ ═══ -->
-    <section id="multi-room-combo-helper" class="ha-card" style="background:#ffffff;border:1px solid #cbd5e1">
+    <section id="multi-room-combo-helper" class="ha-card bo-adm-tab-pane" data-ht-pane="tools" style="background:#ffffff;border:1px solid #cbd5e1">
         <div class="ha-card-head" style="margin-bottom:10px">
             <div>
                 <h2 class="ha-card-title" style="color:#0f172a">
@@ -2103,7 +2102,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <!-- ═══ YÊU CẦU ĐỔI NGÀY LƯU TRÚ ═══ -->
-    <section id="reschedule-requests" class="ha-card" style="border-color:<?= $pendingReschedReqCount > 0 ? '#fcd34d' : '#e2e8f0' ?>;<?= $pendingReschedReqCount > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+    <section id="reschedule-requests" class="ha-card bo-adm-tab-pane" data-ht-pane="requests" style="border-color:<?= $pendingReschedReqCount > 0 ? '#fcd34d' : '#e2e8f0' ?>;<?= $pendingReschedReqCount > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title" style="color:#0f172a">
@@ -2253,7 +2252,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <!-- ═══ YÊU CẦU GIA HẠN LƯU TRÚ ═══ -->
-    <section id="extension-requests" class="ha-card" style="border-color:<?= $pendingExtReqCount > 0 ? '#bfdbfe' : '#e2e8f0' ?>;<?= $pendingExtReqCount > 0 ? 'border-left:3px solid #0064d2;' : '' ?>">
+    <section id="extension-requests" class="ha-card bo-adm-tab-pane" data-ht-pane="requests" style="border-color:<?= $pendingExtReqCount > 0 ? '#bfdbfe' : '#e2e8f0' ?>;<?= $pendingExtReqCount > 0 ? 'border-left:3px solid #0064d2;' : '' ?>">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title" style="color:#0f172a">
@@ -2401,7 +2400,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <!-- ═══ THANH TOÁN MUỘN CẦN XỬ LÝ ═══ -->
-    <section id="late-payments" class="ha-card" style="border-color:#fdba74">
+    <section id="late-payments" class="ha-card bo-adm-tab-pane" data-ht-pane="holds" style="border-color:#fdba74">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title" style="color:#9a3412"><i class="fa-solid fa-triangle-exclamation"></i> Thanh toán muộn cần xử lý (<?= count($lateExceptions) ?>)</h2>
@@ -2481,7 +2480,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <!-- ═══ LỊCH SỬ HỖ TRỢ HỦY / ĐỔI NGÀY ═══ -->
-    <section id="support-history" class="ha-card">
+    <section id="support-history" class="ha-card bo-adm-tab-pane" data-ht-pane="tools">
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#0284c7"></i> Lịch sử hỗ trợ hủy / đổi ngày (<?= count($history) ?>)</h2>
@@ -2592,6 +2591,47 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         }
         setTimeout(function () { reasonInp.focus(); }, 60);
     });
+
+    // Chuyển 4 Sheet độc lập trên trang Hỗ trợ đơn (tự động mở đúng Sheet theo anchor URL)
+    var htTabs = document.getElementById('htSheetTabs');
+    if (htTabs) {
+        var htBtns  = htTabs.querySelectorAll('[data-ht-sheet]');
+        var htPanes = document.querySelectorAll('[data-ht-pane]');
+        function openHtSheet(name) {
+            htBtns.forEach(function (b) {
+                var active = b.getAttribute('data-ht-sheet') === name;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            htPanes.forEach(function (p) {
+                p.classList.toggle('is-active', p.getAttribute('data-ht-pane') === name);
+            });
+        }
+        htBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                openHtSheet(btn.getAttribute('data-ht-sheet'));
+            });
+        });
+        var hashMap = {
+            '#reschedule-requests': 'requests',
+            '#extension-requests': 'requests',
+            '#controlled-hold-panel': 'holds',
+            '#late-payments': 'holds',
+            '#multi-room-combo-helper': 'tools',
+            '#support-history': 'tools'
+        };
+        document.addEventListener('click', function (ev) {
+            var a = ev.target.closest('a[href^="#"]');
+            if (!a) return;
+            var h = a.getAttribute('href');
+            if (hashMap[h]) {
+                openHtSheet(hashMap[h]);
+            }
+        });
+        if (window.location.hash && hashMap[window.location.hash]) {
+            openHtSheet(hashMap[window.location.hash]);
+        }
+    }
 })();
 </script>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

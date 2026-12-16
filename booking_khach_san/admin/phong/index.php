@@ -132,6 +132,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (int)($_POST['ma_phong'] ?? 0),
                 trim((string)($_POST['note'] ?? ''))
             );
+        } elseif ($act === 'bulk_mark_clean_ready') {
+            $bulkHid = (int)($_POST['ma_khach_san'] ?? $selectedHotelId);
+            $bulkScope = boResolvePhysicalRoomActorScope($db, $userId, $userRole, $bulkHid, true);
+            if (empty($bulkScope['allowed'])) {
+                $res = ['success' => false, 'http_status' => $bulkScope['http_status'] ?? 403, 'message' => $bulkScope['message'] ?? 'Không có quyền cập nhật trạng thái buồng phòng.'];
+            } else {
+                $stDirty = $db->prepare("SELECT Ma_Phong FROM PHONG WHERE Ma_Khach_San = :hid AND Trang_Thai = 'active' AND Trang_Thai_Phong = 'CLEANING'");
+                $stDirty->execute([':hid' => $bulkHid]);
+                $dirtyIds = $stDirty->fetchAll(PDO::FETCH_COLUMN);
+                $okCnt = 0;
+                foreach ($dirtyIds as $_pid) {
+                    $rOne = boMarkPhysicalRoomHousekeepingReady($db, $userId, $userRole, (int)$_pid, 'Hoàn tất dọn phòng hàng loạt');
+                    if (!empty($rOne['success'])) {
+                        $okCnt++;
+                    }
+                }
+                $res = [
+                    'success'     => true,
+                    'http_status' => 200,
+                    'message'     => $okCnt > 0
+                        ? "Đã chuyển nhanh {$okCnt} phòng từ Đang dọn sang Sẵn sàng đón khách."
+                        : 'Hiện không có phòng nào ở trạng thái Đang dọn.',
+                ];
+            }
         } elseif ($act === 'delete_room') {
             $res = boDeleteOrDeactivatePhysicalRoom($db, $userId, $userRole, (int)($_POST['ma_phong'] ?? 0));
         } elseif ($act === 'create_maintenance') {
@@ -439,6 +463,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/phong/index.php" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
             <input type="hidden" name="view" id="pmsFilterViewInput" value="<?= e($viewMode) ?>">
+            <?php if ($isHa): ?>
+            <input type="hidden" name="hotel_id" value="<?= (int)$selectedHotelId ?>">
+            <?php else: ?>
             <div style="min-width:240px;flex:1.4">
                 <label for="haPhysHotelSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Khách sạn đang xem</label>
                 <select id="haPhysHotelSel" name="hotel_id" class="ha-select" data-auto-submit="1">
@@ -453,6 +480,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?php endif; ?>
                 </select>
             </div>
+            <?php endif; ?>
             <div style="min-width:170px;flex:1">
                 <label for="haPhysRtSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Hạng phòng</label>
                 <select id="haPhysRtSel" name="room_type_id" class="ha-select">
@@ -594,6 +622,16 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <span class="ha-badge ha-badge--purple" data-pms-legend="dang_o">Đang ở (<?= (int)$roomStats['OCCUPIED'] ?>)</span>
                 <span class="ha-badge ha-badge--amber" data-pms-legend="dang_don">Đang dọn (<?= (int)$roomStats['CLEANING'] ?>)</span>
                 <span class="ha-badge ha-badge--blue" data-pms-legend="bao_tri">Bảo trì / Ngưng (<?= (int)$maintOutCnt ?>)</span>
+                <?php if ($canWrite && (int)$roomStats['CLEANING'] > 0): ?>
+                <form method="POST" action="" style="display:inline;margin:0">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="bulk_mark_clean_ready">
+                    <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary" style="background:#059669;border-color:#059669" title="Chuyển tất cả phòng Đang dọn sang Sẵn sàng đón khách trong 1 lần bấm">
+                        <i class="fa-solid fa-broom"></i> Hoàn tất dọn tất cả (<?= (int)$roomStats['CLEANING'] ?>)
+                    </button>
+                </form>
+                <?php endif; ?>
             </div>
         </div>
     </section>

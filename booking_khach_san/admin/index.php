@@ -140,6 +140,84 @@ try {
     } elseif (isOperator()) {
         $rawPeriod = trim((string)($_GET['period'] ?? 'month'));
         $opsPeriod = in_array($rawPeriod, ['day', 'week', 'month', 'all'], true) ? $rawPeriod : 'month';
+        $opsAutoSyncMessage = '';
+        $opsAutoSyncError   = '';
+
+        // Tự động đóng các yêu cầu tư vấn đã quá ngày nhận phòng khi mở ca trực
+        try {
+            $db->exec("
+                UPDATE YEU_CAU_DAT_PHONG
+                SET Trang_Thai = 'tu_choi',
+                    Ghi_Chu_Xu_Ly = COALESCE(NULLIF(Ghi_Chu_Xu_Ly,''), 'Tự động đóng do quá ngày nhận phòng')
+                WHERE Trang_Thai IN ('cho_xu_ly', 'dang_lien_he')
+                  AND Ngay_Nhan IS NOT NULL
+                  AND DATE(Ngay_Nhan) < CURDATE()
+            ");
+        } catch (Throwable $e) {
+            // Bỏ qua an toàn
+        }
+
+        // 1-click Đồng bộ vận hành tự động cho Nhân viên Hệ thống
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && trim((string)($_POST['action'] ?? '')) === 'ops_auto_sync') {
+            if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+                $opsAutoSyncError = 'Phiên bảo mật không hợp lệ. Vui lòng tải lại trang.';
+            } else {
+                $opsSyncParts = [];
+                // 1. Tự giải phóng giữ chỗ quá hạn chưa thanh toán (bảo vệ tuyệt đối đơn đã cọc/thanh toán)
+                $releasedHolds = 0;
+                if (is_file(__DIR__ . '/../includes/booking-management-functions.php')) {
+                    require_once __DIR__ . '/../includes/booking-management-functions.php';
+                }
+                if (function_exists('releaseManagedExpiredBookingHoldById')) {
+                    try {
+                        $stExp = $db->query("
+                            SELECT dp.Ma_Dat_Phong
+                            FROM DATPHONG dp
+                            JOIN KHACHSAN ks ON ks.Ma_Khach_San = dp.Ma_Khach_San
+                            WHERE COALESCE(ks.An_Danh_Muc_Chinh, 0) = 0
+                              AND dp.Trang_Thai_Dat_Phong = 'cho_xac_nhan'
+                              AND dp.Trang_Thai_Thanh_Toan IN ('chua_thanh_toan', 'cho_thanh_toan')
+                              AND dp.Han_Giu_Cho IS NOT NULL
+                              AND dp.Han_Giu_Cho < NOW()
+                            LIMIT 50
+                        ");
+                        foreach ($stExp->fetchAll(PDO::FETCH_COLUMN) as $_expBid) {
+                            $rRel = releaseManagedExpiredBookingHoldById($db, (int)$_expBid, $userId, $userRole);
+                            if (!empty($rRel['success'])) {
+                                $releasedHolds++;
+                            }
+                        }
+                    } catch (Throwable $e) {
+                        // Bỏ qua an toàn
+                    }
+                }
+                if ($releasedHolds > 0) {
+                    $opsSyncParts[] = "giải phóng {$releasedHolds} đơn giữ chỗ quá hạn";
+                }
+
+                // 2. Đóng yêu cầu đặt phòng quá ngày lưu trú
+                $closedReqs = 0;
+                try {
+                    $closedReqs = (int)$db->exec("
+                        UPDATE YEU_CAU_DAT_PHONG
+                        SET Trang_Thai = 'tu_choi',
+                            Ghi_Chu_Xu_Ly = COALESCE(NULLIF(Ghi_Chu_Xu_Ly,''), 'Tự động đóng do quá ngày nhận phòng')
+                        WHERE Trang_Thai IN ('cho_xu_ly', 'dang_lien_he', 'cho_khach_san_xac_nhan')
+                          AND Ngay_Nhan IS NOT NULL
+                          AND DATE(Ngay_Nhan) < CURDATE()
+                    ");
+                } catch (Throwable $e) {
+                    $closedReqs = 0;
+                }
+                if ($closedReqs > 0) {
+                    $opsSyncParts[] = "đóng {$closedReqs} yêu cầu đặt phòng quá ngày";
+                }
+
+                $opsAutoSyncMessage = !empty($opsSyncParts)
+                    ? ('Đồng bộ vận hành hoàn tất: ' . implode(', ', $opsSyncParts) . '.')
+                    : 'Hệ thống đã kiểm tra xong — các hàng đợi giữ chỗ và yêu cầu đặt phòng đều đang đồng bộ ổn định.';
+            }
+        }
 
         $kpi['requests_open']      = (int)$db->query("SELECT COUNT(*) FROM YEU_CAU_DAT_PHONG WHERE Trang_Thai IN ('cho_xu_ly','dang_lien_he','cho_khach_san_xac_nhan')")->fetchColumn();
         $kpi['hotels_pending']     = (int)$db->query("SELECT COUNT(*) FROM KHACHSAN WHERE Trang_Thai = 'pending'")->fetchColumn();
@@ -191,7 +269,7 @@ try {
             $opsAlerts = getOperatorOperationalAlerts($db);
         }
     } else {
-        // ═══ HOTEL ADMIN BRANCH (BC158 — 100% PRESERVED) ═══
+        // ═══ HOTEL ADMIN BRANCH ═══
         $haManaged = getManageableHotelsForPartner($db, $userId, $userRole);
         $allManagedIdsCheck = array_map(static fn($h) => (int)$h['Ma_Khach_San'], $haManaged);
         $reqScopeHid = isset($_GET['switch_hotel_id'])
@@ -201,10 +279,12 @@ try {
             renderBookingOne403Page(
                 'Bạn không có quyền truy cập bảng điều khiển của khách sạn #' . $reqScopeHid . ' (ngoài phạm vi được phân công).',
                 BASE_URL . 'admin/',
-                'Quay về Dashboard'
+                'Quay về Bảng điều khiển'
             );
         }
         $haSelectedHotelId = resolvePartnerActiveHotelScope($haManaged);
+        $haAutoSyncMessage = '';
+        $haAutoSyncError   = '';
         $kpi['hotels_total'] = count($haManaged);
         if (!empty($haManaged)) {
             $allManagedIds = $allManagedIdsCheck;
@@ -217,6 +297,110 @@ try {
             }
             $scopeIds = $haSelectedHotelId > 0 ? [$haSelectedHotelId] : $allManagedIds;
             $ids = implode(',', $scopeIds);
+
+            // Tự động đồng bộ lịch bảo trì phòng hết hạn ngay khi mở bảng điều khiển
+            if (is_file(__DIR__ . '/../includes/physical-room-functions.php')) {
+                require_once __DIR__ . '/../includes/physical-room-functions.php';
+                if (function_exists('boSyncActiveMaintenanceRoomStatuses')) {
+                    foreach ($scopeIds as $_syncHid) {
+                        try {
+                            boSyncActiveMaintenanceRoomStatuses($db, (int)$_syncHid);
+                        } catch (Throwable $e) {
+                            // Bỏ qua an toàn
+                        }
+                    }
+                }
+            }
+
+            // 1-click Tự động kiểm tra & đồng bộ nhanh vận hành cho nhân viên khách sạn
+            if ($_SERVER['REQUEST_METHOD'] === 'POST' && trim((string)($_POST['action'] ?? '')) === 'ha_auto_ops_sync') {
+                if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+                    $haAutoSyncError = 'Phiên bảo mật không hợp lệ. Vui lòng tải lại trang.';
+                } else {
+                    $syncParts = [];
+                    // 1. Giải phóng giữ chỗ quá hạn chưa thanh toán (không đụng đơn được bảo vệ)
+                    $releasedHolds = 0;
+                    if (is_file(__DIR__ . '/../includes/booking-management-functions.php')) {
+                        require_once __DIR__ . '/../includes/booking-management-functions.php';
+                    }
+                    if (function_exists('releaseManagedExpiredBookingHoldById')) {
+                        try {
+                            $stExp = $db->query("
+                                SELECT Ma_Dat_Phong
+                                FROM DATPHONG
+                                WHERE Ma_Khach_San IN ($ids)
+                                  AND Trang_Thai_Dat_Phong = 'cho_xac_nhan'
+                                  AND Trang_Thai_Thanh_Toan IN ('chua_thanh_toan', 'cho_thanh_toan')
+                                  AND Han_Giu_Cho IS NOT NULL
+                                  AND Han_Giu_Cho < NOW()
+                                LIMIT 50
+                            ");
+                            foreach ($stExp->fetchAll(PDO::FETCH_COLUMN) as $_expBid) {
+                                $rRel = releaseManagedExpiredBookingHoldById($db, (int)$_expBid, $userId, $userRole);
+                                if (!empty($rRel['success'])) {
+                                    $releasedHolds++;
+                                }
+                            }
+                        } catch (Throwable $e) {
+                            // Bỏ qua an toàn
+                        }
+                    }
+                    if ($releasedHolds > 0) {
+                        $syncParts[] = "giải phóng {$releasedHolds} đơn giữ chỗ quá hạn";
+                    }
+
+                    // 2. Tự động khởi tạo tồn phòng còn thiếu cho 30 ngày tới
+                    $createdSlots = 0;
+                    try {
+                        $stRts = $db->query("
+                            SELECT Ma_Loai_Phong, GREATEST(1, COALESCE(So_Luong_Phong, 1)) AS Qty
+                            FROM LOAI_PHONG
+                            WHERE Ma_Khach_San IN ($ids) AND Trang_Thai = 'active'
+                        ");
+                        $rtRows = $stRts->fetchAll(PDO::FETCH_ASSOC);
+                        if (!empty($rtRows)) {
+                            $stInsSlot = $db->prepare("
+                                INSERT IGNORE INTO PHONG_TON (
+                                    Ma_Loai_Phong, Ngay_Luu_Tru, Tong_So_Phong,
+                                    So_Phong_Da_Dat, So_Phong_Giu_Cho, So_Phong_Da_Xac_Nhan,
+                                    So_Phong_Bao_Tri, So_Phong_Con_Trong, Dung_Ban,
+                                    Nguon_Cap_Nhat, Nguoi_Cap_Nhat
+                                ) VALUES (
+                                    :rid, :dt, :qty,
+                                    0, 0, 0,
+                                    0, :qty2, 0,
+                                    'ha_auto_sync', :uid
+                                )
+                            ");
+                            for ($dOff = 0; $dOff < 30; $dOff++) {
+                                $dtStr = date('Y-m-d', strtotime("+{$dOff} days"));
+                                foreach ($rtRows as $_rt) {
+                                    $qVal = (int)$_rt['Qty'];
+                                    $stInsSlot->execute([
+                                        ':rid'  => (int)$_rt['Ma_Loai_Phong'],
+                                        ':dt'   => $dtStr,
+                                        ':qty'  => $qVal,
+                                        ':qty2' => $qVal,
+                                        ':uid'  => $userId,
+                                    ]);
+                                    if ($stInsSlot->rowCount() > 0) {
+                                        $createdSlots++;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Throwable $e) {
+                        // Bỏ qua an toàn
+                    }
+                    if ($createdSlots > 0) {
+                        $syncParts[] = "bổ sung {$createdSlots} ô tồn phòng trống 30 ngày tới";
+                    }
+
+                    $haAutoSyncMessage = !empty($syncParts)
+                        ? ('Đồng bộ tự động hoàn tất: ' . implode(', ', $syncParts) . '.')
+                        : 'Hệ thống đã kiểm tra xong — tồn phòng 30 ngày tới, lịch bảo trì và giữ chỗ đều đang đồng bộ ổn định.';
+                }
+            }
 
             $kpi['bookings_total']   = (int)$db->query("SELECT COUNT(*) FROM DATPHONG WHERE Ma_Khach_San IN ($ids)")->fetchColumn();
             $kpi['bookings_pending'] = (int)$db->query("SELECT COUNT(*) FROM DATPHONG WHERE Ma_Khach_San IN ($ids) AND Trang_Thai_Dat_Phong = 'cho_xac_nhan'")->fetchColumn();
@@ -242,7 +426,7 @@ $roleTitleMap = [
     'admin'       => 'Tổng quan Quản trị Toàn hệ thống',
     'super_admin' => 'Tổng quan Quản trị Toàn hệ thống',
     'operator'    => 'Tổng quan Vận hành Nền tảng',
-    'hotel_admin' => 'Dashboard Hotel Admin',
+    'hotel_admin' => 'Bảng điều khiển khách sạn',
 ];
 $pageTitle = ($roleTitleMap[$userRole] ?? 'Bảng điều khiển Quản trị') . ' – ' . SITE_NAME;
 

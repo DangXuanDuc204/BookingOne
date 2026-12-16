@@ -24,7 +24,7 @@ $keyword     = '';
 foreach (['q', 'keyword', 'location', 'location_query'] as $kwKeyKS) {
     if (array_key_exists($kwKeyKS, $_GET) && is_scalar($_GET[$kwKeyKS])) {
         $candKwKS = trim((string)$_GET[$kwKeyKS]);
-        if ($candKwKS !== '' && !in_array(mb_strtolower($candKwKS, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
+        if ($candKwKS !== '' && !in_array(mb_strtolower($candKwKS, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc', 'vị trí của tôi', 'vi tri cua toi', 'vị trí hiện tại', 'vi tri hien tai', 'gần vị trí của bạn', 'gan vi tri cua ban', 'vị trí đã ghim trên bản đồ', 'gần tôi', 'gan toi'], true)) {
             $keyword = $candKwKS;
             break;
         }
@@ -687,7 +687,16 @@ $sortOptions = [
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
 <style>
-.tvl-search-utils{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--bo-surface-subtle,#F1F5F9)}
+.tvl-search-utils{display:none !important}
+.bo-trip-context-bar{display:none !important}
+.bo-radius-bar{display:none !important}
+.bo-breadcrumb,.breadcrumb,.tvl-breadcrumb{display:none !important}
+.bo-topbar-row2-chips{display:none !important}
+.tvl-search-shell{padding:10px 14px !important}
+.results-bar{background:transparent !important;border:0 !important;box-shadow:none !important;padding:2px 0 10px !important;margin-bottom:4px !important;display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.results-bar .bo-topbar-row2{border-top:0 !important;padding-top:0 !important;margin-top:0 !important;width:auto !important}
+.results-bar select{background:#EBF5FF !important;color:#0194F3 !important;border:1px solid #CFE8FF !important;border-radius:999px !important;font-weight:700 !important;padding:6px 14px !important}
+@media (min-width:993px){.btn-map-results{display:none !important}}
 .tvl-search-utils .bo-nearme-bar{margin-top:0}
 .tvl-search-utils .bo-nearme-fallback{flex:1 0 100%;width:100%}
 .tvl-search-utils .dest-map-picker-wrap{margin-top:0 !important;flex:1 1 360px}
@@ -822,6 +831,12 @@ $sortOptions = [
             <!-- ── SIDEBAR BỘ LỌC (0 thanh cuộn lồng nhau) ─────────────────── -->
             <div class="filter-drawer-backdrop" id="filterDrawerBackdrop"></div>
             <aside class="filter-sidebar" id="filterSidebar" aria-label="Bộ lọc tìm kiếm">
+                <div class="bo-tvl-minimap-card" style="margin-bottom:12px;border-radius:12px;overflow:hidden;border:1px solid #DCE7F2;background:radial-gradient(circle at 20% 25%,#D7F0DC 0%,#D7F0DC 26%,transparent 27%),radial-gradient(circle at 85% 75%,#AADAFF 0%,#AADAFF 24%,transparent 25%),linear-gradient(135deg,#F3F8FC 0%,#E8F3FA 100%);padding:18px 12px;text-align:center;cursor:pointer" data-open-traveloka-map="1">
+                    <div style="width:36px;height:36px;margin:0 auto 8px;border-radius:999px;background:#0194F3;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 10px rgba(1,148,243,.32)">
+                        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                    </div>
+                    <button type="button" data-open-traveloka-map="1" style="border:0;border-radius:999px;background:#0194F3;color:#FFFFFF;font-size:12.5px;font-weight:700;padding:7px 16px;cursor:pointer;box-shadow:0 3px 8px rgba(1,148,243,.28)">Khám phá trên Bản đồ</button>
+                </div>
                 <div class="filter-drawer-head">
                     <strong style="font-size:16px;color:var(--bo-text,#0F172A)"><i class="fa-solid fa-sliders" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bộ lọc <?= e($catNoun) ?></strong>
                     <button type="button" class="filter-drawer-close" id="btnCloseFilterDrawer" aria-label="Đóng bộ lọc">&times;</button>
@@ -1234,8 +1249,8 @@ $sortOptions = [
                 <?php endif; ?>
 
                 <?php if (!empty($destState['has_destination']) && !empty($destState['valid'])): ?>
-                <div class="bo-radius-bar" id="boRadiusBarKS" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:10px;font-size:12.5px">
-                    <span style="font-weight:700;color:var(--bo-text,#0F172A)" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bán kính (đường chim bay — không phải quãng đường đường bộ):</span>
+                <div class="bo-radius-bar" id="boRadiusBarKS" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:6px 12px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:10px;font-size:12px">
+                    <span style="font-weight:700;color:var(--bo-text,#0F172A)" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0194F3)"></i> Bán kính:</span>
                     <?php
                     $radiusChoicesKS = [2 => '2 km', 5 => '5 km', 10 => '10 km', 20 => '20 km', 50 => '50 km', 'all' => 'Toàn quốc'];
                     if ($landmarkDefaultRadius !== null && !isset($radiusChoicesKS[(int)$landmarkDefaultRadius]) && !in_array($landmarkDefaultRadius, [2.0, 5.0, 10.0, 20.0, 50.0], true)) {

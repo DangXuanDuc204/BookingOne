@@ -463,20 +463,24 @@ $exportQuery = http_build_query([
 $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filters['to_date'] !== '' || $filters['status'] !== '' || $searchQ !== '' || $dataScope !== 'operational');
 ?>
 <div class="ha-page">
-    <!-- Hero Header (Hình 5.30) -->
-    <section class="ha-page-hero">
+    <!-- Hero Header (Ocean-blue modern theme) -->
+    <section class="ha-page-hero" style="background:linear-gradient(135deg,#0c4a6e 0%,#0284c7 58%,#0ea5e9 100%);color:#fff;border:0;box-shadow:0 12px 30px -12px rgba(2,132,199,0.5)">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-percent"></i> ĐỐI SOÁT HOA HỒNG · PHẠM VI: <?= e(mb_strtoupper((string)$scopeMeta['label'], 'UTF-8')) ?></span>
-            <h1>Quản lý tiền chuyển khách sạn &amp; công nợ hoa hồng</h1>
-            <p>
-                Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabelTxt) ?>) ·
-                Phạm vi dữ liệu: <strong><?= e((string)$scopeMeta['label']) ?></strong> ·
+            <span class="ha-eyebrow" style="color:#bae6fd"><i class="fa-solid fa-percent"></i> ĐỐI SOÁT HOA HỒNG &amp; QUYẾT TOÁN ĐỐI TÁC</span>
+            <h1 style="color:#fff">Quản lý tiền chuyển khách sạn &amp; công nợ hoa hồng</h1>
+            <p style="color:#e0f2fe">
                 Cơ sở tính: Tiền phòng trước thuế + Dịch vụ − Giảm giá (loại trừ thuế VAT 10%, không cộng thêm vào giá khách trả).
             </p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <a href="<?= BASE_URL ?>admin/hoa-hong/?<?= e($exportQuery) ?>" class="ha-btn ha-btn--outline ha-btn--sm">
-                <i class="fa-solid fa-file-csv"></i> Xuất báo cáo CSV
+            <a href="<?= BASE_URL ?>admin/dashboard/" class="ha-btn ha-btn--sm" style="background:#fff;color:#0369a1;border-color:#fff;font-weight:700">
+                <i class="fa-solid fa-chart-line"></i> Thống kê doanh thu
+            </a>
+            <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
+                <i class="fa-solid fa-chart-pie"></i> Báo cáo đối tác
+            </a>
+            <a href="<?= BASE_URL ?>admin/hoa-hong/?<?= e($exportQuery) ?>" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
+                <i class="fa-solid fa-file-csv"></i> Xuất CSV
             </a>
         </div>
     </section>
@@ -529,26 +533,48 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
         <?php endif; ?>
     <?php endif; ?>
 
-    <!-- 6-Scope Switcher Tabs (BC163) -->
-    <div class="ha-pill-tabs" role="tablist" aria-label="Phạm vi dữ liệu hoa hồng">
-        <?php foreach ($scopeOptions as $scKey => $scInfo):
-            $scUrl = BASE_URL . 'admin/hoa-hong/?' . http_build_query([
-                'scope'     => $scKey,
-                'hotel_id'  => $filters['hotel_id'],
-                'from_date' => $filters['from_date'],
-                'to_date'   => $filters['to_date'],
-                'status'    => $filters['status'],
-                'q'         => $searchQ,
-            ]);
-            $isActSc = ($dataScope === $scKey);
-        ?>
-        <a href="<?= e($scUrl) ?>" class="ha-pill-tab <?= $isActSc ? 'is-active' : '' ?>" title="<?= e((string)$scInfo['description']) ?>">
-            <span><?= e((string)$scInfo['short_label']) ?></span>
-            <span class="ha-badge <?= $isActSc ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= number_format((int)($commScopeCounts[$scKey] ?? 0)) ?> đơn</span>
-        </a>
-        <?php endforeach; ?>
+    <?php
+    $hhDefaultSheet = 'orders';
+    $hhReqSheet = trim((string)($_GET['sheet'] ?? ''));
+    if (in_array($hhReqSheet, ['orders', 'settlements', 'rates', 'history'], true)) {
+        $hhDefaultSheet = $hhReqSheet;
+    } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $pAct = trim((string)($_POST['action'] ?? ''));
+        if (in_array($pAct, ['create_settlement', 'confirm_payout', 'cancel_settlement'], true)) {
+            $hhDefaultSheet = 'settlements';
+        } elseif (in_array($pAct, ['save_rate', 'deactivate_rate'], true)) {
+            $hhDefaultSheet = 'rates';
+        }
+    } elseif (isset($_GET['rates_page']) && (int)$_GET['rates_page'] > 1) {
+        $hhDefaultSheet = 'rates';
+    }
+    $settlementCnt = count($settlementData['rows'] ?? []);
+    ?>
+    <div class="bo-adm-tabs" role="tablist" aria-label="Phân khu đối soát hoa hồng" style="margin-bottom:0">
+        <button type="button" class="bo-adm-tab-btn <?= $hhDefaultSheet === 'orders' ? 'is-active' : '' ?>" data-hh-sheet="orders" role="tab" aria-selected="<?= $hhDefaultSheet === 'orders' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-list-check" style="color:#0284c7"></i>
+            <span>Hoa hồng theo đơn</span>
+            <span class="bo-adm-tab-cnt"><?= number_format($totalRows) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $hhDefaultSheet === 'settlements' ? 'is-active' : '' ?>" data-hh-sheet="settlements" role="tab" aria-selected="<?= $hhDefaultSheet === 'settlements' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-file-invoice-dollar" style="color:#d97706"></i>
+            <span>Quyết toán theo kỳ</span>
+            <span class="bo-adm-tab-cnt"><?= number_format($settlementCnt) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $hhDefaultSheet === 'rates' ? 'is-active' : '' ?>" data-hh-sheet="rates" role="tab" aria-selected="<?= $hhDefaultSheet === 'rates' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-sliders" style="color:#059669"></i>
+            <span>Tỷ lệ hoa hồng KS</span>
+            <span class="bo-adm-tab-cnt"><?= number_format($ratesTotalRows) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $hhDefaultSheet === 'history' ? 'is-active' : '' ?>" data-hh-sheet="history" role="tab" aria-selected="<?= $hhDefaultSheet === 'history' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-clock-rotate-left" style="color:#6366f1"></i>
+            <span>Lịch sử thay đổi</span>
+            <span class="bo-adm-tab-cnt"><?= count($rateHistory) ?></span>
+        </button>
     </div>
 
+    <!-- ═══ SHEET 1: HOA HỒNG THEO ĐƠN ═══ -->
+    <div class="bo-adm-tab-pane <?= $hhDefaultSheet === 'orders' ? 'is-active' : '' ?>" data-hh-pane="orders" style="display:<?= $hhDefaultSheet === 'orders' ? 'flex' : 'none' ?>;flex-direction:column;gap:20px">
     <!-- Filter Bar (Hình 5.30) -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
@@ -596,58 +622,7 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
         </form>
     </section>
 
-    <?php if ($canEdit): ?>
-    <!-- Rate Configuration Card (Operator & Admin Tổng) -->
-    <section class="ha-card">
-        <div class="ha-card-head">
-            <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-sliders" style="color:#2563eb;margin-right:6px"></i>Cấu hình tỷ lệ hoa hồng theo khách sạn</h2>
-                <p class="ha-card-sub">Giới hạn chính sách 0,1%–50%, chặn chồng lấn khoảng ngày hiệu lực trên cùng khách sạn; không ghi đè snapshot lịch sử các đơn đã khóa.</p>
-            </div>
-            <span class="ha-badge ha-badge--blue"><?= number_format($ratesTotalRows) ?> cấu hình đã lưu</span>
-        </div>
-        <form method="POST" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
-            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-            <input type="hidden" name="action" value="save_rate">
-            <div class="adm-filter-field" style="min-width:210px">
-                <label class="ha-label" for="hhRateHotel">Khách sạn *</label>
-                <select id="hhRateHotel" name="ma_khach_san" required class="ha-select">
-                    <?php foreach ($hotels as $h): ?>
-                    <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
-                        #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
-                    </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="hhRatePct">Tỷ lệ (0,1–50%) *</label>
-                <input id="hhRatePct" type="number" name="ty_le_phan_tram" step="0.1" min="0.1" max="50" required placeholder="VD: 12.0" class="ha-input">
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="hhRateFrom">Hiệu lực từ ngày *</label>
-                <input id="hhRateFrom" type="date" name="ngay_hieu_luc" required value="<?= date('Y-m-d') ?>" class="ha-input">
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="hhRateTo">Hiệu lực đến ngày (tùy chọn)</label>
-                <input id="hhRateTo" type="date" name="hieu_luc_den" class="ha-input">
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="hhRateStatus">Trạng thái áp dụng</label>
-                <select id="hhRateStatus" name="trang_thai" class="ha-select">
-                    <option value="active">Đang áp dụng</option>
-                    <option value="inactive">Ngưng áp dụng</option>
-                </select>
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="hhRateNote">Ghi chú hợp đồng</label>
-                <input id="hhRateNote" type="text" name="ghi_chu" placeholder="VD: Phụ lục hợp đồng Q4/2026" class="ha-input">
-            </div>
-            <div class="adm-filter-actions">
-                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu tỷ lệ</button>
-            </div>
-        </form>
-    </section>
-    <?php endif; ?>
+    <!-- (Biểu mẫu cấu hình tỷ lệ được đưa vào Sheet 3: Tỷ lệ hoa hồng KS) -->
 
     <!-- Commission Reconciliation Cards (Nhóm 9 Hình 5.30 Layout) -->
     <section class="ha-card">
@@ -795,7 +770,10 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
         </div>
         <?php endif; ?>
     </section>
+    </div><!-- /SHEET 1 -->
 
+    <!-- ═══ SHEET 2: QUYẾT TOÁN THEO KỲ ═══ -->
+    <div class="bo-adm-tab-pane <?= $hhDefaultSheet === 'settlements' ? 'is-active' : '' ?>" data-hh-pane="settlements" style="display:<?= $hhDefaultSheet === 'settlements' ? 'flex' : 'none' ?>;flex-direction:column;gap:20px">
     <!-- Kỳ đối soát & Quyết toán hoa hồng -->
     <section class="ha-card">
         <div class="ha-card-head">
@@ -929,9 +907,61 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
         </div>
         <?php endif; ?>
     </section>
+    </div><!-- /SHEET 2 -->
 
-    <!-- Cấu hình hiện hành & Lịch sử thay đổi tỷ lệ -->
-    <div class="ha-grid-2">
+    <!-- ═══ SHEET 3: TỶ LỆ HOA HỒNG KHÁCH SẠN ═══ -->
+    <div class="bo-adm-tab-pane <?= $hhDefaultSheet === 'rates' ? 'is-active' : '' ?>" data-hh-pane="rates" style="display:<?= $hhDefaultSheet === 'rates' ? 'flex' : 'none' ?>;flex-direction:column;gap:20px">
+    <?php if ($canEdit): ?>
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-sliders" style="color:#2563eb;margin-right:6px"></i>Cấu hình tỷ lệ hoa hồng theo khách sạn</h2>
+                <p class="ha-card-sub">Giới hạn chính sách 0,1%–50%, chặn chồng lấn khoảng ngày hiệu lực trên cùng khách sạn; không ghi đè snapshot lịch sử các đơn đã khóa.</p>
+            </div>
+            <span class="ha-badge ha-badge--blue"><?= number_format($ratesTotalRows) ?> cấu hình đã lưu</span>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="save_rate">
+            <div class="adm-filter-field" style="min-width:210px">
+                <label class="ha-label" for="hhRateHotel">Khách sạn *</label>
+                <select id="hhRateHotel" name="ma_khach_san" required class="ha-select">
+                    <?php foreach ($hotels as $h): ?>
+                    <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
+                        #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="hhRatePct">Tỷ lệ (0,1–50%) *</label>
+                <input id="hhRatePct" type="number" name="ty_le_phan_tram" step="0.1" min="0.1" max="50" required placeholder="VD: 12.0" class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="hhRateFrom">Hiệu lực từ ngày *</label>
+                <input id="hhRateFrom" type="date" name="ngay_hieu_luc" required value="<?= date('Y-m-d') ?>" class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="hhRateTo">Hiệu lực đến ngày (tùy chọn)</label>
+                <input id="hhRateTo" type="date" name="hieu_luc_den" class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="hhRateStatus">Trạng thái áp dụng</label>
+                <select id="hhRateStatus" name="trang_thai" class="ha-select">
+                    <option value="active">Đang áp dụng</option>
+                    <option value="inactive">Ngưng áp dụng</option>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="hhRateNote">Ghi chú hợp đồng</label>
+                <input id="hhRateNote" type="text" name="ghi_chu" placeholder="VD: Phụ lục hợp đồng Q4/2026" class="ha-input">
+            </div>
+            <div class="adm-filter-actions">
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu tỷ lệ</button>
+            </div>
+        </form>
+    </section>
+    <?php endif; ?>
         <section class="ha-card">
             <div class="ha-card-head">
                 <h2 class="ha-card-title">Danh sách cấu hình tỷ lệ hiện hành (<?= number_format($ratesTotalRows) ?>)</h2>
@@ -1024,7 +1054,10 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
             <?php endif; ?>
             <?php endif; ?>
         </section>
+    </div><!-- /SHEET 3 -->
 
+    <!-- ═══ SHEET 4: LỊCH SỬ THAY ĐỔI TỶ LỆ ═══ -->
+    <div class="bo-adm-tab-pane <?= $hhDefaultSheet === 'history' ? 'is-active' : '' ?>" data-hh-pane="history" style="display:<?= $hhDefaultSheet === 'history' ? 'flex' : 'none' ?>;flex-direction:column;gap:20px">
         <section class="ha-card">
             <div class="ha-card-head">
                 <h2 class="ha-card-title">Lịch sử thay đổi tỷ lệ hoa hồng (<?= count($rateHistory) ?>)</h2>
@@ -1066,7 +1099,30 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
             </div>
             <?php endif; ?>
         </section>
-    </div>
+    </div><!-- /SHEET 4 -->
 </div>
+
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var btns = document.querySelectorAll('[data-hh-sheet]');
+    var panes = document.querySelectorAll('[data-hh-pane]');
+    if (!btns.length || !panes.length) return;
+    btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-hh-sheet');
+            btns.forEach(function (b) {
+                var act = (b === btn);
+                b.classList.toggle('is-active', act);
+                b.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            panes.forEach(function (p) {
+                var act = (p.getAttribute('data-hh-pane') === target);
+                p.classList.toggle('is-active', act);
+                p.style.display = act ? 'flex' : 'none';
+            });
+        });
+    });
+})();
+</script>
 
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

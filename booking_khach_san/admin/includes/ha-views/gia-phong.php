@@ -234,17 +234,7 @@ $formActionQuery = http_build_query(array_filter([
                 <span class="ha-eyebrow" style="margin-bottom:6px">BỘ LỌC</span>
                 <h2 class="ha-card-title" style="margin-bottom:12px">Tìm kiếm</h2>
                 <form method="GET" action="<?= BASE_URL ?>admin/gia-phong/" style="display:flex;flex-direction:column;gap:10px">
-                    <div>
-                        <label class="ha-label" for="haGpFilterHotel">Khách sạn</label>
-                        <select id="haGpFilterHotel" name="hotel_id" class="ha-select">
-                            <option value="0">Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
-                            <?php foreach ($manageableHotels as $mh): ?>
-                            <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $filterHotelId ? 'selected' : '' ?>>
-                                #<?= (int)$mh['Ma_Khach_San'] ?> · <?= e($mh['Ten_Khach_San']) ?>
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                    <input type="hidden" name="hotel_id" value="<?= (int)$filterHotelId ?>">
                     <div>
                         <label class="ha-label" for="haGpFilterStart">Từ ngày</label>
                         <input id="haGpFilterStart" type="date" name="view_start" class="ha-input" value="<?= e($viewStart) ?>">

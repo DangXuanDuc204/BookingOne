@@ -11,13 +11,22 @@ require_once __DIR__ . '/../../includes/hotel-management-functions.php';
 require_once __DIR__ . '/../../includes/payment-functions.php';
 require_once __DIR__ . '/../../includes/data-scope-functions.php';
 
-requireInventoryManager();
+if (!isLoggedIn()) {
+    header('Location: ' . BASE_URL . 'dang-nhap.php');
+    exit;
+}
+enforceForcePasswordChangeIfRequired();
+if (!canManageInventory() && !canAccessOperations()) {
+    renderBookingOne403Page('Bạn không có quyền truy cập báo cáo doanh thu đối tác.');
+}
 
 $db       = (new Database())->getConnection();
 $userId   = currentUserId();
 $userRole = currentUserRole();
 
-$manageableHotels = getManageableHotelsForPartner($db, $userId, $userRole);
+$manageableHotels = canAccessOperations()
+    ? getManageableHotelsForPartner($db, $userId, 'admin')
+    : getManageableHotelsForPartner($db, $userId, $userRole);
 $hotelsById = [];
 foreach ($manageableHotels as $h) {
     $hotelsById[(int)$h['Ma_Khach_San']] = $h;
@@ -1007,50 +1016,30 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
     : (date('d/m/Y', strtotime($fromDate)) . ' – ' . date('d/m/Y', strtotime($toDate)));
 ?>
 <div class="ha-page">
-    <!-- Hero Header (Nhóm 9 Hình 5.33 — Báo cáo doanh thu theo khách sạn) -->
-    <section class="ha-page-hero">
+    <!-- Hero Header (Ocean-blue modern theme) -->
+    <section class="ha-page-hero" style="background:linear-gradient(135deg,#0c4a6e 0%,#0284c7 58%,#0ea5e9 100%);color:#fff;border:0;box-shadow:0 12px 30px -12px rgba(2,132,199,0.5)">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-chart-pie"></i> BÁO CÁO DOANH THU THEO KHÁCH SẠN · PHẠM VI: <?= e(mb_strtoupper((string)$scopeMeta['label'], 'UTF-8')) ?></span>
-            <h1>Báo cáo doanh thu, hoa hồng &amp; lịch sử thao tác</h1>
-            <p>
-                Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabelTxt) ?>) ·
-                Phạm vi dữ liệu: <strong><?= e((string)$scopeMeta['label']) ?></strong> ·
-                Khách sạn: <strong><?= e($reportScopeTitle) ?></strong> · Kỳ lọc: <strong><?= e($rangeBadgeTxt) ?></strong>.
+            <span class="ha-eyebrow" style="color:#bae6fd"><i class="fa-solid fa-chart-pie"></i> BÁO CÁO DOANH THU THEO KHÁCH SẠN</span>
+            <h1 style="color:#fff">Báo cáo doanh thu, hoa hồng &amp; vận hành đối tác</h1>
+            <p style="color:#e0f2fe">
+                Khách sạn: <strong style="color:#fff"><?= e($reportScopeTitle) ?></strong> · Kỳ lọc: <strong style="color:#fff"><?= e($rangeBadgeTxt) ?></strong>.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <?php if (!empty($targetIds)): ?>
             <a href="?scope=<?= urlencode($dataScope) ?>&amp;hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?>&amp;export=csv"
-               class="ha-btn ha-btn--outline ha-btn--sm">
+               class="ha-btn ha-btn--sm" style="background:#fff;color:#0369a1;border-color:#fff;font-weight:700">
                 <i class="fa-solid fa-file-csv"></i> Xuất CSV / Excel
             </a>
             <?php endif; ?>
-            <a href="<?= BASE_URL ?>admin/dashboard/?scope=<?= urlencode($dataScope) ?>" class="ha-btn ha-btn--primary ha-btn--sm">
+            <a href="<?= BASE_URL ?>admin/dashboard/?scope=<?= urlencode($dataScope) ?>" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
                 <i class="fa-solid fa-chart-line"></i> Thống kê toàn hệ thống
             </a>
-            <a href="<?= BASE_URL ?>admin/hoa-hong/?scope=<?= urlencode($dataScope) ?>" class="ha-btn ha-btn--outline ha-btn--sm">
+            <a href="<?= BASE_URL ?>admin/hoa-hong/?scope=<?= urlencode($dataScope) ?>" class="ha-btn ha-btn--sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32)">
                 <i class="fa-solid fa-percent"></i> Hoa hồng
             </a>
         </div>
     </section>
-
-    <!-- 6-Scope Switcher Tabs (BC163) -->
-    <div class="ha-pill-tabs" role="tablist" aria-label="Phạm vi dữ liệu báo cáo khách sạn">
-        <?php foreach ($scopeOptions as $scKey => $scInfo):
-            $scUrl = BASE_URL . 'admin/khach-san/bao-cao.php?' . http_build_query([
-                'scope'     => $scKey,
-                'hotel_id'  => $rawHotelId,
-                'from_date' => $fromDate,
-                'to_date'   => $toDate,
-            ]);
-            $isActSc = ($dataScope === $scKey);
-        ?>
-        <a href="<?= e($scUrl) ?>" class="ha-pill-tab <?= $isActSc ? 'is-active' : '' ?>" title="<?= e((string)$scInfo['description']) ?>">
-            <span><?= e((string)$scInfo['short_label']) ?></span>
-            <span class="ha-badge <?= $isActSc ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= number_format((int)($scopeCounts[$scKey] ?? 0)) ?> đơn</span>
-        </a>
-        <?php endforeach; ?>
-    </div>
 
     <?php if ($scopeError !== ''): ?>
     <div class="ha-alert ha-alert--error">
@@ -1192,6 +1181,39 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         </div>
     </section>
 
+    <?php
+    $bcDefaultSheet = 'charts';
+    if (isset($_GET['page']) && (int)$_GET['page'] > 1) {
+        $bcDefaultSheet = 'hotels';
+    } elseif (!empty($_GET['daily_mode'])) {
+        $bcDefaultSheet = 'daily';
+    }
+    ?>
+    <!-- ═══ THANH SHEET PHÂN KHU BÁO CÁO ĐỐI TÁC ═══ -->
+    <div class="bo-adm-tabs" role="tablist" aria-label="Phân khu báo cáo đối tác" style="margin-bottom:0">
+        <button type="button" class="bo-adm-tab-btn <?= $bcDefaultSheet === 'charts' ? 'is-active' : '' ?>" data-bc-sheet="charts" role="tab" aria-selected="<?= $bcDefaultSheet === 'charts' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-chart-column" style="color:#0284c7"></i>
+            <span>Biểu đồ &amp; Cổng thanh toán</span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $bcDefaultSheet === 'hotels' ? 'is-active' : '' ?>" data-bc-sheet="hotels" role="tab" aria-selected="<?= $bcDefaultSheet === 'hotels' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-hotel" style="color:#059669"></i>
+            <span>Doanh thu theo khách sạn</span>
+            <span class="bo-adm-tab-cnt"><?= number_format($totalRows) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $bcDefaultSheet === 'daily' ? 'is-active' : '' ?>" data-bc-sheet="daily" role="tab" aria-selected="<?= $bcDefaultSheet === 'daily' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-calendar-day" style="color:#d97706"></i>
+            <span>Chi tiết theo ngày</span>
+            <span class="bo-adm-tab-cnt"><?= number_format(count($dailySeries)) ?></span>
+        </button>
+        <button type="button" class="bo-adm-tab-btn <?= $bcDefaultSheet === 'audit' ? 'is-active' : '' ?>" data-bc-sheet="audit" role="tab" aria-selected="<?= $bcDefaultSheet === 'audit' ? 'true' : 'false' ?>">
+            <i class="fa-solid fa-clock-rotate-left" style="color:#7c3aed"></i>
+            <span>Lịch sử thao tác PMS</span>
+            <span class="bo-adm-tab-cnt"><?= count($auditLogs) ?></span>
+        </button>
+    </div>
+
+    <!-- ═══ SHEET 1: BIỂU ĐỒ & CỔNG THANH TOÁN ═══ -->
+    <div class="bo-adm-tab-pane <?= $bcDefaultSheet === 'charts' ? 'is-active' : '' ?>" data-bc-pane="charts" style="display:<?= $bcDefaultSheet === 'charts' ? 'block' : 'none' ?>">
     <!-- Dual Charts Row: Monthly Combo Revenue + Payment Gateway Doughnut -->
     <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:18px" class="ha-rev-charts-grid">
         <section class="ha-card">
@@ -1240,7 +1262,10 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
             <?php endif; ?>
         </section>
     </div>
+    </div><!-- /SHEET 1 -->
 
+    <!-- ═══ SHEET 2: DOANH THU THEO KHÁCH SẠN ═══ -->
+    <div class="bo-adm-tab-pane <?= $bcDefaultSheet === 'hotels' ? 'is-active' : '' ?>" data-bc-pane="hotels" style="display:<?= $bcDefaultSheet === 'hotels' ? 'block' : 'none' ?>">
     <!-- Detailed Hotel Revenue Breakdown Table -->
     <section class="ha-card">
         <div class="ha-card-head">
@@ -1250,18 +1275,15 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
             </div>
         </div>
         <div class="ha-table-wrap">
-            <table class="ha-table adm-table adm-table--dense">
+            <table class="ha-table adm-table">
                 <thead>
                     <tr>
-                        <th>Khách sạn</th>
-                        <th>Trạng thái</th>
-                        <th style="text-align:center">Đơn hợp lệ / Tổng</th>
-                        <th style="text-align:right">Doanh thu phòng</th>
-                        <th style="text-align:right">Doanh thu dịch vụ</th>
-                        <th style="text-align:right">Giá trị đơn</th>
-                        <th style="text-align:right">Thực thu thuần</th>
-                        <th style="text-align:right">Còn phải thu</th>
-                        <th style="text-align:right">Hoa hồng (DK / TN)</th>
+                        <th style="min-width:255px">Khách sạn</th>
+                        <th style="text-align:center;min-width:95px">Đơn hợp lệ</th>
+                        <th style="text-align:right;min-width:145px">Phòng &amp; Dịch vụ</th>
+                        <th style="text-align:right;min-width:130px">Giá trị đơn</th>
+                        <th style="text-align:right;min-width:155px">Thực thu / Còn thu</th>
+                        <th style="text-align:right;min-width:150px">Hoa hồng (DK / TN)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1276,24 +1298,40 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                     ?>
                     <tr>
                         <td>
-                            <div style="display:flex;align-items:center;gap:9px">
-                                <?= str_replace('loading="lazy"', 'loading="eager"', renderAdminHotelThumbHtml($coverMap[$hid] ?? null, (string)$hb['Ten_Khach_San'], 46, 34)) ?>
-                                <div style="min-width:0">
-                                    <strong>#<?= $hid ?> · <?= e((string)$hb['Ten_Khach_San']) ?></strong>
-                                    <div style="font-size:11.2px;color:#d97706"><?= (int)$hb['So_Sao'] ?> ★</div>
+                            <div style="display:flex;align-items:center;gap:11px;min-width:235px">
+                                <?= str_replace('loading="lazy"', 'loading="eager"', renderAdminHotelThumbHtml($coverMap[$hid] ?? null, (string)$hb['Ten_Khach_San'], 50, 36)) ?>
+                                <div style="min-width:0;flex:1">
+                                    <strong style="display:block;font-size:13.2px;color:#0f172a;line-height:1.35;word-break:normal">#<?= $hid ?> · <?= e((string)$hb['Ten_Khach_San']) ?></strong>
+                                    <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
+                                        <span style="font-size:11.5px;color:#d97706;font-weight:700"><?= (int)$hb['So_Sao'] ?> ★</span>
+                                        <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('hotel', (string)$hb['Trang_Thai']) : e((string)$hb['Trang_Thai']) ?>
+                                    </div>
                                 </div>
                             </div>
                         </td>
-                        <td>
-                            <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('hotel', (string)$hb['Trang_Thai']) : e((string)$hb['Trang_Thai']) ?>
+                        <td style="text-align:center;white-space:nowrap">
+                            <strong style="font-size:13.5px;color:#0f172a"><?= (int)$hb['don_hop_le'] ?></strong>
+                            <span style="color:#64748b">/ <?= (int)$hb['so_don'] ?></span>
                         </td>
-                        <td style="text-align:center;white-space:nowrap"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
-                        <td style="text-align:right;white-space:nowrap"><?= formatPrice($rmValH) ?></td>
-                        <td style="text-align:right;white-space:nowrap;color:#0284c7;font-weight:700"><?= formatPrice($svcValH) ?></td>
-                        <td style="text-align:right;white-space:nowrap;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
-                        <td style="text-align:right;white-space:nowrap;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
-                        <td style="text-align:right;white-space:nowrap;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>
-                        <td style="text-align:right;white-space:nowrap;font-weight:700;color:#ea580c"><?= formatPrice($hhDk) ?> / <span style="color:#059669"><?= formatPrice($hhTn) ?></span></td>
+                        <td style="text-align:right;white-space:nowrap">
+                            <div style="font-weight:700;color:#0f172a;font-size:13px"><?= formatPrice($rmValH) ?></div>
+                            <div style="font-size:11.5px;color:<?= $svcValH > 0 ? '#0284c7' : '#94a3b8' ?>;font-weight:600;margin-top:3px">DV: <?= formatPrice($svcValH) ?></div>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap">
+                            <strong style="font-size:13.5px;color:#0f172a"><?= formatPrice((float)$hb['tong_gia_tri']) ?></strong>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap">
+                            <div style="font-weight:800;color:#059669;font-size:13.5px"><?= formatPrice($netH) ?></div>
+                            <?php if ($recH > 0): ?>
+                            <div style="font-size:11.5px;color:#d97706;font-weight:700;margin-top:3px">Còn thu: <?= formatPrice($recH) ?></div>
+                            <?php else: ?>
+                            <div style="font-size:11.2px;color:#94a3b8;margin-top:3px">Đã thu đủ</div>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap">
+                            <div style="font-size:12.4px;font-weight:700;color:#ea580c">DK: <?= formatPrice($hhDk) ?></div>
+                            <div style="font-size:12.4px;font-weight:700;color:#059669;margin-top:3px">TN: <?= formatPrice($hhTn) ?></div>
+                        </td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -1342,7 +1380,10 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
             <?php endif; ?>
         </div>
     </section>
+    </div><!-- /SHEET 2 -->
 
+    <!-- ═══ SHEET 3: CHI TIẾT DOANH THU THEO NGÀY ═══ -->
+    <div class="bo-adm-tab-pane <?= $bcDefaultSheet === 'daily' ? 'is-active' : '' ?>" data-bc-pane="daily" style="display:<?= $bcDefaultSheet === 'daily' ? 'block' : 'none' ?>">
     <!-- [BC173 / WR-HA-022] Bảng chi tiết doanh thu & công suất theo từng ngày -->
     <section class="ha-card" id="admDailyBreakdownCard">
         <div class="ha-card-head">
@@ -1412,7 +1453,10 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         <?php endif; ?>
         <?php endif; ?>
     </section>
+    </div><!-- /SHEET 3 -->
 
+    <!-- ═══ SHEET 4: LỊCH SỬ THAO TÁC PMS ═══ -->
+    <div class="bo-adm-tab-pane <?= $bcDefaultSheet === 'audit' ? 'is-active' : '' ?>" data-bc-pane="audit" style="display:<?= $bcDefaultSheet === 'audit' ? 'block' : 'none' ?>">
     <!-- Audit Logs Table -->
     <section class="ha-card">
         <div class="ha-card-head">
@@ -1459,9 +1503,34 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         </div>
         <?php endif; ?>
     </section>
+    </div><!-- /SHEET 4 -->
 
     <?php endif; ?>
 </div>
+
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var btns = document.querySelectorAll('[data-bc-sheet]');
+    var panes = document.querySelectorAll('[data-bc-pane]');
+    if (!btns.length || !panes.length) return;
+    btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-bc-sheet');
+            btns.forEach(function (b) {
+                var act = (b === btn);
+                b.classList.toggle('is-active', act);
+                b.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            panes.forEach(function (p) {
+                var act = (p.getAttribute('data-bc-pane') === target);
+                p.classList.toggle('is-active', act);
+                p.style.display = act ? 'block' : 'none';
+            });
+            window.dispatchEvent(new Event('resize'));
+        });
+    });
+})();
+</script>
 
 <style>
 @media (max-width: 1024px) {
