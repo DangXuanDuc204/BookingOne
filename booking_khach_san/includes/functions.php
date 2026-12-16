@@ -48,15 +48,40 @@ function e(?string $str): string
 }
 
 /**
+ * Danh mục đơn vị tiền tệ hiển thị cho khách du lịch trong nước & quốc tế (lưu trữ & đối soát gốc luôn là VND).
+ */
+function boCurrencyCatalog(): array
+{
+    return [
+        'VND' => ['code' => 'VND', 'name' => 'Việt Nam Đồng',     'symbol' => 'VND', 'rate' => 1.0,     'decimals' => 0, 'prefix' => false],
+        'USD' => ['code' => 'USD', 'name' => 'Đô la Mỹ',          'symbol' => '$',   'rate' => 25400.0, 'decimals' => 2, 'prefix' => true],
+        'EUR' => ['code' => 'EUR', 'name' => 'Euro',              'symbol' => '€',   'rate' => 27500.0, 'decimals' => 2, 'prefix' => true],
+        'GBP' => ['code' => 'GBP', 'name' => 'Bảng Anh',          'symbol' => '£',   'rate' => 32200.0, 'decimals' => 2, 'prefix' => true],
+        'KRW' => ['code' => 'KRW', 'name' => 'Won Hàn Quốc',      'symbol' => '₩',   'rate' => 18.2,    'decimals' => 0, 'prefix' => true],
+        'JPY' => ['code' => 'JPY', 'name' => 'Yên Nhật',          'symbol' => '¥',   'rate' => 166.0,   'decimals' => 0, 'prefix' => true],
+        'CNY' => ['code' => 'CNY', 'name' => 'Nhân dân tệ',       'symbol' => 'CN¥', 'rate' => 3520.0,  'decimals' => 0, 'prefix' => true],
+        'TWD' => ['code' => 'TWD', 'name' => 'Đô la Đài Loan',    'symbol' => 'NT$', 'rate' => 785.0,   'decimals' => 0, 'prefix' => true],
+        'AUD' => ['code' => 'AUD', 'name' => 'Đô la Úc',          'symbol' => 'AU$', 'rate' => 16500.0, 'decimals' => 2, 'prefix' => true],
+        'SGD' => ['code' => 'SGD', 'name' => 'Đô la Singapore',   'symbol' => 'S$',  'rate' => 18900.0, 'decimals' => 2, 'prefix' => true],
+        'THB' => ['code' => 'THB', 'name' => 'Baht Thái Lan',     'symbol' => '฿',   'rate' => 735.0,   'decimals' => 0, 'prefix' => true],
+        'MYR' => ['code' => 'MYR', 'name' => 'Ringgit Malaysia',  'symbol' => 'RM',  'rate' => 5720.0,  'decimals' => 2, 'prefix' => true],
+        'CAD' => ['code' => 'CAD', 'name' => 'Đô la Canada',      'symbol' => 'CA$', 'rate' => 18100.0, 'decimals' => 2, 'prefix' => true],
+        'CHF' => ['code' => 'CHF', 'name' => 'Franc Thụy Sĩ',     'symbol' => 'CHF', 'rate' => 28900.0, 'decimals' => 2, 'prefix' => false],
+        'HKD' => ['code' => 'HKD', 'name' => 'Đô la Hồng Kông',   'symbol' => 'HK$', 'rate' => 3260.0,  'decimals' => 0, 'prefix' => true],
+        'AED' => ['code' => 'AED', 'name' => 'Dirham UAE',        'symbol' => 'AED', 'rate' => 6915.0,  'decimals' => 2, 'prefix' => false],
+    ];
+}
+
+/**
  * Tỷ giá tham chiếu hiển thị đa tiền tệ (lưu trữ & đối soát gốc luôn là VND).
  */
 function boCurrencyRates(): array
 {
-    return [
-        'VND' => 1.0,
-        'USD' => 25400.0,
-        'EUR' => 27500.0,
-    ];
+    $rates = [];
+    foreach (boCurrencyCatalog() as $code => $meta) {
+        $rates[$code] = (float)$meta['rate'];
+    }
+    return $rates;
 }
 
 /**
@@ -70,31 +95,30 @@ function boGetDisplayCurrency(): string
         return 'VND';
     }
     $cur = strtoupper(trim((string)($_SESSION['currency'] ?? 'VND')));
-    $rates = boCurrencyRates();
-    return isset($rates[$cur]) ? $cur : 'VND';
+    $catalog = boCurrencyCatalog();
+    return isset($catalog[$cur]) ? $cur : 'VND';
 }
 
 /**
- * Định dạng giá tiền chuẩn hóa VND (mặc định) hoặc quy đổi hiển thị USD/EUR cho khách quốc tế.
- * Ví dụ: 1200000 → "1.200.000 VND" (hoặc "$47.24" khi chọn USD, "€43.64" khi chọn EUR)
+ * Định dạng giá tiền chuẩn hóa VND (mặc định) hoặc quy đổi hiển thị đa tiền tệ cho khách quốc tế.
+ * Ví dụ: 1200000 → "1.200.000 VND" (hoặc "$47.24" khi chọn USD, "₩65,934" khi chọn KRW)
  */
 function formatPrice($price, ?string $forceCurrency = null): string
 {
     if ($price === null || $price === '') return '—';
     $amountVnd = (float)$price;
     $cur = $forceCurrency !== null ? strtoupper(trim($forceCurrency)) : boGetDisplayCurrency();
-    $rates = boCurrencyRates();
-    if (!isset($rates[$cur]) || $cur === 'VND') {
+    $catalog = boCurrencyCatalog();
+    if (!isset($catalog[$cur]) || $cur === 'VND') {
         return number_format($amountVnd, 0, ',', '.') . ' VND';
     }
-    $converted = $amountVnd / $rates[$cur];
-    if ($cur === 'USD') {
-        return '$' . number_format($converted, 2, '.', ',');
-    }
-    if ($cur === 'EUR') {
-        return '€' . number_format($converted, 2, '.', ',');
-    }
-    return number_format($amountVnd, 0, ',', '.') . ' VND';
+    $meta = $catalog[$cur];
+    $converted = $amountVnd / (float)$meta['rate'];
+    $dec = (int)$meta['decimals'];
+    $formatted = number_format($converted, $dec, '.', ',');
+    return !empty($meta['prefix'])
+        ? ($meta['symbol'] . $formatted)
+        : ($formatted . ' ' . $meta['symbol']);
 }
 
 /**

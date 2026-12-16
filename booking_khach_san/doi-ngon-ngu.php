@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/functions.php';
 
 if (isset($_GET['lang'])) {
     $lang = strtolower(trim((string)$_GET['lang']));
@@ -10,7 +11,8 @@ if (isset($_GET['lang'])) {
 
 if (isset($_GET['currency'])) {
     $cur = strtoupper(trim((string)$_GET['currency']));
-    if (in_array($cur, ['VND', 'USD', 'EUR'], true)) {
+    $allowedCurrencies = function_exists('boCurrencyCatalog') ? array_keys(boCurrencyCatalog()) : ['VND', 'USD', 'EUR'];
+    if (in_array($cur, $allowedCurrencies, true)) {
         $_SESSION['currency'] = $cur;
     }
 }

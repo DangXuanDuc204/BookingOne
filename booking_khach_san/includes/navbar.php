@@ -204,51 +204,60 @@ $_navIsAllStaysTab = (
             <!-- ── Khu vực phải ── -->
             <div class="header-right">
 
-                <!-- Chọn tiền tệ & ngôn ngữ (chuẩn Traveloka: VND | VI) -->
+                <!-- Chọn tiền tệ & ngôn ngữ (chuẩn Traveloka 2 cột: VND | VI) -->
                 <?php
+                $_navCurrencies = function_exists('boCurrencyCatalog') ? boCurrencyCatalog() : [
+                    'VND' => ['code' => 'VND', 'name' => 'Việt Nam Đồng', 'symbol' => 'VND'],
+                    'USD' => ['code' => 'USD', 'name' => 'Đô la Mỹ', 'symbol' => '$'],
+                    'EUR' => ['code' => 'EUR', 'name' => 'Euro', 'symbol' => '€'],
+                ];
                 $_navCurrency = function_exists('boGetDisplayCurrency') ? boGetDisplayCurrency() : strtoupper((string)($_SESSION['currency'] ?? 'VND'));
-                if (!in_array($_navCurrency, ['VND', 'USD', 'EUR'], true)) $_navCurrency = 'VND';
+                if (!isset($_navCurrencies[$_navCurrency])) $_navCurrency = 'VND';
                 ?>
                 <div class="lang-wrap" id="langWrap">
-                    <button class="lang-btn" id="langBtn" type="button" aria-label="Chọn tiền tệ và ngôn ngữ" style="gap:6px;padding:6px 11px">
+                    <button class="lang-btn" id="langBtn" type="button" aria-label="Chọn đơn vị tiền tệ và ngôn ngữ" style="gap:6px;padding:6px 11px">
                         <span class="lang-flag"><?= $t['lang_flag'] ?></span>
                         <span class="lang-text" style="font-weight:700;letter-spacing:.01em"><?= e($_navCurrency) ?> <span style="opacity:.45;font-weight:400">|</span> <?= $t['lang_label'] ?></span>
                         <i class="fa-solid fa-chevron-down fa-xs"></i>
                     </button>
-                    <div class="lang-dropdown" id="langDropdown" style="min-width:225px;padding:8px">
-                        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#64748b;padding:4px 10px 6px">Tiền tệ hiển thị</div>
-                        <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=VND"
-                           class="lang-option <?= $_navCurrency === 'VND' ? 'lang-option--active' : '' ?>" style="justify-content:space-between">
-                            <span><strong>VND</strong> · Việt Nam Đồng</span>
-                            <?php if ($_navCurrency === 'VND'): ?><i class="fa-solid fa-check fa-xs" style="color:#0064d2"></i><?php endif; ?>
-                        </a>
-                        <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=USD"
-                           class="lang-option <?= $_navCurrency === 'USD' ? 'lang-option--active' : '' ?>" style="justify-content:space-between">
-                            <span><strong>USD</strong> · US Dollar ($)</span>
-                            <?php if ($_navCurrency === 'USD'): ?><i class="fa-solid fa-check fa-xs" style="color:#0064d2"></i><?php endif; ?>
-                        </a>
-                        <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=EUR"
-                           class="lang-option <?= $_navCurrency === 'EUR' ? 'lang-option--active' : '' ?>" style="justify-content:space-between">
-                            <span><strong>EUR</strong> · Euro (€)</span>
-                            <?php if ($_navCurrency === 'EUR'): ?><i class="fa-solid fa-check fa-xs" style="color:#0064d2"></i><?php endif; ?>
-                        </a>
-                        <div style="height:1px;background:#e2e8f0;margin:6px 4px"></div>
-                        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#64748b;padding:4px 10px 6px">Ngôn ngữ</div>
-                        <a href="<?= BASE_URL ?>doi-ngon-ngu.php?lang=vi"
-                           class="lang-option <?= $lang === 'vi' ? 'lang-option--active' : '' ?>" style="justify-content:space-between">
-                            <span>🇻🇳 Tiếng Việt</span>
-                            <?php if ($lang === 'vi'): ?><i class="fa-solid fa-check fa-xs" style="color:#0064d2"></i><?php endif; ?>
-                        </a>
-                        <a href="<?= BASE_URL ?>doi-ngon-ngu.php?lang=en"
-                           class="lang-option <?= $lang === 'en' ? 'lang-option--active' : '' ?>" style="justify-content:space-between">
-                            <span>🇬🇧 English</span>
-                            <?php if ($lang === 'en'): ?><i class="fa-solid fa-check fa-xs" style="color:#0064d2"></i><?php endif; ?>
-                        </a>
-                        <?php if ($_navCurrency !== 'VND'): ?>
-                        <div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#f8fafc;font-size:11px;color:#64748b;line-height:1.4">
-                            Giá quy đổi tham khảo · Thanh toán thực tế xử lý bằng <strong>VND</strong>.
+                    <div class="lang-dropdown bo-locale-popover" id="langDropdown" style="width:600px;max-width:calc(100vw - 24px);padding:16px 18px 14px;border-radius:16px;right:0;left:auto">
+                        <div style="display:grid;grid-template-columns:1fr 165px;gap:18px;align-items:start">
+                            <!-- Cột trái: Chọn đơn vị tiền tệ (2 cột) -->
+                            <div style="min-width:0">
+                                <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin:0 0 10px 4px">Chọn đơn vị tiền tệ</div>
+                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;max-height:310px;overflow-y:auto;padding-right:4px">
+                                    <?php foreach ($_navCurrencies as $_cCode => $_cMeta):
+                                        $_isCurActive = ($_navCurrency === $_cCode);
+                                    ?>
+                                    <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=<?= urlencode($_cCode) ?>"
+                                       class="lang-option <?= $_isCurActive ? 'lang-option--active' : '' ?>"
+                                       style="padding:7px 8px;border-radius:8px;gap:8px;justify-content:flex-start;background:<?= $_isCurActive ? '#f0fdf4' : 'transparent' ?>">
+                                        <span style="display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:2px 5px;border-radius:5px;font-size:11px;font-weight:800;letter-spacing:.02em;background:<?= $_isCurActive ? '#dcfce7' : '#f1f5f9' ?>;color:<?= $_isCurActive ? '#15803d' : '#475569' ?>;flex-shrink:0"><?= e($_cCode) ?></span>
+                                        <span style="font-size:12.5px;font-weight:<?= $_isCurActive ? '700' : '500' ?>;color:<?= $_isCurActive ? '#15803d' : '#1e293b' ?>;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($_cMeta['name']) ?> <span style="color:#64748b;font-weight:400">(<?= e($_cMeta['symbol']) ?>)</span></span>
+                                    </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <!-- Cột phải: Chọn ngôn ngữ -->
+                            <div style="border-left:1px solid #e2e8f0;padding-left:14px;min-width:0">
+                                <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin:0 0 10px 4px">Chọn ngôn ngữ</div>
+                                <a href="<?= BASE_URL ?>doi-ngon-ngu.php?lang=vi"
+                                   class="lang-option <?= $lang === 'vi' ? 'lang-option--active' : '' ?>"
+                                   style="justify-content:space-between;padding:8px 10px;border-radius:8px;background:<?= $lang === 'vi' ? '#f0fdf4' : 'transparent' ?>;color:<?= $lang === 'vi' ? '#15803d' : '#1e293b' ?>">
+                                    <span style="font-weight:<?= $lang === 'vi' ? '700' : '500' ?>">Tiếng Việt</span>
+                                    <?php if ($lang === 'vi'): ?><i class="fa-solid fa-check fa-xs" style="color:#16a34a"></i><?php endif; ?>
+                                </a>
+                                <a href="<?= BASE_URL ?>doi-ngon-ngu.php?lang=en"
+                                   class="lang-option <?= $lang === 'en' ? 'lang-option--active' : '' ?>"
+                                   style="justify-content:space-between;padding:8px 10px;border-radius:8px;background:<?= $lang === 'en' ? '#f0fdf4' : 'transparent' ?>;color:<?= $lang === 'en' ? '#15803d' : '#1e293b' ?>">
+                                    <span style="font-weight:<?= $lang === 'en' ? '700' : '500' ?>">English</span>
+                                    <?php if ($lang === 'en'): ?><i class="fa-solid fa-check fa-xs" style="color:#16a34a"></i><?php endif; ?>
+                                </a>
+                            </div>
                         </div>
-                        <?php endif; ?>
+                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:#64748b">
+                            <span><i class="fa-solid fa-circle-info" style="color:#0194f3;margin-right:4px" aria-hidden="true"></i>Giá ngoại tệ quy đổi theo tỷ giá tham khảo · Thanh toán thực tế xử lý bằng <strong>VND</strong>.</span>
+                        </div>
                     </div>
                 </div>
 
@@ -498,10 +507,10 @@ $_navIsAllStaysTab = (
                 <a href="<?= BASE_URL ?>doi-ngon-ngu.php?lang=vi" class="bo-drawer-lang-btn <?= $lang === 'vi' ? 'is-active' : '' ?>">🇻🇳 Tiếng Việt</a>
                 <a href="<?= BASE_URL ?>doi-ngon-ngu.php?lang=en" class="bo-drawer-lang-btn <?= $lang === 'en' ? 'is-active' : '' ?>">🇬🇧 English</a>
             </div>
-            <div class="bo-drawer-lang" style="margin-top:8px">
-                <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=VND" class="bo-drawer-lang-btn <?= $_navCurrency === 'VND' ? 'is-active' : '' ?>">VND</a>
-                <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=USD" class="bo-drawer-lang-btn <?= $_navCurrency === 'USD' ? 'is-active' : '' ?>">USD ($)</a>
-                <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=EUR" class="bo-drawer-lang-btn <?= $_navCurrency === 'EUR' ? 'is-active' : '' ?>">EUR (€)</a>
+            <div class="bo-drawer-lang" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+                <?php foreach (['VND', 'USD', 'EUR', 'KRW', 'JPY', 'AUD', 'SGD', 'THB'] as $_mCur): ?>
+                <a href="<?= BASE_URL ?>doi-ngon-ngu.php?currency=<?= $_mCur ?>" class="bo-drawer-lang-btn <?= $_navCurrency === $_mCur ? 'is-active' : '' ?>" style="flex:0 0 auto;padding:6px 10px"><?= $_mCur ?></a>
+                <?php endforeach; ?>
             </div>
         </div>
 
