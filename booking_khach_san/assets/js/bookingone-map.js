@@ -596,20 +596,23 @@ window.BookingOneMap = (function () {
                     uEl.title = userLoc.label;
                     uEl.innerHTML = '<i class="fa-solid fa-landmark" aria-hidden="true"></i><span>' + esc(userLoc.label) + '</span>';
                 } else {
-                    uEl.className = 'tvl-map-marker-origin';
+                    uEl.className = 'tvl-map-marker-origin bo-map-user-pin';
+                    uEl.setAttribute('data-user-origin-pin', '1');
                     uEl.title = userLoc.label;
+                    uEl.innerHTML = '<span class="bo-map-user-pin__pulse" aria-hidden="true"></span>'
+                        + '<span class="bo-map-user-pin__badge"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>' + esc(userLoc.label || 'Vị trí của tôi') + '</span></span>';
                 }
-                var uPopup = new maplibregl.Popup({ offset: 16 }).setHTML(
+                var uPopup = new maplibregl.Popup({ offset: 20 }).setHTML(
                     '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
                     + '<h4 class="tvl-map-popup-title">' + esc(userLoc.label) + '</h4>'
                     + '<p class="tvl-map-popup-addr">'
                     + (userLoc.isLandmark
-                        ? ('Địa danh du lịch' + (userLoc.city ? (' · ' + esc(userLoc.city)) : '') + (userLoc.radiusKm ? (' · Bán kính ' + esc(String(userLoc.radiusKm)) + ' km') : '') + ' · Khoảng cách đường chim bay — không phải quãng đường đường bộ')
-                        : 'Vị trí tìm kiếm hiện tại · Khoảng cách đường chim bay — không phải quãng đường đường bộ')
+                        ? ('Địa danh / Điểm đến đã chọn' + (userLoc.city ? (' · ' + esc(userLoc.city)) : '') + (userLoc.radiusKm ? (' · Bán kính ' + esc(String(userLoc.radiusKm)) + ' km') : ''))
+                        : 'Vị trí hiện tại của bạn' + (userLoc.radiusKm ? (' · Bán kính ' + esc(String(userLoc.radiusKm)) + ' km') : ''))
                     + '</p>'
                     + '</div></div>'
                 );
-                new maplibregl.Marker({ element: uEl })
+                new maplibregl.Marker({ element: uEl, anchor: 'center' })
                     .setLngLat([userLoc.lng, userLoc.lat])
                     .setPopup(uPopup)
                     .addTo(map);
@@ -828,27 +831,71 @@ window.BookingOneMap = (function () {
             setTimeout(function () { if (modalMap) modalMap.resize(); }, 240);
         });
 
+        var modalUserLoc = (opts.userLoc && isValidVietnamCoord(parseFloat(opts.userLoc.lat), parseFloat(opts.userLoc.lng)))
+            ? {
+                lat: parseFloat(opts.userLoc.lat),
+                lng: parseFloat(opts.userLoc.lng),
+                label: String(opts.userLoc.label || 'Vị trí của tôi'),
+                isLandmark: !!opts.userLoc.isLandmark,
+                city: String(opts.userLoc.city || ''),
+                radiusKm: opts.userLoc.radiusKm || null
+            }
+            : null;
+
         function recenterMap() {
             if (!modalMap) return;
             if (isDetail && isValidVietnamCoord(mainLat, mainLng)) {
                 modalMap.flyTo({ center: [mainLng, mainLat], zoom: 14.5, duration: 500 });
-            } else if (hotels.length > 0) {
+            } else if (hotels.length > 0 || modalUserLoc) {
                 var bounds = new maplibregl.LngLatBounds();
                 var added = 0;
+                if (modalUserLoc) {
+                    bounds.extend([modalUserLoc.lng, modalUserLoc.lat]);
+                    added++;
+                }
                 hotels.forEach(function (h) {
                     var la = parseFloat(h.lat), lo = parseFloat(h.lng);
                     if (isValidVietnamCoord(la, lo)) { bounds.extend([lo, la]); added++; }
                 });
                 if (added === 1) {
-                    modalMap.flyTo({ center: [parseFloat(hotels[0].lng), parseFloat(hotels[0].lat)], zoom: 14, duration: 500 });
+                    var cPt = modalUserLoc ? [modalUserLoc.lng, modalUserLoc.lat] : [parseFloat(hotels[0].lng), parseFloat(hotels[0].lat)];
+                    modalMap.flyTo({ center: cPt, zoom: 14, duration: 500 });
                 } else if (added > 1) {
-                    modalMap.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 500 });
+                    modalMap.fitBounds(bounds, { padding: 72, maxZoom: 15, duration: 500 });
                 }
             }
         }
         recenterBtn.addEventListener('click', recenterMap);
 
         if (modalMap) {
+            if (!isDetail && modalUserLoc) {
+                var muEl = document.createElement('div');
+                var isMyLoc = !modalUserLoc.isLandmark && /vị trí của tôi|my location/i.test(modalUserLoc.label);
+                muEl.className = isMyLoc ? 'bo-map-user-pin bo-map-user-pin--me' : 'bo-map-user-pin bo-map-user-pin--dest';
+                muEl.setAttribute('data-user-origin-pin', '1');
+                muEl.title = modalUserLoc.label;
+                muEl.innerHTML = '<span class="bo-map-user-pin__pulse" aria-hidden="true"></span>'
+                    + '<span class="bo-map-user-pin__badge">'
+                    + '<i class="fa-solid ' + (isMyLoc ? 'fa-location-crosshairs' : 'fa-location-dot') + '" aria-hidden="true"></i>'
+                    + '<span>' + esc(modalUserLoc.label) + '</span>'
+                    + '</span>';
+                var muPop = new maplibregl.Popup({ offset: 22 }).setHTML(
+                    '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
+                    + '<h4 class="tvl-map-popup-title">' + esc(modalUserLoc.label) + '</h4>'
+                    + '<p class="tvl-map-popup-addr">'
+                    + (isMyLoc
+                        ? 'Vị trí hiện tại của bạn'
+                        : ('Điểm đến đã chọn' + (modalUserLoc.city ? (' · ' + esc(modalUserLoc.city)) : '')))
+                    + (modalUserLoc.radiusKm ? (' · Bán kính ' + esc(String(modalUserLoc.radiusKm)) + ' km') : '')
+                    + '</p>'
+                    + '</div></div>'
+                );
+                new maplibregl.Marker({ element: muEl, anchor: 'center' })
+                    .setLngLat([modalUserLoc.lng, modalUserLoc.lat])
+                    .setPopup(muPop)
+                    .addTo(modalMap);
+            }
+
             if (isDetail && isValidVietnamCoord(mainLat, mainLng)) {
                 var mEl = document.createElement('div');
                 mEl.className = 'bo-tvl-pin-main';

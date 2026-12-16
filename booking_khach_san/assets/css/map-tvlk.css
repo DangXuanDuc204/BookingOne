@@ -251,12 +251,56 @@
     white-space: nowrap;
 }
 .tvl-map-marker-origin {
-    width: 18px;
-    height: 18px;
+    z-index: 28;
+}
+
+/* Ghim đánh dấu "Vị trí của tôi" / "Điểm đến đã chọn" nổi bật trên bản đồ */
+.bo-map-user-pin {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    cursor: pointer;
+}
+.bo-map-user-pin__pulse {
+    position: absolute;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: #16a34a;
-    border: 3px solid #ffffff;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+    background: rgba(239, 68, 68, 0.28);
+    animation: boUserPinPulse 1.8s ease-out infinite;
+    pointer-events: none;
+}
+.bo-map-user-pin--me .bo-map-user-pin__pulse {
+    background: rgba(220, 38, 38, 0.3);
+}
+.bo-map-user-pin__badge {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    border: 2.5px solid #ffffff;
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.42);
+}
+.bo-map-user-pin--dest .bo-map-user-pin__badge {
+    background: #0f766e;
+    box-shadow: 0 6px 18px rgba(15, 118, 110, 0.4);
+}
+.bo-map-user-pin--dest .bo-map-user-pin__pulse {
+    background: rgba(15, 118, 110, 0.28);
+}
+@keyframes boUserPinPulse {
+    0%   { transform: scale(0.65); opacity: 0.9; }
+    100% { transform: scale(1.75); opacity: 0; }
 }
 
 /* MapLibre Popup (Traveloka Card Style) */
