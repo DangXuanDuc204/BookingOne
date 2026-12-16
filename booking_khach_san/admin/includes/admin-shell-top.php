@@ -394,6 +394,9 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                     <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="adm-nav-link <?= $_admIsActive('/admin/ho-tro-don/') ?>">
                         <i class="fa-solid fa-headset" aria-hidden="true"></i><span>Hỗ trợ hủy / đổi ngày</span>
                     </a>
+                    <a href="<?= BASE_URL ?>admin/khach-hang/" class="adm-nav-link <?= $_admIsActive('/admin/khach-hang/') ?>">
+                        <i class="fa-solid fa-users" aria-hidden="true"></i><span>Khách hàng (CSKH)</span>
+                    </a>
                     <?php $_admOpsInboxBadge = $_admShellCounts['messages_unread'] + $_admShellCounts['tickets_open']; ?>
                     <a href="<?= BASE_URL ?>admin/tin-nhan/" class="adm-nav-link <?= $_admIsActive('/admin/tin-nhan/') ?>">
                         <i class="fa-solid fa-comments" aria-hidden="true"></i><span>Tin nhắn &amp; Hỗ trợ</span>
@@ -529,8 +532,14 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                     <i class="fa-solid fa-chevron-down adm-nav-chev" aria-hidden="true"></i>
                 </button>
                 <div class="adm-nav-group-items" id="admNavItems_adm_sys_monitor">
+                    <a href="<?= BASE_URL ?>admin/khach-hang/" class="adm-nav-link <?= $_admIsActive('/admin/khach-hang/') ?>">
+                        <i class="fa-solid fa-users" aria-hidden="true"></i><span>Quản lý khách hàng</span>
+                    </a>
                     <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="adm-nav-link <?= $_admIsActive('/admin/nguoi-dung/') ?>">
                         <i class="fa-solid fa-users-gear" aria-hidden="true"></i><span>Người dùng &amp; Phân quyền</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/cau-hinh-thanh-vien/" class="adm-nav-link <?= $_admIsActive('/admin/cau-hinh-thanh-vien/') ?>">
+                        <i class="fa-solid fa-crown" aria-hidden="true"></i><span>Hạng thành viên</span>
                     </a>
                     <a href="<?= BASE_URL ?>admin/danh-muc/" class="adm-nav-link <?= $_admIsActive('/admin/danh-muc/') ?>">
                         <i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Khuyến mãi &amp; Danh mục</span>
