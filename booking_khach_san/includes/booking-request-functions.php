@@ -1111,17 +1111,31 @@ function brRecommendServicesForCheckout(
         ? boBuildAiInternalHeaderString(['Content-Type: application/json', 'Accept: application/json'])
         : "Content-Type: application/json\r\nAccept: application/json\r\n";
 
-    $ctx = stream_context_create([
-        'http' => [
-            'method'        => 'POST',
-            'header'        => $svcHeaderStr,
-            'content'       => $payload,
-            'timeout'       => $flaskTimeout,
-            'ignore_errors' => true,
-        ],
-    ]);
-    $raw = @file_get_contents($flaskBaseUrl . '/api/service-recommendations', false, $ctx);
-    $decoded = is_string($raw) ? json_decode($raw, true) : null;
+    // [Perf] Cache phản hồi gợi ý dịch vụ AI trong 300s (tự xóa khi boInvalidateAiCache() chạy)
+    $svcCacheKey = $flaskBaseUrl . '/api/service-recommendations|' . (string)$payload;
+    $decoded = null;
+    if (function_exists('boPerfCacheGet')) {
+        $cachedSvc = boPerfCacheGet('svc', $svcCacheKey, 300);
+        if (is_array($cachedSvc) && !empty($cachedSvc['success'])) {
+            $decoded = $cachedSvc;
+        }
+    }
+    if ($decoded === null) {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'        => 'POST',
+                'header'        => $svcHeaderStr,
+                'content'       => $payload,
+                'timeout'       => $flaskTimeout,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $raw = @file_get_contents($flaskBaseUrl . '/api/service-recommendations', false, $ctx);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_array($decoded) && !empty($decoded['success']) && function_exists('boPerfCacheSet')) {
+            boPerfCacheSet('svc', $svcCacheKey, $decoded);
+        }
+    }
 
     if (is_array($decoded) && !empty($decoded['success'])) {
         $flaskOk = true;

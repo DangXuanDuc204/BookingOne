@@ -1859,26 +1859,36 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
 
     $allowed = [];
     foreach ($hotels as $h) $allowed[(int)$h['Ma_Khach_San']] = $h;
-    $allowedIds = array_keys($allowed);
-    sort($allowedIds);
 
-    // [Perf] Cache kết quả xếp hạng tinh gọn (~20-40KB thay vì 14MB JSON thô) trong 120s
-    $hybCacheKey = json_encode($payload, JSON_UNESCAPED_UNICODE) . '|' . implode(',', $allowedIds);
+    // [Perf] Cache kết quả xếp hạng tinh gọn theo ĐÚNG $payload (dùng chung cho Trang chủ, Danh sách KS & mọi trang Chi tiết KS #1..#296!)
+    $hybCacheKey = 'v2|' . json_encode($payload, JSON_UNESCAPED_UNICODE);
     if (function_exists('boPerfCacheGet')) {
-        $cachedHyb = boPerfCacheGet('hyb', $hybCacheKey, 120);
+        $cachedHyb = boPerfCacheGet('hyb', $hybCacheKey, 300);
         if (is_array($cachedHyb) && !empty($cachedHyb['active']) && is_array($cachedHyb['order'] ?? null)) {
             $ranked = [];
-            $scores = is_array($cachedHyb['scores'] ?? null) ? $cachedHyb['scores'] : [];
-            $reasons = is_array($cachedHyb['reasons'] ?? null) ? $cachedHyb['reasons'] : [];
-            $items  = is_array($cachedHyb['items'] ?? null) ? $cachedHyb['items'] : [];
+            $scores = [];
+            $allScores = is_array($cachedHyb['scores'] ?? null) ? $cachedHyb['scores'] : [];
+            $allReasons = is_array($cachedHyb['reasons'] ?? null) ? $cachedHyb['reasons'] : [];
+            $allItems  = is_array($cachedHyb['items'] ?? null) ? $cachedHyb['items'] : [];
+            $items = [];
+            foreach ($allItems as $ridKey => $itRow) {
+                $itHid = (int)($itRow['hotel_id'] ?? 0);
+                if ($itHid > 0 && isset($allowed[$itHid])) {
+                    $items[(int)$ridKey] = $itRow;
+                }
+            }
             $seenHid = [];
             foreach ($cachedHyb['order'] as $hid) {
                 $hidInt = (int)$hid;
                 if (isset($allowed[$hidInt])) {
                     $row = $allowed[$hidInt];
-                    $row['_hybrid_score']  = isset($scores[$hidInt]) ? (float)$scores[$hidInt] : null;
-                    $row['_hybrid_reason'] = (string)($reasons[$hidInt] ?? '');
+                    $scVal = isset($allScores[$hidInt]) ? (float)$allScores[$hidInt] : null;
+                    $row['_hybrid_score']  = $scVal;
+                    $row['_hybrid_reason'] = (string)($allReasons[$hidInt] ?? '');
                     $ranked[] = $row;
+                    if ($scVal !== null) {
+                        $scores[$hidInt] = $scVal;
+                    }
                     $seenHid[$hidInt] = true;
                 }
             }
@@ -1903,16 +1913,17 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
     if (!$res['ok']) return ['active' => false, 'hotels' => $hotels, 'scores' => [], 'error' => $res['error_code']];
     $ranked = [];
     $scores = [];
-    $reasons = [];
-    $order = [];
     $items = [];
-    $itemsSlim = [];
+    // Lưu toàn bộ bảng xếp hạng tinh gọn từ Flask (để mọi trang khác cùng $payload dùng lại tức thì!)
+    $globalOrder = [];
+    $globalScores = [];
+    $globalReasons = [];
+    $globalItemsSlim = [];
     foreach (($res['data']['recommendations'] ?? []) as $item) {
         $hid = (int)($item['hotel_id'] ?? 0);
         $rid = (int)($item['room_type_id'] ?? 0);
-        if ($hid && isset($allowed[$hid]) && $rid) {
-            $items[$rid] = $item;
-            $itemsSlim[$rid] = [
+        if ($hid > 0 && $rid > 0 && !isset($globalItemsSlim[$rid])) {
+            $globalItemsSlim[$rid] = [
                 'hotel_id'      => $hid,
                 'room_type_id'  => $rid,
                 'hybrid_score'  => (float)($item['hybrid_score'] ?? $item['diem_tong_hop'] ?? 0),
@@ -1921,17 +1932,25 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
                 'ly_do_goi_y'   => (string)($item['ly_do_goi_y'] ?? $item['reason'] ?? ''),
             ];
         }
-        if ($hid && isset($allowed[$hid]) && !isset($scores[$hid])) {
-            $row = $allowed[$hid];
-            $row['_hybrid_score'] = (float)($item['hybrid_score'] ?? 0);
+        if ($hid > 0 && !isset($globalScores[$hid])) {
+            $gScore = (float)($item['hybrid_score'] ?? 0);
             $pubList = function_exists('boFormatAiPublicReasons') ? boFormatAiPublicReasons($item) : [];
-            $row['_hybrid_reason'] = !empty($pubList)
+            $gReason = !empty($pubList)
                 ? implode(' · ', array_slice($pubList, 0, 2))
                 : formatPublicHybridReason((string)($item['reason'] ?? 'Đáp ứng các tiêu chí đã chọn.'));
+            $globalScores[$hid]  = $gScore;
+            $globalReasons[$hid] = $gReason;
+            $globalOrder[]       = $hid;
+        }
+        if ($hid && isset($allowed[$hid]) && $rid) {
+            $items[$rid] = $item;
+        }
+        if ($hid && isset($allowed[$hid]) && !isset($scores[$hid])) {
+            $row = $allowed[$hid];
+            $row['_hybrid_score']  = $globalScores[$hid];
+            $row['_hybrid_reason'] = $globalReasons[$hid];
             $ranked[] = $row;
             $scores[$hid] = $row['_hybrid_score'];
-            $reasons[$hid] = $row['_hybrid_reason'];
-            $order[] = $hid;
         }
     }
     // Bảo toàn tìm kiếm: khách sạn công khai không có recommendation room hợp lệ
@@ -1947,10 +1966,10 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
     if (function_exists('boPerfCacheSet')) {
         boPerfCacheSet('hyb', $hybCacheKey, [
             'active'  => true,
-            'order'   => $order,
-            'scores'  => $scores,
-            'reasons' => $reasons,
-            'items'   => $itemsSlim,
+            'order'   => $globalOrder,
+            'scores'  => $globalScores,
+            'reasons' => $globalReasons,
+            'items'   => $globalItemsSlim,
         ]);
     }
     return ['active' => true, 'hotels' => $ranked, 'scores' => $scores, 'items' => $items, 'error' => null, 'api' => $res['data']];
@@ -2297,7 +2316,7 @@ function boFetchSimilarHotelsFromAiOrFallback(PDO $db, int $hotelId, array $opts
         . trim((string)($opts['checkin'] ?? '')) . '|' . trim((string)($opts['checkout'] ?? ''))
         . '|' . (int)($opts['adults'] ?? 2) . '|' . (int)($opts['children'] ?? 0);
     if (function_exists('boPerfCacheGet')) {
-        $cachedSim = boPerfCacheGet('sim', $simCacheKey, 180);
+        $cachedSim = boPerfCacheGet('sim', $simCacheKey, 300);
         if (is_array($cachedSim) && !empty($cachedSim['hotels'])) {
             return $cachedSim;
         }

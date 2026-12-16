@@ -408,41 +408,6 @@
         });
         syncBtt();
     }
-
-    // 3. Smart Link Prefetch khi di chuột vào thẻ khách sạn / trang khám phá (tối đa 6 link/trang)
-    var prefetched = Object.create(null);
-    var prefetchCount = 0;
-    var hoverTimer = null;
-    var saveData = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
-    if (!saveData) {
-        var isPrefetchable = function (a) {
-            if (!a || !a.href || a.hasAttribute('download') || (a.getAttribute('target') || '') === '_blank') return false;
-            try {
-                var u = new URL(a.href, window.location.href);
-                if (u.origin !== window.location.origin || u.href === window.location.href) return false;
-                return /(chi-tiet-khach-san\.php|tim-kiem\.php|goi-y-khach-san\.php|uu-dai\.php|khach-san\.php)/.test(u.pathname);
-            } catch (err) {
-                return false;
-            }
-        };
-        document.addEventListener('mouseover', function (e) {
-            if (prefetchCount >= 6) return;
-            var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-            if (!isPrefetchable(a) || prefetched[a.href]) return;
-            var targetUrl = a.href;
-            clearTimeout(hoverTimer);
-            hoverTimer = setTimeout(function () {
-                if (prefetched[targetUrl] || prefetchCount >= 6) return;
-                prefetched[targetUrl] = true;
-                prefetchCount++;
-                var link = document.createElement('link');
-                link.rel = 'prefetch';
-                link.as = 'document';
-                link.href = targetUrl;
-                document.head.appendChild(link);
-            }, 90);
-        }, { passive: true });
-    }
 })();
 </script>
 </body>

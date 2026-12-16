@@ -34,9 +34,9 @@ if ($defaultChildren > 0) $cardQueryParams['children'] = $defaultChildren;
 if ($homeTripType !== '') $cardQueryParams['trip_type'] = $homeTripType;
 $cardQuerySuffix = http_build_query($cardQueryParams);
 
-// [Perf] Cache danh mục công khai trang chủ trong 90s theo ngày nhận phòng (tự xóa khi boInvalidateAiCache() chạy)
+// [Perf] Cache danh mục công khai trang chủ trong 300s theo ngày nhận phòng (tự xóa khi boInvalidateAiCache() chạy)
 $homeCatalogCacheKey = 'home_catalog_v1|' . $defaultCheckin;
-$homeCatalogCached = function_exists('boPerfCacheGet') ? boPerfCacheGet('home', $homeCatalogCacheKey, 90) : null;
+$homeCatalogCached = function_exists('boPerfCacheGet') ? boPerfCacheGet('home', $homeCatalogCacheKey, 300) : null;
 if (is_array($homeCatalogCached) && isset($homeCatalogCached['allPublicHotels'], $homeCatalogCached['danhSachTinh'], $homeCatalogCached['cityTabs'], $homeCatalogCached['typeStatsMap'])) {
     $activePromos    = is_array($homeCatalogCached['activePromos'] ?? null) ? $homeCatalogCached['activePromos'] : [];
     $danhSachTinh    = $homeCatalogCached['danhSachTinh'];
